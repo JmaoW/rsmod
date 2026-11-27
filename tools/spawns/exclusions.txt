@@ -47,3 +47,11 @@ rect 2258 4054 2286 4078 0
 # The Theatre of Blood: each raid spawns its own bosses in a copy of the theatre (tob/), so the
 # real map keeps none.
 rect 3136 4224 3391 4479
+
+# Cerberus sits in a team's instance of her west lair (cerberus package), reached by the Key
+# Master's winches, so the three sitting in the real lairs are left out.
+npc 5863
+
+# The Thermonuclear smoke devil and the four smoke devils of its room live in a team's instance
+# of the room (smokedevil package), reached by the crevice, so the real room is left empty.
+rect 2351 9439 2376 9459 0

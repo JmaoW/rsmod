@@ -254,10 +254,12 @@ constructor(
                 continue
             }
             val target = target(owner, thrall)
+            // Thralls always walk, to a target or behind a running owner (who they catch up with
+            // once they stop, or jump beside past the leash).
             if (target != null && thrall.def.style == HitType.Melee && npc.nearOwner(owner)) {
-                walker.approach(npc, target, thrall.trail)
+                walker.approach(npc, target, thrall.trail, run = false)
             } else {
-                walker.walk(npc, owner, thrall.trail, LEASH)
+                walker.walk(npc, owner, thrall.trail, LEASH, run = false)
             }
             if (target != null) {
                 npc.faceNpc(target)

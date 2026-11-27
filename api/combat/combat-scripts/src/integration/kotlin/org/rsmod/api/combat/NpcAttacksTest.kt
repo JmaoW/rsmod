@@ -19,10 +19,17 @@ import org.rsmod.api.testing.scope.TestCombatMasteries
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcMode
+import org.rsmod.game.inv.InvObj
+import org.rsmod.game.seq.EntitySeq
+import org.rsmod.game.type.obj.Wearpos
+import org.rsmod.game.type.seq.SeqTypeList
+import org.rsmod.game.type.seq.UnpackedSeqType
 import org.rsmod.map.CoordGrid
 
 class NpcAttacksTest {
-    class Deps @Inject constructor(val attacks: NpcAttacks, val targeting: NpcTargeting)
+    class Deps
+    @Inject
+    constructor(val attacks: NpcAttacks, val targeting: NpcTargeting, val seqTypes: SeqTypeList)
 
     private class Setup(val npc: Npc, val first: Player, val second: Player, val far: Player)
 
@@ -210,6 +217,64 @@ class NpcAttacksTest {
         val hit = deps.attacks.perform(s.npc, s.first, melee)
 
         assertEquals(listOf(s.first), hit)
+    }
+
+    /** Viggora's chainmace: its block anim has the same priority (6) as its attacks. */
+    private fun GameTestScope.chainmace(
+        deps: Deps,
+        target: Player,
+    ): Pair<UnpackedSeqType, UnpackedSeqType> {
+        val mace = objTypes.values.first { it.internalName == "wild_cave_chainmace_charged" }
+        target.worn[Wearpos.RightHand.slot] = InvObj(mace)
+        val crush = deps.seqTypes.values.first { it.internalName == "wild_cave_chainmace_crush" }
+        val block = deps.seqTypes.values.first { it.internalName == "wild_cave_chainmace_defend" }
+        assertEquals(crush.priority, block.priority)
+        return crush to block
+    }
+
+    @Test
+    fun GameTestState.`a block on the tick the player swings does not replace the swing`() =
+        runAttackTest { deps, s ->
+            val (crush, _) = chainmace(deps, s.first)
+
+            // The npc attacks first, then the player swings back in the same tick.
+            deps.attacks.attack(s.npc, s.first, melee)
+            s.first.anim(crush)
+            assertEquals(crush.id, s.first.pendingSequence.id)
+
+            // The player swings first, then the npc attacks in the same tick.
+            s.first.pendingSequence = EntitySeq.NULL
+            s.first.anim(crush)
+            deps.attacks.attack(s.npc, s.first, melee)
+            assertEquals(crush.id, s.first.pendingSequence.id)
+        }
+
+    @Test
+    fun GameTestState.`a block waits for the player's swing to finish`() =
+        runAttackTest { deps, s ->
+            val (crush, block) = chainmace(deps, s.first)
+            s.first.anim(crush)
+            advance(ticks = 1)
+            assertEquals(crush.id, s.first.lastSentSequence.id)
+
+            // Mid-swing: no block.
+            deps.attacks.attack(s.npc, s.first, melee)
+            assertEquals(EntitySeq.NULL, s.first.pendingSequence)
+
+            // Once the swing is over the block plays again.
+            advance(ticks = crush.tickDuration)
+            deps.attacks.attack(s.npc, s.first, melee)
+            assertEquals(block.id, s.first.pendingSequence.id)
+        }
+
+    @Test
+    fun GameTestState.`a player standing still blocks as usual`() = runAttackTest { deps, s ->
+        val (_, block) = chainmace(deps, s.first)
+        advance(ticks = 1)
+
+        deps.attacks.attack(s.npc, s.first, melee)
+
+        assertEquals(block.id, s.first.pendingSequence.id)
     }
 
     private companion object {

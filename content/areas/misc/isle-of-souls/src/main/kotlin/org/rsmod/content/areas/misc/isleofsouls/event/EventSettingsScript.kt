@@ -8,6 +8,7 @@ import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onPlayerInit
 import org.rsmod.content.areas.misc.isleofsouls.gauntlet.GauntletNode
 import org.rsmod.content.areas.misc.isleofsouls.revenant.ether_objs
+import org.rsmod.content.skills.farming.FarmingSettings
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -38,6 +39,7 @@ class EventSettingsScript @Inject constructor(private val autosave: AutosaveSett
     fun apply(settings: EventSettings) {
         EventSettings.current = settings
         GauntletNode.NODES_DEPLETE = settings.gauntletNodesDeplete
+        FarmingSettings.growthMultiplier = settings.farmingGrowthMultiplier
         autosave.interval = settings.autosaveIntervalTicks
         autosave.requestDelay = settings.autosaveRequestDelayTicks
         for (key in settings.unknownKeys) {
@@ -52,6 +54,7 @@ class EventSettingsScript @Inject constructor(private val autosave: AutosaveSett
             "drops ${settings.dropByRelicTier}, " +
             "ether ${settings.revenantEtherMultiplier}x, " +
             "gauntlet nodes deplete ${settings.gauntletNodesDeplete}, " +
+            "farming ${settings.farmingGrowthMultiplier}x, " +
             "autosave ${settings.autosaveIntervalTicks}/${settings.autosaveRequestDelayTicks}, " +
             "pvp ${settings.pvp}"
 }

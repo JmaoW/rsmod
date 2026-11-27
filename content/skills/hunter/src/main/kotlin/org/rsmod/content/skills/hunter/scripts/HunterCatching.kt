@@ -3,6 +3,8 @@ package org.rsmod.content.skills.hunter.scripts
 import jakarta.inject.Inject
 import kotlin.math.min
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.player.events.ClueRoll
+import org.rsmod.api.player.events.ClueSource
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.righthand
@@ -17,6 +19,7 @@ import org.rsmod.content.skills.hunter.configs.Boost
 import org.rsmod.content.skills.hunter.configs.Butterfly
 import org.rsmod.content.skills.hunter.configs.Creature
 import org.rsmod.content.skills.hunter.configs.HunterCatchables
+import org.rsmod.content.skills.hunter.configs.HunterClues
 import org.rsmod.content.skills.hunter.configs.HunterLootTables
 import org.rsmod.content.skills.hunter.configs.Impling
 import org.rsmod.content.skills.hunter.configs.hunter_objs
@@ -33,7 +36,7 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 // TODO:
 // - Puro-Puro, where implings can be caught barehanded without a jar for another kind of
-//   experience, and the impling jars the Wiki's clue scroll rolls would have added to
+//   experience
 // - the butterfly mixes (herblore) and the mix-making
 //
 // Butterflies, moths and implings. A hunter catches one with a butterfly net (or barehanded, at a
@@ -199,6 +202,9 @@ constructor(
         val added = invAdd(inv, drop.obj, drop.count, cert = drop.noted).success
         if (!added) {
             invAddOrDrop(objRepo, drop.obj, drop.count)
+        }
+        for (clue in HunterClues.of(impling.key)) {
+            publish(ClueRoll(player, clue.tier, clue.oneIn, ClueSource.Impling))
         }
         publish(Looted(player, impling.name, drop.obj))
     }

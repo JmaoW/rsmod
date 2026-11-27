@@ -200,7 +200,7 @@ class GauntletRewardsTest {
                 .map { it.obj.id }
         for (obj in
             listOf(
-                GauntletRewardObjs.trail_elite_emote_exp1,
+                GauntletRewardObjs.league_clue_box_elite,
                 GauntletRewardObjs.crystal_seed_old,
                 GauntletRewardObjs.prif_armour_seed,
                 GauntletRewardObjs.prif_weapon_seed_enhanced,
@@ -238,7 +238,7 @@ class GauntletRewardsTest {
                 assertTrue(seed.id in boosted)
             }
             assertFalse(GauntletRewardObjs.gauntletpet.id in boosted)
-            assertFalse(GauntletRewardObjs.trail_elite_emote_exp1.id in boosted)
+            assertFalse(GauntletRewardObjs.league_clue_box_elite.id in boosted)
         }
 
     @Test

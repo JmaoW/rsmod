@@ -153,7 +153,7 @@ constructor(
     private fun scripted(npc: Npc, state: ColosseumMonsterState): Boolean =
         state.kind.isWarband || npc.type.id == colosseum_npcs.minotaur_routefind.id
 
-    /** Every tick of a wave: the scripted movers, the Minotaurs' healing. */
+    /** Every tick of a wave: the scripted movers, the Manticores' orbs, the Minotaurs' healing. */
     fun tick(run: ColosseumRun) {
         val trio = run.monsters.filter { run.states[it]?.kind?.isWarband == true }
         for (npc in run.monsters.toList()) {
@@ -164,6 +164,7 @@ constructor(
             when {
                 state.kind.isWarband -> warband(run, npc, state, trio)
                 npc.type.id == colosseum_npcs.minotaur_routefind.id -> routefinder(run, npc, state)
+                state.kind == ColosseumMonster.Manticore -> manticore(run, npc, state)
             }
             if (state.kind == ColosseumMonster.Minotaur) {
                 minotaurHeals(run, npc, state)
@@ -296,6 +297,10 @@ constructor(
      */
     fun fight(run: ColosseumRun, npc: Npc, target: Player) {
         val state = run.states[npc] ?: return
+        if (state.kind == ColosseumMonster.Manticore) {
+            // The Manticore charges and throws by itself (see [tick]); the chase only moves it.
+            return
+        }
         if (!target.isValidTarget() || world.now < npc.actionDelay) {
             return
         }
@@ -307,7 +312,6 @@ constructor(
     private fun attack(run: ColosseumRun, npc: Npc, kind: ColosseumMonster, target: Player): Int {
         when (kind) {
             ColosseumMonster.Javelin -> javelin(run, npc, target)
-            ColosseumMonster.Manticore -> manticore(run, npc, target)
             else -> attacks.attack(npc, target, relentless(run, ATTACKS.getValue(kind)))
         }
         return speedOf(kind)
@@ -327,7 +331,12 @@ constructor(
         )
     }
 
-    /** Every fifth attack is the javelin thrown into the air, landing on the target's tile. */
+    /**
+     * Every fifth attack is the javelin thrown into the air, landing on the tile the target stood
+     * on. Its shadow and the falling javelin show on that tile [ARTILLERY_SHOWN] ticks after the
+     * throw; the fall (a tick's delay and a 2-tick animation) lands it [ARTILLERY_LANDS] ticks
+     * after the throw, and only then does it hurt whoever is on the tile.
+     */
     private fun javelin(run: ColosseumRun, npc: Npc, target: Player) {
         val state = run.states[npc] ?: return
         state.attacks++
@@ -338,12 +347,22 @@ constructor(
         npc.anim(colosseum_seqs.javelin_artillery)
         npc.spotanim(colosseum_spotanims.artillery_fire, delay = ARTILLERY_FIRE_DELAY)
         val at = run.real(target.coords)
-        world.later(run, ARTILLERY_LANDS) {
-            if (!npc.isSlotAssigned || npc.hitpoints <= 0 || run.stage != ColosseumStage.Wave) {
+        world.later(run, ARTILLERY_SHOWN) {
+            if (run.stage != ColosseumStage.Wave) {
                 return@later
             }
-            world.graphic(run, colosseum_spotanims.artillery_shadow, at, delay = 30)
-            world.graphic(run, colosseum_spotanims.artillery_land, at, delay = 30)
+            world.graphic(
+                run,
+                colosseum_spotanims.artillery_shadow,
+                at,
+                delay = ARTILLERY_FALL_DELAY,
+            )
+            world.graphic(run, colosseum_spotanims.artillery_land, at, delay = ARTILLERY_FALL_DELAY)
+        }
+        world.later(run, ARTILLERY_LANDS) {
+            if (run.stage != ColosseumStage.Wave) {
+                return@later
+            }
             hazards.javelinLanded(run, at)
             for (member in run.fighters()) {
                 if (run.real(member.player.coords) == at) {
@@ -355,100 +374,153 @@ constructor(
         }
     }
 
+    // The Manticore -------------------------------------------------------------------------------
+
     /**
-     * The Manticore charges three orbs, magic and ranged in either order and then melee (any order
-     * with Mantimayhem III), shown on its body as they charge, and throws them a tick apart from
-     * the sixth tick. Each orb is prayed against as it is thrown (wiki), so the hit ignores the
-     * prayer the player has when it lands. Mantimayhem I throws two of each orb, II envenoms when
-     * an orb is not prayed against.
+     * The Manticore, every tick. It appears holding no orbs, and charges its three (magic and
+     * ranged in either order and then melee; any order with Mantimayhem III) the first time it is
+     * in range of its target with line of sight. They show above its head as they charge. Once
+     * charged, it throws them a tick apart, each from where it shows, but only while it can see its
+     * target: it holds them as long as it cannot. After a throw it charges the next three straight
+     * away, sight or not. Two Manticores never throw together: one throws all its orbs, and the
+     * other may start [MANTICORE_PAUSE] ticks after its last.
+     *
+     * Each orb is prayed against as it is thrown (wiki), so the hit ignores the prayer the player
+     * has when it lands. Mantimayhem I throws two of each orb, II envenoms when an orb is not
+     * prayed against.
      */
-    private fun manticore(run: ColosseumRun, npc: Npc, target: Player) {
+    private fun manticore(run: ColosseumRun, npc: Npc, state: ColosseumMonsterState) {
+        val target = state.target ?: return
+        val now = world.now
+        var charge = state.charge
+        if (charge == null) {
+            if (now < npc.actionDelay || !canShoot(npc, target)) {
+                return
+            }
+            charge = charge(run, npc, state)
+        }
+        if (!charge.throwing) {
+            val ready = now >= charge.readyAt && now >= run.manticoreVolleyFrom
+            if (ready && target.isValidTarget() && canShoot(npc, target)) {
+                charge.throwingAt = now
+                run.manticoreVolleyFrom = now + charge.orbs.size + MANTICORE_PAUSE
+            }
+        }
+        val thrown = if (charge.throwing) now - charge.throwingAt else -1
+        if (thrown in charge.orbs.indices) {
+            throwOrb(run, npc, target, charge.orbs[thrown], thrown)
+        }
+        showOrbs(npc, charge, now, thrown)
+        if (charge.throwing && now >= charge.throwingAt + MANTICORE_RECHARGE) {
+            showOrbs(npc, charge(run, npc, state), now, -1)
+        }
+    }
+
+    /** Starts charging its next three orbs: they are ready [MANTICORE_THROW] ticks from now. */
+    private fun charge(run: ColosseumRun, npc: Npc, state: ColosseumMonsterState): ManticoreCharge {
         npc.anim(colosseum_seqs.manticore_charge)
         val any = run.modifiers.tier(ColosseumModifier.Mantimayhem) >= 3
         val orders = if (any) ORB_ORDERS_ANY else ORB_ORDERS
         val order = orders[world.roll(orders.size)]
-        for ((index, orb) in order.withIndex()) {
-            for (tick in index until MANTICORE_THROW + index) {
-                world.later(run, maxOf(1, tick)) {
-                    if (npc.isSlotAssigned && npc.hitpoints > 0) {
-                        npc.spotanim(orb.charged(), height = orb.height, slot = index + 1)
-                    }
+        val charge = ManticoreCharge(order, world.now, world.now + MANTICORE_THROW)
+        state.charge = charge
+        return charge
+    }
+
+    /**
+     * Keeps the orbs it still holds above its head, the nth coming in on the nth tick of the
+     * charge. The graphic is sent again every tick so that it stays; the orb thrown this tick
+     * ([thrown]) is taken away, its projectile leaving from where it was.
+     */
+    private fun showOrbs(npc: Npc, charge: ManticoreCharge, now: Int, thrown: Int) {
+        for ((index, orb) in charge.orbs.withIndex()) {
+            val slot = index + 1
+            if (charge.throwing && index <= now - charge.throwingAt) {
+                if (index == thrown) {
+                    npc.resetSpotanim(slot)
                 }
+                continue
             }
-            world.later(run, MANTICORE_THROW + index) { throwOrb(run, npc, target, orb, index) }
+            if (now - charge.startedAt >= index) {
+                npc.spotanim(orbSpot(orb), height = orb.height, slot = slot)
+            }
         }
     }
 
-    private fun throwOrb(run: ColosseumRun, npc: Npc, target: Player, orb: Orb, index: Int) {
-        if (!npc.isSlotAssigned || npc.hitpoints <= 0 || run.stage != ColosseumStage.Wave) {
-            return
-        }
-        if (!target.isValidTarget() || run.memberOf(target)?.dead != false) {
+    /** Whether [npc] is in its attack range of [target] and can see it past the pillars. */
+    private fun canShoot(npc: Npc, target: Player): Boolean =
+        target.level == npc.level &&
+            npc.isWithinDistance(target, npc.visType.attackRange) &&
+            world.canSee(npc, target)
+
+    private fun throwOrb(
+        run: ColosseumRun,
+        npc: Npc,
+        target: Player,
+        orb: ManticoreOrb,
+        index: Int,
+    ) {
+        if (run.stage != ColosseumStage.Wave || run.memberOf(target)?.dead != false) {
             return
         }
         if (index == 0) {
             npc.anim(colosseum_seqs.manticore_throw)
         }
-        val prayed = target.vars[orb.protection()] == 1
+        val prayed = target.vars[orbProtection(orb)] == 1
         if (!prayed) {
             effects.orbUnprayed(run, target)
         }
         val blocked = NpcImpactListener { _, hit -> if (prayed) hit.damage = 0 }
-        val base = orb.attack().copy(typeless = true)
+        val base = orbAttack(orb).copy(typeless = true)
         val count = if (run.modifiers.has(ColosseumModifier.Mantimayhem)) 2 else 1
         repeat(count) { attacks.attack(npc, target, relentless(run, base), onImpact = blocked) }
     }
 
-    private class Orb(
-        val charged: () -> SpotanimType,
-        val height: Int,
-        val protection: () -> VarBitType,
-        val attack: () -> NpcAttack,
-    )
-
-    private val MAGIC_ORB =
-        Orb({ colosseum_spotanims.orb_magic }, 380, { varbits.protect_from_magic }) {
-            orbAttack(
-                NpcAttackStyle.Magic,
-                colosseum_spotanims.orb_magic,
-                colosseum_spotanims.orb_magic_impact,
-                31,
-            )
-        }
-    private val RANGED_ORB =
-        Orb({ colosseum_spotanims.orb_ranged }, 290, { varbits.protect_from_missiles }) {
-            orbAttack(
-                NpcAttackStyle.Ranged,
-                colosseum_spotanims.orb_ranged,
-                colosseum_spotanims.orb_ranged_impact,
-                36,
-            )
-        }
-    private val MELEE_ORB =
-        Orb({ colosseum_spotanims.orb_melee }, 470, { varbits.protect_from_melee }) {
-            orbAttack(
-                NpcAttackStyle.Melee,
-                colosseum_spotanims.orb_melee,
-                colosseum_spotanims.orb_melee_impact,
-                31,
-            )
+    private fun orbSpot(orb: ManticoreOrb): SpotanimType =
+        when (orb) {
+            ManticoreOrb.Magic -> colosseum_spotanims.orb_magic
+            ManticoreOrb.Ranged -> colosseum_spotanims.orb_ranged
+            ManticoreOrb.Melee -> colosseum_spotanims.orb_melee
         }
 
-    private val ORB_ORDERS: List<List<Orb>> by lazy {
-        listOf(listOf(MAGIC_ORB, RANGED_ORB, MELEE_ORB), listOf(RANGED_ORB, MAGIC_ORB, MELEE_ORB))
-    }
+    private fun orbProtection(orb: ManticoreOrb): VarBitType =
+        when (orb) {
+            ManticoreOrb.Magic -> varbits.protect_from_magic
+            ManticoreOrb.Ranged -> varbits.protect_from_missiles
+            ManticoreOrb.Melee -> varbits.protect_from_melee
+        }
 
-    private val ORB_ORDERS_ANY: List<List<Orb>> by lazy {
-        val orbs = listOf(MAGIC_ORB, RANGED_ORB, MELEE_ORB)
-        orbs.flatMap { a ->
-            orbs
-                .filter { it !== a }
-                .flatMap { b -> orbs.filter { it !== a && it !== b }.map { c -> listOf(a, b, c) } }
+    private fun orbAttack(orb: ManticoreOrb): NpcAttack {
+        val s = colosseum_spotanims
+        return when (orb) {
+            ManticoreOrb.Magic ->
+                orbAttack(NpcAttackStyle.Magic, orb, s.orb_magic, s.orb_magic_impact, 31)
+            ManticoreOrb.Ranged ->
+                orbAttack(NpcAttackStyle.Ranged, orb, s.orb_ranged, s.orb_ranged_impact, 36)
+            ManticoreOrb.Melee ->
+                orbAttack(NpcAttackStyle.Melee, orb, s.orb_melee, s.orb_melee_impact, 31)
         }
     }
 
+    private val ORB_ORDERS: List<List<ManticoreOrb>> =
+        listOf(
+            listOf(ManticoreOrb.Magic, ManticoreOrb.Ranged, ManticoreOrb.Melee),
+            listOf(ManticoreOrb.Ranged, ManticoreOrb.Magic, ManticoreOrb.Melee),
+        )
+
+    private val ORB_ORDERS_ANY: List<List<ManticoreOrb>> =
+        ManticoreOrb.entries.flatMap { a ->
+            ManticoreOrb.entries
+                .filter { it != a }
+                .flatMap { b ->
+                    ManticoreOrb.entries.filter { it != a && it != b }.map { c -> listOf(a, b, c) }
+                }
+        }
+
+    /** An orb's attack: its projectile leaves the Manticore from the height the orb showed at. */
     private fun orbAttack(
         style: NpcAttackStyle,
+        orb: ManticoreOrb,
         travel: SpotanimType,
         impact: SpotanimType,
         max: Int,
@@ -460,6 +532,8 @@ constructor(
             projanim = colosseum_projanims.orb,
             impactSpot = impact,
             maxHit = max,
+            projectileFromNpc = true,
+            projectileStartHeight = orb.height,
         )
 
     /** The ordinary attacks, by monster (the Javelin's is its plain throw). */
@@ -578,15 +652,47 @@ constructor(
 
         const val ARTILLERY_EVERY = 5
 
-        /** tsps (from captures): the javelin lands 3 ticks after the throw. The wiki says 6. */
-        const val ARTILLERY_LANDS = 3
+        /**
+         * tsps (from captures) sends the falling javelin 3 ticks after the throw; with its tick of
+         * delay and 2-tick fall (seq 10900) it lands 6 ticks after the throw, as the wiki says.
+         */
+        const val ARTILLERY_SHOWN = 3
+        const val ARTILLERY_FALL_DELAY = 30
+        const val ARTILLERY_LANDS = 6
         const val ARTILLERY_MAX = 40
         const val ARTILLERY_FIRE_DELAY = 60
 
-        /** The Manticore throws its first orb on the sixth tick of its charge. */
+        /** The Manticore can throw its first orb on the sixth tick of its charge. */
         const val MANTICORE_THROW = 6
+
+        /**
+         * It starts its next charge 4 ticks after its first throw, so that one that sees its target
+         * all along attacks every 10 ticks.
+         */
+        const val MANTICORE_RECHARGE = 4
+
+        /** The ticks between one Manticore's last orb and the other's first. */
+        const val MANTICORE_PAUSE = 2
 
         const val MINOTAUR_HEAL_EVERY = 5
         const val MINOTAUR_HEAL_RANGE = 6
     }
+}
+
+/** The Manticore's three orbs, and the height each shows at above its head. */
+enum class ManticoreOrb(val height: Int) {
+    Magic(380),
+    Ranged(290),
+    Melee(470),
+}
+
+/**
+ * The three orbs a Manticore holds, in the order it throws them: begun at [startedAt], ready at
+ * [readyAt], and thrown from [throwingAt] (-1 while it still holds them).
+ */
+class ManticoreCharge(val orbs: List<ManticoreOrb>, val startedAt: Int, val readyAt: Int) {
+    var throwingAt = -1
+
+    val throwing: Boolean
+        get() = throwingAt >= 0
 }

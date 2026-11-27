@@ -16,6 +16,65 @@ import org.rsmod.game.type.literal.CacheVarLiteral
  * original list size._
  */
 internal object IsleOfSoulsTaskEnums : EnumBuilder() {
+    /** Declared before `init`, which reads it. */
+    private val FARMING_TASK_STRUCTS =
+        listOf(
+            1771,
+            1772,
+            1773,
+            1774,
+            1775,
+            4823,
+            2010,
+            2287,
+            2078,
+            5179,
+            5143,
+            1761,
+            1762,
+            5801,
+            5824,
+        )
+
+    /** Declared before `init`, which reads it. */
+    private val CLUE_TASK_STRUCTS =
+        listOf(
+            2605,
+            2606,
+            2607,
+            2608,
+            2609,
+            2610,
+            2611,
+            2612,
+            2613,
+            2614,
+            2615,
+            2616,
+            2617,
+            2618,
+            2619,
+            2620,
+            2621,
+            2622,
+            2624,
+            5651,
+            5652,
+            5653,
+            5658,
+            5659,
+            5660,
+            5665,
+            5666,
+            5667,
+            5672,
+            5673,
+            5674,
+            5679,
+            5680,
+            5681,
+        )
+
     init {
         build<Int, Int>("isle_of_souls_league_tasks") {
             transmit = true
@@ -617,6 +676,38 @@ internal object IsleOfSoulsTaskEnums : EnumBuilder() {
             this[576] = 2089
             this[577] = 5278
             this[578] = 3876
+            // Cerberus: defeat, 50 / 150 / 300 times, the crystal boots, an infernal tool (structs
+            // 2315, 5710-5712, 2307, 2275) and the isle's own "before she summons souls".
+            this[579] = 2315
+            this[580] = 5710
+            this[581] = 5711
+            this[582] = 5712
+            this[583] = 2307
+            this[584] = 2275
+            this[585] = IsleOfSoulsTaskStructs.CERBERUS_BEFORE_SOULS_STRUCT
+            // The Thermonuclear smoke devil: "Equip an Occult Necklace" (struct 2231) and the
+            // isle's own 50 / 150 / 300 kills. "Defeat the Thermonuclear Smoke Devil" is key 437.
+            this[586] = 2231
+            this[587] = IsleOfSoulsTaskStructs.THERMY_KILLS_50_STRUCT
+            this[588] = IsleOfSoulsTaskStructs.THERMY_KILLS_150_STRUCT
+            this[589] = IsleOfSoulsTaskStructs.THERMY_KILLS_300_STRUCT
+            // Clues: "Gain N Unique Items From <tier> Clues" (tasks 41-59, structs 2605-2622 and
+            // 2624) and "N <tier> Clue Scrolls" (tasks 148-166, structs 5651-5681).
+            for ((key, struct) in CLUE_TASK_STRUCTS.withIndex()) {
+                this[590 + key] = struct
+            }
+            // Farming (tasks 280-285, 516, 779, 576, 858, 703 and the level and XP tasks 270,
+            // 271, 1482, 1505).
+            for ((key, struct) in FARMING_TASK_STRUCTS.withIndex()) {
+                this[624 + key] = struct
+            }
+            // Echo bosses: "Kill 1 / 2 / 3 unique Echo Bosses" (tasks 1790-1792, structs
+            // 1227-1229) and "Kill 25 / 75 Echo Bosses" (tasks 1796-1797, structs 1765-1766).
+            this[639] = 1227
+            this[640] = 1228
+            this[641] = 1229
+            this[642] = 1765
+            this[643] = 1766
         }
     }
 }

@@ -152,7 +152,7 @@ constructor(
                     )
                 }
                 val given = roll.product ?: product
-                if (!roll.bank || !invAdd(bank, given).success) {
+                if (!roll.consume && (!roll.bank || !invAdd(bank, given).success)) {
                     invAdd(inv, given)
                 }
                 val ore = MineOre(player, rock, product)
@@ -206,7 +206,8 @@ constructor(
     /**
      * Published on every roll to mine a rock, after the normal roll. Listeners can turn a failed
      * roll into a [success], ask for the ore to be sent to the [bank] instead of the inventory, and
-     * give a different [product] in place of the [ore] (the ore still counts as mined).
+     * give a different [product] in place of the [ore] or [consume] it (the ore still counts as
+     * mined).
      */
     class MineRoll(val player: Player, val rock: BoundLocInfo, var success: Boolean) :
         org.rsmod.events.UnboundEvent {
@@ -217,6 +218,9 @@ constructor(
 
         /** What the player gets instead of the [ore], or `null` to get the ore itself. */
         var product: ObjType? = null
+
+        /** Whether the ore is used up (say by an infernal pickaxe), so the player gets nothing. */
+        var consume: Boolean = false
 
         /** The uncut gem this ore comes with, or `null` for none. Only given on a success. */
         var gem: ObjType? = null

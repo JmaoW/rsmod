@@ -74,7 +74,14 @@ enum class Breath(private val burnt: IntArray, private val resisted: IntArray = 
     Vorkath(
         burnt = intArrayOf(80, 20, 30, 20, 70, 60, 10, 0, 20, 10, 10, 0),
         resisted = intArrayOf(50, 20, 30, 20, 40, 30, 10, 0, 20, 10, 10, 0),
-    );
+    ),
+
+    /**
+     * Standing in one of Cerberus' lava pools, each time it burns (OSRS Wiki,
+     * "Dragonfire/Cerberus"): it is not a breath, nothing rolls, and Protect from Magic does
+     * nothing alone. It does not cover the pool's first splash, which nothing lowers.
+     */
+    CerberusLava(intArrayOf(15, 12, 15, 12, 15, 11, 12, 11, 12, 11, 12, 11));
 
     init {
         require(burnt.size == BREATH_ROWS && resisted.size == BREATH_ROWS) {

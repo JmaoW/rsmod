@@ -388,6 +388,7 @@ object BaseObjs : ObjReferences() {
     val dragon_axe_or = find("trailblazer_axe_no_infernal")
     val third_age_axe = find("3a_axe")
     val infernal_axe = find("infernal_axe")
+    val infernal_axe_uncharged = find("infernal_axe_empty")
     val infernal_axe_or = find("trailblazer_axe")
     val crystal_axe = find("crystal_axe")
 

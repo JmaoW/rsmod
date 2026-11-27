@@ -24,6 +24,13 @@ public class NpcDropEvents {
         public val chanceMultipliers: MutableMap<Int, Double> = HashMap()
 
         /**
+         * Items whose chance to be rolled is never lower than their floor, keyed by obj id (the
+         * league's Treasure Arbiter makes every clue a monster drops at least 1 in 15). It applies
+         * after [chanceMultipliers] and [multiplier]. Items not listed are unchanged.
+         */
+        public val chanceFloors: MutableMap<Int, Double> = HashMap()
+
+        /**
          * The variant of the monster's table to roll for [hero], if it has one. `null` rolls the
          * usual table.
          */

@@ -13,6 +13,7 @@ import org.rsmod.content.areas.misc.isleofsouls.pvp.PvpSettings
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.areas.misc.isleofsouls.toa.ToaSettings
 import org.rsmod.content.areas.misc.isleofsouls.tob.TobSettings
+import org.rsmod.content.skills.farming.FarmingSettings
 
 /**
  * The event's tunable numbers, read once at startup from `.data/league/event-settings.json`:
@@ -33,7 +34,8 @@ import org.rsmod.content.areas.misc.isleofsouls.tob.TobSettings
  *            "escapeCaves": false },
  *   "colosseum": { "mode": "full", "shortenedWaves": [1, 4, 7, 10, 12], "bankChestGlory": 0,
  *                  "ringGlory": 0 },
- *   "petOdds": 1.0
+ *   "petOdds": 1.0,
+ *   "farmingGrowthMultiplier": 20.0
  * }
  * ```
  *
@@ -58,6 +60,8 @@ class EventSettings(
     val revenantEtherMultiplier: Double = DEFAULT_ETHER_MULTIPLIER,
     val zulrahScaleMultiplier: Double = DEFAULT_SCALE_MULTIPLIER,
     val gauntletNodesDeplete: Boolean = false,
+    /** The Wiki's farming growth times are divided by this. */
+    val farmingGrowthMultiplier: Double = DEFAULT_FARMING_MULTIPLIER,
     val autosaveIntervalTicks: Int = DEFAULT_AUTOSAVE_INTERVAL,
     val autosaveRequestDelayTicks: Int = DEFAULT_AUTOSAVE_REQUEST_DELAY,
     /** Where players may fight each other; every area is off unless the file turns it on. */
@@ -95,6 +99,7 @@ class EventSettings(
         const val DEFAULT_AUTOSAVE_INTERVAL = 200
         const val DEFAULT_AUTOSAVE_REQUEST_DELAY = 50
         const val DEFAULT_PET_ODDS = 1.0
+        const val DEFAULT_FARMING_MULTIPLIER = FarmingSettings.DEFAULT_GROWTH_MULTIPLIER
 
         /** How many relic tiers there are; the threshold list must have one entry for each. */
         const val RELIC_TIERS = 8
@@ -153,6 +158,7 @@ class EventSettings(
                         "cox",
                         "colosseum",
                         "petOdds",
+                        "farmingGrowthMultiplier",
                     )
             val unknown =
                 root.unknown(known) +
@@ -194,6 +200,9 @@ class EventSettings(
                 zulrahScaleMultiplier =
                     root.number("zulrahScaleMultiplier", above = 0.0) ?: DEFAULT_SCALE_MULTIPLIER,
                 gauntletNodesDeplete = root.flag("gauntletNodesDeplete") ?: false,
+                farmingGrowthMultiplier =
+                    root.number("farmingGrowthMultiplier", above = 0.0)
+                        ?: DEFAULT_FARMING_MULTIPLIER,
                 autosaveIntervalTicks =
                     autosave.whole("intervalTicks", atLeast = 1, path = "autosave")
                         ?: DEFAULT_AUTOSAVE_INTERVAL,

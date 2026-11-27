@@ -24,6 +24,7 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.type.obj.ObjTypeList
+import org.rsmod.game.type.seq.SeqTypeList
 
 /**
  * Called when a npc's hit lands on [target], after protection prayers have changed [hit]. [hit]'s
@@ -48,6 +49,7 @@ constructor(
     private val random: GameRandom,
     private val worldRepo: WorldRepository,
     private val objTypes: ObjTypeList,
+    private val seqTypes: SeqTypeList,
     private val targeting: NpcTargeting,
     private val masteries: CombatMasteryEffects,
 ) {
@@ -97,7 +99,14 @@ constructor(
         val projectile = attack.projectile
         val projanim = attack.projanim
         if (projectile != null && projanim != null) {
-            val flight = worldRepo.projAnim(npc, target, projectile, projanim).durations
+            val height = attack.projectileStartHeight
+            val proj =
+                if (attack.projectileFromNpc) {
+                    worldRepo.projAnimSourced(npc, target, projectile, projanim, height)
+                } else {
+                    worldRepo.projAnim(npc, target, projectile, projanim, height)
+                }
+            val flight = proj.durations
             hitDelay = maxOf(1, flight.serverDelay)
             clientDelay = flight.clientDelay
         }
@@ -144,7 +153,7 @@ constructor(
         }
         // An animation delay is limited to one byte, which a long flight (Jad across the cave)
         // can exceed. The block animation then plays a little early rather than throwing.
-        target.combatPlayDefendAnim(objTypes, minOf(clientDelay, MAX_ANIM_DELAY))
+        target.combatPlayDefendAnim(objTypes, seqTypes, minOf(clientDelay, MAX_ANIM_DELAY))
         attack.impactSpot?.let { target.spotanim(it, delay = clientDelay) }
         return true
     }
@@ -162,7 +171,12 @@ constructor(
                 when (attack.style) {
                     NpcAttackStyle.Melee ->
                         accuracy.rollMeleeAccuracy(npc, target, attack.meleeType, random)
-                    NpcAttackStyle.Ranged -> accuracy.rollRangedAccuracy(npc, target, random)
+                    NpcAttackStyle.Ranged ->
+                        if (attack.magicalRanged) {
+                            accuracy.rollMagicalRangedAccuracy(npc, target, random)
+                        } else {
+                            accuracy.rollRangedAccuracy(npc, target, random)
+                        }
                     NpcAttackStyle.Magic -> accuracy.rollMagicAccuracy(npc, target, random)
                 }
         return if (hit) random.of(0..maxHit) else 0
@@ -196,7 +210,12 @@ constructor(
                 when (attack.style) {
                     NpcAttackStyle.Melee ->
                         accuracy.rollMeleeAccuracy(npc, target, attack.meleeType, random)
-                    NpcAttackStyle.Ranged -> accuracy.rollRangedAccuracy(npc, target, random)
+                    NpcAttackStyle.Ranged ->
+                        if (attack.magicalRanged) {
+                            accuracy.rollMagicalRangedAccuracy(npc, target, random)
+                        } else {
+                            accuracy.rollRangedAccuracy(npc, target, random)
+                        }
                     NpcAttackStyle.Magic -> accuracy.rollMagicAccuracy(npc, target, random)
                 }
         if (!hit) {

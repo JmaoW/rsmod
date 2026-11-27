@@ -167,8 +167,8 @@ skipped when the server starts and listed in `isle_of_souls_missing_items.md`.
 
 ## Not built yet
 
-- Clue scroll items for the tertiary entries (the plan's section 3.5), and the treasure trail
-  and superior slayer boosts.
+- The treasure trail casket boost and the superior slayer boosts. (Clue scroll lines are handed
+  out as the tier's scroll box since 2026-11-26: `DropTableLoader.replacedItems`.)
 - Echo bosses (`Cerberus (Echo)` and friends): their pages need checking before they can go in
   `monsters.txt`.
 - Disguised monsters (Cave kraken, Sand crabs, Zygomites) spawn as their disguise, so their tables

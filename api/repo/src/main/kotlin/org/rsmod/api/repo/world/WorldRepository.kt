@@ -185,25 +185,31 @@ constructor(private val zoneUpdates: ZoneUpdateMap, private val projAnims: ProjA
         return projAnim
     }
 
+    /** [startHeight], when given, replaces [type]'s start height (client units). */
     public fun projAnim(
         source: Npc,
         target: Player,
         spotanim: SpotanimType,
         type: ProjAnimType,
+        startHeight: Int? = null,
     ): ProjAnim {
-        val projAnim =
+        val base =
             ProjAnim.fromBoundsToPlayer(source.bounds(), target, spotanim.id, projAnims[type])
+        val projAnim = if (startHeight == null) base else base.copy(startHeight = startHeight)
         projAnim(projAnim)
         return projAnim
     }
 
+    /** [startHeight], when given, replaces [type]'s start height (client units). */
     public fun projAnimSourced(
         source: Npc,
         target: Player,
         spotanim: SpotanimType,
         type: ProjAnimType,
+        startHeight: Int? = null,
     ): ProjAnim {
-        val projAnim = ProjAnim.fromNpcToPlayer(source, target, spotanim.id, projAnims[type])
+        val base = ProjAnim.fromNpcToPlayer(source, target, spotanim.id, projAnims[type])
+        val projAnim = if (startHeight == null) base else base.copy(startHeight = startHeight)
         projAnim(projAnim)
         return projAnim
     }

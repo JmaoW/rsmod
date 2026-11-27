@@ -86,6 +86,22 @@ class RspNpcInfo(val rspAvatar: NpcAvatar) : NpcInfoProtocol {
         )
     }
 
+    override fun setBodyRecolours(recolours: List<Int>?) {
+        if (recolours == null) {
+            rspAvatar.extendedInfo.resetBodyCustomisations()
+        } else {
+            rspAvatar.extendedInfo.setBodyCustomisation(emptyList(), recolours, emptyList())
+        }
+    }
+
+    override fun setNameChange(name: String?) {
+        rspAvatar.extendedInfo.setNameChange(name)
+    }
+
+    override fun setCombatLevelChange(level: Int) {
+        rspAvatar.extendedInfo.setCombatLevelChange(level)
+    }
+
     override fun exactMove(
         deltaX1: Int,
         deltaZ1: Int,

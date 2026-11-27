@@ -7,6 +7,8 @@ import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.hunt.NpcSearch
 import org.rsmod.api.player.back
+import org.rsmod.api.player.events.ClueRoll
+import org.rsmod.api.player.events.ClueSource
 import org.rsmod.api.player.events.SkillingPet
 import org.rsmod.api.player.events.SkillingPetRoll
 import org.rsmod.api.player.feet
@@ -31,6 +33,7 @@ import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.content.skills.thieving.configs.Drop
 import org.rsmod.content.skills.thieving.configs.PickpocketTarget
 import org.rsmod.content.skills.thieving.configs.PickpocketTargets
+import org.rsmod.content.skills.thieving.configs.ThievingClues
 import org.rsmod.content.skills.thieving.configs.ThievingObjs
 import org.rsmod.content.skills.thieving.configs.ThievingPets
 import org.rsmod.content.skills.thieving.configs.ThievingSeqs
@@ -50,7 +53,7 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 // TODO:
 // - blackjacking (lure and knock out) and the wealthy citizen's street urchin
-// - the Ardougne diary bonuses, the Shadow Veil spell, the Rocky pet and clue scroll rolls
+// - the Ardougne diary bonuses and the Shadow Veil spell
 // - the in-game loot tracker
 //
 // Every cache npc with the "Pickpocket" option (or the Digsite workman's "Steal-from") and one of
@@ -187,6 +190,9 @@ constructor(
         publish(
             SkillingPetRoll(player, SkillingPet.Rocky, ThievingPets.pickpocketChance(target.key))
         )
+        ThievingClues.of(target.key)?.let { clue ->
+            publish(ClueRoll(player, clue.tier, clue.oneIn, ClueSource.Pickpocket, victims))
+        }
         for (item in loot) {
             give(item, mods.noted)
         }

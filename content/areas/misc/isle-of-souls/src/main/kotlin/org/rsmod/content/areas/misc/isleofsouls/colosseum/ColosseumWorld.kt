@@ -7,6 +7,7 @@ import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.api.route.RayCastValidator
 import org.rsmod.api.route.RouteFactory
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
@@ -46,6 +47,22 @@ constructor(
 ) {
     val now: Int
         get() = mapClock.cycle
+
+    private val sight = RayCastValidator(collision)
+
+    /**
+     * Whether [npc] can see [player] past the pillars, worked out as the engine does for a ranged
+     * attack (from the player to the npc's whole footprint).
+     */
+    fun canSee(npc: Npc, player: Player): Boolean =
+        npc.level == player.level &&
+            sight.hasLineOfSight(
+                source = player.coords,
+                destination = npc.coords,
+                destWidth = npc.size,
+                destLength = npc.size,
+                extraFlag = CollisionFlag.BLOCK_PLAYERS,
+            )
 
     /** A number from 0 until [bound]. */
     fun roll(bound: Int): Int = if (bound <= 1) 0 else random.of(bound)

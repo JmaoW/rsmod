@@ -157,10 +157,6 @@ npc = '0_18_58_memberfish'
 coords = '0_18_58_57_41'
 
 [[spawn]]
-npc = 'cerberus_sitting'
-coords = '0_19_19_22_34'
-
-[[spawn]]
 npc = 'death_troll_melee2'
 coords = '0_19_54_3_34'
 
@@ -673,10 +669,6 @@ npc = 'butterfly'
 coords = '0_19_58_60_16'
 
 [[spawn]]
-npc = 'cerberus_sitting'
-coords = '0_20_20_22_34'
-
-[[spawn]]
 npc = 'little_frog'
 coords = '0_20_54_0_45'
 
@@ -1139,10 +1131,6 @@ coords = '0_20_60_45_3'
 [[spawn]]
 npc = 'bat'
 coords = '0_20_60_56_2'
-
-[[spawn]]
-npc = 'cerberus_sitting'
-coords = '0_21_19_22_34'
 
 [[spawn]]
 npc = 'rat'

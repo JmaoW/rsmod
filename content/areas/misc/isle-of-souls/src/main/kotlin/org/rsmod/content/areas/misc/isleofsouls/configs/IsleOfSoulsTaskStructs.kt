@@ -27,6 +27,30 @@ internal object IsleOfSoulsTaskStructs : StructBuilder() {
     /** Task ids 0..1983 have a completion bit, and the vanilla ones end at 1844. */
     const val ENTER_MINING_GUILD_TASK = 1845
 
+    /**
+     * "Defeat Cerberus Before She Summons Souls": the task id after the magic tasks
+     * ([IsleOfSoulsMagicTasks] end at 1871), and the struct after theirs (6271).
+     */
+    const val CERBERUS_BEFORE_SOULS_TASK = 1872
+    const val CERBERUS_BEFORE_SOULS_STRUCT = 6272
+
+    /**
+     * "Defeat the Thermonuclear Smoke Devil 50 / 150 / 300 times", the isle's own counts after
+     * Cerberus' (the cache's Leagues has none for it): task ids after Cerberus' 1872, structs
+     * after 6272.
+     */
+    const val THERMY_KILLS_50_TASK = 1873
+    const val THERMY_KILLS_150_TASK = 1874
+    const val THERMY_KILLS_300_TASK = 1875
+    const val THERMY_KILLS_50_STRUCT = 6273
+    const val THERMY_KILLS_150_STRUCT = 6274
+    const val THERMY_KILLS_300_STRUCT = 6275
+
+    private const val DIFFICULTY_ELITE = 4
+    private const val DIFFICULTY_HARD = 3
+    private const val AREA_KANDARIN = 4
+    private const val NO_SKILL = 0
+
     private const val DIFFICULTY_MEDIUM = 2
     private const val SKILL_MAGIC = 4
     private const val CATEGORY_COMBAT = 2
@@ -61,6 +85,41 @@ internal object IsleOfSoulsTaskStructs : StructBuilder() {
                         category = if (task.combat) CATEGORY_COMBAT else CATEGORY_GENERAL,
                     )
             }
+        }
+        buildCerberusTask()
+        buildThermyTask(50, THERMY_KILLS_50_TASK, DIFFICULTY_HARD)
+        buildThermyTask(150, THERMY_KILLS_150_TASK, DIFFICULTY_HARD)
+        buildThermyTask(300, THERMY_KILLS_300_TASK, DIFFICULTY_ELITE)
+    }
+
+    private fun buildThermyTask(count: Int, id: Int, difficulty: Int) {
+        val name = "Defeat the Thermonuclear Smoke Devil $count times"
+        build("isle_task_thermy_kills_$count") {
+            paramMap =
+                task(
+                    id = id,
+                    name = name,
+                    description = name,
+                    difficulty = difficulty,
+                    area = AREA_KANDARIN,
+                    skill = NO_SKILL,
+                    category = CATEGORY_COMBAT,
+                )
+        }
+    }
+
+    private fun buildCerberusTask() {
+        build("isle_task_cerberus_before_souls") {
+            paramMap =
+                task(
+                    id = CERBERUS_BEFORE_SOULS_TASK,
+                    name = "Defeat Cerberus Before She Summons Souls",
+                    description = "Defeat Cerberus before she summons her souls",
+                    difficulty = DIFFICULTY_ELITE,
+                    area = AREA_ASGARNIA,
+                    skill = NO_SKILL,
+                    category = CATEGORY_COMBAT,
+                )
         }
     }
 

@@ -353,7 +353,7 @@ constructor(
         loot: MutableList<TobLootEntry>,
     ): Boolean {
         if (roll(TobLootMath.CLUE_CHANCE * standing)) {
-            items.named("Clue scroll (elite)")?.let { loot += TobLootEntry(it, 1) }
+            items.named("Scroll box (elite)")?.let { loot += TobLootEntry(it, 1) }
         }
         if (roll(TobLootMath.HOLY_KIT_CHANCE * standing)) {
             items.named("Holy ornament kit")?.let { loot += TobLootEntry(it, 1) }

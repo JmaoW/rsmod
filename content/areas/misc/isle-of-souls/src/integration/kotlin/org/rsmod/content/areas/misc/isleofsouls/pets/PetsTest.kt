@@ -114,14 +114,18 @@ class PetsTest {
             assertEquals(spawned, npc.coords, "stays put until they move")
 
             // Walk east, then run back west over the pet. Every tick: the pet is never on its
-            // owner's tile, only ever on tiles they walked, keeps looking at them and keeps up.
+            // owner's tile, only ever on tiles they walked, keeps looking at them, never takes
+            // more than one step (pets always walk) and keeps up while they walk.
             val walked = mutableSetOf(start, spawned)
-            fun checkFollowing(tick: String) {
+            var last = npc.coords
+            fun checkFollowing(tick: String, keepUp: Int = 2) {
                 assertNotEquals(player.coords, npc.coords, "under its owner on $tick")
                 assertTrue(npc.coords in walked, "off its owner's path on $tick: ${npc.coords}")
                 assertTrue(npc.isFacingOwner(this), "faces its owner on $tick")
                 assertEquals(NpcMode.None, npc.mode)
-                assertTrue(npc.isWithinDistance(player, 2), "keeps up on $tick: ${npc.coords}")
+                assertTrue(last.chebyshevDistance(npc.coords) <= 1, "ran on $tick: ${npc.coords}")
+                last = npc.coords
+                assertTrue(npc.isWithinDistance(player, keepUp), "keeps up on $tick: ${npc.coords}")
             }
             player.enableWalk()
             player.routeRequest = RouteRequestCoord(start.translateX(6))
@@ -134,15 +138,61 @@ class PetsTest {
             assertEquals(start.translateX(6), player.coords)
             assertTrue(npc.isWithinDistance(player, 1), "stops beside its owner: ${npc.coords}")
 
+            // Running, the owner pulls ahead of the walking pet; it catches up once they stop.
             player.enableRun()
             player.routeRequest = RouteRequestCoord(start)
-            repeat(6) {
+            var maxGap = 0
+            repeat(8) {
                 advance(1)
                 walked += player.coords
                 walked += player.lastProcessedCoord
-                checkFollowing("run tick $it")
+                checkFollowing("run tick $it", keepUp = Pets.LEASH_RANGE)
+                maxGap = maxOf(maxGap, npc.coords.chebyshevDistance(player.coords))
             }
+            assertTrue(maxGap >= 2, "dropped back while they ran: gap $maxGap")
+            assertEquals(start, player.coords)
             assertTrue(npc.isWithinDistance(player, 1), "stops beside its owner: ${npc.coords}")
+        }
+
+    @Test
+    fun GameTestState.`turning back at walking pace leaves the pet behind, not in front`() =
+        runPetTest { deps ->
+            player.teleport(spot.translateZ(15))
+            advance(1)
+            val pet = deps.pets.pet("vorki")
+            assertTrue(deps.pets.spawn(player, pet, pet.base))
+            advance(1)
+            val npc = deps.follower(this)
+            val start = player.coords
+            val east = mutableListOf("spawn owner $start pet ${npc.coords}")
+
+            player.enableWalk()
+            player.routeRequest = RouteRequestCoord(start.translateX(6))
+            repeat(9) {
+                advance(1)
+                east +=
+                    "owner ${player.coords.x},${player.coords.z} pet ${npc.coords.x},${npc.coords.z}"
+            }
+            assertEquals(start.translateX(6), player.coords)
+            assertTrue(npc.isWithinDistance(player, 1), "right behind them: $east")
+            assertTrue(npc.coords.x < player.coords.x, "on the west side: $east")
+
+            // Walk back west, over the pet's tile: from then on it trails them, never nearer to
+            // where they are heading than they are.
+            player.routeRequest = RouteRequestCoord(start)
+            val seen = mutableListOf<String>()
+            repeat(10) {
+                advance(1)
+                seen +=
+                    "owner ${player.coords.x},${player.coords.z} pet ${npc.coords.x},${npc.coords.z}"
+                assertNotEquals(player.coords, npc.coords, "under its owner: $seen")
+                assertTrue(
+                    npc.coords.chebyshevDistance(start) >= player.coords.chebyshevDistance(start),
+                    "pet ahead of its owner: $seen",
+                )
+                assertTrue(npc.isWithinDistance(player, 1), "keeps up: $seen")
+            }
+            assertEquals(start, player.coords)
         }
 
     @Test

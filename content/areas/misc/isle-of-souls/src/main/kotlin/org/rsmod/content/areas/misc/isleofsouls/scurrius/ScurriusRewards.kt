@@ -41,7 +41,13 @@ constructor(
             killCounts.addKill(player, boss.visType.name)
             val modify = NpcDropEvents.Modify(boss, player)
             eventBus.publish(modify)
-            val drops = dropRoller.roll(table, modify.multiplier, modify.chanceMultipliers)
+            val drops =
+                dropRoller.roll(
+                    table,
+                    modify.multiplier,
+                    modify.chanceMultipliers,
+                    modify.chanceFloors,
+                )
             val duration = player.lootDropDuration ?: constants.lootdrop_duration
             // Claimed drops (a pet) are handed over by their claimer instead of the floor.
             val claim = NpcDropEvents.Claim(boss, player, drops.toMutableList())

@@ -118,7 +118,6 @@ constructor(
         for (type in listOf(n.berserker, n.seer, n.archer, n.minotaur_routefind, n.sol)) {
             onNpcQueue(type, queues.com_retaliate_player) {}
         }
-        onAiOpPlayer2(n.sol) { solAttack(it.target) }
 
         val deaths: List<Pair<org.rsmod.game.type.npc.NpcType, SeqType?>> =
             listOf(
@@ -145,11 +144,6 @@ constructor(
     private fun StandardNpcAccess.fight(target: Player) {
         val run = colosseum.runOf(npc) ?: return
         enemies.fight(run, npc, target)
-    }
-
-    private fun StandardNpcAccess.solAttack(target: Player) {
-        val run = colosseum.runOf(npc) ?: return
-        sol.attack(run, target)
     }
 
     private suspend fun StandardNpcAccess.die(anim: SeqType?) {
@@ -241,7 +235,21 @@ constructor(
                 else -> return
             }
         }
-        when (colosseum.enter(player)) {
+        // With the Varlamore echo orb, a new run can be Sol Heredit (Echo) instead.
+        var echo = false
+        if (echo_sol_objs.orb in player.inv && colosseum.teamRun(player) == null) {
+            startDialogue {
+                echo =
+                    choice2(
+                        "The Fortis Colosseum.",
+                        false,
+                        "${EchoSolLook.NAME}.",
+                        true,
+                        title = "The echo orb hums. What will you face?",
+                    )
+            }
+        }
+        when (colosseum.enter(player, echo)) {
             ColosseumEntry.Entered,
             ColosseumEntry.Rejoined -> {}
             ColosseumEntry.AlreadyInside -> mes("You are already in the Colosseum.")

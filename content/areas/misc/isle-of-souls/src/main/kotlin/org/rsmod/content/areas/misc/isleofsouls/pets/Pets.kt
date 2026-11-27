@@ -403,7 +403,8 @@ constructor(
 
     private fun keepUp(follower: Follower, npc: Npc) {
         follow(npc, follower.owner)
-        walker.walk(npc, follower.owner, follower.trail, LEASH_RANGE)
+        // Pets always walk, even behind a running owner: they catch up once the owner stops.
+        walker.walk(npc, follower.owner, follower.trail, LEASH_RANGE, run = false)
     }
 
     companion object {

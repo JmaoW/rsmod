@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.rsmod.api.drops.DropEntry
 import org.rsmod.api.drops.DropOutcome
 import org.rsmod.api.drops.DropTable
 import org.rsmod.api.drops.DropTables
@@ -94,6 +95,67 @@ class OsrsDropDataTest {
                 assertTrue(flags.isNotEmpty(), "$boss drops a $key")
                 assertFalse(flags.any { it }, "$boss's $key is not boosted")
             }
+        }
+
+    @Test
+    fun GameTestState.`Cerberus' four uniques are boosted and her pet and jar are tertiary`() =
+        runRealData { deps ->
+            val awake = deps.npcTypes.values.first { it.internalName == "cerberus_attacking" }
+            val table = checkNotNull(deps.dropTables.forNpc(awake.id)) { "Cerberus has a table" }
+            fun entries(list: List<DropEntry>): Map<String, DropEntry> =
+                list
+                    .mapNotNull { entry ->
+                        (entry.outcome as? DropOutcome.Item)?.stack?.let {
+                            deps.objTypes[it.obj].name to entry
+                        }
+                    }
+                    .toMap()
+            val main = entries(table.main)
+            for (unique in
+                listOf(
+                    "Primordial crystal",
+                    "Pegasian crystal",
+                    "Eternal crystal",
+                    "Smouldering stone",
+                )) {
+                val entry = checkNotNull(main[unique]) { "Cerberus drops a $unique" }
+                assertTrue(entry.boosted, "her $unique is boosted")
+            }
+            val tertiary = entries(table.tertiary)
+            assertTrue("Hellpuppy" in tertiary, "the hellpuppy is a tertiary drop")
+            assertTrue("Jar of souls" in tertiary || "Jar of Souls" in tertiary, "so is the jar")
+            val orb = checkNotNull(tertiary["Asgarnia echo orb"]) { "she drops the echo orb" }
+            assertFalse(orb.boosted, "the orb is not boosted")
+        }
+
+    @Test
+    fun GameTestState.`the smoke devil boss drops its echo orb, and its Echo the element`() =
+        runRealData { deps ->
+            fun names(internal: String): List<String> {
+                val npc = deps.npcTypes.values.first { it.internalName == internal }
+                val table = checkNotNull(deps.dropTables.forNpc(npc.id)) { "$internal's table" }
+                return (table.main + table.tertiary)
+                    .mapNotNull { (it.outcome as? DropOutcome.Item)?.stack?.obj }
+                    .map { deps.objTypes[it].name }
+            }
+            assertTrue("Kandarin echo orb" in names("smoke_devil_boss"), "the orb")
+            val echo = names("deadman_breach_smoke_devil")
+            assertTrue("Devil's element" in echo, "the element in $echo")
+            assertFalse("Kandarin echo orb" in echo, "no orb from the Echo")
+        }
+
+    @Test
+    fun GameTestState.`Cerberus (Echo) rolls Cerberus' drops and the dogsword, but no orb`() =
+        runRealData { deps ->
+            val echo = deps.npcTypes.values.first { it.internalName == "deadman_breach_cerberus" }
+            val table = checkNotNull(deps.dropTables.forNpc(echo.id)) { "the Echo has a table" }
+            val names =
+                (table.main + table.tertiary)
+                    .mapNotNull { (it.outcome as? DropOutcome.Item)?.stack?.obj }
+                    .map { deps.objTypes[it].name }
+            assertTrue("The dogsword" in names, "the dogsword in $names")
+            assertTrue("Primordial crystal" in names, "Cerberus' drops too")
+            assertFalse("Asgarnia echo orb" in names, "the Echo does not drop the orb")
         }
 
     @Test

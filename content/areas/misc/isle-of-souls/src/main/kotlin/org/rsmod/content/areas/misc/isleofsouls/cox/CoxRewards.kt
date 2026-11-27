@@ -240,7 +240,7 @@ constructor(
             } else {
                 commons(member.points).forEach(loot::add)
                 if (pick(CoxLootMath.CLUE_ODDS) == 0)
-                    items.named("Clue scroll (elite)")?.let { loot += it to 1 }
+                    items.named("Scroll box (elite)")?.let { loot += it to 1 }
             }
             obj("raids_reward_book")?.let { journal ->
                 if (!owns(player, journal)) loot += journal to 1

@@ -57,7 +57,7 @@ class ToaCacheTest {
                     "Jewel of Amascut",
                     "Tumeken's guardian",
                     "Fossilised dung",
-                    "Clue scroll (elite)",
+                    "Scroll box (elite)",
                 )) {
                 assertNotNull(items.named(name), name)
             }

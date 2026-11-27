@@ -123,6 +123,10 @@ constructor(
         pendingRunWeight = false
         pendingExactMove = null
         pendingFaceAngle = EntityFaceAngle.NULL
+        if (pendingSequence != EntitySeq.NULL) {
+            lastSentSequence = pendingSequence
+            lastSentSequenceClock = currentMapClock
+        }
         pendingSequence = EntitySeq.NULL
         pendingSpotanims.clear()
         activeHeadbars.clear()

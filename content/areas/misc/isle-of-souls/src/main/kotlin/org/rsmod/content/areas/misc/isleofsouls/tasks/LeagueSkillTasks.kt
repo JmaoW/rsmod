@@ -22,6 +22,7 @@ import org.rsmod.content.skills.agility.scripts.Arena
 import org.rsmod.content.skills.cooking.scripts.Cooking
 import org.rsmod.content.skills.crafting.configs.CraftingObjs
 import org.rsmod.content.skills.crafting.scripts.Crafting
+import org.rsmod.content.skills.farming.FarmingEvents
 import org.rsmod.content.skills.firemaking.scripts.Firemaking
 import org.rsmod.content.skills.fishing.scripts.Fishing
 import org.rsmod.content.skills.fletching.scripts.Fletching
@@ -81,6 +82,7 @@ constructor(
     private val levelTasks: LeagueLevelTasks,
     private val hunterTasks: LeagueHunterTasks,
     private val agilityTasks: LeagueAgilityTasks,
+    private val farmingTasks: LeagueFarmingTasks,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onEvent<SpellCast> { checkMilestones(player, stats.magic) }
@@ -127,6 +129,21 @@ constructor(
             hunterTasks.onBirdhouseCollected(player)
             checkMilestones(player, stats.hunter)
         }
+        onEvent<FarmingEvents.Raked> {
+            farmingTasks.onRaked(player)
+            checkMilestones(player, stats.farming)
+        }
+        onEvent<FarmingEvents.Planted> { farmingTasks.onPlanted(player, patch) }
+        onEvent<FarmingEvents.Protected> { farmingTasks.onProtected(player) }
+        onEvent<FarmingEvents.Harvested> {
+            farmingTasks.onHarvested(player, crop)
+            checkMilestones(player, stats.farming)
+        }
+        onEvent<FarmingEvents.Checked> {
+            farmingTasks.onChecked(player, crop)
+            checkMilestones(player, stats.farming)
+        }
+        onEvent<FarmingEvents.CompostTaken> { farmingTasks.onCompostTaken(player, tier) }
         onEvent<EssenceMine.MineVisited> { tracker.complete(player, TASK_VISIT_ESSENCE_MINE) }
         onEvent<EssenceMine.EssenceMined> { onEssenceMined(player, pure) }
         onEvent<Runecrafting.RunesCrafted> { onRunesCrafted(player, altar, essence, runes) }
@@ -927,6 +944,10 @@ constructor(
             Milestone.Xp(257, stats.hunter, 25_000_000),
             Milestone.Xp(1475, stats.hunter, 35_000_000),
             Milestone.Xp(1498, stats.hunter, 50_000_000),
+            Milestone.Level(270, stats.farming, 99),
+            Milestone.Xp(271, stats.farming, 25_000_000),
+            Milestone.Xp(1482, stats.farming, 35_000_000),
+            Milestone.Xp(1505, stats.farming, 50_000_000),
             Milestone.Level(248, stats.thieving, 99),
             Milestone.Xp(249, stats.thieving, 25_000_000),
             Milestone.Xp(1471, stats.thieving, 35_000_000),

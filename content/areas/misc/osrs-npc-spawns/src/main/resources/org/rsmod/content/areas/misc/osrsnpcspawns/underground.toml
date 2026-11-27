@@ -11033,26 +11033,6 @@ npc = 'qip_obs_goblin_female1'
 coords = '0_36_146_60_55'
 
 [[spawn]]
-npc = 'smoke_devil'
-coords = '0_36_147_47_40'
-
-[[spawn]]
-npc = 'smoke_devil'
-coords = '0_36_147_50_47'
-
-[[spawn]]
-npc = 'smoke_devil'
-coords = '0_36_147_54_37'
-
-[[spawn]]
-npc = 'smoke_devil_boss'
-coords = '0_36_147_56_44'
-
-[[spawn]]
-npc = 'smoke_devil'
-coords = '0_36_147_63_47'
-
-[[spawn]]
 npc = 'sote_lady_trahaearn_cave'
 coords = '0_36_149_30_38'
 

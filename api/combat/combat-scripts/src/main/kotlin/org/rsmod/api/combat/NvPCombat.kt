@@ -23,6 +23,7 @@ import org.rsmod.api.player.output.soundSynth
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.type.obj.ObjTypeList
+import org.rsmod.game.type.seq.SeqTypeList
 
 internal class NvPCombat
 @Inject
@@ -30,6 +31,7 @@ constructor(
     private val accuracy: AccuracyFormulae,
     private val maxHits: MaxHitFormulae,
     private val objTypes: ObjTypeList,
+    private val seqTypes: SeqTypeList,
     private val masteries: CombatMasteryEffects,
 ) {
     fun attack(access: StandardNpcAccess, target: Player, attack: CombatAttack.NpcMelee) {
@@ -80,7 +82,7 @@ constructor(
         target.queueCombatRetaliate(npc)
 
         target.queueHit(npc, 1, HitType.Melee, damage, modifier = hitModifier())
-        target.combatPlayDefendAnim(objTypes)
+        target.combatPlayDefendAnim(objTypes, seqTypes)
     }
 
     /** The standard hit modifier, followed by the fourth combat mastery passive. */

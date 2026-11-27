@@ -62,6 +62,7 @@ import org.rsmod.game.type.hitmark.HitmarkTypeGroup
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.proj.ProjAnimType
+import org.rsmod.game.type.seq.SeqTypeList
 import org.rsmod.game.type.spot.SpotanimType
 import org.rsmod.game.type.stat.StatType
 import org.rsmod.game.type.synth.SynthType
@@ -73,6 +74,7 @@ constructor(
     private val random: GameRandom,
     private val eventBus: EventBus,
     private val objTypes: ObjTypeList,
+    private val seqTypes: SeqTypeList,
     private val worldRepo: WorldRepository,
     private val accuracy: AccuracyFormulae,
     private val maxHits: MaxHitFormulae,
@@ -778,7 +780,7 @@ constructor(
         val hit = target.queueHit(source, delay, HitType.Melee, damage, modifier = modifier)
         target.heroPoints(source, min(hit.damage, target.hitpoints))
         publishHit(source, target, HitType.Melee, hit.damage, null)
-        target.combatPlayDefendAnim(objTypes)
+        target.combatPlayDefendAnim(objTypes, seqTypes)
         return hit
     }
 
@@ -1226,7 +1228,7 @@ constructor(
             )
         target.heroPoints(source, min(hit.damage, target.hitpoints))
         publishHit(source, target, HitType.Ranged, hit.damage, ammo)
-        target.combatPlayDefendAnim(objTypes, clientDelay)
+        target.combatPlayDefendAnim(objTypes, seqTypes, clientDelay)
         target.combatPlayDefendSpot(objTypes, ammo, clientDelay)
         return hit
     }
@@ -1772,7 +1774,7 @@ constructor(
                 sourceSecondary = spell,
             )
         target.heroPoints(source, min(hit.damage, target.hitpoints))
-        target.combatPlayDefendAnim(objTypes, clientDelay)
+        target.combatPlayDefendAnim(objTypes, seqTypes, clientDelay)
         return hit
     }
 

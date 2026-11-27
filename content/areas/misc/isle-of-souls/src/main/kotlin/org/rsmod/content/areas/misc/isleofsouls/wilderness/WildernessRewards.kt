@@ -96,7 +96,12 @@ constructor(
             winners.map { (player, _) ->
                 val modify = NpcDropEvents.Modify(npc, player)
                 eventBus.publish(modify)
-                dropRoller.roll(table, modify.multiplier, modify.chanceMultipliers)
+                dropRoller.roll(
+                    table,
+                    modify.multiplier,
+                    modify.chanceMultipliers,
+                    modify.chanceFloors,
+                )
             }
         // One unique roll per kill: the top damager's, given to one of the ten by share.
         val unique = rolls.first().firstOrNull { kind(it) == Kind.Unique }
@@ -189,6 +194,6 @@ constructor(
 
         private val PET_WORDS = listOf("callisto cub", "venenatis spiderling", "vet'ion jr")
 
-        private val CLUE_WORDS = listOf("clue scroll")
+        private val CLUE_WORDS = listOf("clue scroll", "scroll box")
     }
 }

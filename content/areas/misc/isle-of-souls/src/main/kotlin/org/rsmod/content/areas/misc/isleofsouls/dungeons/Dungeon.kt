@@ -436,6 +436,23 @@ enum class Dungeon(
         arrival = CoordGrid(2882, 5310, 2),
         areas = listOf(DungeonArea(2816, 5184, 2943, 5375)),
         exits = listOf(DungeonExit(DungeonLocs.godwars_rope, CoordGrid(2881, 5311, 2), true)),
+    ),
+    /**
+     * The Hespori's cave below the Farming Guild, entered from beside the isle's farm. Its patch
+     * belongs to the farming skill (the Hespori grows the moment it is planted); the fight is to
+     * come. Arrival is in front of the cave's way out, south of the patch.
+     */
+    HESPORI_CAVE(
+        key = "hespori",
+        title = "Hespori Cave",
+        entranceType = DungeonLocs.hespori_entrance,
+        entrance = CoordGrid(2211, 2959, 0),
+        angle = LocAngle.West,
+        front = CoordGrid(2212, 2958, 0),
+        climbIn = false,
+        arrival = CoordGrid(1247, 10081, 0),
+        areas = listOf(DungeonArea(1232, 10072, 1262, 10100, level = 0)),
+        exits = listOf(DungeonExit(DungeonLocs.hespori_exit, CoordGrid(1242, 10081, 0), false)),
     );
 
     companion object {

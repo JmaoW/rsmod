@@ -32,6 +32,20 @@ object IsleOfSoulsTaskTexts {
     val edits =
         listOf(
             // Tasks that already complete anywhere, whose text still named a place.
+            // Farming tasks that named a place: they complete at the isle's farm.
+            Edit(516, "Harvest Some Sweetcorn", "Harvest some Sweetcorn from an Allotment patch"),
+            Edit(779, "Harvest Any Herb You've Grown", "Harvest any herb you've grown"),
+            Edit(576, "Harvest a Snapdragon", "Harvest a Snapdragon you've grown"),
+            Edit(
+                858,
+                "Check a grown Potato Cactus",
+                "Check the health of a Potato Cactus you've grown",
+            ),
+            Edit(
+                703,
+                "Check a grown Dragonfruit Tree",
+                "Check the health of a Dragonfruit Tree you've grown",
+            ),
             Edit(700, "Fletch 100 Maple Longbow (u)", "Fletch 100 Maple Longbow (u)"),
             Edit(981, "Craft an Air Battlestaff", "Craft an Air Battlestaff"),
             Edit(1572, "Craft some Pottery", "Craft some Pottery"),

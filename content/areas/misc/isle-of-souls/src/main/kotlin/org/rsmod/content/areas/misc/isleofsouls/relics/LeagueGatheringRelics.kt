@@ -9,6 +9,7 @@ import org.rsmod.api.random.GameRandom
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.areas.misc.isleofsouls.cerberus.InfernalToolEffects
 import org.rsmod.content.areas.misc.isleofsouls.configs.isle_objs
 import org.rsmod.content.skills.cooking.scripts.Cooking
 import org.rsmod.content.skills.firemaking.scripts.Firemaking
@@ -40,6 +41,9 @@ import org.rsmod.plugin.scripts.ScriptContext
  *   fishing and tool substitution live in the fishing skill itself.
  * - Friendly Forager: gathering also finds a grimy herb (see [LeagueForager]).
  *
+ * A charged infernal tool then gets its own go at each roll the relics left alone (see
+ * [InfernalToolEffects]).
+ *
  * Each tool's "Toggle" option switches these effects (see [LeagueRelicToggleScript]), and auto-bank
  * can be turned off for each one. The Hunter effects of Animal Wrangler and Friendly Forager are in
  * [LeagueHunterRelics].
@@ -55,6 +59,7 @@ constructor(
     private val xpMods: XpModifiers,
     private val eventBus: EventBus,
     private val toggles: RelicToggles,
+    private val infernal: InfernalToolEffects,
 ) : PluginScript() {
     /** Ores mined from each rock since it last depleted, for rocks mined with Power Miner. */
     private val oresMined = HashMap<CoordGrid, Int>()
@@ -69,17 +74,8 @@ constructor(
         }
 
         onEvent<Mining.MineRoll> {
-            if (!tools.isActive(player, RelicItem.PowerMiner)) {
-                return@onEvent
-            }
-            if (!success) {
-                success = random.randomDouble() < SECOND_CHANCE
-            }
-            bank = toggles.isOn(player, RelicToggle.MiningBank)
-            if (success) {
-                autoSmelt(this)
-                autoCutGem(this)
-            }
+            powerMiner(this)
+            infernal.onMine(this)
         }
 
         onEvent<Mining.MineOre> {
@@ -99,25 +95,8 @@ constructor(
         onEvent<Woodcutting.CutLogs> { forager.onGather(player) }
 
         onEvent<Fishing.CatchRoll> {
-            if (!tools.isActive(player, RelicItem.AnimalWrangler)) {
-                return@onEvent
-            }
-            if (!success) {
-                success = random.randomDouble() < SECOND_CHANCE
-            }
-            if (!success) {
-                return@onEvent
-            }
-
-            // Stackable fish (raw karambwanji) stay in the inventory, as they are used as bait.
-            bank = toggles.isOn(player, RelicToggle.FishingBank) && !objTypes[fish].isStackable
-            if (!toggles.isOn(player, RelicToggle.AutoCook)) {
-                return@onEvent
-            }
-            val recipe = Cooking.recipe(fish) ?: return@onEvent
-            product = recipe.cooked
-            player.statAdvance(stats.cooking, recipe.xp * xpMods.get(player, stats.cooking))
-            eventBus.publish(Cooking.Cooked(player, fish, recipe.cooked))
+            animalWrangler(this)
+            infernal.onCatch(this)
         }
 
         onEvent<Fishing.FishCaught> { forager.onGather(player) }
@@ -129,16 +108,59 @@ constructor(
         }
 
         onEvent<Woodcutting.CutRoll> {
-            if (!tools.isActive(player, RelicItem.Lumberjack)) {
-                return@onEvent
-            }
-            if (!success) {
-                success = random.randomDouble() < SECOND_CHANCE
-            }
-            bank = toggles.isOn(player, RelicToggle.WoodcuttingBank)
-            if (success) {
-                processLogs(this)
-            }
+            lumberjack(this)
+            infernal.onCut(this)
+        }
+    }
+
+    private fun powerMiner(roll: Mining.MineRoll) {
+        if (!tools.isActive(roll.player, RelicItem.PowerMiner)) {
+            return
+        }
+        if (!roll.success) {
+            roll.success = random.randomDouble() < SECOND_CHANCE
+        }
+        roll.bank = toggles.isOn(roll.player, RelicToggle.MiningBank)
+        if (roll.success) {
+            autoSmelt(roll)
+            autoCutGem(roll)
+        }
+    }
+
+    private fun animalWrangler(roll: Fishing.CatchRoll) {
+        val player = roll.player
+        if (!tools.isActive(player, RelicItem.AnimalWrangler)) {
+            return
+        }
+        if (!roll.success) {
+            roll.success = random.randomDouble() < SECOND_CHANCE
+        }
+        if (!roll.success) {
+            return
+        }
+
+        // Stackable fish (raw karambwanji) stay in the inventory, as they are used as bait.
+        roll.bank =
+            toggles.isOn(player, RelicToggle.FishingBank) && !objTypes[roll.fish].isStackable
+        if (!toggles.isOn(player, RelicToggle.AutoCook)) {
+            return
+        }
+        val recipe = Cooking.recipe(roll.fish) ?: return
+        roll.product = recipe.cooked
+        player.statAdvance(stats.cooking, recipe.xp * xpMods.get(player, stats.cooking))
+        eventBus.publish(Cooking.Cooked(player, roll.fish, recipe.cooked))
+    }
+
+    private fun lumberjack(roll: Woodcutting.CutRoll) {
+        if (!tools.isActive(roll.player, RelicItem.Lumberjack)) {
+            return
+        }
+        if (!roll.success) {
+            roll.success = random.randomDouble() < SECOND_CHANCE
+        }
+        roll.bank = toggles.isOn(roll.player, RelicToggle.WoodcuttingBank)
+        if (roll.success) {
+            processLogs(roll)
         }
     }
 

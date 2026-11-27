@@ -1925,6 +1925,15 @@ examine = 'Stay away from smoke, kids.'
 [[config]]
 npc = 'smoke_devil_boss'
 examine = 'Woah.'
+slayer_xp = 240.0
+defence_light = 900
+defence_standard = 900
+defence_heavy = 900
+poison_immunity = true
+venom_immunity = 'Immune'
+cannon_immunity = true
+elemental_weakness_type = 'Air'
+elemental_weakness_percent = 20
 
 [[config]]
 npc = 'seed_merchant'
@@ -22588,6 +22597,15 @@ examine = 'This ghost looks quite rebellious.'
 [[config]]
 npc = 'cerberus_attacking'
 examine = 'A three-headed gigantic hound. Guardian of the River of Souls.'
+attack_type = 'Stab'
+slayer_xp = 690.0
+defence_light = 100
+defence_standard = 100
+defence_heavy = 100
+poison_immunity = true
+venom_immunity = 'Immune'
+elemental_weakness_type = 'Water'
+elemental_weakness_percent = 40
 
 [[config]]
 npc = 'cerberus_sitting'
@@ -47467,6 +47485,16 @@ examine = 'How does he suck blood now?'
 [[config]]
 npc = 'deadman_breach_cerberus'
 examine = 'A three-headed gigantic hound. Guardian of the River of Souls.'
+# Cerberus (Echo) on the Isle of Souls (EchoCerberusNpcEdits), as in Raging Echoes.
+attack_type = 'Stab'
+slayer_xp = 2106.0
+defence_light = 100
+defence_standard = 100
+defence_heavy = 100
+poison_immunity = true
+venom_immunity = 'Immune'
+elemental_weakness_type = 'Water'
+elemental_weakness_percent = 40
 
 [[config]]
 npc = 'deadman_breach_bees'
@@ -47475,6 +47503,17 @@ examine = 'Not the bees!'
 [[config]]
 npc = 'deadman_breach_smoke_devil'
 examine = 'Woah.'
+# The Thermonuclear smoke devil (Echo) on the Isle of Souls (EchoThermyNpcEdits), as in Raging
+# Echoes: the wiki's ranged defence and immunities, and the normal boss's weakness and Slayer XP.
+slayer_xp = 240.0
+defence_light = 900
+defence_standard = 900
+defence_heavy = 900
+poison_immunity = true
+venom_immunity = 'Immune'
+cannon_immunity = true
+elemental_weakness_type = 'Air'
+elemental_weakness_percent = 20
 
 [[config]]
 npc = 'deadman_breach_jaguar_warrior'

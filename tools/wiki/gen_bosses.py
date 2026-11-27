@@ -121,10 +121,11 @@ FIGHTS = {
     "olm": dict(npcs=["olm_head", "olm_hand_left", "olm_hand_right"],
                 labels=["Head", "Left claw", "Right claw"], tables=[],
                 cox_base={"olm_head": "olm_head", "olm_hand_left": "olm_left_claw", "olm_hand_right": "olm_right_claw"}),
+    "cerberus": dict(npcs=["cerberus_attacking"], tables=[("Cerberus", "Cerberus", None)]),
     # Not built yet: stats only, so the planned page has something to show.
-    "cerberus": dict(npcs=["name:Cerberus"], tables=[]),
     "grotesque_guardians": dict(npcs=["name:Dusk", "name:Dawn"], tables=[]),
-    "thermonuclear_smoke_devil": dict(npcs=["name:Thermonuclear smoke devil"], tables=[]),
+    "thermonuclear_smoke_devil": dict(npcs=["smoke_devil_boss"],
+                                      tables=[("Thermonuclear smoke devil", "Thermonuclear smoke devil", None)]),
     "hespori": dict(npcs=["name:Hespori"], tables=[]),
 }
 
@@ -160,6 +161,8 @@ def isle_entrances():
     out["obor"] = ("Obor's gate", 3095, 9831, 0)          # GiantConfigs: gate at 3095,9832-3 in Edgeville Dungeon
     out["bryophyta"] = ("Bryophyta's gate", 3174, 9900, 0)  # gate at 3174,9901 in the Varrock Sewers
     out["scurrius"] = ("Broken bars", 3281, 9867, 0)      # ScurriusScript: the bars at 3282,9867
+    out["cerberus"] = ("Cave in the hellhound area", 2873, 9847, 0)  # CerberusRoom.taverleyFront, Taverley Dungeon
+    out["thermy"] = ("Crevice", 2379, 9452, 0)  # ThermyArena.exit, the dungeon's side of the boss crevice
     return out
 
 
@@ -191,9 +194,10 @@ PAGES = {
                      entrances=["gauntlet"]),
     "colosseum": dict(fights=["sol"], clog=["Fortis Colosseum"],
                       tasks=[1655, 1662, 1664, 1665, 1666, 1667, 1668, 1669, 1670, 1671, 1672, 1683, 1684], entrances=["colosseum"]),
-    "cerberus": dict(fights=["cerberus"], clog=["Cerberus"], tasks=[], entrances=[]),
+    "cerberus": dict(fights=["cerberus"], clog=["Cerberus"], tasks=[807, 1392, 1393, 1394, 799, 767, 1872], entrances=["cerberus"]),
     "grotesque_guardians": dict(fights=["grotesque_guardians"], clog=["Grotesque Guardians"], tasks=[], entrances=[]),
-    "thermonuclear_smoke_devil": dict(fights=["thermonuclear_smoke_devil"], clog=["Thermonuclear Smoke Devil"], tasks=[], entrances=[]),
+    "thermonuclear_smoke_devil": dict(fights=["thermonuclear_smoke_devil"], clog=["Thermonuclear Smoke Devil"],
+                                      tasks=[719, 1873, 1874, 1875, 723], entrances=["thermy"]),
     "hespori": dict(fights=["hespori"], clog=["Hespori"], tasks=[], entrances=[]),
 }
 

@@ -15,28 +15,41 @@ public class DropRoller @Inject constructor(private val random: GameRandom) {
      *
      * [chanceMultipliers] gives single items (by obj id) their own factor instead of [multiplier],
      * whether or not their entry is boosted, at any depth of the table.
+     *
+     * [chanceFloors] gives single items (by obj id) a lowest chance: an entry for one of them that
+     * would be less likely (after its multiplier) is rolled at the floor instead. The league's
+     * Treasure Arbiter relic uses it to make every clue a monster can drop at least 1 in 15.
      */
     public fun roll(
         table: DropTable,
         multiplier: Double = 1.0,
         chanceMultipliers: Map<Int, Double> = emptyMap(),
+        chanceFloors: Map<Int, Double> = emptyMap(),
     ): List<DropResult> {
         require(multiplier > 0.0) { "Drop multiplier must be positive: $multiplier" }
         require(chanceMultipliers.values.all { it > 0.0 }) {
             "Drop chance multipliers must be positive: $chanceMultipliers"
         }
+        require(chanceFloors.values.all { it in 0.0..1.0 }) {
+            "Drop chance floors must be between 0 and 1: $chanceFloors"
+        }
         val results = ArrayList<DropResult>()
         objMultipliers = chanceMultipliers
+        objFloors = chanceFloors
         try {
             collect(table, multiplier, results, depth = 0)
         } finally {
             objMultipliers = emptyMap()
+            objFloors = emptyMap()
         }
         return results
     }
 
     /** The item factors of the roll in progress (rolls never overlap: the game is one thread). */
     private var objMultipliers: Map<Int, Double> = emptyMap()
+
+    /** The item floors of the roll in progress. */
+    private var objFloors: Map<Int, Double> = emptyMap()
 
     private fun collect(
         table: DropTable,
@@ -96,11 +109,14 @@ public class DropRoller @Inject constructor(private val random: GameRandom) {
     private fun DropEntry.effectiveChance(multiplier: Double): Double {
         val item = outcome as? DropOutcome.Item
         val own = item?.let { objMultipliers[it.stack.obj.id] }
-        return when {
-            own != null -> chance * own
-            boosted -> chance * multiplier
-            else -> chance
-        }
+        val scaled =
+            when {
+                own != null -> chance * own
+                boosted -> chance * multiplier
+                else -> chance
+            }
+        val floor = item?.let { objFloors[it.stack.obj.id] } ?: return scaled
+        return maxOf(scaled, floor)
     }
 
     private fun DropStack.roll(boosted: Boolean): DropResult =

@@ -735,8 +735,8 @@ window.ISLE_BOSSES = {
         "Splinters charge Dizana's quiver; the Shrine of Ralos in the lobby blesses it for 150,000 splinters. An echo crystal on guardian boots makes echo boots."
       ],
       echo: {
-        name: "Echo Sol Heredit", tracker: "Sol Heredit (echo)",
-        text: "Skips straight to the last wave. Drops the sunlight spear and sunlit bracers."
+        name: "Sol Heredit (Echo)", tracker: "Sol Heredit (echo)",
+        text: "Built, as he was in Raging Echoes. Beating Sol Heredit puts a <b>Varlamore echo orb</b> in the chest; carry it through the tunnel and you can choose the Echo instead of the Colosseum. That run is his wave alone, with no modifiers and no Glory. He has 1,725 hitpoints and is pale lavender with magenta boots. Molten sand falls from the start, four healing totems (one hit each) come at every phase change and heal him 17 each until killed, and the light crystals walk along their edges to line up with you. His chest has wave 12's loot plus the <b>Sunlight spear</b> (1 in 5, always on your 10th kill if you have not had it) and the <b>Sunlit bracers</b> (1 in 7, always on your 14th)."
       },
       differences: [
         "A duo run (the main game is solo); the duo rules above are the isle's own.",
@@ -748,10 +748,46 @@ window.ISLE_BOSSES = {
 
     // ------------------------------------------------------------------ planned
     {
-      id: "cerberus", name: "Cerberus", group: "planned", built: false, tracker: ["Cerberus"],
-      summary: "Planned. Needed first for the Cerberus echo boss.",
-      intro: ["Cerberus, the hellhound of Taverley Dungeon's Slayer cave, is planned but not built yet."],
-      echo: { name: "Echo Cerberus", tracker: "Cerberus (echo)", text: "Drops the echo godsword. Needs the normal Cerberus first." },
+      id: "cerberus", name: "Cerberus", group: "bosses", tracker: ["Cerberus"],
+      summary: "The three-headed hellhound below the Taverley Dungeon: three styles, her souls and lava.",
+      intro: [
+        "The full Cerberus fight in a lair of your own. She uses all three styles, and below two thirds and one third of her hitpoints her souls and her lava join in."
+      ],
+      getThere: [
+        "Go down the Taverley Dungeon entrance, {dir:taverley}, and make your way to the hellhound area. <i>Crawl</i> into the cave on its east wall to reach the Key Master.",
+        "<i>Turn</i> any of his three iron winches to enter your team's lair. You need <b>91 Slayer</b> (boosts count) but no Slayer task. <i>Peek</i> at a winch, or <i>Listen</i> to the Key Master, to hear how many of your team are inside.",
+        "The portcullis behind you in the passage leads back to the Key Master. A <b>Key master teleport</b> (one of her drops) takes you straight to him."
+      ],
+      team: [
+        "Your team gets its own lair. All three winches lead to it.",
+        "She sits in the middle of her chamber until someone walks in, then stands up and a wall of flames rises across the passage behind you. Walking through the flames burns you for 5.",
+        "If nobody is in the chamber for a few seconds she sits down again with all her hitpoints.",
+        "Drops fall at her middle, and she sits down again {secs:15} after a kill."
+      ],
+      fights: [
+        {
+          id: "cerberus", name: "Cerberus",
+          text: ["An attack every 6 ticks from up to 10 tiles away. Her pattern is fixed, so you can count it: the triple attack first and every 10th attack after; the souls every 7th attack under 400 hitpoints; lava every 5th under 200. When two would come together the triple comes first, then the souls. A soul or lava turn is a normal attack 1 time in 10."],
+          attacks: [
+            { name: "Bite, ranged and magic", text: "Up to 23 each. She only bites when you are next to her. Pray Protect from Magic or Missiles." },
+            { name: "Triple attack", text: "Magic, ranged 2 ticks later, then a bite 2 ticks after that, which reaches you from any distance. Switch prayers in time." },
+            { name: "Summoned Souls", text: "She howls, and three souls (red is melee, green is ranged, blue is magic) rise behind her. They attack you one at a time, west to east, 2 ticks apart. With the right prayer each drains 30 Prayer (15 with a spectral spirit shield). Without it each hits for 30 (22 with an elysian spirit shield), and eating won't save you." },
+            { name: "Lava", text: "She growls and spits three pools: one where you stand, two at random. A pool hits for 10 as it lands and 15 every second tick while you stand in it. An anti-dragon shield or antifire potion lowers the burn to 12, a super antifire to 11. Step off." }
+          ]
+        }
+      ],
+      loot: [
+        "Use a <b>primordial</b>, <b>pegasian</b> or <b>eternal crystal</b> on dragon, ranger or infinity boots to make primordial, pegasian or eternal boots. You need 60 Magic and 60 Runecraft, and get 200 experience in each.",
+        "Use the <b>smouldering stone</b> on a dragon axe (61 Woodcutting, 85 Firemaking), dragon pickaxe (61 Mining, 85 Smithing) or dragon harpoon (75 Fishing, 85 Cooking) to make the infernal tool, with 5,000 charges. Boosts don't count. You get 200 experience in the tool's skill and 350 in the other.",
+        "While a charged infernal tool is wielded or carried, each log, ore or fish has a 1 in 3 chance to be burnt, smelted or cooked away: half the Firemaking or Cooking experience (no level needed), or the wiki's Smithing experience per ore. Each one spends a charge. The harpoon only cooks fish caught with a harpoon; clay and amethyst are never smelted.",
+        "<b>Toggle</b> turns the burning off or on, <b>Check</b> shows the charges left. A smouldering stone or the dragon tool adds 5,000 charges at any time. With none left the tool is uncharged and works like the dragon one.",
+        "A relic that auto-burns, smelts, cooks or fletches goes first, so the tool keeps its charges for those."
+      ],
+      echo: { name: "Cerberus (Echo)", tracker: "Cerberus (echo)", text: "Built, as she was in Raging Echoes. Cerberus drops the <b>Asgarnia echo orb</b> (1 in 50); carry it and a winch asks which Cerberus you want to face. The Echo has a lair of her own and 1,620 hitpoints. She attacks in blocks of eight, one style each (magic, then ranged, then melee); her 4th and 8th attacks are two lava lines that spread towards where you stood and stay for the rest of the fight. After each block, and once below half hitpoints, three rows of souls attack front row first: pray against each or take 30 (they drain no Prayer). She drops <b>the dogsword</b> (1 in 25, and always on your 50th kill if you have not had one) and also rolls Cerberus' table." },
+      differences: [
+        "No Slayer task is needed, as in Raging Echoes. All three winches lead to the same lair.",
+        "Ward of Arceuus is not in the league, so only the spectral spirit shield lowers the souls' drain."
+      ],
       osrs: "Cerberus"
     },
     {
@@ -762,10 +798,36 @@ window.ISLE_BOSSES = {
       osrs: "Grotesque Guardians"
     },
     {
-      id: "thermonuclear_smoke_devil", name: "Thermonuclear smoke devil", group: "planned", built: false, tracker: ["Thermonuclear smoke devil"],
-      summary: "Planned. Needed first for its echo boss.",
-      intro: ["The boss of the Smoke Devil Dungeon is planned but not built yet. Its dungeon is already open (entrance {dir:smoke})."],
-      echo: { name: "Echo Thermonuclear smoke devil", tracker: "Thermonuclear smoke devil (echo)", text: "Drops the devil's element. Needs the normal boss first." },
+      id: "thermonuclear_smoke_devil", name: "Thermonuclear smoke devil", group: "bosses", tracker: ["Thermonuclear smoke devil"],
+      summary: "The giant smoke devil of the Smoke Devil Dungeon: fast smoke that no prayer stops, in a smoky lair.",
+      intro: [
+        "The Thermonuclear smoke devil in a lair of your own. It throws smoke every 2 ticks that goes through protection prayers, and the lair's smoke hurts anyone without a mask."
+      ],
+      getThere: [
+        "Go into the Smoke Devil Dungeon, {dir:smoke}, and head north-west to the crevice in the wall.",
+        "<i>Use</i> the crevice to enter your team's lair. You need <b>93 Slayer</b> (boosts don't count) but no Slayer task. <i>Peek</i> tells you how many of your team are inside.",
+        "The crevice inside the lair takes you back to the dungeon."
+      ],
+      team: [
+        "Your team gets its own lair, with the boss and four smoke devils.",
+        "The boss is not aggressive: it waits in the middle of the lair until someone attacks it, then goes for the nearest player.",
+        "Wear a <b>face mask</b>, <b>gas mask</b> or <b>slayer helmet</b>. Without one, every 4 ticks you cough, take 3 damage and lose a level of Attack, Strength, Defence, Ranged, Magic and Agility, down to half your level. The smoke never takes your last hitpoint.",
+        "Drops fall at its middle, and the next one appears {secs:15} after a kill. The smoke devils come back on their own."
+      ],
+      fights: [
+        {
+          id: "thermonuclear_smoke_devil", name: "Thermonuclear smoke devil",
+          text: ["One attack every 2 ticks from up to 8 tiles away. It walks through players and monsters, so you can't hide it behind your team."],
+          attacks: [
+            { name: "Smoke", text: "Up to 8. Its Ranged against your Magic defence, so magic defence helps. It is typeless: protection prayers do nothing." }
+          ]
+        }
+      ],
+      echo: { name: "Thermonuclear smoke devil (Echo)", tracker: "Thermonuclear smoke devil (echo)", text: "Built, as it was in Raging Echoes. The boss drops the <b>Kandarin echo orb</b> (1 in 50); carry it and the crevice asks which you want to face. The Echo has a lair of its own, 1,200 hitpoints, and stands still. It raises a ring of 12 resonance tiles, then throws 12 orbs in groups of three (ranged, magic, ranged, magic; below half hitpoints magic-ranged-magic or ranged-magic-ranged). An orb does nothing if you stand on a resonance tile with the right protection prayer, half on a tile with the wrong one, and all of it off a tile; each tile stops one orb. Then it charges a special that hits harder the closer you stand (8 at the far wall), and prays against the style you last hit it with. It drops <b>the devil's element</b> (1 in 25, and always on your 50th kill if you have not had one) and also rolls the normal table." },
+      differences: [
+        "No Slayer task is needed, as for the echo bosses in Raging Echoes. Boosts still don't count towards the 93 Slayer.",
+        "The lair's smoke numbers are the isle's own: the wiki only says it hurts more than the dungeon's."
+      ],
       osrs: "Thermonuclear smoke devil"
     },
     {

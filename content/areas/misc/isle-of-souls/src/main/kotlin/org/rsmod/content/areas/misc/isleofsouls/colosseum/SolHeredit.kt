@@ -4,8 +4,7 @@ import jakarta.inject.Inject
 import kotlin.math.abs
 import kotlin.math.sign
 import org.rsmod.api.config.refs.varbits
-import org.rsmod.api.npc.interact.AiPlayerInteractions
-import org.rsmod.api.npc.opPlayer2
+import org.rsmod.api.npc.hit.healHitpoints
 import org.rsmod.api.player.cinematic.Cinematic
 import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.mes
@@ -14,8 +13,8 @@ import org.rsmod.api.player.worn.WornUnequipOp
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcMode
 import org.rsmod.game.entity.util.PathingEntityCommon
-import org.rsmod.game.interact.InteractionPlayerOp
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.game.type.spot.SpotanimType
@@ -48,8 +47,11 @@ class SolGrapple(val slot: Wearpos, val part: String, val target: Player, val st
     var clickedAt = -1
 }
 
-/** Sol Heredit's fight in a run's wave 12. */
-class SolFight(val npc: Npc) {
+/** One of Sol Heredit (Echo)'s healing totems: it heals him from [nextHeal] on, until killed. */
+class EchoTotem(val npc: Npc, var nextHeal: Int)
+
+/** Sol Heredit's fight in a run's wave 12; [echo] for Sol Heredit (Echo). */
+class SolFight(val npc: Npc, val echo: Boolean = false) {
     var phase = 0
 
     /** He opens the fight, and every phase, with a Spear (wiki). */
@@ -65,6 +67,9 @@ class SolFight(val npc: Npc) {
     var enragedSandIn = SolHeredit.ENRAGED_SAND_EVERY
     var grapple: SolGrapple? = null
 
+    /** Sol Heredit (Echo)'s healing totems, from his phase changes. */
+    val totems = ArrayList<EchoTotem>()
+
     /** He died: the run is won once his death animation has played, at [deathAt]. */
     var dead = false
     var deathAt = 0
@@ -73,7 +78,7 @@ class SolFight(val npc: Npc) {
 /**
  * Wave 12: Sol Heredit (wiki: "Sol Heredit", "Fortis Colosseum/Strategies"; RSPS facts via tsps,
  * marked).
- * - Spear and Shield are AoE attacks of up to 44 typeless damage landing 2 ticks after the swing,
+ * - Spear and Shield are AoE attacks of up to 44 typeless damage landing 3 ticks after the swing,
  *   which need him beside his target; he cannot move for 4 ticks from one. A second Spear or Shield
  *   in a row uses the second pattern; another attack or a special resets it. Spears are 7-tick and
  *   Shields 6-tick attacks, a tick faster from 75%.
@@ -91,6 +96,19 @@ class SolFight(val npc: Npc) {
  *
  * In a duo he fights one player at a time, the nearest; the triple and the grapple go to his
  * target, the AoEs hit anyone standing in them, and the beams of light fall round every player.
+ *
+ * **Sol Heredit (Echo)** (wiki, "Sol Heredit (Echo)", as Raging Echoes ended) is this fight with
+ * 1,725 hitpoints and 220 Defence, his phases at the same share of his hitpoints, and three
+ * changes:
+ * - a beam of light round each player every 3 ticks from the start, as when the normal Sol is
+ *   enraged (and only that once he is);
+ * - [ECHO_TOTEMS] healing totems after each phase change, which after [ECHO_TOTEM_DELAY] ticks heal
+ *   him [ECHO_TOTEM_HEAL] each every [ECHO_TOTEM_EVERY] ticks until killed (1 hitpoint each, so one
+ *   hit, and the Sunlight spear's 7x7 special breaks the ones it reaches). They stand on the middle
+ *   of each side of the floor, and in its corners for the last phase (wiki: the corners);
+ * - the light crystals line up with the players: the first one always walks to the tile of its edge
+ *   in line with his target, the others do the same at half its pace. He looks lavender, purple and
+ *   magenta ([lookEcho]), as in the Raging Echoes picture.
  */
 class SolHeredit
 @Inject
@@ -100,7 +118,6 @@ constructor(
     private val effects: ColosseumEffects,
     private val unequip: WornUnequipOp,
     private val objTypes: ObjTypeList,
-    private val interactions: AiPlayerInteractions,
     private val eventBus: EventBus,
 ) {
     private val edges: List<SolCrystalEdge> by lazy {
@@ -141,6 +158,128 @@ constructor(
                 { s.crystal_beam_4 },
             ),
         )
+    }
+
+    // The Echo --------------------------------------------------------------------------------
+
+    /**
+     * Makes [npc], a Sol Heredit (seated or fighting), look like Sol Heredit (Echo): his colours
+     * and his name, for every player who sees him.
+     */
+    fun lookEcho(npc: Npc) {
+        npc.recolourBody(EchoSolLook.COLOURS)
+        npc.overrideName(EchoSolLook.NAME)
+    }
+
+    /** The fighting Sol as Sol Heredit (Echo): his looks, combat level, hitpoints and Defence. */
+    private fun makeEcho(npc: Npc) {
+        lookEcho(npc)
+        npc.overrideCombatLevel(EchoSolLook.COMBAT_LEVEL)
+        npc.baseHitpointsLvl = EchoSolLook.HITPOINTS
+        npc.hitpoints = EchoSolLook.HITPOINTS
+        npc.baseDefenceLvl = EchoSolLook.DEFENCE
+        npc.defenceLvl = EchoSolLook.DEFENCE
+    }
+
+    /** The hitpoints his phase [index] begins at: the normal fight's share of his hitpoints. */
+    fun phaseAt(npc: Npc, index: Int): Int =
+        PHASES[index].first * npc.baseHitpointsLvl / NORMAL_HITPOINTS
+
+    private fun spawnTotems(run: ColosseumRun, fight: SolFight) {
+        val sw = ColosseumArena.solFloorSouthWest
+        val ne = ColosseumArena.solFloorNorthEast
+        val tiles =
+            if (fight.phase == ENRAGED) {
+                listOf(
+                    CoordGrid(sw.x + 1, sw.z + 1, 0),
+                    CoordGrid(ne.x - 1, sw.z + 1, 0),
+                    CoordGrid(sw.x + 1, ne.z - 1, 0),
+                    CoordGrid(ne.x - 1, ne.z - 1, 0),
+                )
+            } else {
+                val midX = (sw.x + ne.x) / 2
+                val midZ = (sw.z + ne.z) / 2
+                listOf(
+                    CoordGrid(midX, sw.z + 1, 0),
+                    CoordGrid(midX, ne.z - 1, 0),
+                    CoordGrid(sw.x + 1, midZ, 0),
+                    CoordGrid(ne.x - 1, midZ, 0),
+                )
+            }
+        for (tile in tiles.take(ECHO_TOTEMS)) {
+            if (!world.free(run, tile)) {
+                continue
+            }
+            val npc = world.spawn(run, colosseum_npcs.totem, tile)
+            fight.totems += EchoTotem(npc, world.now + ECHO_TOTEM_DELAY)
+        }
+    }
+
+    /** Each living totem heals him on time; killed ones go. */
+    private fun tickTotems(run: ColosseumRun, fight: SolFight) {
+        val sol = fight.npc
+        val iterator = fight.totems.iterator()
+        while (iterator.hasNext()) {
+            val totem = iterator.next()
+            val npc = totem.npc
+            if (!npc.isSlotAssigned || npc.hitpoints <= 0) {
+                iterator.remove()
+                continue
+            }
+            if (world.now < totem.nextHeal) {
+                continue
+            }
+            totem.nextHeal = world.now + ECHO_TOTEM_EVERY
+            if (sol.hitpoints >= sol.baseHitpointsLvl) {
+                continue
+            }
+            npc.anim(colosseum_seqs.totem_attack)
+            world.later(run, ECHO_TOTEM_TRAVEL) {
+                if (!npc.isSlotAssigned || npc.hitpoints <= 0 || fight.dead) {
+                    return@later
+                }
+                if (!sol.isSlotAssigned || sol.hitpoints <= 0) {
+                    return@later
+                }
+                sol.healHitpoints(ECHO_TOTEM_HEAL, sol.baseHitpointsLvl)
+                sol.spotanim(colosseum_spotanims.totem_impact)
+            }
+        }
+    }
+
+    private fun clearTotems(fight: SolFight) {
+        for (totem in fight.totems) {
+            world.remove(totem.npc)
+        }
+        fight.totems.clear()
+    }
+
+    /**
+     * The Echo's crystals: the first walks to the tile of its edge in line with his target every
+     * step, the others every other step.
+     */
+    private fun follow(run: ColosseumRun, fight: SolFight, crystal: SolCrystal, index: Int) {
+        val target = fight.target ?: return patrol(run, crystal)
+        val steps = if (index == 0) CRYSTAL_STEP_TICKS else CRYSTAL_STEP_TICKS * 2
+        if (world.now < crystal.busyUntil || world.now % steps != 0) {
+            return
+        }
+        val here = run.real(crystal.npc.coords)
+        val player = run.real(target.coords)
+        val ends = crystal.edge.ends
+        val goal =
+            if (crystal.edge.dz != 0) {
+                val (lo, hi) = minOf(ends[0].x, ends[1].x) to maxOf(ends[0].x, ends[1].x)
+                CoordGrid(player.x.coerceIn(lo, hi), here.z, 0)
+            } else {
+                val (lo, hi) = minOf(ends[0].z, ends[1].z) to maxOf(ends[0].z, ends[1].z)
+                CoordGrid(here.x, player.z.coerceIn(lo, hi), 0)
+            }
+        if (goal.x == here.x && goal.z == here.z) {
+            return
+        }
+        val step = CoordGrid(here.x + (goal.x - here.x).sign, here.z + (goal.z - here.z).sign, 0)
+        crystal.npc.walk(run.inst(step))
     }
 
     // The start ---------------------------------------------------------------------------------
@@ -242,10 +381,13 @@ constructor(
             PathingEntityCommon.telejump(member.player, world.collision, run.inst(spot))
         }
         val npc = world.spawn(run, colosseum_npcs.sol, ColosseumArena.solLanding)
+        if (run.echo) {
+            makeEcho(npc)
+        }
         npc.anim(colosseum_seqs.sol_land)
         npc.spotanim(colosseum_spotanims.sol_land)
         npc.freeze(LAND_FREEZE)
-        val fight = SolFight(npc)
+        val fight = SolFight(npc, echo = run.echo)
         fight.nextAttackAt = world.now + LAND_FREEZE
         run.sol = fight
         run.monsters += npc
@@ -295,6 +437,7 @@ constructor(
                 world.remove(crystal.npc)
             }
             fight.crystals.clear()
+            clearTotems(fight)
             fight.grapple = null
         }
     }
@@ -307,12 +450,13 @@ constructor(
         if (fight.dead || !npc.isSlotAssigned || npc.hitpoints <= 0) {
             return
         }
-        while (fight.phase + 1 < PHASES.size && npc.hitpoints <= PHASES[fight.phase + 1].first) {
+        while (fight.phase + 1 < PHASES.size && npc.hitpoints <= phaseAt(npc, fight.phase + 1)) {
             fight.phase++
             npc.say(PHASES[fight.phase].second)
             transition(run, fight)
         }
-        if (fight.phase == ENRAGED) {
+        // The Echo's beams fall from the start, as the normal Sol's do once he is enraged.
+        if (fight.phase == ENRAGED || fight.echo) {
             if (--fight.enragedSandIn <= 0) {
                 fight.enragedSandIn = ENRAGED_SAND_EVERY
                 for (member in run.fighters()) {
@@ -320,8 +464,15 @@ constructor(
                 }
             }
         }
-        for (crystal in fight.crystals) {
-            patrol(run, crystal)
+        for ((index, crystal) in fight.crystals.withIndex()) {
+            if (fight.echo) {
+                follow(run, fight, crystal, index)
+            } else {
+                patrol(run, crystal)
+            }
+        }
+        if (fight.echo) {
+            tickTotems(run, fight)
         }
         if (fight.crystals.isNotEmpty() && --fight.laserIn <= 0) {
             for (crystal in fight.crystals) {
@@ -334,7 +485,12 @@ constructor(
         aim(run, fight)
     }
 
-    /** He goes for the nearest player, keeping his target while it is still in the fight. */
+    /**
+     * He goes for the nearest player, keeping his target while it is still in the fight. He moves
+     * and attacks by himself, not by the engine's chase: while his target stands directly beside
+     * one of his sides (a diagonal does not count) he stays where he is and attacks when ready;
+     * otherwise he steps towards them, unless an attack has him rooted.
+     */
     private fun aim(run: ColosseumRun, fight: SolFight) {
         val fighters = run.fighters().map { it.player }
         if (fighters.isEmpty()) {
@@ -346,10 +502,34 @@ constructor(
         run.states[fight.npc]?.target = target
         val npc = fight.npc
         npc.spawnCoords = target.coords
-        if ((npc.interaction as? InteractionPlayerOp)?.target !== target) {
-            npc.opPlayer2(target, interactions)
+        if (npc.mode != NpcMode.None) {
+            npc.mode = NpcMode.None
+        }
+        npc.facePlayer(target)
+        if (besideSide(npc.coords, npc.size, target.coords)) {
+            npc.abortRoute()
+            attack(run, target)
+            return
+        }
+        if (!npc.isFrozen && fight.grapple == null) {
+            step(run, npc, target.coords)
         }
     }
+
+    /** One step towards [target]: out from over them, or on until a side of his is beside them. */
+    private fun step(run: ColosseumRun, npc: Npc, target: CoordGrid) {
+        val options = SolMovement.steps(npc.coords, npc.size, target)
+        for ((dx, dz) in options) {
+            val dest = npc.coords.translate(dx, dz)
+            if (world.free(run, run.real(dest), npc.size)) {
+                npc.walk(dest)
+                return
+            }
+        }
+    }
+
+    private fun besideSide(sol: CoordGrid, size: Int, player: CoordGrid): Boolean =
+        sol.level == player.level && SolMovement.besideSide(sol, size, player)
 
     /** A phase change: sand round every player, a new crystal, and a Spear to open with. */
     private fun transition(run: ColosseumRun, fight: SolFight) {
@@ -359,6 +539,9 @@ constructor(
         }
         if (!enraged && fight.crystals.size < edges.size) {
             spawnCrystal(run, fight)
+        }
+        if (fight.echo) {
+            spawnTotems(run, fight)
         }
         if (enraged) {
             fight.laserIn = LASER_ENRAGED
@@ -470,8 +653,8 @@ constructor(
     // His attacks -------------------------------------------------------------------------------
 
     /**
-     * He is next to [target] and may attack: called every tick while he is (the engine's chase got
-     * him there). Returns without attacking while his last one is still going.
+     * He is beside [target] and may attack: called every tick while he is (see [aim]). Returns
+     * without attacking while his last one is still going.
      */
     fun attack(run: ColosseumRun, target: Player) {
         val fight = run.sol ?: return
@@ -672,6 +855,7 @@ constructor(
     fun died(run: ColosseumRun, fight: SolFight) {
         fight.dead = true
         fight.grapple = null
+        clearTotems(fight)
         fight.npc.say(DEATH_LINES[world.roll(DEATH_LINES.size)])
         fight.npc.spotanim(colosseum_spotanims.sol_death)
         val crystals = fight.crystals.toList()
@@ -706,8 +890,22 @@ constructor(
             )
         const val ENRAGED = 5
 
+        /** The hitpoints [PHASES] are given for: the normal Sol's. */
+        const val NORMAL_HITPOINTS = 1500
+
+        /**
+         * Sol Heredit (Echo)'s healing totems: 17 a heal (wiki); how many, when they start, how
+         * often they heal and where they stand are guesses.
+         */
+        const val ECHO_TOTEMS = 4
+        const val ECHO_TOTEM_HEAL = 17
+        const val ECHO_TOTEM_DELAY = 8
+        const val ECHO_TOTEM_EVERY = 5
+        const val ECHO_TOTEM_TRAVEL = 2
+
         const val AOE_MAX = 44
-        const val AOE_LANDS = 2
+        /** The smoke and the damage come 3 ticks after the swing (2 was a tick early in play). */
+        const val AOE_LANDS = 3
         const val AOE_FREEZE = 4
         const val SPEAR_SPEED = 7
         const val SHIELD_SPEED = 6
@@ -930,4 +1128,62 @@ object SolPatterns {
     /** Shield 1 or 2: everything within 7 tiles of his middle but the safe ring (9x9 or 11x11). */
     fun shield(sol: CoordGrid, second: Boolean): List<TimedTile> =
         square(sol.x + 2, sol.z + 2, SHIELD_REACH, skipRing = if (second) 5 else 4)
+}
+
+/**
+ * Where Sol Heredit steps (his footprint is [size] square, from its south-west tile). He only
+ * stands still with his target directly beside one of his sides; a target at a corner, diagonal to
+ * him, makes him step so that a side faces them.
+ */
+object SolMovement {
+    /** Whether [player] is on a tile directly beside one of his sides (not at a corner). */
+    fun besideSide(sol: CoordGrid, size: Int, player: CoordGrid): Boolean {
+        val lx = player.x - sol.x
+        val lz = player.z - sol.z
+        val alongX = lx in 0 until size
+        val alongZ = lz in 0 until size
+        return (alongX && (lz == -1 || lz == size)) || (alongZ && (lx == -1 || lx == size))
+    }
+
+    /**
+     * The steps worth trying this tick, best first: the shortest way out from over [player], or
+     * towards them without ending up over them (a corner gets a straight step, not a diagonal one).
+     * Empty when he is already beside them.
+     */
+    fun steps(sol: CoordGrid, size: Int, player: CoordGrid): List<Pair<Int, Int>> {
+        val lx = player.x - sol.x
+        val lz = player.z - sol.z
+        val alongX = lx in 0 until size
+        val alongZ = lz in 0 until size
+        if (alongX && alongZ) {
+            // Under him: each way out, by how many steps it takes.
+            return listOf(
+                    (1 to 0) to lx + 1,
+                    (-1 to 0) to size - lx,
+                    (0 to 1) to lz + 1,
+                    (0 to -1) to size - lz,
+                )
+                .sortedBy { it.second }
+                .map { it.first }
+        }
+        if (besideSide(sol, size, player)) {
+            return emptyList()
+        }
+        val dx = if (lx < 0) -1 else if (lx >= size) 1 else 0
+        val dz = if (lz < 0) -1 else if (lz >= size) 1 else 0
+        val steps = ArrayList<Pair<Int, Int>>()
+        if (dx != 0 && dz != 0 && !over(lx - dx, lz - dz, size)) {
+            steps += dx to dz
+        }
+        if (dx != 0 && !over(lx - dx, lz, size)) {
+            steps += dx to 0
+        }
+        if (dz != 0 && !over(lx, lz - dz, size)) {
+            steps += 0 to dz
+        }
+        return steps
+    }
+
+    private fun over(lx: Int, lz: Int, size: Int): Boolean =
+        lx in 0 until size && lz in 0 until size
 }

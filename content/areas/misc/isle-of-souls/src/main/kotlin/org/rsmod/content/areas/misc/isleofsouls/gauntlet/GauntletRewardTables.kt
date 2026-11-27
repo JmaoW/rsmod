@@ -58,7 +58,7 @@ object GauntletRewardObjs : ObjReferences() {
     val dragon_halberd = find("dragon_halberd")
     val crystal_seed_old = find("crystal_seed_old")
     val dragon_arrow = find("dragon_arrow")
-    val trail_elite_emote_exp1 = find("trail_elite_emote_exp1")
+    val league_clue_box_elite = find("league_clue_box_elite")
     val flier_prif = find("flier_prif")
     val gauntletpet = find("gauntletpet")
     val gauntletpet_corrupt = find("gauntletpet_corrupt")

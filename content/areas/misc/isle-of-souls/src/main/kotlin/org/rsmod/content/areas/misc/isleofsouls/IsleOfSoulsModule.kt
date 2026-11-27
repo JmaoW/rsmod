@@ -8,6 +8,8 @@ import org.rsmod.api.shops.ShopNoting
 import org.rsmod.api.specials.SpecialAttackMap
 import org.rsmod.api.stats.xpmod.XpMod
 import org.rsmod.api.weapons.WeaponMap
+import org.rsmod.content.areas.misc.isleofsouls.cerberus.Cerberus
+import org.rsmod.content.areas.misc.isleofsouls.cerberus.EchoCerberus
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.Colosseum
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.ColosseumWeapons
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.DagannothKings
@@ -35,6 +37,8 @@ import org.rsmod.content.areas.misc.isleofsouls.revenant.RevenantSpecials
 import org.rsmod.content.areas.misc.isleofsouls.revenant.RevenantTolerance
 import org.rsmod.content.areas.misc.isleofsouls.revenant.RevenantWeapons
 import org.rsmod.content.areas.misc.isleofsouls.scurrius.Scurrius
+import org.rsmod.content.areas.misc.isleofsouls.smokedevil.EchoThermy
+import org.rsmod.content.areas.misc.isleofsouls.smokedevil.Thermy
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.tob.TobWeapons
 import org.rsmod.content.areas.misc.isleofsouls.vorkath.Vorkath
@@ -76,6 +80,10 @@ class IsleOfSoulsModule : PluginModule() {
         bindInstance<Bryophyta>()
         bindInstance<DagannothKings>()
         bindInstance<Vorkath>()
+        bindInstance<Cerberus>()
+        bindInstance<EchoCerberus>()
+        bindInstance<Thermy>()
+        bindInstance<EchoThermy>()
         bindInstance<Colosseum>()
         // Every player's follower lives here: one pet system for the whole isle.
         bindInstance<Pets>()

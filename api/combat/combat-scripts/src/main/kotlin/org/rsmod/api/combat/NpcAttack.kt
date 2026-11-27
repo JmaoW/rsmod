@@ -39,6 +39,13 @@ public enum class NpcAttackStyle {
  *   breath that hits four times has `3`). Each rolls its own damage and tells the impact listener.
  * @param typeless Makes the hit typeless, so no protection prayer touches it. The script that makes
  *   the attack sets the damage itself when the hit lands (dragonfire does).
+ * @param magicalRanged For a [NpcAttackStyle.Ranged] attack: rolls the npc's ranged attack against
+ *   the target's **magic** defence instead of its ranged defence (the Thermonuclear smoke devil's
+ *   "magical ranged" attack).
+ * @param projectileFromNpc Starts the projectile from the npc itself (where its model stands when
+ *   the projectile appears) rather than from the middle of its south-west tile.
+ * @param projectileStartHeight Overrides [projanim]'s start height (client units), for a projectile
+ *   that leaves from a graphic drawn at that height on the npc.
  */
 public data class NpcAttack(
     val style: NpcAttackStyle,
@@ -57,6 +64,9 @@ public data class NpcAttack(
     val typeless: Boolean = false,
     val extraHits: Int = 0,
     val castHeight: Int = 0,
+    val magicalRanged: Boolean = false,
+    val projectileFromNpc: Boolean = false,
+    val projectileStartHeight: Int? = null,
 ) {
     init {
         require((projectile == null) == (projanim == null)) {
@@ -69,5 +79,8 @@ public data class NpcAttack(
         require(extraHits >= 0) { "extraHits cannot be negative: $this" }
         require(hitDelay == null || hitDelay >= 1) { "hitDelay must be at least 1: $this" }
         require(minHitDelay == null || minHitDelay >= 1) { "minHitDelay must be at least 1: $this" }
+        require(!magicalRanged || style == NpcAttackStyle.Ranged) {
+            "magicalRanged is for ranged attacks: $this"
+        }
     }
 }

@@ -236,4 +236,45 @@ class ColosseumRulesTest {
         assertTrue(CoordGrid(sol.x + 1, sol.z - 2, 0) in tiles, "a line")
         assertFalse(CoordGrid(sol.x + 2, sol.z - 2, 0) in tiles, "between the lines is safe")
     }
+
+    // Sol Heredit's footwork --------------------------------------------------------------------
+
+    private val solAt = CoordGrid(1820, 3104, 0)
+
+    private fun near(dx: Int, dz: Int) = solAt.translate(dx, dz)
+
+    @Test
+    fun `sol stays put with the player beside one of his sides`() {
+        for (tile in listOf(near(-1, 0), near(-1, 4), near(5, 2), near(2, -1), near(0, 5))) {
+            assertTrue(SolMovement.besideSide(solAt, 5, tile), "$tile")
+            assertEquals(emptyList<Pair<Int, Int>>(), SolMovement.steps(solAt, 5, tile))
+        }
+    }
+
+    @Test
+    fun `a player at his corner is not beside him, and he steps straight, not onto them`() {
+        for ((tile, way) in
+            listOf(
+                near(-1, -1) to (-1 to -1),
+                near(5, 5) to (1 to 1),
+                near(-1, 5) to (-1 to 1),
+                near(5, -1) to (1 to -1),
+            )) {
+            assertFalse(SolMovement.besideSide(solAt, 5, tile), "$tile")
+            val steps = SolMovement.steps(solAt, 5, tile)
+            assertEquals(listOf(way.first to 0, 0 to way.second), steps, "$tile")
+        }
+    }
+
+    @Test
+    fun `further away he steps diagonally towards the player, and out from under them`() {
+        assertEquals(-1 to -1, SolMovement.steps(solAt, 5, near(-3, -4)).first())
+        assertEquals(0 to 1, SolMovement.steps(solAt, 5, near(2, 8)).first())
+        assertEquals(1 to 0, SolMovement.steps(solAt, 5, near(0, 2)).first(), "under his west edge")
+        assertEquals(
+            0 to -1,
+            SolMovement.steps(solAt, 5, near(2, 4)).first(),
+            "under his north edge",
+        )
+    }
 }

@@ -214,6 +214,31 @@ internal object LeagueTaskList {
             LeagueTask(610, LeagueTier.Elite, "Defeat Vorkath 300 Times"),
             LeagueTask(602, LeagueTier.Elite, "Defeat Vorkath 5 Times Without Special Damage"),
             LeagueTask(605, LeagueTier.Elite, "Defeat Vorkath 15 Times Without Leaving"),
+            // Cerberus.
+            LeagueTask(807, LeagueTier.Hard, "Defeat Cerberus"),
+            LeagueTask(1392, LeagueTier.Hard, "Defeat Cerberus 50 times"),
+            LeagueTask(1393, LeagueTier.Hard, "Defeat Cerberus 150 times"),
+            LeagueTask(1394, LeagueTier.Elite, "Defeat Cerberus 300 times"),
+            LeagueTask(799, LeagueTier.Elite, "Equip Some Primordial, Pegasian or Eternal Boots"),
+            LeagueTask(767, LeagueTier.Elite, "Equip an Infernal Tool"),
+            // The isle's own task (IsleOfSoulsTaskStructs.CERBERUS_BEFORE_SOULS_TASK). The number
+            // is
+            // written out so tools/wiki can read it.
+            LeagueTask(1872, LeagueTier.Elite, "Defeat Cerberus Before She Summons Souls"),
+            // Echo bosses (LeagueEchoTasks).
+            LeagueTask(1790, LeagueTier.Hard, "Kill 1 unique Echo Boss"),
+            LeagueTask(1791, LeagueTier.Hard, "Kill 2 unique Echo Bosses"),
+            LeagueTask(1792, LeagueTier.Hard, "Kill 3 unique Echo Bosses"),
+            LeagueTask(1796, LeagueTier.Elite, "Kill 25 Echo Bosses"),
+            LeagueTask(1797, LeagueTier.Elite, "Kill 75 Echo Bosses"),
+            // The Thermonuclear smoke devil ("Defeat the Thermonuclear Smoke Devil" is with the
+            // medium kills). The three counts are the isle's own tasks, mirroring Cerberus'
+            // (IsleOfSoulsTaskStructs.THERMY_KILLS_*); the numbers are written out so tools/wiki
+            // can read them.
+            LeagueTask(1873, LeagueTier.Hard, "Defeat the Thermonuclear Smoke Devil 50 times"),
+            LeagueTask(1874, LeagueTier.Hard, "Defeat the Thermonuclear Smoke Devil 150 times"),
+            LeagueTask(1875, LeagueTier.Elite, "Defeat the Thermonuclear Smoke Devil 300 times"),
+            LeagueTask(723, LeagueTier.Elite, "Equip an Occult Necklace"),
             // The Fortis Colosseum ("Colosseum Combat Achievements" is left out: no combat
             // achievements in the event).
             LeagueTask(1655, LeagueTier.Medium, "Teleport to the Fortis Colosseum"),
@@ -692,6 +717,58 @@ internal object LeagueTaskList {
             LeagueTask(8, LeagueTier.Hard, "Fill 25 Elite Clue Collection Log Slots"),
             LeagueTask(9, LeagueTier.Hard, "Fill 5 Master Clue Collection Log Slots"),
             LeagueTask(10, LeagueTier.Elite, "Fill 25 Master Clue Collection Log Slots"),
+            LeagueTask(59, LeagueTier.Medium, "Gain a Unique Item From a Beginner Clue"),
+            LeagueTask(54, LeagueTier.Medium, "Gain 10 Unique Items From Beginner Clues"),
+            LeagueTask(51, LeagueTier.Hard, "Gain 35 Unique Items From Beginner Clues"),
+            LeagueTask(57, LeagueTier.Medium, "Gain a Unique Item From an Easy Clue"),
+            LeagueTask(52, LeagueTier.Medium, "Gain 10 Unique Items From Easy Clues"),
+            LeagueTask(49, LeagueTier.Medium, "Gain 35 Unique Items From Easy Clues"),
+            LeagueTask(58, LeagueTier.Medium, "Gain a Unique Item From a Medium Clue"),
+            LeagueTask(50, LeagueTier.Medium, "Gain 10 Unique Items From Medium Clues"),
+            LeagueTask(47, LeagueTier.Hard, "Gain 25 Unique Items From Medium Clues"),
+            LeagueTask(55, LeagueTier.Medium, "Gain a Unique Item From a Hard Clue"),
+            LeagueTask(48, LeagueTier.Medium, "Gain 5 Unique Items From Hard Clues"),
+            LeagueTask(45, LeagueTier.Medium, "Gain 20 Unique Items From Hard Clues"),
+            LeagueTask(46, LeagueTier.Hard, "Gain 50 Unique Items From Hard Clues"),
+            LeagueTask(56, LeagueTier.Hard, "Gain a Unique Item From an Elite Clue"),
+            LeagueTask(43, LeagueTier.Hard, "Gain 10 Unique Items From Elite Clues"),
+            LeagueTask(44, LeagueTier.Elite, "Gain 25 Unique Items From Elite Clues"),
+            LeagueTask(53, LeagueTier.Medium, "Gain a Unique Item From a Master Clue"),
+            LeagueTask(41, LeagueTier.Hard, "Gain 10 Unique Items From Master Clues"),
+            LeagueTask(42, LeagueTier.Elite, "Gain 25 Unique Items From Master Clues"),
+
+            // Clue caskets opened: see LeagueClueTasks.
+            LeagueTask(148, LeagueTier.Medium, "1 Easy Clue Scroll"),
+            LeagueTask(149, LeagueTier.Medium, "25 Easy Clue Scrolls"),
+            LeagueTask(150, LeagueTier.Medium, "75 Easy Clue Scrolls"),
+            LeagueTask(152, LeagueTier.Medium, "1 Medium Clue Scroll"),
+            LeagueTask(153, LeagueTier.Medium, "25 Medium Clue Scrolls"),
+            LeagueTask(154, LeagueTier.Medium, "75 Medium Clue Scrolls"),
+            LeagueTask(156, LeagueTier.Medium, "1 Hard Clue Scroll"),
+            LeagueTask(157, LeagueTier.Medium, "25 Hard Clue Scrolls"),
+            LeagueTask(158, LeagueTier.Hard, "75 Hard Clue Scrolls"),
+            LeagueTask(160, LeagueTier.Medium, "1 Elite Clue Scroll"),
+            LeagueTask(161, LeagueTier.Medium, "25 Elite Clue Scrolls"),
+            LeagueTask(162, LeagueTier.Hard, "75 Elite Clue Scrolls"),
+            LeagueTask(164, LeagueTier.Hard, "1 Master Clue Scroll"),
+            LeagueTask(165, LeagueTier.Hard, "25 Master Clue Scrolls"),
+            LeagueTask(166, LeagueTier.Elite, "75 Master Clue Scrolls"),
+            // Farming.
+            LeagueTask(280, LeagueTier.Easy, "Rake a Farming Patch"),
+            LeagueTask(281, LeagueTier.Easy, "Plant Seeds in an Allotment Patch"),
+            LeagueTask(282, LeagueTier.Easy, "Protect Your Crops"),
+            LeagueTask(283, LeagueTier.Medium, "Harvest an Irit Leaf"),
+            LeagueTask(284, LeagueTier.Medium, "Fill a Bucket With Supercompost"),
+            LeagueTask(285, LeagueTier.Medium, "Check a grown Fruit Tree"),
+            LeagueTask(516, LeagueTier.Medium, "Harvest Some Sweetcorn"),
+            LeagueTask(779, LeagueTier.Medium, "Harvest Any Herb You've Grown"),
+            LeagueTask(576, LeagueTier.Hard, "Harvest a Snapdragon"),
+            LeagueTask(858, LeagueTier.Hard, "Check a grown Potato Cactus"),
+            LeagueTask(703, LeagueTier.Elite, "Check a grown Dragonfruit Tree"),
+            LeagueTask(270, LeagueTier.Elite, "Reach Level 99 Farming"),
+            LeagueTask(271, LeagueTier.Elite, "Obtain 25 Million Farming XP"),
+            LeagueTask(1482, LeagueTier.Elite, "Obtain 35 Million Farming XP"),
+            LeagueTask(1505, LeagueTier.Elite, "Obtain 50 Million Farming XP"),
         )
 
     val byId: Map<Int, LeagueTask> = all.associateBy(LeagueTask::id)

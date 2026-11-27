@@ -92,6 +92,20 @@ class DropRollerTest {
     }
 
     @Test
+    fun `a chance floor lifts a rare item but never lowers a common one`() {
+        // The 1% scroll misses a 0.05 roll, but hits it with a floor of 1 in 15.
+        val floors = mapOf(scroll.id to 1.0 / 15)
+        assertEquals(1, roller(0.99, 0.05).roll(goblin).size)
+        assertEquals(
+            DropResult(scroll, 1, boosted = true),
+            roller(0.99, 0.05).roll(goblin, chanceFloors = floors)[1],
+        )
+        // A floor below the entry's own chance changes nothing: 0.5 still misses the 1%.
+        val low = mapOf(scroll.id to 0.001)
+        assertEquals(1, roller(0.99, 0.5).roll(goblin, chanceFloors = low).size)
+    }
+
+    @Test
     fun `boost only changes boosted entries`() {
         // Without the boost the sword covers 0 to 0.25 and the coins 0.25 to 0.75. With a 2x boost
         // the sword covers 0 to 0.50, so a roll of 0.40 is a sword instead of coins.

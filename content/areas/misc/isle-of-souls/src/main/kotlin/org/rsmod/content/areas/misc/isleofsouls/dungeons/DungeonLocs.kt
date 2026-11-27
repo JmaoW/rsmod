@@ -95,4 +95,8 @@ object DungeonLocs : LocReferences() {
     val karuulm_stairs = find("karuulm_wall_stairs")
     val karuulm_stairs_top = find("karuulm_wall_stairs_top")
     val karuulm_pipe = find("karuulm_dungeon_shortcut_pipe_active")
+
+    // The Hespori's cave below the Farming Guild: the guild's way in, and the cave's way out.
+    val hespori_entrance = find("kebos_farming_guild_hespori_entrance")
+    val hespori_exit = find("hespori_cave_exit")
 }

@@ -453,7 +453,11 @@ internal object ColosseumNpcEdits : NpcEditor() {
         edit(colosseum_npcs.shockwave, null) { attackRange = COLOSSUS_RANGE }
         edit(colosseum_npcs.minotaur, null)
         edit(colosseum_npcs.minotaur_routefind, null)
-        edit(colosseum_npcs.sol, null) { heroCount = HERO_SLOTS }
+        edit(colosseum_npcs.sol, null) {
+            heroCount = HERO_SLOTS
+            // Recolour sources that change nothing, so Sol Heredit (Echo) can be recoloured.
+            recolours(EchoSolLook.SOURCES)
+        }
         edit(colosseum_npcs.bees, null, passThru = true)
         edit(colosseum_npcs.solar_flare, null, passThru = true)
         edit(colosseum_npcs.crystal, null, passThru = true)
@@ -462,6 +466,9 @@ internal object ColosseumNpcEdits : NpcEditor() {
             edit(type) {
                 defaultMode = NpcMode.None
                 wanderRange = 0
+                if (type === colosseum_npcs.sol_seated) {
+                    recolours(EchoSolLook.SOURCES)
+                }
             }
         }
     }

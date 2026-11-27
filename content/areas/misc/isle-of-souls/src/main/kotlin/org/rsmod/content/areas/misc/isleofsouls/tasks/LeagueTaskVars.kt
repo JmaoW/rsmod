@@ -138,10 +138,21 @@ object LeagueProgressVarps : VarpReferences() {
     val kill_vorkath_50 = find("isle_count_kill_vorkath_50")
     val kill_vorkath_150 = find("isle_count_kill_vorkath_150")
     val kill_vorkath_300 = find("isle_count_kill_vorkath_300")
+    val kill_cerberus_50 = find("isle_count_kill_cerberus_50")
+    val kill_cerberus_150 = find("isle_count_kill_cerberus_150")
+    val kill_cerberus_300 = find("isle_count_kill_cerberus_300")
+    val kill_thermy_50 = find("isle_count_kill_thermy_50")
+    val kill_thermy_150 = find("isle_count_kill_thermy_150")
+    val kill_thermy_300 = find("isle_count_kill_thermy_300")
     val kill_sol_heredit_5 = find("isle_count_kill_sol_heredit_5")
     val kill_sol_heredit_10 = find("isle_count_kill_sol_heredit_10")
     val gauntlet_hm_50 = find("isle_count_gauntlet_hm_50")
     val gauntlet_hm_150 = find("isle_count_gauntlet_hm_150")
+    val echo_kills_25 = find("isle_count_echo_kills_25")
+    val echo_kills_75 = find("isle_count_echo_kills_75")
+
+    /** The echo bosses a player with no team has killed, a bit each (`EchoBosses`). */
+    val echo_bosses = find("isle_count_echo_bosses")
 
     val clean_guam = find("isle_count_clean_guam")
     val clean_tarromin = find("isle_count_clean_tarromin")
@@ -325,10 +336,19 @@ object LeagueProgressVarps : VarpReferences() {
             kill_vorkath_50,
             kill_vorkath_150,
             kill_vorkath_300,
+            kill_cerberus_50,
+            kill_cerberus_150,
+            kill_cerberus_300,
+            kill_thermy_50,
+            kill_thermy_150,
+            kill_thermy_300,
             kill_sol_heredit_5,
             kill_sol_heredit_10,
             gauntlet_hm_50,
             gauntlet_hm_150,
+            echo_kills_25,
+            echo_kills_75,
+            echo_bosses,
             revenant_craw,
             revenant_viggora,
             revenant_thammaron,
@@ -472,9 +492,18 @@ internal object LeagueProgressVarpBuilder : VarpBuilder() {
         build("isle_count_kill_vorkath_50") {}
         build("isle_count_kill_vorkath_150") {}
         build("isle_count_kill_vorkath_300") {}
+        build("isle_count_kill_cerberus_50") {}
+        build("isle_count_kill_cerberus_150") {}
+        build("isle_count_kill_cerberus_300") {}
+        build("isle_count_kill_thermy_50") {}
+        build("isle_count_kill_thermy_150") {}
+        build("isle_count_kill_thermy_300") {}
         build("isle_count_kill_sol_heredit_5") {}
         build("isle_count_kill_sol_heredit_10") {}
         build("isle_count_gauntlet_hm_50") {}
         build("isle_count_gauntlet_hm_150") {}
+        build("isle_count_echo_kills_25") {}
+        build("isle_count_echo_kills_75") {}
+        build("isle_count_echo_bosses") {}
     }
 }

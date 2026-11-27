@@ -51,6 +51,8 @@ class RespawnSpeedTest {
         assertThrows(IllegalArgumentException::class.java) { respawn.speed = 0.0 }
         assertThrows(IllegalArgumentException::class.java) { respawn.speed = -2.0 }
         assertThrows(IllegalArgumentException::class.java) { respawn.speed = Double.NaN }
-        assertThrows(IllegalArgumentException::class.java) { respawn.speed = Double.POSITIVE_INFINITY }
+        assertThrows(IllegalArgumentException::class.java) {
+            respawn.speed = Double.POSITIVE_INFINITY
+        }
     }
 }

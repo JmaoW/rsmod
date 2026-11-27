@@ -329,6 +329,12 @@ public class Npc(
         infoProtocol.setSpotanim(spot.id, delay, height, slot)
     }
 
+    /** Takes away the graphic playing in [slot] at once (the client's "no spotanim", 65535). */
+    public fun resetSpotanim(slot: Int = 0) {
+        PathingEntityCommon.spotanim(this, NO_SPOTANIM, 0, 0, slot)
+        infoProtocol.setSpotanim(NO_SPOTANIM, 0, 0, slot)
+    }
+
     public fun say(text: String) {
         infoProtocol.setSay(text)
     }
@@ -413,6 +419,38 @@ public class Npc(
             lightness = tint.lightness,
             weight = tint.weight,
         )
+    }
+
+    /**
+     * Colours shown instead of the type's, one for each of its recolour sources (an echo boss is
+     * its normal boss in other colours); `null` when the type's own colours show.
+     */
+    public var bodyRecolours: List<Int>? = null
+        private set
+
+    /** A name shown instead of the type's, and a combat level shown instead of its `vislevel`. */
+    public var nameOverride: String? = null
+        private set
+
+    public var combatLevelOverride: Int = -1
+        private set
+
+    /** Shows the npc with [recolours] (see [bodyRecolours]); `null` brings its own colours back. */
+    public fun recolourBody(recolours: List<Int>?) {
+        bodyRecolours = recolours
+        infoProtocol.setBodyRecolours(recolours)
+    }
+
+    /** Shows [name] instead of the type's name; `null` brings the type's back. */
+    public fun overrideName(name: String?) {
+        nameOverride = name
+        infoProtocol.setNameChange(name)
+    }
+
+    /** Shows [level] as the npc's combat level; `-1` brings the type's back. */
+    public fun overrideCombatLevel(level: Int) {
+        combatLevelOverride = level
+        infoProtocol.setCombatLevelChange(level)
     }
 
     public fun resetTint() {
@@ -556,4 +594,9 @@ public class Npc(
     public fun isContentType(content: ContentGroupType): Boolean = type.contentGroup == content.id
 
     override fun toString(): String = "Npc(uid=$uid, slot=$slotId, coords=$coords, type=$type)"
+
+    private companion object {
+        /** The spotanim id the client reads as "none": sending it in a slot clears that slot. */
+        const val NO_SPOTANIM = 65535
+    }
 }

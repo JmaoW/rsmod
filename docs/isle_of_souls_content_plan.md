@@ -14,8 +14,9 @@ points, fastest wins ties). First written 2026-10-06 from the project notes,
    relic tiers is fine. XP rates stay high for testing and are tuned down before the event.
 6. **The task list grows as content is added**: every wiki task that is possible on the isle goes
    back in. It must end up able to reach the final relic tier.
-7. **Clues are a drop, not a treasure trail**: scrolls drop, reading one gives the casket straight
-   away, for everyone (section 3.5).
+7. **Clues are a drop, not a treasure trail**: monsters drop scroll boxes, opening one gives a clue
+   scroll, reading the scroll gives the casket straight away, for everyone (section 3.5; changed
+   2026-11-26 so real trails can be added later with little to change).
 8. **No Wintertodt or Tempoross** this event.
 9. **The whole isle is open from the start and there are no area unlocks** (section 5.1).
 10. **Drop tables start from the real OSRS tables**, with your own additions to chosen monsters.
@@ -103,7 +104,7 @@ event. Effort: S = a day or less, M = a few days, L = a week or more of normal w
 | Agility | Done 2026-10-09 (`isle_of_souls_agility_plan.md`): the real Brimhaven Agility Arena, Grace's graceful shop, marks of grace, Corner Cutter, 11 tasks (the 6 courses and 5 shortcuts built first were removed 2026-10-10 with their 11 tasks) | One course on the isle, run energy, shortcuts; Corner Cutter | done |
 | Hunter | Done 2026-10-09 (`isle_of_souls_hunter_plan.md`): 27 trap creatures (bird snare, box trap, magic box, deadfall, net traps, pitfalls), butterflies, moths, implings, falconry, birdhouses on a ten minute growth, 35 tasks, `::huntkit` | Chinchompas (ranged ammo), implings, fur; Animal Wrangler hunter half and Forager hook | done |
 | Slayer | Done 2026-10-11 (`isle_of_souls_slayer_plan.md`): 3 masters (Turael, Vannaka, Duradel), the cache task tables, gear rules, finishing items, the rewards store as a dialogue, superiors, Passives and Slayer Master relics, 16 tasks | Task assigner, Slayer points and XP; reuses combat NPCs | done |
-| Farming | None | Herb and food patches on the isle. Needs a shortened growth time (see below) | L |
+| Farming | Done 2026-11-26 (`isle_of_souls_farming_plan.md`): module `content/skills/farming`, per-player farm north of the Soul Wars arena (2 allotments, flower, herb, bush, tree, fruit tree, cactus, celastrus, compost bin), Hespori cave (grows at once, fight to come), Sarah's shop, leprechaun, gardener, 20x growth (`farmingGrowthMultiplier`), Overgrown, 15 tasks; needs packCache + client check | Herbs for herblore, food, tree XP; Overgrown | done |
 | Construction | None | Biggest unknown: see below | L |
 
 **Construction and Farming (decided as the starting point, design still open):** you called these
@@ -171,18 +172,18 @@ a repick; tier 3 teleports become island teleports.
 | 2 | Corner Cutter | Done 2026-10-09: greaves running XP, always succeed, double laps and 25% bonus, marks with 10,000 coins | Check in client |
 | 2 | Friendly Forager | Done: herbs from mining, woodcutting, fishing and (2026-10-09) hunting | Check in client |
 | 2 | Dodgy Deals | Done 2026-10-09: area pickpocket, 100% success, auto-repeat, noted loot, 3x pouches, stalls never empty | Check in client |
-| 3 | Clue Compass, Bank Heist, Fairy's Flight | Nothing | Island teleports (destinations in section 5). There are no treasure trails, so the Compass cannot teleport to clue steps: **(proposed)** it teleports to boss entrances and other named places on the isle |
+| 3 | Clue Compass, Bank Heist, Fairy's Flight | Nothing (clues built 2026-11-26) | Island teleports (destinations in section 5). There are no treasure trails, so the Compass cannot teleport to clue steps: **(proposed)** it teleports to boss entrances and other named places on the isle |
 | 3 | Passives | Done: 2x combat XP; 2026-10-11 5x Slayer points, free Bigger and Badder, superiors 1 in 50 | Check in client |
 | 4 | Golden God | Done 2026-10-08: free, +15%, 65% kept, repeating alchemy; 20,000 coins on an altar for dragon bone XP; noted shop purchases through the shop's Noted items button | Check in client |
 | 4 | Reloaded | Done 2026-11-03: one extra relic from tiers 1-3, in the client's `selection_other` varbits | Check in client |
 | 4 | Equilibrium | Done 2026-11-03: wiki numbers, bonus skips every multiplier | Check in client |
 | 5 | Production Master | Done 2026-11-03: every production job in one go (ammo 10 sets) | Check in client |
-| 5 | Treasure Arbiter | Nothing | **(decided)** clues drop more often and caskets always roll the maximum number of times (section 3.5). Needs the clue and casket system |
+| 5 | Treasure Arbiter | Done 2026-11-26: clue creatures and impling jars at least 1/15, 10x geodes/nests/bottles, caskets always roll the maximum | Check in client |
 | 5 | Slayer Master | Done 2026-10-11: always on task, free perks and store, 100th-kill bonus XP | Check in client |
 | 6 | Total Recall, Banker's Note | Done 2026-11-03: crystal of echoes (not in instances), banker's note (Toggle guessed) | Check in client |
 | 7 | Pocket Kingdom | Nothing | **(decided)** replaced by "Pocket Workshop": portable furnace, anvil, range and loom (no Miscellania) |
 | 7 | Grimoire | Done 2026-11-03: arcane grimoire swaps spellbooks | Check in client |
-| 7 | Overgrown | Nothing | Farming |
+| 7 | Overgrown | Done 2026-11-26: crops never sicken or die, 75% seed save, grown crops harvest into the team bank and replant with ultracompost | Check in client |
 | 8 | Specialist | Done 2026-11-03: 20% cost, 2x accuracy, refunds | Check in client |
 | 8 | Guardian | Done 2026-11-03: horn follower, weakest-style hits, area attack; looks like a royal guard (cache npc has no model) | Check in client |
 | 8 | Last Stand | Done 2026-11-03: heal from damage dealt; food not blocked | Check in client |
@@ -254,6 +255,9 @@ Built on the same wave system as the caves, so do it after.
 - [ ] Tasks: complete, kill Zuk.
 
 ### 3.4 More bosses, including the echo bosses **(decided)**
+**How to build an echo boss: `docs/isle_of_souls_echo_bosses_guide.md`** (everything learned from the
+first three, the sources, the cache facts and the six that are left).
+
 You plan to add many more bosses than the two instances, and as many of the Raging Echoes echo
 bosses as possible. **(decided)** No Wintertodt or Tempoross.
 
@@ -261,6 +265,23 @@ bosses as possible. **(decided)** No Wintertodt or Tempoross.
 pair. All four rotations, venom, clouds, snakelings, the wiki drop table and the existing Raging Echoes
 Zulrah tasks. What was built, the numbers to tune and the client checklist are in
 `docs/isle_of_souls_zulrah_plan.md`.
+
+**Cerberus (built 2026-11-25, needs packCache and a real-client check):** the normal boss, needed first for her echo. A team lair behind the Key Master's winches, reached from the Taverley Dungeon, with the full fight, crystal boots, infernal tools and six tasks. See `docs/isle_of_souls_cerberus.md`.
+
+**Cerberus (Echo) (built 2026-11-26, needs packCache and a real-client check):** the first echo boss.
+Decided with the user: every echo boss is the **Raging Echoes** version, with its look (the
+Raging Echoes picture in the wiki page's gallery: navy, cyan and magenta) and the drops in the
+cache's `leagues_echo_bosses` table, not the later league's uniques on today's wiki pages. Made from
+two unused cache types with 30 recolour pairs, so no new npc ids. See `docs/isle_of_souls_echo_cerberus.md`.
+
+**Sol Heredit (Echo) (built 2026-11-26, needs packCache and a real-client check):** the second echo
+boss. He is the normal Sol recoloured per npc (the client's body customisation, the way Jagex did
+it), entered through the Colosseum tunnel with the Varlamore echo orb. See
+`docs/isle_of_souls_echo_sol.md`.
+
+**Thermonuclear smoke devil (Echo) (built 2026-11-27, needs packCache and a real-client check):**
+the third echo boss, a new fight in the boss's lair (resonance tiles, orb cycles, a distance
+special). See `docs/isle_of_souls_echo_thermy.md`.
 
 The nine echo bosses from the
 [wiki](https://oldschool.runescape.wiki/w/Raging_Echoes_League/Echo_bosses_and_echo_equipment). Each
@@ -324,12 +345,15 @@ the model, replacement colour), and the server controls them:
    wiki picture is probably a separate effect (a spotanim or ground model) and needs checking.
 4. Retexturing (`retex_s`/`retex_d`) is also supported if a boss uses textures instead of flat
    colours.
-- [ ] **P1** Make the first recoloured echo (King Black Dragon is the simplest) to prove the
-  method in the real client before doing the other eight.
+- [x] **P1** Make the first recoloured echo to prove the method *(2026-11-26: Cerberus, recoloured
+  from model 29270's decoded colours; still to be seen in the real client)*.
 
-Suggested order, easiest first: Thermonuclear smoke devil, King Black Dragon, Cerberus, Kalphite
-Queen, Dagannoth Kings, Grotesque Guardians, then Hespori, Corrupted Gauntlet, Colosseum. The last
-three are each a whole minigame.
+Suggested order, easiest first (revised 2026-11-26 after reading every echo page): Cerberus
+(done), Sol Heredit (done), Hespori (needs its normal fight first), Thermonuclear smoke devil
+(done),
+Kalphite Queen and Dagannoth Kings (new fights on the old bosses), then King Black Dragon and the
+Corrupted Hunllef (the most new mechanics). Grotesque Guardians needs its normal boss first. Each
+echo is added to `EchoBosses.all` for the unique-echo tasks.
 
 **Reference (section 11):** tsps has plugins for King Black Dragon, Kalphite Queen, the Gauntlet
 (with Hunllef) and the Colosseum (with Sol Heredit), each with a wiki-sourced doc that marks which
@@ -345,27 +369,34 @@ Thermonuclear smoke devil, so those four come from the wiki alone. Read `gauntle
 - [ ] **P1** Boss-kill tasks for every boss added (the Raging Echoes list has many of them).
 - [ ] Each boss: decide overworld or team instance, and whether it must work for two players.
 
-### 3.5 Clue scrolls and caskets **(decided: no treasure trails)**
-Clue scrolls drop like any other item, but reading one does not start a trail: it gives the casket
-straight away. This is how it works for every player; there are no steps, emotes or STASH units.
-- [ ] **P1** Scroll items for the tiers (beginner, easy, medium, hard, elite, master) and a
-  "read" action that swaps the scroll for the matching casket.
-- [ ] **P1** Casket opening with the real game's reward tables and roll counts **(decided: exactly
-  as in the real game)**, taken from the wiki for each tier. Items that do not exist in this
-  server's cache are **(decided)** skipped, and each one is noted in
-  `docs/isle_of_souls_missing_items.md` (same rule for drop tables).
-- [ ] **P1** Treasure Arbiter's maximum rolls (per the relic doc: 3 / 4 / 5 / 6 / 6 / 7 for
-  beginner / easy / medium / hard / elite / master) replace the random roll count.
-- [ ] **P1** Sources: monster drop tables (tier by monster level), bosses, and skilling finds (the
-  task list already has "Obtain a Bird Nest" and "Obtain a Clue Geode While Mining"; fishing
-  bottles and implings if hunter is built).
-- [ ] **P1** **Treasure Arbiter** (tier 5): clue-dropping creatures and skilling finds drop clues
-  more often (wiki: 1/15 for clue-dropping creatures and impling jars, 10x for geodes, nests and
-  bottles), and caskets always roll the maximum number of times, the same item allowed to roll
-  more than once. The wiki's other effects (shortest clues, no emote items) are not needed.
-- [ ] Rare casket rewards announced through `LeagueAnnouncer.drop`.
-- [ ] Tasks: open caskets of each tier, find geodes, nests and bottles. This is a good source of
-  tasks the isle can really support.
+### 3.5 Clue scrolls and caskets **(BUILT 2026-11-26: no treasure trails)**
+Built in `content/other/clue-scrolls`. The flow follows the game's own items, so real trails can
+be added later with little to change:
+- Monsters (every "Clue scroll (tier)" line of the drop tables), CoX, ToA, ToB, the Gauntlet,
+  pickpockets (H.A.M. 1/50 easy, wealthy citizen 1/85 easy, gnome 1/150 medium, paladin 1/500 hard,
+  hero 1/900 elite) and impling jars (the wiki's jar pages) give the tier's **scroll box**
+  (stackable, the cache's `league_clue_box_*`).
+- Mining, woodcutting and fishing give **clue geodes, nests and bottles** (made stackable, needs
+  packCache): every skilling-pet roll also rolls each tier, by the wiki's formula `floor(base /
+  (100 + level) * tier)` with the pet's base chance (a geode's base is cut to 70%) and tier
+  modifiers 0.2 / 1.7 / 2 / 3.3 / 10. Arthur the Clue Hunter's switch turns them off. A nest leaves
+  an empty bird nest.
+- Opening a box, geode, nest or bottle gives a **clue scroll** (a random one of the cache's scrolls
+  for the tier) only while no clue scroll of that tier is in the inventory or bank (the game's
+  rule, "The clue box refuses to open - you already have a clue.").
+- Reading the scroll swaps it for the **reward casket**; opening the casket rolls the real tables
+  (`casket_loot.tsv`: beginner from the wiki, easy to master from the tsps data the lucky impling
+  already used) 1-3 / 2-4 / 3-5 / 4-6 / 4-6 / 5-7 times, gives the master clue (as a master scroll
+  box) at 1/50 / 1/30 / 1/15 / 1/5 from easy to elite caskets, fills the collection log, bumps the
+  "clues completed" counters, and shows the reward screen (interface 73, inv 141).
+- Treasure Arbiter, the Bloodhound (1/1000 per master casket, pet odds apply), rare-reward
+  announcements (rarer than 1 in 10,000 per roll) and 35 tasks (open 1/25/75 caskets of each tier,
+  "Gain N unique items", the clue geode) are done.
+
+Not done: Watson (master clues come only from caskets), the scroll box stack cap (unlimited), the
+mimic and scroll cases, clue nests from birdhouses, regular bird nests from woodcutting, and the
+Clue Compass relic. Nothing seen in a real client yet: needs `packCache` (the stackable vessels and
+the task enum) and a check of the reward screen.
 
 ### 3.6 Combat masteries **(decided: all accessible, 2 points per task)**
 Source: the wiki's [Combat Masteries](https://oldschool.runescape.wiki/w/Raging_Echoes_League/Combat_Masteries)

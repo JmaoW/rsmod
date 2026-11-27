@@ -39,7 +39,8 @@ constructor(
         val source = run.killed ?: return
         val modify = NpcDropEvents.Modify(source, player)
         eventBus.publish(modify)
-        val rolled = dropRoller.roll(table, modify.multiplier, modify.chanceMultipliers)
+        val rolled =
+            dropRoller.roll(table, modify.multiplier, modify.chanceMultipliers, modify.chanceFloors)
         val drops = rolled.map { DropResult(it.obj, modify.countOf(it), it.boosted) }.withDiamonds()
         val at = run.real(lair.loot)
         val duration = player.lootDropDuration ?: constants.lootdrop_duration

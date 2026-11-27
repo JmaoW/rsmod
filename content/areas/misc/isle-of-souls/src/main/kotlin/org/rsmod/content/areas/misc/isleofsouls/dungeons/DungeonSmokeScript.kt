@@ -19,17 +19,40 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 object SmokeObjs : ObjReferences() {
     val face_mask = find("slayer_facemask")
+    val gas_mask = find("gasmask")
 }
 
 /**
- * The Smoke Devil Dungeon is full of dust. A player in it with no face mask, slayer helmet (of any
- * colour, imbued or not) coughs and loses a hitpoint every few ticks; it never kills them, and at 1
- * hitpoint they wheeze instead. The Wiki says the smoke "periodically" hurts without giving the
- * damage or the interval, so these are guesses: 1 hitpoint every 4 ticks.
+ * Whether something covers a player's face against the Smoke Devil Dungeon's dust: a face mask, a
+ * gas mask (the wiki lists it with the face mask) or a slayer helmet of any colour, imbued or not.
+ * Shared by the dungeon's dust ([DungeonSmokeScript]) and the Thermonuclear smoke devil's lair.
+ */
+class SmokeMasks @Inject constructor(private val objTypes: ObjTypeList) {
+    fun covers(player: Player): Boolean {
+        val head = player.hat ?: return false
+        if (head.isType(SmokeObjs.face_mask) || head.isType(SmokeObjs.gas_mask)) {
+            return true
+        }
+        val type = objTypes[head]
+        if (type.param(params.slayer_helm) != 0 || type.param(params.slayer_helm_imbued) != 0) {
+            return true
+        }
+        // The coloured slayer helmets do not all carry the cache's helmet params.
+        val name = type.internalName ?: return false
+        return !name.startsWith("placeholder") && name.contains("slayer_helm")
+    }
+}
+
+/**
+ * The Smoke Devil Dungeon is full of dust. A player in it with no face mask, gas mask or slayer
+ * helmet (of any colour, imbued or not, see [SmokeMasks]) coughs and loses a hitpoint every few
+ * ticks; it never kills them, and at 1 hitpoint they wheeze instead. The Wiki says the smoke
+ * "periodically" hurts without giving the damage or the interval, so these are guesses: 1 hitpoint
+ * every 4 ticks.
  */
 class DungeonSmokeScript
 @Inject
-constructor(private val players: PlayerList, private val objTypes: ObjTypeList) : PluginScript() {
+constructor(private val players: PlayerList, private val masks: SmokeMasks) : PluginScript() {
     override fun ScriptContext.startup() {
         onEvent<GameLifecycle.StartCycle> {
             for (player in players) {
@@ -55,19 +78,7 @@ constructor(private val players: PlayerList, private val objTypes: ObjTypeList) 
         player.queueHit(1, HitType.Typeless, 1)
     }
 
-    fun isProtected(player: Player): Boolean {
-        val head = player.hat ?: return false
-        if (head.isType(SmokeObjs.face_mask)) {
-            return true
-        }
-        val type = objTypes[head]
-        if (type.param(params.slayer_helm) != 0 || type.param(params.slayer_helm_imbued) != 0) {
-            return true
-        }
-        // The coloured slayer helmets do not all carry the cache's helmet params.
-        val name = type.internalName ?: return false
-        return !name.startsWith("placeholder") && name.contains("slayer_helm")
-    }
+    fun isProtected(player: Player): Boolean = masks.covers(player)
 
     companion object {
         const val INTERVAL = 4

@@ -300,7 +300,13 @@ constructor(@Toml private val mapper: ObjectMapper, objTypes: ObjTypeList, npcTy
             return null
         }
 
-        val base = if (def.item != null) objsByName[name.lowercase()] else objsByInternal[name]
+        val replaced = if (def.item != null) replacedItems[name.lowercase()] else null
+        val base =
+            when {
+                replaced != null -> objsByInternal[replaced]
+                def.item != null -> objsByName[name.lowercase()]
+                else -> objsByInternal[name]
+            }
         if (base == null) {
             warnings += "$label: no item called `$name`."
             return null
@@ -326,6 +332,23 @@ constructor(@Toml private val mapper: ObjectMapper, objTypes: ObjTypeList, npcTy
                 "mining helmet" to "cave_goblin_mining_helmet_unlit",
                 // The Slayer guide's display copy (4150) comes first; 4160 is the real ammunition.
                 "broad arrows" to "slayer_broad_arrows",
+            )
+
+        /**
+         * Items the league hands out as a different item than the one the wiki names (keyed by
+         * lowercase display name, valued by internal name). A monster's clue scroll comes as the
+         * stackable scroll box of its tier: the box is opened for the clue scroll, which is read
+         * for the casket (see the clue scrolls module). The wiki's name would pick one fixed step
+         * of a real treasure trail.
+         */
+        val replacedItems =
+            mapOf(
+                "clue scroll (beginner)" to "league_clue_box_beginner",
+                "clue scroll (easy)" to "league_clue_box_easy",
+                "clue scroll (medium)" to "league_clue_box_medium",
+                "clue scroll (hard)" to "league_clue_box_hard",
+                "clue scroll (elite)" to "league_clue_box_elite",
+                "clue scroll (master)" to "league_clue_box_master",
             )
     }
 

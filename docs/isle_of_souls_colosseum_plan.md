@@ -155,6 +155,44 @@ Not changed, and why: Sol and the colossi/Manticore keep no block animation (non
 hold their stance); the warband, jaguar and Minotaur blocks were already their own; the javelin's
 `walkfade` and the gib npcs' seqs are not used (the explosions are spotanims, as tsps does).
 
+### Playtest fixes (2026-11-26)
+
+From the user's first client playtest:
+
+- **Solarflare** puts an orb round **each** of the four pillars (it was one, on a random pillar);
+  in Sol's wave, one at each corner of the barricaded floor.
+- **The sky javelin** hurt the player as its shadow appeared, with no time to move. The falling
+  javelin (spotanim 2674, seq 10900) is sent 3 ticks after the throw (tsps' capture) with a tick of
+  delay and a 2-tick fall, so it lands 6 ticks after the throw, as the wiki says. The damage (and
+  Reentry's sand) now comes at 6, on whoever is on the tile then. A javelin already thrown still
+  lands if its colossus dies.
+- **The Manticore** is now run every tick by `ColosseumEnemies.manticore` instead of on the
+  engine's attack trigger, which scheduled its throws and then threw them through pillars. It
+  appears holding nothing; the first time it is within its range of its target with line of sight
+  it charges (the three orbs coming in above its head a tick apart). Charged (6 ticks on), it throws
+  only while it can see its target, and holds the orbs as long as it cannot. After its first throw
+  it charges the next three 4 ticks later whatever it sees (10 ticks a cycle when nothing blocks it).
+  The engine's chase still moves it to where it can see the player.
+- **Two Manticores** never throw together: when one starts, the other may start no sooner than 2
+  ticks after its last orb (`ColosseumRun.manticoreVolleyFrom`). They take turns while both can see.
+- **The orbs** leave from where they show: each projectile starts from the Manticore itself (the
+  projectile's source is the npc, not its south-west tile) at that orb's own height (380 magic, 290
+  ranged, 470 melee), and that orb's graphic is taken away above its head as it goes. Two generic
+  additions made this possible: `NpcAttack.projectileFromNpc` / `projectileStartHeight` (and a
+  `startHeight` on `WorldRepository.projAnim`/`projAnimSourced` for npc to player), and
+  `Npc.resetSpotanim(slot)` (sends the client's "none" spotanim, 65535, in one slot).
+- **Sol Heredit's Spear and Shield** smoke and damage come a tick later (3 ticks after the swing,
+  was 2): the user saw them a tick early.
+- **Sol's movement** is his own now (`SolMovement`, mode none, as the warband): he stays still
+  only while his target stands directly beside one of his sides (a corner, diagonal to him, does
+  not count) and attacks from there; otherwise he steps towards them each tick he is not rooted by
+  an attack, straight rather than diagonally when diagonal would put him over them, and out the
+  shortest way when he is over them.
+
+Not checked in a client yet. Tests: 3 new unit tests (`SolMovement`), 3 new integration tests (four
+orbs; the Manticore charging on sight and holding its orbs behind a wall; two Manticores taking
+turns), and the sky javelin test now checks nothing happens before it lands.
+
 ### For you to do
 
 1. Stop the server and run `./gradlew packCache`, then restart. It packs the npc edits (modes,
@@ -180,15 +218,17 @@ hold their stance); the warband, jaguar and Minotaur blocks were already their o
    is red in the chat.
 6. The trio run at you and stand north, east and west; the shaman shoots from range. Magic on the
    berserker, ranged on the seer and melee on the archer always max hit.
-7. Wave 2's Javelin Colossus throws a sky javelin every fifth attack (a shadow, landing on your tile).
-8. Wave 4's Manticore: the three orbs show on it while it charges and come a tick apart; praying each
-   as it is thrown blocks it.
+7. Wave 2's Javelin Colossus throws a sky javelin every fifth attack (a shadow, landing on your tile;
+   the damage comes when it lands, 6 ticks after the throw, so you can step off).
+8. Wave 4's Manticore: the three orbs show on it while it charges and come a tick apart, each from
+   where it showed above its head; praying each as it is thrown blocks it. Behind a pillar it holds
+   its orbs until it sees you again. From wave 9, the two Manticores take turns (2 ticks between).
 9. Reinforcements come through a gate after 40 seconds; the Minotaur (wave 7+) can be safespotted
    behind a pillar, Red Flag's cannot.
 10. A cleared wave: "Wave N completed! Duration: ...", Minimus reappears next to you, and the screen
     shows the loot so far and the next wave's.
-11. Modifiers: `::colomod` each one between waves and check it (bees, the Solarflare orb's path round a
-    pillar, totems, Volatility's explosions, Reentry's molten sand, the Doom hitsplat with its count,
+11. Modifiers: `::colomod` each one between waves and check it (bees, the Solarflare orbs' paths round the
+    four pillars, totems, Volatility's explosions, Reentry's molten sand, the Doom hitsplat with its count,
     Frailty's cap, Myopia's shorter range).
 12. One player dies: they wake in the lobby, the tunnel refuses them during the wave and lets them in
     at the next intermission, with their chest.
@@ -220,7 +260,9 @@ hold their stance); the warband, jaguar and Minotaur blocks were already their o
 
 | What | Value | Source |
 |------|-------|--------|
-| Sky javelin delay | 3 ticks (the wiki says 6) | RSPS capture |
+| Sky javelin delay | shown at 3 ticks (RSPS capture), lands at 6 (the wiki) | RSPS capture + seq length |
+| Sol's Spear/Shield landing | 3 ticks after the swing | the user's playtest |
+| Two Manticores' pause | 2 ticks between volleys | the user's playtest |
 | Upgrade weight in the offer | 2x a new modifier | tsps |
 | Solarflare damage | up to 5/10/15 | tsps guess |
 | Volatility explosion | up to 15 | tsps guess |
@@ -340,8 +382,8 @@ Both lists live in TOML files read by `WaveFile`, like the Caves and Inferno: `c
 | Archer | 14 | 1 | 6 | Ranged from melee range; weak to melee |
 | Serpent shaman | 27 | 10 | 5 | Magic |
 | Jaguar warrior | 47 | 1 | 5 | Three hits, each rolled separately |
-| Javelin Colossus | 48 | 15 | 5 | Every 5th attack: sky javelin onto the target's tile, up to 40 typeless (3 ticks RSPS, wiki says 6) |
-| Manticore | 31/36/31 | 15 | 10 | Charge, then magic/ranged orbs in a shown order, then melee; each rolled against the prayer at throw |
+| Javelin Colossus | 48 | 15 | 5 | Every 5th attack: sky javelin onto the target's tile, up to 40 typeless, landing 6 ticks after the throw |
+| Manticore | 31/36/31 | 15 | 10 | Charges on first sight, then magic/ranged orbs in a shown order, then melee, thrown only with line of sight; each rolled against the prayer at throw |
 | Shockwave Colossus | 56 | 15 | 5 | Magic |
 | Minotaur | 74 | 1 | 5 | Damage a tick after the swing; heals hurt enemies within 6 tiles while not in melee range |
 
@@ -366,7 +408,7 @@ likely, **guess**).
 | Relentless I-III | Enemy max hits +1/3/6; accuracy as if 33/66% Defence gone; III always hits | Npc accuracy hook |
 | Mantimayhem I-III | Two of each orb; venom if not prayed; random order | Spotanim slots |
 | Bees! I-III | 1-3 swarms stepping toward a player every 12 ticks, poison | Walk-through npcs |
-| Solarflare I-III | Orb circling a pillar; III turns prayers off | Walk-through npcs |
+| Solarflare I-III | An orb circling each of the four pillars; III turns prayers off | Walk-through npcs |
 | Totemic | Healing totem by any enemy at half HP or less | none |
 | Volatility I-III | Dead enemies explode; III leaves molten sand | none |
 | Reentry I-III | Sky javelins leave molten sand, permanent from II | none |
@@ -478,7 +520,7 @@ heals npcs +1/tick), grapple defend/parry/fail.
 
 | What | Value | Source |
 |------|-------|--------|
-| Sky javelin delay | 3 ticks (wiki says 6) | RSPS capture |
+| Sky javelin delay | shown at 3 ticks, lands at 6 (wiki) | RSPS capture + seq length |
 | Upgrade weight in the offer | 2x a new modifier | tsps |
 | Solarflare damage | up to 5/10/15 | tsps guess |
 | Volatility explosion | up to 15 | tsps guess |

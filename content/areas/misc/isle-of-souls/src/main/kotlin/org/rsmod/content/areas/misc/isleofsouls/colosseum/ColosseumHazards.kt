@@ -18,8 +18,9 @@ import org.rsmod.map.CoordGrid
  * - Bees!: 1-3 swarms (1 HP) step towards the nearest player every 12 ticks. Under one, a player
  *   takes up to 10 poison damage a tick (halved by antipoison) and is poisoned. A killed swarm
  *   comes back 30 seconds later.
- * - Solarflare: an orb circles a pillar, a tile every 2 ticks resting 7 at each corner; II never
- *   rests; III moves every tick, rests 2 and turns prayers off. Damage up to 5/10/15 (estimate).
+ * - Solarflare: an orb circles each of the four pillars, a tile every 2 ticks resting 7 at each
+ *   corner; II never rests; III moves every tick, rests 2 and turns prayers off. Damage up to
+ *   5/10/15 (estimate).
  * - Totemic: a monster at half health or below gets a healing totem (1 HP) to its south-west. It
  *   heals 30% of the monster's health every 5 ticks (estimate) until destroyed; a destroyed one
  *   returns two minutes later, and it goes with its monster. Sol Heredit's heals 75 every 7.
@@ -62,8 +63,10 @@ constructor(
             world.remove(bee.npc)
         }
         run.bees.clear()
-        world.remove(run.solarFlare?.npc)
-        run.solarFlare = null
+        for (flare in run.solarFlares) {
+            world.remove(flare.npc)
+        }
+        run.solarFlares.clear()
         for (totem in run.totems.values) {
             world.remove(totem.npc)
         }
@@ -79,7 +82,7 @@ constructor(
     /** Whether [npc] is one of the run's hazards, which never count towards clearing a wave. */
     fun isHazard(run: ColosseumRun, npc: Npc): Boolean =
         run.bees.any { it.npc === npc } ||
-            run.solarFlare?.npc === npc ||
+            run.solarFlares.any { it.npc === npc } ||
             run.totems.values.any { it.npc === npc }
 
     // Bees -------------------------------------------------------------------------------------
@@ -173,20 +176,30 @@ constructor(
         }
     }
 
+    /**
+     * An orb on each pillar (each of the barricade's corners in Sol's wave), each its own start.
+     */
     private fun spawnFlare(run: ColosseumRun) {
         val around = if (run.isFinalWave) ColosseumArena.solFlareCorners else ColosseumArena.pillars
-        val path = ring(around[world.roll(around.size)])
-        val index = world.roll(path.size)
-        val npc = world.spawn(run, colosseum_npcs.solar_flare, path[index].first)
-        run.solarFlare = SolarFlare(npc, path, index)
+        for (pillar in around) {
+            val path = ring(pillar)
+            val index = world.roll(path.size)
+            val npc = world.spawn(run, colosseum_npcs.solar_flare, path[index].first)
+            run.solarFlares += SolarFlare(npc, path, index)
+        }
     }
 
     private fun flare(run: ColosseumRun) {
-        val flare = run.solarFlare ?: return
         val tier = run.modifiers.tier(ColosseumModifier.Solarflare)
         if (tier == 0) {
             return
         }
+        for (flare in run.solarFlares) {
+            flare(run, flare, tier)
+        }
+    }
+
+    private fun flare(run: ColosseumRun, flare: SolarFlare, tier: Int) {
         val moveEvery = if (tier >= 3) 1 else 2
         val rest = FLARE_REST[tier]
         if (world.now >= flare.restUntil && (world.now - run.waveStart) % moveEvery == 0) {

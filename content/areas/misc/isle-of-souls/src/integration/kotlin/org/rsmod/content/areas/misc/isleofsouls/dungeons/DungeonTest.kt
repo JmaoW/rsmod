@@ -35,7 +35,7 @@ class DungeonTest {
     @Test
     fun GameTestState.`every dungeon is distinct and has a way out`() = runDungeonTest { _ ->
         val dungeons = Dungeon.entries
-        assertEquals(21, dungeons.size)
+        assertEquals(22, dungeons.size)
         assertEquals(dungeons.size, dungeons.map { it.key }.toSet().size)
         assertEquals(dungeons.size, dungeons.map { it.entranceType.id }.toSet().size)
         assertEquals(dungeons.size, dungeons.map { it.entrance }.toSet().size)

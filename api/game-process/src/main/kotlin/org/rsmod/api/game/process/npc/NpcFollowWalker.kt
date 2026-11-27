@@ -107,8 +107,12 @@ constructor(
      * One tick of [npc] following [owner]. When it is on another level or more than [leash] tiles
      * away (a teleport, a ladder), it jumps beside them instead. Followers of [owner] walked
      * earlier this tick are ahead of it in the line, so it stops that many tiles further back.
+     *
+     * With [run] it runs (two steps a tick) whenever it is more than a step behind, so it keeps up
+     * with a running owner. Without, it only ever walks: it drops back while its owner runs and
+     * catches up once they stop, or jumps beside them past [leash].
      */
-    public fun walk(npc: Npc, owner: Player, trail: Trail, leash: Int) {
+    public fun walk(npc: Npc, owner: Player, trail: Trail, leash: Int, run: Boolean = true) {
         claim(npc)
         val ahead = placed.merge(owner, 1, Int::plus)!! - 1
         val far = npc.coords.level != owner.coords.level || !npc.isWithinDistance(owner, leash)
@@ -117,7 +121,7 @@ constructor(
             return
         }
         record(owner, trail)
-        step(npc, owner, trail, ahead)
+        step(npc, owner, trail, ahead, run)
     }
 
     /** Puts [npc] on a free tile next to [owner] (see [tileBeside]) and forgets its trail. */
@@ -151,15 +155,16 @@ constructor(
     /**
      * One tick of [npc] walking up to melee [target]. It heads for a tile directly beside one of
      * the target's sides (melee does not reach diagonally) and stops there. Its trail is forgotten:
-     * once the fight is over, [walk] brings it straight back to its owner.
+     * once the fight is over, [walk] brings it straight back to its owner. Without [run] it only
+     * ever walks there.
      */
-    public fun approach(npc: Npc, target: Npc, trail: Trail) {
+    public fun approach(npc: Npc, target: Npc, trail: Trail, run: Boolean = true) {
         claim(npc)
         trail.clear()
         if (inMeleeReach(npc, target)) {
             return
         }
-        walkPath(npc, pathBeside(npc, target))
+        walkPath(npc, pathBeside(npc, target), run)
     }
 
     /**
@@ -220,7 +225,7 @@ constructor(
     }
 
     /** One tick of the walk: along the trail, or up to the owner when there is none. */
-    private fun step(npc: Npc, owner: Player, trail: Trail, ahead: Int) {
+    private fun step(npc: Npc, owner: Player, trail: Trail, ahead: Int, run: Boolean) {
         val tiles = trail.tiles
         val at = owner.coords
         val pos = npc.coords
@@ -246,16 +251,17 @@ constructor(
                 // Behind with no trail (blocked, or the trail ran out): straight at them.
                 else -> pathBeside(npc, owner)
             }
-        walkPath(npc, path)
+        walkPath(npc, path, run)
     }
 
-    /** Walks one step along [path], or runs two when it is longer than that. */
-    private fun walkPath(npc: Npc, path: List<CoordGrid>) {
+    /** Walks one step along [path], or (with [run]) runs two when it is longer than that. */
+    private fun walkPath(npc: Npc, path: List<CoordGrid>, run: Boolean = true) {
         val first = path.firstOrNull() ?: return
         if (path.size == 1 && first == npc.coords) {
             return
         }
-        val stepCount = if (path.size >= 2 || npc.coords.chebyshevDistance(first) > 1) 2 else 1
+        val far = path.size >= 2 || npc.coords.chebyshevDistance(first) > 1
+        val stepCount = if (run && far) 2 else 1
         move(npc, path, stepCount)
     }
 

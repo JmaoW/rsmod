@@ -138,6 +138,7 @@ constructor(
             candidates.firstOrNull { statRandom(stats.fishing, it.low, it.high, invisibleLvls) }
         val caught = natural ?: candidates.last()
         val roll = CatchRoll(player, npc, caught.raw, natural != null)
+        roll.harpoon = method == FishingMethod.Harpoon || method == FishingMethod.SharkHarpoon
         publish(roll)
         if (!roll.success) {
             return
@@ -154,7 +155,7 @@ constructor(
         // The pet roll comes first: a pet takes the last free slot ahead of the fish.
         val raw = objTypes[caught.raw].name
         publish(SkillingPetRoll(player, SkillingPet.Heron, FishingPets.baseChance(raw)))
-        if (!roll.bank || !invAdd(bank, roll.product).success) {
+        if (!roll.consume && (!roll.bank || !invAdd(bank, roll.product).success)) {
             invAdd(inv, roll.product)
         }
         publish(FishCaught(player, npc, caught.raw, roll.product))
@@ -273,12 +274,19 @@ constructor(
      * caught, or the lowest level fish the player could have caught if the roll failed. Listeners
      * can turn a failed roll into a [success], ask for the item to be sent to the [bank] instead of
      * the inventory, and swap the item received by changing [product] (for example, to a cooked
-     * version of the [fish]).
+     * version of the [fish]), or [consume] it so the player gets nothing (the fish still counts as
+     * caught). [harpoon] says whether it was caught with a harpoon.
      */
     class CatchRoll(val player: Player, val npc: Npc, val fish: ObjType, var success: Boolean) :
         UnboundEvent {
         var bank: Boolean = false
         var product: ObjType = fish
+
+        /** Whether the fish is used up (say by an infernal harpoon), so the player gets nothing. */
+        var consume: Boolean = false
+
+        /** Whether the fish was caught with a harpoon. Set by the fishing script. */
+        var harpoon: Boolean = false
     }
 
     /** Published once a fish has been caught. [product] is the item the player received. */

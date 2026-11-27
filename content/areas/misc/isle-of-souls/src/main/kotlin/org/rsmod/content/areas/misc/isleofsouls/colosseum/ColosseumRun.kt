@@ -103,6 +103,9 @@ class ColosseumMonsterState(val kind: ColosseumMonster, val spawnedAt: Int) {
 
     /** Where it was last told to walk, so it is not told again every tick. */
     var walkTarget: CoordGrid? = null
+
+    /** The Manticore's orbs: `null` until it first charges. */
+    var charge: ManticoreCharge? = null
 }
 
 /** A thing to do on a later tick (a hit landing, sand appearing). */
@@ -113,7 +116,13 @@ class ColosseumLater(val at: Int, val action: () -> Unit)
  * real wave numbers the run plays (all twelve, or the event's shortened list), fixed when it
  * starts.
  */
-class ColosseumRun(val owner: String, val instance: TeamInstance, val waves: List<Int>) {
+class ColosseumRun(
+    val owner: String,
+    val instance: TeamInstance,
+    val waves: List<Int>,
+    /** A run for Sol Heredit (Echo): his wave only, no modifiers, Glory or Colosseum tasks. */
+    val echo: Boolean = false,
+) {
     val members = LinkedHashMap<Int, ColosseumMember>()
     val modifiers = ColosseumModifierSet()
     var stage = ColosseumStage.Intermission
@@ -146,7 +155,8 @@ class ColosseumRun(val owner: String, val instance: TeamInstance, val waves: Lis
     var minimus: Npc? = null
     var seatedSol: Npc? = null
     val bees = ArrayList<BeeSwarm>()
-    var solarFlare: SolarFlare? = null
+    /** Solarflare's orbs, one circling each pillar. */
+    val solarFlares = ArrayList<SolarFlare>()
     val totems = IdentityHashMap<Npc, HealingTotem>()
     val sand = HashMap<CoordGrid, SandPool>()
 
@@ -159,13 +169,17 @@ class ColosseumRun(val owner: String, val instance: TeamInstance, val waves: Lis
     var sol: SolFight? = null
     val bar = BossHealthBar()
 
+    /** The first tick a Manticore may start throwing: never while another one is. */
+    var manticoreVolleyFrom = 0
+
     /** Things to do on later ticks. */
     val later = ArrayList<ColosseumLater>()
 
     /** Every npc the run owns, so that it can remove them all when it ends. */
     fun allNpcs(): List<Npc> =
         monsters +
-            listOfNotNull(minimus, seatedSol, solarFlare?.npc) +
+            listOfNotNull(minimus, seatedSol) +
+            solarFlares.map { it.npc } +
             bees.mapNotNull { it.npc } +
             totems.values.mapNotNull { it.npc } +
             (sol?.crystals?.map { it.npc } ?: emptyList())

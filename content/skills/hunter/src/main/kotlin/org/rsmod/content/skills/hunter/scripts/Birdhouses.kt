@@ -31,7 +31,7 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 // TODO:
-// - the clue nests and the scroll boxes the Wiki's rolls would add (the isle has no clue scrolls)
+// - the clue nests the Wiki's rolls would add (woodcutting, mining and fishing do roll clues)
 // - the Imcando hammer, which makes the birdhouse faster to build
 //
 // The four birdhouse spots are locs whose picture comes from one of the player's varps (so each

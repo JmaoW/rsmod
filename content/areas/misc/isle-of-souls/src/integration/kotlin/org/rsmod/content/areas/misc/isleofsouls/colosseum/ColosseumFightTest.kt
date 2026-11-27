@@ -4,7 +4,10 @@ import com.google.inject.AbstractModule
 import com.google.inject.Scopes
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
@@ -29,6 +32,7 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.routefinder.collision.CollisionFlagMap
+import org.rsmod.routefinder.flag.CollisionFlag
 
 class ColosseumFightTest {
     private object FightModule : AbstractModule() {
@@ -50,6 +54,7 @@ class ColosseumFightTest {
         val collectionLog: CollectionLog,
         val screens: ColosseumScreens,
         val collision: CollisionFlagMap,
+        val hazards: ColosseumHazards,
     )
 
     /** alice alone (a team of one) in the arena, between waves. */
@@ -162,10 +167,111 @@ class ColosseumFightTest {
             checkNotNull(run.stateOf(javelin)).attacks = ColosseumEnemies.ARTILLERY_EVERY - 1
             javelin.actionDelay = 0
             deps.enemies.fight(run, javelin, alice)
-            advance(ticks = ColosseumEnemies.ARTILLERY_LANDS + 1)
+            advance(ticks = ColosseumEnemies.ARTILLERY_SHOWN + 1)
+            assertFalse(tile in run.sand, "it has not landed yet when its shadow shows")
+            advance(ticks = ColosseumEnemies.ARTILLERY_LANDS - ColosseumEnemies.ARTILLERY_SHOWN)
             assertTrue(tile in run.sand, "sand where it landed")
             assertTrue(checkNotNull(run.sand[tile]).permanent)
             assertTrue(run.sand.size >= 2, "and the tile south-west of it")
+        }
+
+    @Test
+    fun GameTestState.`solarflare puts an orb round each of the four pillars`() =
+        runFightTest { deps, alice, run ->
+            assertTrue(deps.colosseum.setModifier(alice, ColosseumModifier.Solarflare, 1))
+            startWave(deps, alice, run)
+            assertEquals(4, run.solarFlares.size)
+            val pillars = ColosseumArena.pillars.map { deps.hazards.ring(it).map { (t, _) -> t } }
+            for ((index, ring) in pillars.withIndex()) {
+                val on = run.solarFlares.count { run.real(it.npc.coords) in ring }
+                assertEquals(1, on, "one orb on pillar $index")
+            }
+        }
+
+    /** Walls that stop projectiles (the test map has no pillars), on the tiles given. */
+    private fun GameTestScope.wall(deps: Deps, tiles: List<org.rsmod.map.CoordGrid>, on: Boolean) {
+        for (tile in tiles) {
+            if (on) {
+                deps.collision.add(tile.x, tile.z, tile.level, CollisionFlag.LOC_PROJ_BLOCKER)
+            } else {
+                deps.collision.remove(tile.x, tile.z, tile.level, CollisionFlag.LOC_PROJ_BLOCKER)
+            }
+        }
+    }
+
+    @Test
+    fun GameTestState
+        .`the manticore charges on sight, and holds its orbs until it sees the player`() =
+        runFightTest { deps, alice, run ->
+            startWave(deps, alice, run, wave = 4)
+            val manticore = run.first(ColosseumMonster.Manticore)
+            val state = checkNotNull(run.stateOf(manticore))
+            manticore.telejump(run.inst(org.rsmod.map.CoordGrid(1814, 3104, 0)))
+            manticore.freeze(200)
+            alice.telejump(run.inst(org.rsmod.map.CoordGrid(1826, 3105, 0)))
+            val wall = (3098..3112).map { run.inst(org.rsmod.map.CoordGrid(1820, it, 0)) }
+            wall(deps, wall, on = true)
+            repeat(10) {
+                topUp(alice)
+                advance()
+            }
+            assertEquals(null, state.charge, "it never saw her, so it never charged")
+            wall(deps, wall, on = false)
+            topUp(alice)
+            advance()
+            val charge = checkNotNull(state.charge) { "it charges once it sees her" }
+            assertFalse(charge.throwing)
+            wall(deps, wall, on = true)
+            repeat(ColosseumEnemies.MANTICORE_THROW + 4) {
+                topUp(alice)
+                advance()
+            }
+            assertSame(charge, state.charge)
+            assertFalse(charge.throwing, "charged, but it holds its orbs out of sight")
+            wall(deps, wall, on = false)
+            topUp(alice)
+            advance()
+            assertTrue(charge.throwing, "it throws as soon as it sees her again")
+            repeat(ColosseumEnemies.MANTICORE_RECHARGE) {
+                wall(deps, wall, on = true)
+                topUp(alice)
+                advance()
+            }
+            assertNotSame(charge, state.charge, "it charges the next three, sight or not")
+            wall(deps, wall, on = false)
+        }
+
+    @Test
+    fun GameTestState
+        .`two manticores take turns, two ticks between one's last orb and the other's first`() =
+        runFightTest { deps, alice, run ->
+            startWave(deps, alice, run, wave = 9)
+            val manticores =
+                run.monsters.filter { run.stateOf(it)?.kind == ColosseumMonster.Manticore }
+            assertEquals(2, manticores.size)
+            manticores[0].telejump(run.inst(org.rsmod.map.CoordGrid(1814, 3104, 0)))
+            manticores[1].telejump(run.inst(org.rsmod.map.CoordGrid(1832, 3104, 0)))
+            manticores.forEach { it.freeze(200) }
+            alice.telejump(run.inst(org.rsmod.map.CoordGrid(1824, 3105, 0)))
+            val volleys = ArrayList<Pair<Int, Int>>()
+            repeat(40) {
+                topUp(alice)
+                advance()
+                for ((index, npc) in manticores.withIndex()) {
+                    val charge = run.stateOf(npc)?.charge ?: continue
+                    val start = charge.throwingAt
+                    if (charge.throwing && volleys.none { it == index to start }) {
+                        volleys += index to start
+                    }
+                }
+            }
+            assertTrue(volleys.size >= 4, "both kept throwing: $volleys")
+            assertEquals(setOf(0, 1), volleys.map { it.first }.toSet())
+            for ((a, b) in volleys.zipWithNext()) {
+                assertTrue(a.first != b.first, "they take turns: $volleys")
+                val gap = b.second - a.second
+                assertTrue(gap >= 3 + ColosseumEnemies.MANTICORE_PAUSE, "no overlap: $volleys")
+            }
         }
 
     @Test

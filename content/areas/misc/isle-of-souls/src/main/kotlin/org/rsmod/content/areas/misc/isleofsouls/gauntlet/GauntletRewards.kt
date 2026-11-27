@@ -145,7 +145,7 @@ constructor(
     private fun tertiary(mode: GauntletMode): List<Pair<ObjType, Int>> =
         if (mode.corrupted) {
             listOf(
-                GauntletRewardObjs.trail_elite_emote_exp1 to 20,
+                GauntletRewardObjs.league_clue_box_elite to 20,
                 GauntletRewardObjs.crystal_seed_old to 50,
                 GauntletRewardObjs.prif_armour_seed to 50,
                 GauntletRewardObjs.prif_weapon_seed_enhanced to 400,
@@ -155,7 +155,7 @@ constructor(
             )
         } else {
             listOf(
-                GauntletRewardObjs.trail_elite_emote_exp1 to 25,
+                GauntletRewardObjs.league_clue_box_elite to 25,
                 GauntletRewardObjs.crystal_seed_old to 120,
                 GauntletRewardObjs.prif_armour_seed to 120,
                 GauntletRewardObjs.prif_weapon_seed_enhanced to 2000,

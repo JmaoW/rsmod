@@ -261,7 +261,7 @@ constructor(
             loot += ToaLootEntry(missing[pick(missing.size)], 1)
         }
         // Mod Ash: the clue counts the player's own contribution.
-        items.named("Clue scroll (elite)")?.let { clue ->
+        items.named("Scroll box (elite)")?.let { clue ->
             if (pick(PRECISION) < ToaLootMath.eliteClueChance(lootPoints) * PRECISION) {
                 loot += ToaLootEntry(clue, 1)
             }

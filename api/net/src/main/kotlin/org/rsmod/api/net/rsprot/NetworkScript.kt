@@ -85,6 +85,18 @@ constructor(
                 direction = npc.respawnDir.id,
             )
         npc.infoProtocol = RspNpcInfo(rspAvatar)
+        // A face target set before the npc was registered (e.g. a follower told to face its owner
+        // as it is made) went to the placeholder protocol and was lost. `facePlayer` and `faceNpc`
+        // skip a target the npc already has, so it would never reach the client: send it now.
+        if (npc.isFacingEntity) {
+            npc.infoProtocol.setFacePathingEntity(npc.faceEntity.entitySlot)
+        }
+        // The same for the looks an npc was given before it was registered.
+        npc.bodyRecolours?.let { npc.infoProtocol.setBodyRecolours(it) }
+        npc.nameOverride?.let { npc.infoProtocol.setNameChange(it) }
+        if (npc.combatLevelOverride >= 0) {
+            npc.infoProtocol.setCombatLevelChange(npc.combatLevelOverride)
+        }
     }
 
     private fun deleteNpcAvatar(npc: Npc) {

@@ -104,6 +104,17 @@ public class NpcPluginBuilder(public var internal: String? = null) {
     private var retexS: CompactableIntArray by backing::retexS
     private var retexD: CompactableIntArray by backing::retexD
 
+    /**
+     * Sets every recolour pair at once, as (colour in the model, colour to show) in the client's
+     * 16-bit HSL. Unlike `recol1s`..`recol15s` it takes any number of pairs (the cache format
+     * allows up to 255).
+     */
+    public fun recolours(pairs: List<Pair<Int, Int>>) {
+        require(pairs.size <= MAX_RECOLOURS) { "At most $MAX_RECOLOURS recolours: ${pairs.size}" }
+        recolS = CompactableIntArray(pairs.map { it.first }.toIntArray())
+        recolD = CompactableIntArray(pairs.map { it.second }.toIntArray())
+    }
+
     private val op: Array<String?>
         get() = backing.op
 
@@ -779,4 +790,9 @@ public class NpcPluginBuilder(public var internal: String? = null) {
     public val outdoors: MoveRestrict = MoveRestrict.Outdoors
     public val nomove: MoveRestrict = MoveRestrict.NoMove
     public val passthru: MoveRestrict = MoveRestrict.PassThru
+
+    private companion object {
+        /** The cache stores the number of recolour pairs in one byte. */
+        const val MAX_RECOLOURS = 255
+    }
 }

@@ -260,3 +260,52 @@ item = "Mossy key"
 [[boost]]
 source = "Moss Giant (Iorwerth Dungeon)"
 item = "Mossy key"
+
+# Cerberus' three crystals. The generated boosted.toml names them as the league's page does
+# ("Primordial", "Pegasian crystals", "Eternal boots"), which matches none of her drops, so only her
+# smouldering stone was boosted.
+[[boost]]
+source = "Cerberus"
+item = "Primordial crystal"
+
+[[boost]]
+source = "Cerberus"
+item = "Pegasian crystal"
+
+[[boost]]
+source = "Cerberus"
+item = "Eternal crystal"
+
+# Cerberus' Asgarnia echo orb, which leads to Cerberus (Echo). 1 in 50 is the rate in the cache's
+# own echo boss table (leagues_echo_bosses, the Cerberus row). Not boosted by the drop relics.
+# Only the awake Cerberus has it, so Cerberus (Echo), who inherits Cerberus' table below, does not.
+[[monster]]
+source = "Cerberus (echo orb)"
+npcs = ["cerberus_attacking"]
+tertiary = [
+  { item = "Asgarnia echo orb", chance = "1/50" },
+]
+
+# Cerberus (Echo): osrs.toml's "Echo Cerberus" table (Cerberus' drops plus the dogsword at 1 in 25),
+# given to the Echo's type. The 50th kill's dogsword is EchoPromiseScript.
+[[monster]]
+source = "Echo Cerberus"
+npcs = ["deadman_breach_cerberus"]
+attach = true
+
+# The Thermonuclear smoke devil's Kandarin echo orb, which leads to its Echo. 1 in 50 is the cache's
+# rate (leagues_echo_bosses). Not boosted. Only the boss itself has it, not its Echo.
+[[monster]]
+source = "Thermonuclear smoke devil (echo orb)"
+npcs = ["smoke_devil_boss"]
+tertiary = [
+  { item = "Kandarin echo orb", chance = "1/50" },
+]
+
+# The Thermonuclear smoke devil (Echo): osrs.toml's "Echo Thermonuclear smoke devil" table (the
+# boss's drops plus the devil's element at 1 in 25), given to the Echo's type. The 50th kill's
+# devil's element is EchoPromiseScript.
+[[monster]]
+source = "Echo Thermonuclear smoke devil"
+npcs = ["deadman_breach_smoke_devil"]
+attach = true

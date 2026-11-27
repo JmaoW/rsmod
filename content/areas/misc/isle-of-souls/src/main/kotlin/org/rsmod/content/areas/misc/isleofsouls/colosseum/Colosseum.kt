@@ -14,6 +14,8 @@ import org.rsmod.content.areas.misc.isleofsouls.event.LeagueAnnouncer
 import org.rsmod.content.areas.misc.isleofsouls.instances.EnterResult
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.pets.Pets
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBossKilled
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBosses
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.interfaces.collectionlog.CollectionLog
 import org.rsmod.events.EventBus
@@ -99,8 +101,11 @@ constructor(
 
     // Entering ---------------------------------------------------------------------------------
 
-    /** The tunnel: into the team's arena, starting a run if the team has none. */
-    fun enter(player: Player): ColosseumEntry {
+    /**
+     * The tunnel: into the team's arena, starting a run if the team has none. A new run is for Sol
+     * Heredit (Echo) when [echo] (the player carries the Varlamore echo orb and chose him).
+     */
+    fun enter(player: Player, echo: Boolean = false): ColosseumEntry {
         sweep()
         if (runOf(player) != null) {
             return ColosseumEntry.AlreadyInside
@@ -117,7 +122,8 @@ constructor(
             EnterResult.InvalidEntry -> return ColosseumEntry.InvalidEntry
         }
         val instance = checkNotNull(instances.instanceOf(player))
-        val run = ColosseumRun(ownerOf(player), instance, settings.waves)
+        val waves = if (echo) listOf(ColosseumWaves.FINAL_WAVE) else settings.waves
+        val run = ColosseumRun(ownerOf(player), instance, waves, echo)
         runs[run.owner] = run
         setUpArena(run, player)
         join(run, player)
@@ -171,6 +177,9 @@ constructor(
     /** Sol Heredit on his seat, and Minimus to greet the team. */
     private fun setUpArena(run: ColosseumRun, player: Player) {
         run.seatedSol = world.spawn(run, colosseum_npcs.sol_seated, ColosseumArena.solSeat)
+        if (run.echo) {
+            run.seatedSol?.let { sol.lookEcho(it) }
+        }
         run.seatBlocker = world.addLoc(run, colosseum_locs.seat_blocker, ColosseumArena.solSeat)
         spawnMinimus(run, ColosseumArena.minimusStart)
         val minimus = run.minimus ?: return
@@ -374,6 +383,14 @@ constructor(
             return
         }
         val next = run.nextWave ?: return
+        if (run.echo) {
+            // Sol Heredit (Echo) has no modifiers ("barring the handicaps", wiki): straight in.
+            world.remove(run.minimus)
+            run.minimus = null
+            run.stage = ColosseumStage.Starting
+            run.startAt = world.now + WAVE_START_DELAY
+            return
+        }
         if (run.offered.isEmpty()) {
             run.offered = run.modifiers.offer(next, world::roll)
         }
@@ -447,6 +464,11 @@ constructor(
     /** Wave 12: Sol Heredit greets each player who has not beaten him, then jumps down. */
     private fun startSol(run: ColosseumRun) {
         run.stage = ColosseumStage.SolIntro
+        if (run.echo) {
+            run.seatedSol?.say(ECHO_GREETING)
+            run.startAt = world.now + SOL_JUMP_DELAY
+            return
+        }
         var longest = 0
         for (member in run.fighters()) {
             val player = member.player
@@ -623,6 +645,11 @@ constructor(
             member.rewards.merge(earned)
             member.previous = earned
             member.future = next?.let { rollLoot(player, it) } ?: emptyList()
+            effects.waveCompleted(run, member)
+            if (run.echo) {
+                // Sol Heredit (Echo) gives no Glory and counts for no Colosseum task.
+                continue
+            }
             member.glory += gloryFor(run, member, wave, ticks)
             VarPlayerIntMapSetter.set(player, colosseum_varps.current_glory, member.glory)
             VarPlayerIntMapSetter.set(player, colosseum_varps.last_wave_duration, ticks)
@@ -631,7 +658,6 @@ constructor(
                 colosseum_varps.waves_completed,
                 player.vars[colosseum_varps.waves_completed] + 1,
             )
-            effects.waveCompleted(run, member)
             completions.waveCleared(player, wave)
             if (!final) {
                 player.mes("Wave $wave completed! Duration: <col=ef1020>${duration(ticks)}</col>")
@@ -654,17 +680,53 @@ constructor(
             if (pets.roll(ColosseumLoot.PET_ODDS)) {
                 givePet(player)
             }
+            if (run.echo) {
+                echoRewards(member)
+                player.mes(
+                    "<col=ef1020>Congratulations! You have defeated ${EchoSolLook.NAME}.</col>"
+                )
+                continue
+            }
             keepGlory(member)
+            // The Varlamore echo orb comes with every win (wiki: "guaranteed"), unless one is
+            // already in their pack.
+            if (echo_sol_objs.orb !in player.inv) {
+                member.rewards.merge(listOf(ColosseumItem(echo_sol_objs.orb, 1)))
+            }
             player.mes("<col=ef1020>Congratulations! You have defeated Sol Heredit.</col>")
         }
         finish(run)
         val first = run.fighters().firstOrNull()?.player ?: return
         val who = AnnouncementMessages.who(teams.nameOf(first), teams.teamOf(first)?.name)
-        announcer.broadcast(
-            "${LeagueChat.blue("League:")} $who has defeated Sol Heredit in the Fortis Colosseum" +
-                (if (settings.mode == ColosseumMode.Shortened) " (shortened)" else "") +
-                "."
-        )
+        val what =
+            when {
+                run.echo -> "${EchoSolLook.NAME} in the Fortis Colosseum"
+                settings.mode == ColosseumMode.Shortened ->
+                    "Sol Heredit in the Fortis Colosseum (shortened)"
+                else -> "Sol Heredit in the Fortis Colosseum"
+            }
+        announcer.broadcast("${LeagueChat.blue("League:")} $who has defeated $what.")
+    }
+
+    /**
+     * Sol Heredit (Echo)'s uniques go into [member]'s chest with the wave 12 loot (wiki): the
+     * Sunlight spear 1 in 5 and the Sunlit bracers 1 in 7, and the 10th and 14th kill always give
+     * the spear and the bracers to a player who has not had them from him yet.
+     */
+    private fun echoRewards(member: ColosseumMember) {
+        val player = member.player
+        val kills = player.vars[echo_sol_varps.kills] + 1
+        VarPlayerIntMapSetter.set(player, echo_sol_varps.kills, kills)
+        player.mes("Your ${EchoSolLook.NAME} kill count is: <col=ff0000>$kills</col>.")
+        var had = player.vars[echo_sol_varps.uniques]
+        for (unique in EchoSolUniques.ALL) {
+            val promised = kills == unique.promisedKill && had and unique.bit == 0
+            if (promised || world.roll(unique.odds) == 0) {
+                member.rewards.merge(listOf(ColosseumItem(unique.obj(), 1)))
+                had = had or unique.bit
+            }
+        }
+        VarPlayerIntMapSetter.set(player, echo_sol_varps.uniques, had)
     }
 
     fun givePet(player: Player) {
@@ -734,7 +796,13 @@ constructor(
         val run = runOf(npc) ?: return
         val state = run.states.remove(npc) ?: return
         run.monsters.remove(npc)
-        eventBus.publish(NpcDeathEvents.Killed(npc, npc.findHero(players)))
+        val hero = npc.findHero(players)
+        if (run.echo && state.kind == ColosseumMonster.Sol) {
+            // Not a Sol Heredit kill (his kill count and tasks): an echo boss kill.
+            hero?.let { eventBus.publish(EchoBossKilled(it, EchoBosses.SOL_HEREDIT)) }
+        } else {
+            eventBus.publish(NpcDeathEvents.Killed(npc, hero))
+        }
         hazards.monsterDied(run, npc, state.kind)
         val fight = run.sol
         if (state.kind == ColosseumMonster.Sol && fight != null && fight.npc === npc) {
@@ -909,6 +977,9 @@ constructor(
         const val SOL_JUMP_DELAY = 3
         const val SOL_LINE_TICKS = 3
         const val SOL_FAILURES_MAX = 3
+
+        /** What Sol Heredit (Echo) says as his fight begins (ours: the wiki has no line). */
+        const val ECHO_GREETING = "The echoes have brought you back to me. Let's begin."
 
         const val GLORY_COMPLETION = 100
         const val GLORY_NO_DAMAGE = 100

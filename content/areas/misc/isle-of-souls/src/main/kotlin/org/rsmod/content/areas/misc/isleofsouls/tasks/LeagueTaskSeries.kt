@@ -30,6 +30,12 @@ internal object LeagueTaskSeries {
             listOf(114, 115, 116, 117),
             // Defeat Vorkath 50 / 150 / 300 times.
             listOf(608, 609, 610),
+            // Defeat Cerberus 50 / 150 / 300 times.
+            listOf(1392, 1393, 1394),
+            // Defeat the Thermonuclear Smoke Devil 50 / 150 / 300 times (the isle's own tasks).
+            listOf(1873, 1874, 1875),
+            // Kill 25 / 75 Echo Bosses.
+            listOf(1796, 1797),
             // Defeat any God Wars Dungeon boss 100 / 250 / 500 times.
             listOf(809, 810, 811),
             // Kill 150 / 300 / 500 Demonic Gorillas.

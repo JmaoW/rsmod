@@ -234,7 +234,9 @@ varbit (`LeagueGoldenGodScript`). No new variables, so no `packCache` for this. 
   4, Medium 5, Hard 6, Elite 6, Master 7.
 - Emote, Falo and Charlie clue steps no longer require items.
 
-**Status:** ❌
+**Status:** ✅ 2026-11-26 (`relics/LeagueTreasureArbiter`): the 1/15 floor for monsters and impling
+jars, 10x geodes/nests/bottles and maximum casket rolls. The step effects have nothing to act on
+(no treasure trails).
 **Mini-league change:** _TBD_
 
 ### Production Master
@@ -318,8 +320,11 @@ effects. "Unique slayer monster" is each Slayer task kind. Check in client.
   auto-harvests and replants.
 - Auto-replanted seeds have Ultracompost added automatically.
 
-**Status:** ❌
-**Mini-league change:** _TBD_
+**Status:** ✅ Built 2026-11-26 (`LeagueFarmingRelics`, farming module `FarmingEvents`).
+**Mini-league change:** no seed vault on the isle, so: crops never get diseased or die; a planted
+seed or sapling has a 75% chance not to be used up; a crop that finishes growing harvests itself
+into the team bank (with its experience) and is planted again from a seed or sapling in the bank,
+with ultracompost. The Hespori is not replanted.
 
 ---
 

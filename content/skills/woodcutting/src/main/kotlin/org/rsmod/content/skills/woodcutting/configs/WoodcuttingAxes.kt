@@ -74,6 +74,13 @@ internal object WoodcuttingAxes : ObjEditor() {
             param[params.skill_anim] = seqs.human_woodcutting_infernal_axe
         }
 
+        // Once its charges are spent the infernal axe works as a dragon axe (wiki).
+        edit(objs.infernal_axe_uncharged) {
+            contentGroup = content.woodcutting_axe
+            param[params.skill_anim] = seqs.human_woodcutting_infernal_axe
+            param[params.levelrequire] = 61
+        }
+
         edit(objs.infernal_axe_or) {
             contentGroup = content.woodcutting_axe
             param[params.skill_anim] = seqs.human_woodcutting_trailblazer_axe

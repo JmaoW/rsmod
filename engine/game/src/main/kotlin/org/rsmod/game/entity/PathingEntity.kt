@@ -135,6 +135,14 @@ public sealed class PathingEntity {
     public var pendingSequence: EntitySeq = EntitySeq.NULL
     public val pendingSpotanims: LongArrayList = LongArrayList()
 
+    /**
+     * The last sequence sent to the client ([EntitySeq.ZERO] once it was reset), and the map clock
+     * of the tick it was sent on. Lets a script tell whether an animation is still playing, so a
+     * block animation does not cut off the entity's own attack. Only kept for players.
+     */
+    public var lastSentSequence: EntitySeq = EntitySeq.NULL
+    public var lastSentSequenceClock: Int = Int.MIN_VALUE
+
     public var interaction: Interaction? = null
 
     /**

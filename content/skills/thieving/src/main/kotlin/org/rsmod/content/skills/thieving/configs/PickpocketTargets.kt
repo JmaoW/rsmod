@@ -11,8 +11,6 @@ import org.rsmod.game.type.npc.UnpackedNpcType
  * Left out of the tsps table:
  * - the pirate, whose loot (cannonballs, an elkhorn fragment and its coin pouch) is from Sailing,
  *   which this cache has not got;
- * - clue scroll rolls, since the isle has no clue scrolls yet (the rolls are 1/50 for H.A.M.
- *   members, 1/85 wealthy citizens, 1/500 paladins, 1/150 gnomes and 1/900 heroes);
  * - the Digsite workman's loot is the one after The Dig Site, as the isle has no quests: four in
  *   eleven coins and no animal skull. Quests do not lock any target for the same reason.
  */

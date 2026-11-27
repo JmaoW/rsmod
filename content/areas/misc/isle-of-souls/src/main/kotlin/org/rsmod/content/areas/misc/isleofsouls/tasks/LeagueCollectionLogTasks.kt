@@ -10,13 +10,13 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 /**
- * Completes the league's collection log tasks: "N Collection log slots" and "Fill N <tier> Clue
- * Collection Log Slots". The log is each player's own, but tasks are shared by a team, so a task is
- * done as soon as any one member's log reaches the number (the tracker hands it to the team).
+ * Completes the league's collection log tasks: "N Collection log slots", "Fill N <tier> Clue
+ * Collection Log Slots" and "Gain N Unique Items From <tier> Clues". The log is each player's own,
+ * but tasks are shared by a team, so a task is done as soon as any one member's log reaches the
+ * number (the tracker hands it to the team).
  *
- * The tier tasks count the tier's "(Rare)" category too, where the log has one. The clue tiers
- * cannot be filled until clue caskets exist; their tasks are in the list so they complete the
- * moment they can.
+ * The tier tasks count the tier's "(Rare)" category too, where the log has one. The clue slots fill
+ * from reward caskets (the clue scrolls module).
  */
 class LeagueCollectionLogTasks
 @Inject
@@ -93,6 +93,26 @@ constructor(private val tracker: LeagueTaskTracker, private val log: CollectionL
                 TierTask(8, ELITE, 25),
                 TierTask(9, MASTER, 5),
                 TierTask(10, MASTER, 25),
+                // "Gain N Unique Items From <tier> Clues": the same slots, by other numbers.
+                TierTask(59, BEGINNER, 1),
+                TierTask(54, BEGINNER, 10),
+                TierTask(51, BEGINNER, 35),
+                TierTask(57, EASY, 1),
+                TierTask(52, EASY, 10),
+                TierTask(49, EASY, 35),
+                TierTask(58, MEDIUM, 1),
+                TierTask(50, MEDIUM, 10),
+                TierTask(47, MEDIUM, 25),
+                TierTask(55, HARD, 1),
+                TierTask(48, HARD, 5),
+                TierTask(45, HARD, 20),
+                TierTask(46, HARD, 50),
+                TierTask(56, ELITE, 1),
+                TierTask(43, ELITE, 10),
+                TierTask(44, ELITE, 25),
+                TierTask(53, MASTER, 1),
+                TierTask(41, MASTER, 10),
+                TierTask(42, MASTER, 25),
             )
     }
 }
