@@ -118,6 +118,9 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.2; 
 }
 .nav a:hover { background: var(--panel-2); }
 .nav a[aria-current="page"] { color: var(--ink); background: var(--panel-2); }
+@media (max-width: 640px) {
+  .nav { flex-wrap: wrap; padding-bottom: 6px; }
+}
 
 main { padding-top: 28px; padding-bottom: 64px; }
 .page-head { margin-bottom: 22px; }
@@ -528,3 +531,29 @@ a.soon-link { color: var(--ink-3); }
 .stat-notes { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
 .thing.faded { opacity: .5; }
 ol.waves { font-size: 14px; padding-left: 22px; }
+
+/* Play page */
+.download-btn {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 17px;
+  text-decoration: none;
+  padding: 11px 22px;
+  border-radius: var(--radius);
+  margin: 2px 14px 8px 0;
+}
+.download-btn:hover { filter: brightness(1.08); }
+.download-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.download-size { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.download-meta { margin-top: 6px !important; font-size: 13px; }
+ol.steps { margin: 0; padding-left: 22px; }
+ol.steps li { margin-bottom: 9px; }
+ol.steps li:last-child { margin-bottom: 0; }
+.panel code, ol.steps code {
+  font: 13px Consolas, "Cascadia Mono", monospace;
+  background: var(--panel-2);
+  border-radius: 4px;
+  padding: 1px 5px;
+}

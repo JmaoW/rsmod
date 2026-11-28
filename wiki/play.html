@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Play · Isle of Souls wiki</title>
+  <link rel="stylesheet" href="assets/wiki.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">Isle of <span>Souls</span> wiki</a>
+      <nav class="nav">
+        <a href="index.html">Home</a>
+        <a href="play.html" aria-current="page">Play</a>
+        <a href="skills.html">Skills</a>
+        <a href="bosses.html">Bosses</a>
+        <a href="relics.html">Relics</a>
+        <a href="pets.html">Pets</a>
+        <a href="tracker.html">Content tracker</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <h1>Play</h1>
+      <p>Download the Isle of Souls client for Windows. It comes with everything it needs, so there is no Java to install and nothing to set up.</p>
+    </div>
+
+    <div class="panel download">
+      <h2>Download</h2>
+      <div id="download-area">
+        <p class="muted">Loading&hellip;</p>
+      </div>
+      <p class="muted download-meta">Windows 10 or 11, 64-bit. The client is RuneLite, set up for the Isle of Souls server.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li><strong>Download</strong> the zip above.</li>
+        <li><strong>Extract it.</strong> Right-click the zip, choose <em>Extract All&hellip;</em>, and extract it somewhere you'll find again, like your Documents or Desktop. Don't run it from inside the zip.</li>
+        <li><strong>Start it.</strong> Open the <em>Isle of Souls</em> folder and double-click <code>Isle of Souls.exe</code>. You can right-click it and choose <em>Send to &rarr; Desktop (create shortcut)</em> to get a desktop shortcut.</li>
+        <li><strong>If Windows warns you</strong> with &ldquo;Windows protected your PC&rdquo;, click <em>More info</em>, then <em>Run anyway</em>. The warning appears because the launcher isn't signed with a paid certificate, not because anything is wrong.</li>
+        <li><strong>Wait for the first start.</strong> The first time, it downloads the game data from the server, which takes a minute or two. Later starts are quick.</li>
+        <li><strong>Log in.</strong> Type a username and password. The first login creates your account, so <strong>remember the password</strong>, because it's checked every time after that. If you're on a team, use the username the organiser gave you, because teams are set up by username.</li>
+      </ol>
+    </div>
+
+    <div class="panel">
+      <h2>Good to know</h2>
+      <ul class="bullets">
+        <li><strong>It updates itself.</strong> When the game is updated, the client may close and reopen on its own a few seconds after the server comes back. Just log in again.</li>
+        <li><strong>It's separate from your normal RuneLite and Old School RuneScape.</strong> Its settings, plugins and game data live in <code>%USERPROFILE%\.isleofsouls</code>, and it never touches your normal RuneLite or your Jagex account.</li>
+        <li><strong>Some plugins come turned on</strong>, including the Tombs of Amascut helper. Change them in the RuneLite sidebar like normal.</li>
+        <li><strong>To remove it</strong>, delete the <em>Isle of Souls</em> folder and the <code>.isleofsouls</code> folder in your user folder.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>If something goes wrong</h2>
+      <ul class="bullets">
+        <li><strong>The client starts but you can't log in or connect:</strong> the server may be offline or restarting. Wait a minute and try again.</li>
+        <li><strong>&ldquo;The game has been updated&rdquo;:</strong> the client normally restarts on its own within a few seconds. If it doesn't, close it and start it again.</li>
+        <li><strong>Your antivirus blocks it:</strong> unknown programs are sometimes flagged. Allow <code>Isle of Souls.exe</code> or ask the organiser.</li>
+        <li><strong>It won't start at all:</strong> send the organiser the two log files in <code>%USERPROFILE%\.isleofsouls\logs</code>: <code>launcher.log</code> and <code>client-console.log</code>.</li>
+      </ul>
+      <p id="help-line" class="muted" hidden></p>
+    </div>
+  </main>
+
+  <script src="data/play.js"></script>
+  <script>
+    (function () {
+      var play = window.PLAY || {};
+      var area = document.getElementById('download-area');
+      if (play.downloadUrl) {
+        var a = document.createElement('a');
+        a.className = 'download-btn';
+        a.href = play.downloadUrl;
+        a.rel = 'noopener';
+        a.textContent = 'Download for Windows';
+        var meta = document.createElement('span');
+        meta.className = 'download-size';
+        meta.textContent = 'IsleOfSouls-Windows.zip' + (play.sizeMb ? ' · about ' + play.sizeMb + ' MB' : '')
+          + (play.version ? ' · version ' + play.version : '');
+        area.replaceChildren(a, meta);
+      } else {
+        var note = document.createElement('div');
+        note.className = 'notice';
+        note.textContent = 'The download link is coming soon. The organiser will post it here before the playtest.';
+        area.replaceChildren(note);
+      }
+      if (play.helpUrl) {
+        var help = document.getElementById('help-line');
+        var link = document.createElement('a');
+        link.href = play.helpUrl;
+        link.rel = 'noopener';
+        link.textContent = play.helpLabel || play.helpUrl;
+        help.append('Still stuck? Ask in ', link, '.');
+        help.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>

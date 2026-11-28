@@ -30,6 +30,37 @@ updates itself the next time they start it, with no reinstall.
 - an outside-network test;
 - choosing the default plugins.
 
+## Online playtest checklist (2026-11-28)
+
+**Done in the repo:**
+- **`playtest` realm** (migration `V8__add_playtest_realm.sql`). It's a copy of `dev` (auto
+  registration, display names, spawn points, XP rate) with `dev_mode = 0` and `ignore_passwords = 0`:
+  - new accounts get no mod level;
+  - passwords are checked (the one typed when the account was created).
+
+  Switch with `realm = 'playtest'` in `.data/server.toml`, and back with `realm = 'dev'`.
+  Tested on a sandbox copy:
+  - the migration applied;
+  - a new login worked, and the account was created with mod level `player`;
+  - a wrong password was refused.
+  - **Characters are per realm**, so everyone starts fresh there and dev characters stay in `dev`.
+  - Accounts and their mod levels are shared. The five accounts made in `dev` (`jmao`, `noob`,
+    `lil jmao`, `holysaint21321`, `baby jmao`) are all `owner`; lower any that belong to friends.
+  - League files (`.data/league/*.json`: teams, progress, event) are **not** per realm. Back them up,
+    and reset with `::teamreset all` before a playtest if dev progress shouldn't carry over.
+- **Wiki Play page** (`wiki/play.html`, settings in `wiki/data/play.js`), linked from every page's nav
+  and the home page.
+
+**Still to do:**
+1. Forward TCP 43594 on the router to this PC (with a DHCP reservation), allow it in Windows Firewall,
+   and set up a DuckDNS name with its updater.
+2. Build with
+   `.\tools\client\build.ps1 -GameHost <name>.duckdns.org -UpdateUrl http://<name>.duckdns.org/client/bootstrap.json`.
+   Back up `.data\client-signing\bootstrap-signing.pk8`.
+3. Upload the zip (Google Drive or Dropbox), paste the link into `wiki/data/play.js`, and host `wiki/`
+   (GitHub Pages, Netlify or Cloudflare Pages).
+4. Test from outside the house, run `packCache`, switch the realm, back up `.data/saves`, set up teams.
+
 ## Why auto-update goes in now
 
 The only thing a player can't get without a reinstall is **the launcher they installed**. Everything else
