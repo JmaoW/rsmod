@@ -169,11 +169,15 @@ public final class IsleBuild {
         game.put("worldFlags", Long.parseLong(req("worldFlags")));
         game.put("worldActivity", req("worldActivity"));
         game.put("worldLocation", Long.parseLong(cfg.getProperty("worldLocation", "0").trim()));
+        game.put("port", Long.parseLong(cfg.getProperty("gamePort", "43594").trim()));
+        game.put("revision", Long.parseLong(cfg.getProperty("revision", "233").trim()));
 
         Map<String, Object> client = new LinkedHashMap<>();
         client.put("mainClass", "net.runelite.client.RuneLite");
         client.put("jvmArgs", pinned.get("clientJvmArguments"));
         client.put("args", List.of("--disable-telemetry"));
+        client.put("restartOnCacheChange", Boolean.parseBoolean(cfg.getProperty("restartOnCacheChange", "true").trim()));
+        client.put("cachePollSeconds", Long.parseLong(cfg.getProperty("cachePollSeconds", "10").trim()));
 
         long serial = cfg.containsKey("serial")
             ? Long.parseLong(cfg.getProperty("serial").trim())

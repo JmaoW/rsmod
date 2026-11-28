@@ -11,7 +11,10 @@ updates itself the next time they start it, with no reinstall.
 - the launcher (remote bootstrap with bundled fallback, hash-checked sync, profile seeding, local
   jav_config server);
 - `build.ps1` (jlink runtime + jpackage app image + zip, about 66 MB);
-- an Inno Setup script.
+- an Inno Setup script;
+- **automatic client restart after a cache change** (added 2026-11-28). The launcher polls the server's
+  JS5 master index every 10 seconds and reopens the client when it changes, so players no longer close
+  and reopen it themselves after a `packCache` and server restart.
 
 **Tested against a sandbox server:**
 - the fallback;

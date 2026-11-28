@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
@@ -347,12 +348,17 @@ public final class Main {
                 + " ... " + String.join(" ", cmd.subList(cmd.indexOf("-cp") + 2, cmd.size())));
             Path stdout = home.resolve("logs/client-console.log");
             Files.createDirectories(stdout.getParent());
-            Process proc = new ProcessBuilder(cmd)
-                .redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.appendTo(stdout.toFile()))
-                .start();
+
+            boolean watch = !Boolean.FALSE.equals(client.get("restartOnCacheChange"));
+            int pollSeconds = Math.max(3, num(client, "cachePollSeconds", 10));
+            int port = num(game, "port", 43594);
+            int revision = num(game, "revision", 233);
+            // Hash of the cache the client is about to load; null while the server is unreachable.
+            String baseline = watch ? cacheHash(host, port, revision) : null;
+
+            Process proc = startClient(cmd, stdout);
             // Keep the splash up briefly so a fast crash is visible, then get out of the way.
-            if (proc.waitFor(4, java.util.concurrent.TimeUnit.SECONDS)) {
+            if (proc.waitFor(4, TimeUnit.SECONDS)) {
                 int code = proc.exitValue();
                 if (code != 0) {
                     throw new IllegalStateException("The client stopped straight away (exit code " + code + "). See " + stdout);
@@ -360,9 +366,61 @@ public final class Main {
                 return 0;
             }
             splash.close();
-            int code = proc.waitFor();
-            Log.info("Client exited with code " + code);
-            return 0;
+
+            while (true) {
+                if (proc.waitFor(watch ? pollSeconds : Long.MAX_VALUE, TimeUnit.SECONDS)) {
+                    Log.info("Client exited with code " + proc.exitValue());
+                    return 0;
+                }
+                String now = cacheHash(host, port, revision);
+                if (now == null) {
+                    continue; // server down (restarting?); look again next time
+                }
+                if (baseline == null) {
+                    baseline = now;
+                    continue;
+                }
+                if (now.equals(baseline)) {
+                    continue;
+                }
+                // The server only serves a new cache after a restart, which disconnects everyone, and it
+                // refuses logins from clients holding the old cache, so the client cannot be in game here.
+                Log.info("The server's game cache changed; restarting the client so it loads the new one");
+                Splash notice = Splash.show(appName);
+                notice.status("The game was updated. Restarting...");
+                stopClient(proc);
+                proc = startClient(cmd, stdout);
+                baseline = now;
+                if (proc.waitFor(4, TimeUnit.SECONDS) && proc.exitValue() != 0) {
+                    notice.error(appName, appName + " could not restart after the update (exit code "
+                        + proc.exitValue() + ").\nPlease start it again. Details are in " + stdout);
+                    return 1;
+                }
+                notice.close();
+            }
+        }
+    }
+
+    private static Process startClient(List<String> cmd, Path stdout) throws IOException {
+        return new ProcessBuilder(cmd)
+            .redirectErrorStream(true)
+            .redirectOutput(ProcessBuilder.Redirect.appendTo(stdout.toFile()))
+            .start();
+    }
+
+    private static void stopClient(Process proc) throws InterruptedException {
+        proc.destroy();
+        if (!proc.waitFor(5, TimeUnit.SECONDS)) {
+            proc.destroyForcibly();
+            proc.waitFor(5, TimeUnit.SECONDS);
+        }
+    }
+
+    private static String cacheHash(String host, int port, int revision) {
+        try {
+            return CacheWatcher.masterIndexHash(host, port, revision);
+        } catch (IOException e) {
+            return null;
         }
     }
 

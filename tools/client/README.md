@@ -25,6 +25,16 @@ Background, decisions and the spike results are in `docs/isle_of_souls_client_la
 4. Serves jav_config and the world list on `127.0.0.1:<random port>`. RuneLite only accepts an http(s)
    jav_config URL, so the launcher hosts it locally and no web server is needed anywhere else.
 5. Starts the client with the bundled Java 21 and waits for it to exit.
+6. While the client runs, asks the game server for its cache index every `cachePollSeconds` (default 10).
+   It's a short JS5 request on port 43594 with no login (`CacheWatcher`).
+   - **If the index changed, the launcher closes and reopens the client** so it loads the new cache.
+   - The index only changes after a `packCache` and a server restart. That restart has already
+     disconnected everyone, and the server refuses logins from clients that still hold the old index, so
+     the client can't be in game when this happens.
+   - Players see "connection lost", then the client reopens by itself a few seconds after the server is
+     back, and they log in again. They don't have to close and reopen it themselves.
+   - A server restart without a cache change triggers nothing.
+   - Turn it off with `restartOnCacheChange=false`.
 
 Everything RuneLite writes lives in `%USERPROFILE%\.isleofsouls`: settings, plugins, the game cache and
 logs. The patched client uses that folder instead of `.runelite`, so it never touches a real RuneLite or
@@ -126,6 +136,14 @@ and a launcher uses the remote bootstrap only when its serial is at least the bu
 - **Corrupted jar on the host:** hash mismatch, falls back to the bundle.
 - **An old client jar still in use:** left in place and logged.
 - **Login on the launcher-built client:** worked, which confirms the build tool's own modulus patch.
+- **Automatic restart:**
+  - The server was restarted with a different JS5 cache (the sandbox's `js5` swapped for vanilla). The
+    launcher noticed 3 seconds after the server came up and reopened the client, which connected to the
+    new server.
+  - A server restart on the same cache left the client alone.
+  - Login on the reopened client worked, so it really loaded the new cache: the server refuses clients
+    holding an old cache index.
+  - Each poll takes about 27 ms.
 
 Not tested yet:
 - the Inno Setup installer (Inno Setup isn't installed here);
