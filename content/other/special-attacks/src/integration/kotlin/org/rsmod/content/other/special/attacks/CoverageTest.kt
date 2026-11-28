@@ -17,7 +17,9 @@ class CoverageTest {
             val missing =
                 weapons.filter { deps.registry[InvObj(it)] == null }.mapNotNull { it.internalName }
             val unexplained = missing.filterNot { it in NOT_REGISTERED }
-            println("Registered ${weapons.size - missing.size} of ${weapons.size}; missing: $missing")
+            println(
+                "Registered ${weapons.size - missing.size} of ${weapons.size}; missing: $missing"
+            )
             check(unexplained.isEmpty()) { "No special attack for: $unexplained" }
         }
 

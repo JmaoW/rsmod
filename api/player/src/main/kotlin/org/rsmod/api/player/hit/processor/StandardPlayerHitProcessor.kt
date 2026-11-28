@@ -14,6 +14,7 @@ import org.rsmod.api.player.hit.events.PlayerHitEvents
 import org.rsmod.api.player.lefthand
 import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.stat.PlayerHealModifiers
 import org.rsmod.api.player.stat.baseHitpointsLvl
 import org.rsmod.api.player.stat.basePrayerLvl
 import org.rsmod.api.player.stat.hitpoints
@@ -70,7 +71,8 @@ public object StandardPlayerHitProcessor : QueuedPlayerHitProcessor {
 
     /**
      * Redemption heals the player by a quarter of their Prayer level and drains all of their Prayer
-     * points when a hit leaves them below 10% of their hitpoints.
+     * points when a hit leaves them below 10% of their hitpoints. The heal goes through
+     * [PlayerHealModifiers] (combat mastery passive 2 raises it by 20%).
      */
     private fun ProtectedAccess.triggerRedemption() {
         if (player.vars[varbits.redemption] == 0) {
@@ -81,7 +83,8 @@ public object StandardPlayerHitProcessor : QueuedPlayerHitProcessor {
             return
         }
 
-        statHeal(stats.hitpoints, constant = player.basePrayerLvl / 4, percent = 0)
+        val heal = PlayerHealModifiers.apply(player, player.basePrayerLvl / 4)
+        statHeal(stats.hitpoints, constant = heal, percent = 0)
         statSub(stats.prayer, constant = player.prayerLvl, percent = 0)
         spotanim(spotanims.redemption)
     }

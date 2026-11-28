@@ -190,6 +190,18 @@ constructor(private val objTypes: ObjTypeList, private val manager: PlayerAttack
         delay: Int = 1,
     ): Hit = manager.queueMeleeHit(source.player, target, damage, delay)
 
+    /**
+     * Queues the combat mastery's melee echoes after a melee attack on [target], as the standard
+     * attack does. Weapons that run their own melee attack call this to keep them.
+     *
+     * @see [PlayerAttackManager.queueMeleeEchoes]
+     */
+    public fun queueMeleeEchoes(
+        source: ProtectedAccess,
+        target: Npc,
+        attack: CombatAttack.Melee,
+    ): List<Int> = manager.queueMeleeEchoes(source.player, target, attack)
+
     /** @see [PlayerAttackManager.rollRangedDamage] */
     public fun rollRangedDamage(
         source: ProtectedAccess,

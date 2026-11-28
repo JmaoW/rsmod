@@ -17,9 +17,9 @@ import org.rsmod.plugin.scripts.ScriptContext
 /**
  * Poisoned weapons and ammunition. A melee or ranged hit that does damage while a poisoned weapon
  * (or the poisoned ammunition it shoots) is in use has a one in four chance to poison the target:
- * for 4, 5 or 6 damage with a (p), (p+) or (p++) dagger, spear, knife or javelin, and 2, 3 or 4 with
- * poisoned arrows, bolts and darts. The abyssal tentacle poisons for 4 in the same way. How the
- * poison works is [SpecialDots.poison].
+ * for 4, 5 or 6 damage with a (p), (p+) or (p++) dagger, spear, knife or javelin, and 2, 3 or 4
+ * with poisoned arrows, bolts and darts. The abyssal tentacle poisons for 4 in the same way. How
+ * the poison works is [SpecialDots.poison].
  */
 @Singleton
 class WeaponPoison
@@ -76,8 +76,7 @@ constructor(
     }
 }
 
-class WeaponPoisonScript @Inject constructor(private val poison: WeaponPoison) :
-    PluginScript() {
+class WeaponPoisonScript @Inject constructor(private val poison: WeaponPoison) : PluginScript() {
     override fun ScriptContext.startup() {
         onEvent<PlayerAttackEvents.Hit> { poison.onHit(this) }
     }

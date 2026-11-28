@@ -29,6 +29,9 @@ internal object InvBuilds : InvBuilder() {
             stock13 = stock(objs.hammer, count = 5, restockCycles = 100)
             stock14 = stock(objs.newcomer_map, count = 5, restockCycles = 100)
             stock15 = stock(objs.sos_security_book, count = 5, restockCycles = 100)
+            // Isle of Souls: the potion kits of the global supplies table come without vials.
+            stock16 = stock(objs.vial_water, count = 1000, restockCycles = 1)
+            stock17 = stock(objs.pack_vial_water, count = 50, restockCycles = 10)
         }
 
         build("tradeoffer") {

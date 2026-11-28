@@ -154,11 +154,12 @@ class EchoCerberusRunTest {
             assertEquals(EchoCerberusLook.COMBAT_LEVEL, boss.vislevel)
             assertEquals(115, boss.defence)
             assertEquals(CerberusArena.SIZE, boss.size)
-            assertEquals(EchoCerberusLook.RECOLOURS.size, boss.recolS.size)
+            assertEquals(listOf(EchoCerberusLook.MODEL), boss.models.toList())
+            assertTrue(boss.recolS.isEmpty(), "the model has the colours")
             val sitter = npcTypes[cerberus_npcs.echo_sitting]
             assertEquals(EchoCerberusLook.NAME, sitter.name)
             assertEquals(deps.seqTypes[cerberus_seqs.sit].id, sitter.readyAnim, "she sits")
-            assertEquals(EchoCerberusLook.RECOLOURS.size, sitter.recolS.size)
+            assertEquals(listOf(EchoCerberusLook.MODEL), sitter.models.toList())
             assertEquals("Cerberus", npcTypes[cerberus_npcs.boss].name, "Cerberus is unchanged")
         }
 

@@ -18,6 +18,7 @@ import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.waves.WaveDirector
 import org.rsmod.content.areas.misc.isleofsouls.waves.WaveRun
+import org.rsmod.content.other.dragonfire.DragonWard
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -521,8 +522,11 @@ constructor(
                     landSpawn(run, target, checkNotNull(run.spawnTile), now)
                 }
             now >= run.freezeLandsAt -> {
-                target.freeze(FREEZE_TICKS)
-                target.mes(FROZEN)
+                // The thousand-dragon ward makes its wearer immune to icy breath.
+                if (!DragonWard.isWorn(target)) {
+                    target.freeze(FREEZE_TICKS)
+                    target.mes(FROZEN)
+                }
                 stopAttacking(target, boss)
                 val tile = spawnTileFor(boss, target.coords)
                 if (tile == null) {

@@ -2,24 +2,20 @@ package org.rsmod.content.other.special.attacks.magic
 
 import jakarta.inject.Inject
 import org.rsmod.api.combat.commons.CombatAttack
+import org.rsmod.api.combat.commons.magic.MagicSpell
 import org.rsmod.api.combat.manager.MagicRuneManager
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.params
-import org.rsmod.api.combat.commons.magic.MagicSpell
-import org.rsmod.api.specials.energy.SpecialAttackEnergy
-import org.rsmod.api.spells.MagicSpellRegistry
-import org.rsmod.game.type.obj.ObjType
-import org.rsmod.api.spells.attack.SpellAttackRegistry
-import org.rsmod.api.spells.attack.attack
-import org.rsmod.game.entity.Npc
-import org.rsmod.game.entity.Player
-import org.rsmod.game.queue.WorldQueueList
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.specials.SpecialAttackManager
 import org.rsmod.api.specials.SpecialAttackMap
 import org.rsmod.api.specials.SpecialAttackRepository
+import org.rsmod.api.specials.energy.SpecialAttackEnergy
+import org.rsmod.api.spells.MagicSpellRegistry
+import org.rsmod.api.spells.attack.SpellAttackRegistry
+import org.rsmod.api.spells.attack.attack
 import org.rsmod.content.other.special.attacks.configs.fx_seqs
 import org.rsmod.content.other.special.attacks.configs.fx_spots
 import org.rsmod.content.other.special.attacks.configs.sobjs
@@ -27,7 +23,11 @@ import org.rsmod.content.other.special.attacks.support.CombatSkill
 import org.rsmod.content.other.special.attacks.support.SpecialFx
 import org.rsmod.content.other.special.attacks.support.StaffSpecial
 import org.rsmod.content.other.special.attacks.support.TargetStats
+import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.PathingEntity
+import org.rsmod.game.entity.Player
+import org.rsmod.game.queue.WorldQueueList
+import org.rsmod.game.type.obj.ObjType
 
 /**
  * The staves with a magic special attack: Immolate and Invocate (the Nightmare staves), Soul Rend
@@ -204,7 +204,10 @@ constructor(
             if (demon) {
                 val player = player
                 worldQueues.add(KILL_CHECK_DELAY) {
-                    if (target.slotId == PathingEntity.INVALID_SLOT || (target as Npc).hitpoints <= 0) {
+                    if (
+                        target.slotId == PathingEntity.INVALID_SLOT ||
+                            (target as Npc).hitpoints <= 0
+                    ) {
                         player.refund(energy)
                     }
                 }
@@ -224,7 +227,12 @@ constructor(
             const val KILL_CHECK_DELAY = 6
 
             /** Best first. */
-            val DEMONBANE = listOf(objs.spell_dark_demonbane, objs.spell_superior_demonbane, objs.spell_inferior_demonbane)
+            val DEMONBANE =
+                listOf(
+                    objs.spell_dark_demonbane,
+                    objs.spell_superior_demonbane,
+                    objs.spell_inferior_demonbane,
+                )
         }
     }
 

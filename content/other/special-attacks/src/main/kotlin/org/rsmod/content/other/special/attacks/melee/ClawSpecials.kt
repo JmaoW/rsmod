@@ -16,8 +16,8 @@ import org.rsmod.content.other.special.attacks.support.SpecialFx
 import org.rsmod.game.entity.PathingEntity
 
 /**
- * The claws that strike several times: Slice and Dice (dragon claws, four hits) and Burning
- * barrage (bone claws, three hits that may burn).
+ * The claws that strike several times: Slice and Dice (dragon claws, four hits) and Burning barrage
+ * (bone claws, three hits that may burn).
  *
  * Neither rolls each hit on its own. The accuracy is rolled hit by hit until one lands, and the
  * damage is rolled once, from a range that depends on which roll landed, and shared out between the
@@ -128,7 +128,10 @@ class ClawSpecials @Inject constructor(private val dots: SpecialDots) : SpecialA
     private class BurningBarrage(manager: SpecialAttackManager, private val dots: SpecialDots) :
         Cascade(manager) {
         private val fx =
-            SpecialFx(fx_seqs.human_weapon_burning_claws_02_spec, fx_spots.vfx_burning_claws_spec_02)
+            SpecialFx(
+                fx_seqs.human_weapon_burning_claws_02_spec,
+                fx_spots.vfx_burning_claws_spec_02,
+            )
 
         override val branches =
             listOf(

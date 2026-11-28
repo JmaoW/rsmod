@@ -11,6 +11,7 @@ import org.rsmod.api.config.refs.params
 import org.rsmod.api.player.front
 import org.rsmod.api.player.hat
 import org.rsmod.api.player.legs
+import org.rsmod.api.player.quiver
 import org.rsmod.api.player.righthand
 import org.rsmod.api.player.torso
 import org.rsmod.api.player.worn.EquipmentChecks
@@ -163,6 +164,19 @@ public class CombatMeleeAttributeCollector @Inject constructor(private val objTy
 
         if (legs.isType(objs.inquisitors_plateskirt)) {
             attributes += CombatMeleeAttributes.InquisitorBottom
+        }
+
+        if (player.quiver.isType(objs.crystal_blessing)) {
+            attributes += CombatMeleeAttributes.CrystalBlessing
+            if (EquipmentChecks.isCrystalHelm(helm)) {
+                attributes += CombatMeleeAttributes.CrystalHelm
+            }
+            if (EquipmentChecks.isCrystalBody(top)) {
+                attributes += CombatMeleeAttributes.CrystalBody
+            }
+            if (EquipmentChecks.isCrystalLegs(legs)) {
+                attributes += CombatMeleeAttributes.CrystalLegs
+            }
         }
 
         if (EquipmentChecks.isDharokSet(helm, top, legs, weapon)) {

@@ -16,7 +16,7 @@ tasks 7-9, and the Raging Echoes task list has 4 Gauntlet tasks plus about 10 cr
 | 4 | **Hunllef at wiki stats** (600 / 1000 hp) with **one hp multiplier constant** to tune after the first client test. |
 | 5 | **The Hunllef alternates targets per attack** (the engine's alternating targeting style). |
 | 6 | **A player who dies is out of the run**: they lose their kit (as in the real game), land in the lobby and cannot re-enter that maze. Their reward uses the "anything else" table. The run ends when both are out or the Hunllef dies. |
-| 7 | Echo Corrupted Hunllef is **saved for later as a pair** (like the Kalphite Queen). Combat Achievements do not exist on the isle, so the Gauntlet CA task (1437) stays out. |
+| 7 | Echo Corrupted Hunllef is **saved for later as a pair** (like the Kalphite Queen); built 2026-11-27, see `isle_of_souls_echo_hunllef.md` (the Corrupted chest now drops the Tirannwn echo orb). Combat Achievements do not exist on the isle, so the Gauntlet CA task (1437) stays out. |
 
 Defaults taken without asking (say if you disagree): no Song of the Elves check (the isle has no
 quests and no area gating), each player gets their own starting kit and their own items, the maze

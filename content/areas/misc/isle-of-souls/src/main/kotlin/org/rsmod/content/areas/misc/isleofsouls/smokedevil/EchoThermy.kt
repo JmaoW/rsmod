@@ -2,6 +2,7 @@ package org.rsmod.content.areas.misc.isleofsouls.smokedevil
 
 import jakarta.inject.Inject
 import org.rsmod.api.combat.NpcAttacks
+import org.rsmod.api.combat.mastery.CombatMasteryEffects
 import org.rsmod.api.config.refs.projanims
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.npc.interact.AiPlayerInteractions
@@ -99,6 +100,7 @@ constructor(
     masks: SmokeMasks,
     private val worldRepo: WorldRepository,
     private val random: GameRandom,
+    private val masteries: CombatMasteryEffects,
 ) :
     Thermy(
         instances,
@@ -328,7 +330,8 @@ constructor(
 
     /**
      * A hit from [source] on [npc] is being worked out: if [npc] is an Echo, it remembers the
-     * style, and a style it prays against does nothing.
+     * style, and a style it prays against does nothing, except the part that combat mastery passive
+     * 6 (prayer penetration) lets through.
      */
     fun hitting(npc: Npc, hit: HitBuilder, source: Player?) {
         if (source == null || npc.type.id != thermy_npcs.echo_boss.id) {
@@ -341,7 +344,7 @@ constructor(
         }
         fight.lastStyle = type
         if (type == fight.praying) {
-            hit.damage = 0
+            hit.damage = hit.damage * masteries.prayerPenetration(source) / 100
         }
     }
 

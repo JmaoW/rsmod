@@ -10,6 +10,7 @@ import org.rsmod.api.type.refs.varp.VarpReferences
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.game.entity.npc.NpcMode
 import org.rsmod.game.movement.MoveRestrict
+import org.rsmod.game.type.util.CompactableIntArray
 
 typealias echo_thermy_spotanims = EchoThermySpotanims
 
@@ -85,57 +86,33 @@ internal object EchoThermyVarpBuilder : VarpBuilder() {
     }
 }
 
-/** The Echo's name, level, stats and colours, set on its type by [EchoThermyNpcEdits]. */
+/** The Echo's name, level, stats and model, set on its type by [EchoThermyNpcEdits]. */
 object EchoThermyLook {
     const val NAME = "Thermonuclear smoke devil (Echo)"
     const val COMBAT_LEVEL = 602
     const val HITPOINTS = 1200
 
     /**
-     * (colour in model 36012, the Echo's colour), as the client's 16-bit HSL, after the Raging
-     * Echoes picture: the grey body slate purple, the yellow tips and rings cyan, the dark green
-     * legs magenta with pink edges. The disc at its base shares the tips' yellow, so it turns cyan
-     * (pink in the picture). Made by `tools/echo/thermy_map.py`.
+     * The Echo's own model from Raging Echoes (55684), still in the cache though its npc type is
+     * not: the smoke devil (36012) in slate, cyan and magenta with cyan crystals added, rigged for
+     * its animations (found with `tools/echo/echo_models.py`).
      */
-    val RECOLOURS: List<Pair<Int, Int>> =
-        listOf(
-            37925 to 45355,
-            37929 to 45359,
-            37933 to 45363,
-            37937 to 45367,
-            45 to 45363,
-            61 to 45379,
-            43051 to 45361,
-            7341 to 45363,
-            9519 to 45365,
-            10541 to 45363,
-            41143 to 42301,
-            41149 to 42307,
-            41154 to 42312,
-            41162 to 42320,
-            11222 to 33746,
-            32798 to 53672,
-            21530 to 57896,
-            16532 to 60204,
-            14734 to 60060,
-            11090 to 60232,
-            11200 to 60224,
-        )
+    const val MODEL = 55684
 }
 
 /**
  * Turns the cache's unused Deadman Thermonuclear smoke devil (the same model) into the Echo, as it
  * was in Raging Echoes (wiki, "Thermonuclear smoke devil (Echo)", as the league ended): renamed,
- * recoloured, combat level 602, 1,200 hitpoints, 230 Attack, 220 Strength, 324 Defence, 15 Magic,
- * 387 Ranged; stab 11, slash 4, crush 9, magic 800 defence (ranged 900, immunities and its air
- * weakness are in `npcs.toml`). It stands where it is (its resonance tiles ring it) and is aimed by
- * [EchoThermy], never by the engine. Needs `packCache`.
+ * given the Echo's model, combat level 602, 1,200 hitpoints, 230 Attack, 220 Strength, 324 Defence,
+ * 15 Magic, 387 Ranged; stab 11, slash 4, crush 9, magic 800 defence (ranged 900, immunities and
+ * its air weakness are in `npcs.toml`). It stands where it is (its resonance tiles ring it) and is
+ * aimed by [EchoThermy], never by the engine. Needs `packCache`.
  */
 internal object EchoThermyNpcEdits : NpcEditor() {
     init {
         edit(thermy_npcs.echo_boss) {
             name = EchoThermyLook.NAME
-            recolours(EchoThermyLook.RECOLOURS)
+            models = CompactableIntArray(intArrayOf(EchoThermyLook.MODEL))
             vislevel = EchoThermyLook.COMBAT_LEVEL
             hitpoints = EchoThermyLook.HITPOINTS
             attack = 230

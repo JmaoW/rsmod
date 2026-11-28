@@ -40,11 +40,12 @@ public interface NpcInfoProtocol {
     ) {}
 
     /**
-     * Shows the npc with [recolours] instead of its type's own colours, until reset with `null`.
-     * The client reads one colour for each recolour source of the npc's type, so [recolours] must
-     * be exactly as long as the type's `recolS`. It is sent to players who see the npc later too.
+     * Shows the npc with [models] and [recolours] instead of its type's own (a `null` keeps the
+     * type's), until both are reset with `null`. The client reads one colour for each recolour
+     * source of the npc's type, so [recolours] must be exactly as long as the type's `recolS`. It
+     * is sent to players who see the npc later too.
      */
-    public fun setBodyRecolours(recolours: List<Int>?) {}
+    public fun setBodyCustomisation(models: List<Int>?, recolours: List<Int>?) {}
 
     /** Shows [name] instead of the type's name (`null` resets). Kept for later observers. */
     public fun setNameChange(name: String?) {}

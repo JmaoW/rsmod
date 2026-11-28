@@ -24,26 +24,31 @@ class KalphiteCombatScript
 @Inject
 constructor(
     private val queen: KalphiteQueen,
+    private val echo: EchoKalphiteQueen,
     private val npcDeath: NpcDeath,
     private val npcRepo: NpcRepository,
     private val players: PlayerList,
     private val seqTypes: SeqTypeList,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
-        for (type in listOf(kalphite_npcs.queen, kalphite_npcs.airborne)) {
-            // She never turns on, or walks towards, a player who hits her: the fight moves her.
-            onNpcQueue(type, queues.com_retaliate_player) {}
-            onNpcHit(type) {
-                val attacker = if (hit.isFromPlayer) hit.resolvePlayerSource(players) else null
-                queen.hurt(npc, attacker)
+        // The Kalphite Queen and her Echo (EchoKalphiteQueen) fall, molt and die the same way, each
+        // through her own director.
+        for (director in listOf(queen, echo)) {
+            for (type in listOf(director.crawlingType, director.airborneType)) {
+                // She never turns on, or walks towards, a player who hits her: the fight moves her.
+                onNpcQueue(type, queues.com_retaliate_player) {}
+                onNpcHit(type) {
+                    val attacker = if (hit.isFromPlayer) hit.resolvePlayerSource(players) else null
+                    director.hurt(npc, attacker)
+                }
             }
+            onNpcQueue(director.crawlingType, queues.death) { moult(director) }
+            onNpcQueue(director.airborneType, queues.death) { die(director) }
         }
-        onNpcQueue(kalphite_npcs.queen, queues.death) { moult() }
-        onNpcQueue(kalphite_npcs.airborne, queues.death) { die() }
     }
 
     /** The first form has fallen: she splits open and rises as the second. */
-    private suspend fun StandardNpcAccess.moult() {
+    private suspend fun StandardNpcAccess.moult(queen: KalphiteQueen) {
         // A second death queued by a hit that was already flying lands after the molt has ended.
         if (npc.hitpoints > 0) {
             return
@@ -59,13 +64,13 @@ constructor(
         // does the same); showing it only after the delay left her stuck in the first form.
         queen.showAirborne(npc)
         anim(kalphite_seqs.emerge)
-        spotanim(kalphite_spotanims.emerge)
+        spotanim(queen.emergeSpotanim)
         delay(KalphiteQueen.MOLT_TICKS)
         queen.endMolt(npc)
     }
 
     /** She dies where she stands; the drops fall at the middle of her 5x5. */
-    private suspend fun StandardNpcAccess.die() {
+    private suspend fun StandardNpcAccess.die(queen: KalphiteQueen) {
         if (npc.hitpoints > 0) {
             return
         }

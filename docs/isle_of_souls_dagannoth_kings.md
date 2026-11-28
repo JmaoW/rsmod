@@ -92,8 +92,13 @@ supreme` (varp.sym 65176-65174). Left out: Trade with Bardur (1551), the combat 
 - A client check: the ladder on the field (its angle is a guess), the attack animations and
   graphics, the spinolyps diving and surfacing, and the new tasks in the league window.
 
+## The Echo kings
+
+Built 2026-11-28 (`docs/isle_of_souls_echo_dagannoth_kings.md`): each king now drops the Fremennik
+echo orb (1 in 30), which offers the Dagannoth Kings (Echo) at the ladder, in a lair of their own.
+
 ## Not built
 
-The Echo kings (kingly orb, amulet and ring of kings); the Waterbirth Island Dungeon itself; the
+The Waterbirth Island Dungeon itself; the
 spectral spirit shield halving the spinolyp prayer drain; the suspicious water's quick melee
 attack; bones dropped by a spinolyp that dies as suspicious water; the combat achievements.

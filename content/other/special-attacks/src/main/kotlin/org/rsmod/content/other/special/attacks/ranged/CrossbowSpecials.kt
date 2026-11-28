@@ -99,8 +99,11 @@ constructor(
      * 20% more damage. In multi-combat the targets next to the target are hit as well, for 20% less
      * damage than the target takes.
      */
-    private class Annihilate(manager: SpecialAttackManager, kit: RangedKit, private val areas: AreaTargets) :
-        RangedSpecial(manager, kit) {
+    private class Annihilate(
+        manager: SpecialAttackManager,
+        kit: RangedKit,
+        private val areas: AreaTargets,
+    ) : RangedSpecial(manager, kit) {
         override fun ProtectedAccess.perform(
             target: PathingEntity,
             attack: CombatAttack.Ranged,
@@ -111,7 +114,11 @@ constructor(
             val roll = rollRanged(target, attack, damage = 1.2)
             hitRanged(shot, target, attack, roll.damage, proj)
             if (roll.accurate) {
-                target.spotanim(fx_spots.dragon_crossbowbolt_travel, height = 96, delay = proj.clientCycles)
+                target.spotanim(
+                    fx_spots.dragon_crossbowbolt_travel,
+                    height = 96,
+                    delay = proj.clientCycles,
+                )
             }
             val others = with(areas) { around(target, radius = 1, limit = MAX_OTHERS) }
             for (other in others) {
@@ -119,7 +126,14 @@ constructor(
                 val damage = rollRanged(other, attack, damage = 1.2 * 0.8).damage
                 // The bolt that flew was the one the target's shot used up.
                 manager.giveCombatXp(this, other, attack, damage)
-                manager.queueRangedHit(this, other, shot.hitAmmo, damage, bolt.clientCycles, bolt.serverCycles)
+                manager.queueRangedHit(
+                    this,
+                    other,
+                    shot.hitAmmo,
+                    damage,
+                    bolt.clientCycles,
+                    bolt.serverCycles,
+                )
             }
             return resume(target)
         }
@@ -133,8 +147,11 @@ constructor(
      * 25% more accuracy and damage from a ballista, which takes two and four-tenths seconds longer
      * to fire than usual.
      */
-    private class ConcentratedShot(manager: SpecialAttackManager, kit: RangedKit, private val heavy: Boolean) :
-        RangedSpecial(manager, kit) {
+    private class ConcentratedShot(
+        manager: SpecialAttackManager,
+        kit: RangedKit,
+        private val heavy: Boolean,
+    ) : RangedSpecial(manager, kit) {
         override fun ProtectedAccess.perform(
             target: PathingEntity,
             attack: CombatAttack.Ranged,

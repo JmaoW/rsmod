@@ -6,9 +6,9 @@ in the later league, so today's page says the same), and the Raging Echoes pictu
 
 Code: `content/areas/misc/isle-of-souls/.../colosseum/` (`EchoSolConfigs.kt`, and hooks in
 `Colosseum.kt`, `SolHeredit.kt`, `ColosseumScript.kt`, `ColosseumConfigs.kt`, `ColosseumRun.kt`),
-`tasks/LeagueEchoTasks.kt`, and new engine support for per-npc looks (`Npc.recolourBody`,
-`overrideName`, `overrideCombatLevel`). Tests: `EchoSolTest` (10). Colour tools: `tools/echo/`
-(`sol_map.py`; `render.py` now draws several models at once).
+`tasks/LeagueEchoTasks.kt`, and new engine support for per-npc looks (`Npc.customiseBody`,
+`overrideName`, `overrideCombatLevel`). Tests: `EchoSolTest` (10). Models: found with
+`tools/echo/echo_models.py`.
 
 ## The way in
 
@@ -24,17 +24,14 @@ Code: `content/areas/misc/isle-of-souls/.../colosseum/` (`EchoSolConfigs.kt`, an
 
 ## His looks
 
-- He is the normal Sol npc, recoloured **per npc**: the client takes a list of colours for one npc
-  ("body customisation"; the wiki gives his id as "override12821", which is this). The list must have
-  one colour for each recolour source of the npc's type, so `ColosseumNpcEdits` gives both Sol types
-  (fighting and seated) all 65 colours of his models as sources that keep their own colour: the
-  normal Sol looks exactly as before. The Echo is sent `EchoSolLook.COLOURS`, the name "Sol Heredit
-  (Echo)" and combat level 1,953. The client keeps all three for players who see him later.
-- The colours (`tools/echo/sol_map.py`): gold to pale lavender, fur, shield star and trims to darker
-  purple, the red cloak to purple, shins to magenta and boots to bright magenta.
-- **Limits:** his eyes share the face's dark brown, so they stay lavender (cyan in the picture), and
-  the shins' magenta shows in patches where those colours are shared with the thighs.
-- The seated Sol of an echo run is recoloured and renamed too.
+- He is the normal Sol npc, given the Echo's own models **per npc**: the client takes a list of
+  models for one npc ("body customisation"; the wiki gives his id as "override12821", which is this).
+  The models are Raging Echoes' own, still in the cache though no npc uses them (2026-11-28; they
+  replaced a per-npc recolour): 55551 is his body, spear and shield as one model in lavender, purple
+  and magenta, sent with his small fourth part (52585) as `EchoSolLook.MODELS`; the seated Sol gets
+  55550 (his body) on his own throne (52583), `EchoSolLook.SEATED_MODELS`. With them go the name
+  "Sol Heredit (Echo)" and combat level 1,953. The client keeps all three for players who see him later.
+- Sol's types are not edited for this, so the normal Sol is unchanged.
 
 ## The fight
 
@@ -76,14 +73,13 @@ All of the normal Sol fight, with:
 
 ## Needs `packCache`
 
-- `ColosseumNpcEdits`: the 65 recolour sources on `colosseum_sol_p1` and `colosseum_boss_seated`.
 - Varps 65127-65128.
 
 ## Client checklist
 
 - [ ] The normal Sol (seated and fighting) still looks gold, unchanged.
 - [ ] Beating him puts a Varlamore echo orb in the chest.
-- [ ] With the orb, the tunnel asks; the echo run's Sol sits recoloured, named "Sol Heredit (Echo)",
+- [ ] With the orb, the tunnel asks; the echo run's Sol sits in the Echo's model, named "Sol Heredit (Echo)",
       level 1,953. Compare him with the wiki picture once he lands.
 - [ ] Start-wave starts him at once, no modifier screen.
 - [ ] Sand from the start; four totems at each phase change heal him; killing one stops it.

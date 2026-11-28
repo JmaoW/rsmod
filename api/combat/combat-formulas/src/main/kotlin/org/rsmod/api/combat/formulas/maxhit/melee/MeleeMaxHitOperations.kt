@@ -5,6 +5,7 @@ import kotlin.math.max
 import org.rsmod.api.combat.commons.styles.MeleeAttackStyle
 import org.rsmod.api.combat.formulas.attributes.CombatMeleeAttributes
 import org.rsmod.api.combat.formulas.attributes.CombatNpcAttributes
+import org.rsmod.api.combat.formulas.attributes.crystalArmourAdditive
 import org.rsmod.api.combat.formulas.scale
 import org.rsmod.api.combat.maxhit.player.PlayerMeleeMaxHit
 import org.rsmod.api.config.refs.stats
@@ -29,6 +30,13 @@ public object MeleeMaxHitOperations {
         npcAttributes: EnumSet<CombatNpcAttributes>,
     ): Int {
         var modified = baseDamage
+
+        // The crystal blessing (ammo slot) gives melee the crystal armour bonus the crystal bow
+        // gets: helm 2.5%, body 7.5%, legs 5% damage.
+        val crystalAdditive = crystalArmourAdditive(meleeAttributes)
+        if (crystalAdditive > 0) {
+            modified = scale(modified, multiplier = 40 + crystalAdditive, divisor = 40)
+        }
 
         if (MeleeAttr.AmuletOfAvarice in meleeAttributes && NpcAttr.Revenant in npcAttributes) {
             val multiplier = if (MeleeAttr.ForinthrySurge in meleeAttributes) 27 else 24

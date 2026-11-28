@@ -103,12 +103,23 @@ constructor(
     /**
      * Sends [drops] that [hero] received from [npc] to the loot tracker. Any drop path that does
      * not go through [spawnDrops] or [deathWithDrops] (custom drop rolls) must call this itself.
+     *
+     * With [sameKill], the drops join the kill that was sent last instead of starting a new one, so
+     * extra drops handed out right after a kill's own (in a [NpcDropEvents.Rolled] subscriber) are
+     * not counted as a second kill. Only use it straight after that kill's drops were sent.
      */
-    public fun sendLootTracker(hero: Player, npc: Npc, drops: List<DropResult>) {
+    public fun sendLootTracker(
+        hero: Player,
+        npc: Npc,
+        drops: List<DropResult>,
+        sameKill: Boolean = false,
+    ) {
         if (drops.isEmpty()) {
             return
         }
-        lootEventId = (lootEventId + 1) and Int.MAX_VALUE
+        if (!sameKill) {
+            lootEventId = (lootEventId + 1) and Int.MAX_VALUE
+        }
         for (drop in drops) {
             hero.runClientScript(
                 LOOT_TRACKER_ADD_LOOT,

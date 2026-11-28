@@ -176,13 +176,32 @@ constructor(
     /**
      * Heals [constant] plus [percent] percent of the base Hitpoints level, going [overheal] above
      * the base level by that much. Healing does not lower hitpoints that are already above it.
+     * Combat mastery passive 2 raises the amount healed by 20%; the overheal cap stays where the
+     * potion puts it.
      */
     private fun ProtectedAccess.healHitpoints(constant: Int, percent: Int, overheal: Boolean) {
         val amount = constant + player.baseHitpointsLvl * percent / 100
         if (overheal) {
-            statBoost(stats.hitpoints, amount, 0)
+            boostHitpoints(amount)
         } else if (player.hitpoints < player.baseHitpointsLvl) {
-            statHeal(stats.hitpoints, amount, 0)
+            statHeal(stats.hitpoints, masteries.healAmount(player, amount), 0)
+        }
+    }
+
+    /**
+     * Raises hitpoints by [boost] (with combat mastery passive 2's extra 20%), up to the base level
+     * plus [boost]: what `statBoost` does, with only the heal itself scaled.
+     */
+    private fun ProtectedAccess.boostHitpoints(boost: Int) {
+        val cap = player.baseHitpointsLvl + boost
+        val current = player.hitpoints
+        if (boost <= 0 || current >= cap) {
+            return
+        }
+        val healed = masteries.healAmount(player, boost)
+        val add = minOf(cap, current + healed) - current
+        if (add > 0) {
+            statAdd(stats.hitpoints, add, 0)
         }
     }
 
@@ -256,7 +275,7 @@ constructor(
 
     /** Raises hitpoints and Defence, and lowers Attack, Strength, Magic and Ranged. */
     private fun ProtectedAccess.saradominBrew() {
-        statBoost(stats.hitpoints, 2, 15)
+        boostHitpoints(2 + player.baseHitpointsLvl * 15 / 100)
         statBoost(stats.defence, 2, 20)
         for (stat in listOf(stats.attack, stats.strength, stats.magic, stats.ranged)) {
             statDrain(stat, 2, 10)

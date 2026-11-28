@@ -55,8 +55,7 @@ class SoulStacks @Inject constructor() {
     }
 }
 
-class SoulStackScript @Inject constructor(private val stacks: SoulStacks) :
-    PluginScript() {
+class SoulStackScript @Inject constructor(private val stacks: SoulStacks) : PluginScript() {
     override fun ScriptContext.startup() {
         onEvent<PlayerHitEvents.Impact> {
             val weapon = player.righthand

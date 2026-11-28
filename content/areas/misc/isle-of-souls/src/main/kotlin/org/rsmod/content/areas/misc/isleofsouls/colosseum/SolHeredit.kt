@@ -107,8 +107,8 @@ class SolFight(val npc: Npc, val echo: Boolean = false) {
  *   hit, and the Sunlight spear's 7x7 special breaks the ones it reaches). They stand on the middle
  *   of each side of the floor, and in its corners for the last phase (wiki: the corners);
  * - the light crystals line up with the players: the first one always walks to the tile of its edge
- *   in line with his target, the others do the same at half its pace. He looks lavender, purple and
- *   magenta ([lookEcho]), as in the Raging Echoes picture.
+ *   in line with his target, the others do the same at half its pace. He has the Echo's own models
+ *   from the cache ([lookEcho]).
  */
 class SolHeredit
 @Inject
@@ -163,11 +163,12 @@ constructor(
     // The Echo --------------------------------------------------------------------------------
 
     /**
-     * Makes [npc], a Sol Heredit (seated or fighting), look like Sol Heredit (Echo): his colours
-     * and his name, for every player who sees him.
+     * Makes [npc], a Sol Heredit (seated or fighting), look like Sol Heredit (Echo): his models and
+     * his name, for every player who sees him.
      */
     fun lookEcho(npc: Npc) {
-        npc.recolourBody(EchoSolLook.COLOURS)
+        val seated = npc.type.id == colosseum_npcs.sol_seated.id
+        npc.customiseBody(models = if (seated) EchoSolLook.SEATED_MODELS else EchoSolLook.MODELS)
         npc.overrideName(EchoSolLook.NAME)
     }
 

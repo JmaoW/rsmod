@@ -24,6 +24,7 @@ import org.rsmod.api.script.onPlayerSoftTimer
 import org.rsmod.content.areas.misc.isleofsouls.instances.EnterResult
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.game.entity.Player
+import org.rsmod.game.hit.HitType
 import org.rsmod.game.loc.LocShape
 import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.plugin.scripts.PluginScript
@@ -44,6 +45,7 @@ class DkScript
 @Inject
 constructor(
     private val dks: DagannothKings,
+    private val echo: EchoDagannothKings,
     private val attacks: DkAttacks,
     private val instances: TeamInstances,
     private val npcDeath: NpcDeath,
@@ -53,6 +55,7 @@ constructor(
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         instances.register(DkInstance.type)
+        instances.register(EchoDkInstance.type)
 
         onGameStartup { placeLadder() }
 
@@ -64,12 +67,16 @@ constructor(
         onOpLoc4(dk_locs.entrance) { peek() }
         onOpLoc1(dk_locs.exit) { climbUp() }
 
+        // One timer runs both lairs: each director only knows its own.
         onPlayerSoftTimer(dk_timers.tick) {
-            if (!dks.tick(player)) {
+            if (!dks.tick(player) && !echo.tick(player)) {
                 player.clearSoftTimer(dk_timers.tick)
             }
         }
-        onPlayerLogout { dks.sweep(except = player) }
+        onPlayerLogout {
+            dks.sweep(except = player)
+            echo.sweep(except = player)
+        }
 
         for (king in DkKing.entries) {
             onAiOpPlayer2(king.type) { fight(king, it.target) }
@@ -91,9 +98,29 @@ constructor(
             onNpcQueue(kind.submerged, queues.death) { dieSpinolyp() }
         }
 
+        // The Echo kings: each attacks on its own tick of the cycle, never turns on whoever hits
+        // it (all three stay on the fight's target) and dies with the other two.
+        for (king in EchoDkKing.entries) {
+            onAiOpPlayer2(king.type) { echo.kingTurn(npc, it.target) }
+            if (king.king.ranged) {
+                onAiApPlayer2(king.type) { echo.kingTurn(npc, it.target) }
+            }
+            onNpcQueue(king.type, queues.com_retaliate_player) {}
+            onNpcQueue(king.type, queues.death) { dieEchoKing() }
+        }
+
         onEvent<NpcHitEvents.ModifyAny> {
             if (DkSpinolyps.isSubmerged(npc)) {
                 hit.damage = 0
+            } else if (hit.type != HitType.Typeless && echo.isProtected(npc)) {
+                // An Echo king that prays against every style.
+                hit.damage = 0
+            }
+        }
+        // The Echo kings share one pool of hitpoints.
+        onEvent<NpcHitEvents.Landing> {
+            if (EchoDkKing.of(npc.type.id) != null) {
+                damage = echo.landing(npc, damage)
             }
         }
     }
@@ -110,9 +137,26 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.climbDown() {
+        var director: DagannothKings = dks
+        if (echo_dk_objs.orb in player.inv) {
+            var chooseEcho = false
+            startDialogue {
+                chooseEcho =
+                    choice2(
+                        "The Dagannoth Kings.",
+                        false,
+                        "${EchoDkLook.NAME}.",
+                        true,
+                        title = "The echo orb hums. What will you face?",
+                    )
+            }
+            if (chooseEcho) {
+                director = echo
+            }
+        }
         anim(dk_seqs.climb_ladder)
         delay(2)
-        when (dks.enter(player)) {
+        when (director.enter(player)) {
             EnterResult.Entered -> {}
             EnterResult.AlreadyInside -> mes("You are already in the lair.")
             EnterResult.NoSpace -> mes("There is no room for another lair right now. Try again.")
@@ -123,11 +167,15 @@ constructor(
     private suspend fun ProtectedAccess.climbUp() {
         anim(dk_seqs.climb_ladder)
         delay(2)
-        dks.leave(player)
+        if (echo.runOf(player) != null) {
+            echo.leave(player)
+        } else {
+            dks.leave(player)
+        }
     }
 
     private fun ProtectedAccess.peek() {
-        mes(peekMessage(dks.teammatesInside(player)))
+        mes(peekMessage(dks.teammatesInside(player) + echo.teammatesInside(player)))
     }
 
     private fun StandardNpcAccess.fight(king: DkKing, target: Player) {
@@ -141,6 +189,15 @@ constructor(
     /** A king dies where it stands; the drops fall at the middle of its 3x3. */
     private suspend fun StandardNpcAccess.dieKing() {
         val dropAt = dks.kingDied(npc) ?: coords
+        npcDeath.deathWithDrops(this, dropAt)
+    }
+
+    /**
+     * An Echo king dies where it stands and drops its own king's table at the middle of its 3x3, to
+     * whoever did the most damage to it; the first of the three gives the kill's rewards.
+     */
+    private suspend fun StandardNpcAccess.dieEchoKing() {
+        val dropAt = echo.echoKingDied(npc) ?: coords
         npcDeath.deathWithDrops(this, dropAt)
     }
 

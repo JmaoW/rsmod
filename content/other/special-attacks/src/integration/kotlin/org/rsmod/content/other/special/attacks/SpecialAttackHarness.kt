@@ -3,16 +3,16 @@ package org.rsmod.content.other.special.attacks
 import com.google.inject.AbstractModule
 import com.google.inject.Scopes
 import jakarta.inject.Inject
+import org.rsmod.api.combat.PvpRules
 import org.rsmod.api.combat.commons.CombatAttack
 import org.rsmod.api.combat.commons.CombatStance
 import org.rsmod.api.combat.commons.styles.MagicAttackStyle
 import org.rsmod.api.combat.commons.styles.MeleeAttackStyle
 import org.rsmod.api.combat.commons.styles.RangedAttackStyle
+import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.combat.commons.types.RangedAttackType
-import org.rsmod.api.combat.PvpRules
 import org.rsmod.api.combat.manager.AttackBuffs
 import org.rsmod.api.combat.manager.PlayerAttackEvents
-import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.config.refs.stats
@@ -33,9 +33,9 @@ import org.rsmod.content.other.special.attacks.support.DamageGuardScript
 import org.rsmod.content.other.special.attacks.support.DamageGuards
 import org.rsmod.content.other.special.attacks.support.PrayerLockScript
 import org.rsmod.content.other.special.attacks.support.PrayerLocks
+import org.rsmod.content.other.special.attacks.support.SoulStackScript
 import org.rsmod.content.other.special.attacks.support.SoulStacks
 import org.rsmod.content.other.special.attacks.support.SpecialDots
-import org.rsmod.content.other.special.attacks.support.SoulStackScript
 import org.rsmod.content.other.special.attacks.support.WeaponPoison
 import org.rsmod.content.other.special.attacks.support.WeaponPoisonScript
 import org.rsmod.game.entity.Npc
@@ -49,8 +49,8 @@ import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.map.CoordGrid
 
 /**
- * Sets up every special attack in the game test the way the server does at startup, and lets a
- * test make one as the engine would: the energy is checked before and taken after.
+ * Sets up every special attack in the game test the way the server does at startup, and lets a test
+ * make one as the engine would: the energy is checked before and taken after.
  */
 object SpecialAttackHarness {
     class Deps

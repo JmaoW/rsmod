@@ -92,8 +92,23 @@ constructor(
                 npcAttributes = npcAttributes,
             )
 
-        return AccuracyOperations.calculateHitChance(attackRoll, defenceRoll)
+        return hitChance(attackRoll, defenceRoll, rangeAttributes)
     }
+
+    /**
+     * The chance to hit; the Drygore blowpipe rolls its attack twice against the one defence roll
+     * and hits if either is higher (wiki: "Similar to Osmumten's fang").
+     */
+    private fun hitChance(
+        attackRoll: Int,
+        defenceRoll: Int,
+        rangeAttributes: EnumSet<CombatRangedAttributes>,
+    ): Int =
+        if (CombatRangedAttributes.DrygoreBlowpipe in rangeAttributes) {
+            AccuracyOperations.calculateFangHitRoll(attackRoll, defenceRoll)
+        } else {
+            AccuracyOperations.calculateHitChance(attackRoll, defenceRoll)
+        }
 
     public fun computeAttackRoll(
         source: Player,

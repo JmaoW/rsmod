@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import kotlin.math.max
 import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.categories
+import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.varps
 import org.rsmod.api.player.hands
@@ -13,8 +14,10 @@ import org.rsmod.api.player.righthand
 import org.rsmod.api.player.torso
 import org.rsmod.api.player.worn.EquipmentChecks
 import org.rsmod.game.entity.Player
+import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.Wearpos
+import org.rsmod.game.type.obj.isType
 
 public class WornBonuses @Inject constructor(private val objTypes: ObjTypeList) {
     public fun strengthBonus(player: Player): Int {
@@ -135,7 +138,8 @@ public class WornBonuses @Inject constructor(private val objTypes: ObjTypeList) 
 
         val usingChargebow = weapon != null && weapon.isCategoryType(categories.chargebow)
         val usingThrown = weapon != null && weapon.isCategoryType(categories.throwing_weapon)
-        val ignoreQuiverBonuses = usingChargebow || usingThrown
+        val usingLoadedBlowpipe = weapon != null && weapon.isLoadedBlowpipe()
+        val ignoreQuiverBonuses = usingChargebow || usingThrown || usingLoadedBlowpipe
 
         for (wearpos in Wearpos.entries) {
             val obj = player.worn[wearpos.slot] ?: continue
@@ -166,7 +170,14 @@ public class WornBonuses @Inject constructor(private val objTypes: ObjTypeList) 
             slayerMeleeOnly = type.param(params.bonus_slayer_meleeonly)
         }
 
-        // TODO: Apply toxic blowpipe dart bonuses.
+        // A loaded blowpipe (toxic or Drygore) adds its darts' ranged strength to its own (from
+        // the cache). It fires from itself, so the quiver is ignored.
+        if (usingLoadedBlowpipe) {
+            val dart = BlowpipeDarts.loadedDart(player.worn[Wearpos.RightHand.slot])
+            if (dart != null) {
+                rangedStr += objTypes[dart].param(params.ranged_strength)
+            }
+        }
 
         if (EquipmentChecks.isTumekensShadow(player.righthand)) {
             // 4.0 against Amascut's npcs is applied by the combat formulas themselves
@@ -238,6 +249,11 @@ public class WornBonuses @Inject constructor(private val objTypes: ObjTypeList) 
             slayerMeleeOnly = slayerMeleeOnly,
         )
     }
+
+    private fun ObjType.isLoadedBlowpipe(): Boolean =
+        isType(objs.toxic_blowpipe_loaded) ||
+            isType(objs.toxic_blowpipe_loaded_ornament) ||
+            isType(objs.drygore_blowpipe_loaded)
 
     private fun Player.isWearingEliteMageVoid(): Boolean =
         EquipmentChecks.isVoidMageHelm(hat) &&

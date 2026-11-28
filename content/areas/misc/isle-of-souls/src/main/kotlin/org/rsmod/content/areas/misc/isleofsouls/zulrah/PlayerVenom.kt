@@ -8,6 +8,7 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.random.GameRandom
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
+import org.rsmod.content.other.dragonfire.DragonWard
 import org.rsmod.content.skills.herblore.scripts.PotionEffects
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitType
@@ -18,10 +19,10 @@ import org.rsmod.game.inv.isType
  * [INTERVAL] ticks: 6 the first time, 2 more each time after, up to 20 (wiki). It lasts until it is
  * cured.
  *
- * The charged serpentine helm makes the wearer immune, and so does the venom immunity an antidote++
- * or an antivenom gives while it lasts. Drinking an antivenom cures venom, an antipoison turns it
- * into poison (see `SicknessScript`). Leaving Zulrah's lair, logging out and logging in do not cure
- * it. Poison, the weaker sickness, is `PlayerPoison`.
+ * The charged serpentine helm makes the wearer immune, and so do the thousand-dragon ward and the
+ * venom immunity an antidote++ or an antivenom gives while it lasts. Drinking an antivenom cures
+ * venom, an antipoison turns it into poison (see `SicknessScript`). Leaving Zulrah's lair, logging
+ * out and logging in do not cure it. Poison, the weaker sickness, is `PlayerPoison`.
  */
 @Singleton
 class PlayerVenom
@@ -37,7 +38,8 @@ constructor(
     fun isVenomed(player: Player): Boolean = damageOf(player) > 0
 
     /** Whether [player] cannot be venomed right now. */
-    fun isImmune(player: Player): Boolean = wearsHelm(player) || potions.hasVenomProtection(player)
+    fun isImmune(player: Player): Boolean =
+        wearsHelm(player) || DragonWard.isWorn(player) || potions.hasVenomProtection(player)
 
     private fun wearsHelm(player: Player): Boolean =
         player.worn.objs.any { it != null && it.isType(zulrah_objs.serpentine_helm_charged) }

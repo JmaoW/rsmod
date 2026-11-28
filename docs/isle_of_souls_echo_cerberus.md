@@ -23,20 +23,14 @@ and two cases in the drop-tables module's `OsrsDropDataTest`.
 
 - She is made from two unused Cerberus types of the cache, so no new npc ids were needed:
   `deadman_breach_cerberus` (13657) fights, `cerberus_resetting` (5866) sits. Both get the name
-  "Cerberus (Echo)" and 30 recolour pairs (`EchoCerberusLook.RECOLOURS`).
-- The colours are the Raging Echoes picture from the wiki gallery: dark navy body, indigo on her
-  heads and back, cyan eyes, mouths and body patches, dusky purple legs down to magenta feet. Every
-  colour of model 29270 is mapped.
-- **Limit:** her claws are the same black as her body, so they stay navy (in the picture they are
-  magenta). A recolour swaps one colour everywhere on the model, so this can't be fixed without a
-  new model.
+  "Cerberus (Echo)" and the Echo's own model from Raging Echoes, 55567 (`EchoCerberusLook.MODEL`),
+  which the cache still has though no npc uses it: model 29270 in navy, cyan and magenta, rigged
+  the same (2026-11-28; it replaced 30 recolour pairs, see the echo guide section 3).
 - Her attacks use the cache's Raging Echoes copies of Cerberus' effects (`league_5_hh_*`,
   `league_5_fire_liquid`, `league_5_cerberus_special_attack_flame`, `league_5_spectre_melee_proj`).
-- The souls are Cerberus' own souls (the cache has no echo souls).
-- How the colours were found: `tools/echo/modelcolours.py` (a decoder ported from the client's
-  `ModelData.java`) lists every face colour of model 29270, and `tools/echo/render.py` draws the
-  model before and after the recolour to compare with the wiki picture. `tools/echo/cerberus_map.py`
-  makes the map. See `tools/echo/README.md`.
+- The souls are Cerberus' own souls. The cache has echo models for the ranged and magic souls
+  (55565, 55564) but none for the melee soul, so all three stay normal.
+- How the model was found: `tools/echo/echo_models.py` (see `tools/echo/README.md`).
 
 ## The fight
 
@@ -96,7 +90,7 @@ Unique echo bosses are a team counter per boss (`echo_boss_<key>`), or bits in
 
 ## Needs `packCache`
 
-- `EchoCerberusNpcEdits`: names, stats, recolours, the sitter's sitting animation.
+- `EchoCerberusNpcEdits`: names, stats, the Echo's model, the sitter's sitting animation.
 - `npcs.toml`: `deadman_breach_cerberus` attack type, defences, Slayer experience, immunities,
   weakness.
 - `NpcPluginBuilder.recolours` (new): any number of recolour pairs.
@@ -105,7 +99,8 @@ Unique echo bosses are a team counter per boss (`echo_boss_<key>`), or bits in
 ## Client checklist
 
 - [ ] Carrying the orb, a winch asks which Cerberus; without it, it does not.
-- [ ] The Echo sits in her lair, recoloured navy, cyan and magenta, and stands up when you walk in.
+- [ ] The Echo sits in her lair in her own navy, cyan and magenta model, and stands up when you walk in;
+  her animations play on it without twisting.
       Compare her with the wiki picture.
 - [ ] Her magic, ranged and melee blocks, with the recoloured balls.
 - [ ] Lava: two lines spread towards you and stay; the flame keeps showing on every tile; standing

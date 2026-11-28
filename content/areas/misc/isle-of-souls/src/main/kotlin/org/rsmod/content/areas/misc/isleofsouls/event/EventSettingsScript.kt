@@ -56,5 +56,6 @@ class EventSettingsScript @Inject constructor(private val autosave: AutosaveSett
             "gauntlet nodes deplete ${settings.gauntletNodesDeplete}, " +
             "farming ${settings.farmingGrowthMultiplier}x, " +
             "autosave ${settings.autosaveIntervalTicks}/${settings.autosaveRequestDelayTicks}, " +
-            "pvp ${settings.pvp}"
+            "pvp ${settings.pvp}, " +
+            "supplies ${settings.supplies}"
 }

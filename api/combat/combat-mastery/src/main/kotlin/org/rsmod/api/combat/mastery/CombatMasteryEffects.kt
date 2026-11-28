@@ -96,8 +96,9 @@ constructor(private val masteries: CombatMasteries, private val random: GameRand
 
     /**
      * Passive 6: "Attacks with all styles now have 60% Prayer penetration." The percent of a
-     * target's protection prayer that [player]'s attacks ignore. No npc protects with a prayer yet,
-     * so nothing reads this so far.
+     * target's protection prayer that [player]'s attacks ignore: a hit in the style an npc prays
+     * against lands for this percent of its damage instead of nothing. Read by the npcs that pray
+     * (the Gauntlet's Hunllef and its Echo, the Echo smoke devil, Akkha). Not used against players.
      */
     public fun prayerPenetration(player: Player): Int =
         if (masteries.hasPassive(player, PENETRATION_PASSIVE_TIER)) PRAYER_PENETRATION else 0

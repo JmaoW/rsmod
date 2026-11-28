@@ -8,7 +8,7 @@ colours. The later league's version (a 3x3 boss, Thorns, other numbers) is not u
 Code: `content/areas/misc/isle-of-souls/.../smokedevil/` (`EchoThermy.kt`, `EchoThermyConfigs.kt`,
 hooks in `Thermy.kt`, `ThermyScript.kt`, `ThermyConfigs.kt`), `tasks/EchoPromises.kt` (shared with
 Cerberus (Echo) now), `tasks/LeagueEchoTasks.kt`. Tests: `EchoThermyTest` (8) and one case in the
-drop-tables module's `OsrsDropDataTest`. Colours: `tools/echo/thermy_map.py`.
+drop-tables module's `OsrsDropDataTest`. Model: found with `tools/echo/echo_models.py`.
 
 ## The way in
 
@@ -21,11 +21,11 @@ drop-tables module's `OsrsDropDataTest`. Colours: `tools/echo/thermy_map.py`.
 
 ## Its look
 
-- Made from the cache's unused Deadman Thermonuclear smoke devil (the same model, 36012), renamed and
-  recoloured with 21 pairs: slate purple body, cyan tips, rings and eye rim, magenta legs with pink
-  edges.
-- **Limit:** the flat disc at its base shares the tips' yellow, so it turns cyan; the picture shows
-  a pink disc.
+- Made from the cache's unused Deadman Thermonuclear smoke devil (model 36012), renamed and given
+  the Echo's own model from Raging Echoes, 55684, which the cache still has though no npc uses it:
+  the smoke devil in slate, cyan and magenta with cyan crystals added, on its skeleton (2026-11-28;
+  it replaced 21 recolour pairs). Two smaller models on the same skeleton (55682, 55683) are not
+  used: what they were for is not known.
 - Its attacks are the cache's Raging Echoes effects: the "lore dust devil" ranged, magic and
   special projectiles, and the smoke devil "pools" (spawn, glow, used up, shield) for the resonance
   tiles. Its charge and launch are `lore_dust_devil_attack_special_01/02`.
@@ -71,12 +71,12 @@ drop-tables module's `OsrsDropDataTest`. Colours: `tools/echo/thermy_map.py`.
 
 ## Needs `packCache`
 
-- `EchoThermyNpcEdits` (name, stats, recolours, NoMove), `npcs.toml` for `deadman_breach_smoke_devil`.
+- `EchoThermyNpcEdits` (name, stats, the Echo's model, NoMove), `npcs.toml` for `deadman_breach_smoke_devil`.
 - Varps 65125-65126.
 
 ## Client checklist
 
-- [ ] With the orb, the crevice asks; the Echo stands recoloured (compare with the wiki picture).
+- [ ] With the orb, the crevice asks; the Echo stands in its own model, crystals included.
 - [ ] The ring of 12 glowing tiles appears round it and stays lit.
 - [ ] Orbs: purple ranged and light blue magic in the right groups; on a tile with the right prayer
       the tile shields you and goes; off a tile they hit.

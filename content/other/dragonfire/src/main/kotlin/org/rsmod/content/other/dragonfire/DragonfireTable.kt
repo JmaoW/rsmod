@@ -8,12 +8,14 @@ const val BREATH_ROWS = 12
 /**
  * What stands between a player and a breath of dragonfire: a shield that blocks it (the anti-dragon
  * shield, a dragonfire shield, a dragonfire ward or an ancient wyvern shield), Protect from Magic,
- * and the antifire potion they are under.
+ * and the antifire potion they are under. [ward] is the thousand-dragon ward, which makes its
+ * wearer immune to dragonfire (but not to a drake's breath, see [DrakeBreath]).
  */
 data class DragonfireProtection(
     val shield: Boolean = false,
     val prayer: Boolean = false,
     val potion: AntifireLevel = AntifireLevel.None,
+    val ward: Boolean = false,
 ) {
     /** The row of the wiki's tables for this combination, see [Breath]. */
     internal val row: Int
@@ -89,9 +91,12 @@ enum class Breath(private val burnt: IntArray, private val resisted: IntArray = 
         }
     }
 
-    /** The most this breath hits for. [burntRoll] is `true` when the player lost the roll. */
+    /**
+     * The most this breath hits for. [burntRoll] is `true` when the player lost the roll. Nothing
+     * gets through the thousand-dragon ward.
+     */
     fun maxHit(protection: DragonfireProtection, burntRoll: Boolean): Int =
-        (if (burntRoll) burnt else resisted)[protection.row]
+        if (protection.ward) 0 else (if (burntRoll) burnt else resisted)[protection.row]
 }
 
 /**

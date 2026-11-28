@@ -204,6 +204,27 @@ class FletchingScriptTest {
         }
 
     @Test
+    fun GameTestState.`a chisel fletches the tanzanite fang into a toxic blowpipe at 78`() =
+        runGameTest(Fletching::class, HeldUOpScript::class) {
+            prepare(77, "chisel" to 1, "blowpipe_fang" to 1)
+
+            useOn("chisel", "blowpipe_fang")
+            choose(index = 0, quantity = 1)
+            advanceUntilMessage("You need a Fletching level of 78 to make toxic blowpipe (empty).")
+            check(player.count(obj("blowpipe_fang")) == 1) { "Expected the fang to be kept." }
+
+            player.stats[stats.fletching] = 78
+            val before = xp()
+            useOn("chisel", "blowpipe_fang")
+            choose(index = 0, quantity = 1)
+            advanceUntil({ player.count(obj("toxic_blowpipe")) == 1 }, timeoutTicks = 20)
+
+            check(player.count(obj("blowpipe_fang")) == 0) { "Expected the fang to be used." }
+            val gained = xp() - before
+            check(gained == 120.0) { "Expected 120 Fletching experience, got $gained." }
+        }
+
+    @Test
     fun GameTestState.`tips on bolts make tipped bolts`() =
         runGameTest(Fletching::class, HeldUOpScript::class) {
             prepare(56, "xbows_bolt_tips_sapphire" to 12, "xbows_crossbow_bolts_mithril" to 10)

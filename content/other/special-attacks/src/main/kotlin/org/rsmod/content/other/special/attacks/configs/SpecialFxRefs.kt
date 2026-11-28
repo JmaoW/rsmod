@@ -128,11 +128,13 @@ object SpecialFxSpots : SpotanimReferences() {
     val acb_crossbowbolt_travel = find("acb_crossbowbolt_travel")
     val godwars_armadyl_bolt_hit_spotanim = find("godwars_armadyl_bolt_hit_spotanim")
     val godwars_saradomin_sword_attack_spot = find("godwars_saradomin_sword_attack_spot")
-    val dh_sword_update_saradomin_special_spotanim = find("dh_sword_update_saradomin_special_spotanim")
+    val dh_sword_update_saradomin_special_spotanim =
+        find("dh_sword_update_saradomin_special_spotanim")
     val dh_sword_update_zamorak_special_spotanim = find("dh_sword_update_zamorak_special_spotanim")
     val dh_sword_update_armadyl_special_spotanim = find("dh_sword_update_armadyl_special_spotanim")
     val dh_sword_update_bandos_special_spotanim = find("dh_sword_update_bandos_special_spotanim")
-    val dh_sword_update_saradomin_god_special_spotanim = find("dh_sword_update_saradomin_god_special_spotanim")
+    val dh_sword_update_saradomin_god_special_spotanim =
+        find("dh_sword_update_saradomin_god_special_spotanim")
     val sotd_special_start = find("sotd_special_start")
     val abyssal_dagger_special_spotanim = find("abyssal_dagger_special_spotanim")
     val abyssal_miasma_spotanim_bludgeon = find("abyssal_miasma_spotanim_bludgeon")
@@ -174,7 +176,8 @@ object SpecialFxSpots : SpotanimReferences() {
     val special_atlatl_impact_spotanim = find("special_atlatl_impact_spotanim")
     val spotanim_elder_maul_special = find("spotanim_elder_maul_special")
     val spotanim_elder_maul_special_impact = find("spotanim_elder_maul_special_impact")
-    val vfx_human_scorching_bow_special_attack_01 = find("vfx_human_scorching_bow_special_attack_01")
+    val vfx_human_scorching_bow_special_attack_01 =
+        find("vfx_human_scorching_bow_special_attack_01")
     val vfx_scorching_bow_projectile = find("vfx_scorching_bow_projectile")
     val vfx_scorching_bow_spotanim = find("vfx_scorching_bow_spotanim")
     val vfx_scorching_bow_end_spotanim = find("vfx_scorching_bow_end_spotanim")

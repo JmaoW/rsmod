@@ -110,6 +110,10 @@ public class CombatRangedAttributeCollector @Inject constructor(private val objT
                     CombatRangedAttributes.RatBoneWeapon
                 }
 
+                weapon.isType(objs.drygore_blowpipe_loaded) -> {
+                    CombatRangedAttributes.DrygoreBlowpipe
+                }
+
                 else -> null
             }
 

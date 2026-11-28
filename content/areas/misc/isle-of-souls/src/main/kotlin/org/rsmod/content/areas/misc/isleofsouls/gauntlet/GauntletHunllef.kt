@@ -91,6 +91,9 @@ class HunllefFight(val npc: Npc, val maxHitpoints: Int, var protecting: HunllefS
     /** Hits of a style it protected against, for the Combat Achievements nobody counts yet. */
     var wrongStyleHits: Int = 0
 
+    /** The Corrupted Hunllef (Echo)'s own state, in an echo run ([EchoHunllef]). */
+    var echo: EchoHunllefFight? = null
+
     /** The third of its hitpoints it is in: 0 above two thirds, 1 above one third, 2 below. */
     fun phase(): Int {
         val left = npc.hitpoints.toDouble() / maxHitpoints
@@ -135,6 +138,7 @@ constructor(
     private val collision: CollisionFlagMap,
     private val attacks: NpcAttacks,
     private val interactions: AiPlayerInteractions,
+    private val echoHunllef: EchoHunllef,
 ) {
     // The fight ---------------------------------------------------------------------------------
 
@@ -144,17 +148,23 @@ constructor(
         val room = run.layout.boss
         val npc = Npc(npcTypes[form(run.mode, protecting)], run.roomTile(room, SPAWN_X, SPAWN_Z))
         npc.mode = NpcMode.None
-        val hitpoints = (npc.hitpoints * HITPOINTS_MULTIPLIER).toInt().coerceAtLeast(1)
+        val hitpoints =
+            if (run.echo) EchoHunllefLook.HITPOINTS
+            else (npc.hitpoints * HITPOINTS_MULTIPLIER).toInt().coerceAtLeast(1)
         npc.hitpoints = hitpoints
         npcRepo.add(npc, GauntletMonsters.LIFETIME)
-        showProtection(npc, protecting)
         val fight = HunllefFight(npc, hitpoints, protecting)
+        if (run.echo) {
+            fight.echo = echoHunllef.makeEcho(npc)
+        } else {
+            showProtection(npc, protecting)
+        }
         run.hunllef = fight
         return fight
     }
 
     /** The fight begins: the Hunllef starts attacking. */
-    fun start(run: GauntletRun) {
+    fun start(run: GauntletRun, pick: (Int) -> Int) {
         val fight = run.hunllef ?: return
         if (fight.started) {
             return
@@ -163,6 +173,7 @@ constructor(
         fight.nextAttack = FIRST_ATTACK_TICKS
         fight.nextTornado = TORNADO_EVERY
         fight.nextPattern = FIRST_PATTERN_TICKS
+        echoHunllef.start(run, this, pick)
     }
 
     /** Takes the Hunllef, its tornadoes and the floor out of the run. */
@@ -172,6 +183,7 @@ constructor(
             remove(tornado.npc)
         }
         fight.tornadoes.clear()
+        echoHunllef.clear(fight)
         for ((_, tile) in fight.floor.toList()) {
             setFloor(run, tile.x, tile.z, FloorLook.Plain)
         }
@@ -187,6 +199,7 @@ constructor(
             remove(tornado.npc)
         }
         fight.tornadoes.clear()
+        echoHunllef.clear(fight)
         for ((_, tile) in fight.floor.toList()) {
             setFloor(run, tile.x, tile.z, FloorLook.Plain)
         }
@@ -213,6 +226,7 @@ constructor(
         fight.ticks++
         approach(fight, players)
         tickTornadoes(run, fight, players, pick)
+        echoHunllef.tick(run, this, players, pick)
         tickFloor(run, fight, players, pick)
         if (fight.ticks == fight.nextPattern) {
             startPattern(run, fight, pick)
@@ -256,7 +270,8 @@ constructor(
         players: List<Player>,
         pick: (Int) -> Int,
     ) {
-        fight.nextAttack = fight.ticks + ATTACK_SPEED
+        fight.nextAttack =
+            fight.ticks + if (fight.echo != null) EchoHunllef.ATTACK_SPEED else ATTACK_SPEED
         val trampled = players.filter { underneath(fight, it) }
         if (trampled.isNotEmpty()) {
             // The stomp is not one of the four attacks before a switch.
@@ -273,6 +288,8 @@ constructor(
         val target = nextTarget(fight, players)
         if (fight.ticks >= fight.nextTornado) {
             summonTornadoes(run, fight, players, pick)
+        } else if (echoHunllef.invertsNow(fight, pick)) {
+            echoHunllef.inversion(fight, target, pick)
         } else {
             standardAttack(run, fight, target, pick)
         }
@@ -342,12 +359,16 @@ constructor(
                 alwaysHits = true,
                 // The prayer is read when the hit lands, below, not by the engine's own rule.
                 typeless = true,
+                // The Echo's attacks hit twice, each up to the same maximum.
+                extraHits = if (fight.echo != null) 1 else 0,
             )
+        var disabled = false
         val listener = NpcImpactListener { player, hit ->
             if (protects(player, style)) {
                 hit.damage = if (unprayed > 0) hit.damage * prayed / unprayed else 0
             }
-            if (disable) {
+            if (disable && !disabled) {
+                disabled = true
                 player.disablePrayers()
                 player.mes("<col=ff0000>Your prayers have been disabled!</col>")
             }
@@ -509,18 +530,35 @@ constructor(
         if (style == null) {
             return false
         }
+        if (fight.echo != null && echoHunllef.onHit(run, this, style)) {
+            return true
+        }
         if (style == fight.protecting) {
             fight.wrongStyleHits++
             return true
         }
         fight.offPrayerHits++
         if (fight.offPrayerHits >= OFF_PRAYER_HITS_PER_SWITCH) {
-            fight.offPrayerHits = 0
-            fight.protecting = style
-            fight.npc.transmog(npcTypes[form(run.mode, style)], Int.MAX_VALUE)
-            showProtection(fight.npc, style)
+            protect(run, fight, style)
         }
         return false
+    }
+
+    /** It prays against [style]: the form that shows it, and its overhead icon. */
+    fun protect(run: GauntletRun, fight: HunllefFight, style: HunllefStyle) {
+        fight.offPrayerHits = 0
+        fight.protecting = style
+        fight.npc.transmog(npcTypes[form(run.mode, style)], Int.MAX_VALUE)
+        showProtection(fight.npc, style)
+        if (fight.echo != null) {
+            // Sent again with the new form, in case the client drops them with the old one.
+            echoHunllef.look(fight.npc)
+        }
+    }
+
+    /** The crystal dagger's special landed on the Echo. */
+    fun pierce(run: GauntletRun) {
+        echoHunllef.pierce(run)
     }
 
     /**

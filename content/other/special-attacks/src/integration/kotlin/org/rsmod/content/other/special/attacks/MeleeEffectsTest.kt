@@ -72,7 +72,8 @@ class MeleeEffectsTest {
             if (hits.any { it.damage > 0 }) {
                 return hits.map { it.damage }
             }
-            // Anything the failed attempt did to the target is undone, so that the next starts fresh.
+            // Anything the failed attempt did to the target is undone, so that the next starts
+            // fresh.
             npc.defenceLvl = npc.baseDefenceLvl
             npc.attackLvl = npc.baseAttackLvl
             npc.strengthLvl = npc.baseStrengthLvl
@@ -142,7 +143,9 @@ class MeleeEffectsTest {
         equip(sobjs.sgs)
         player.setCurrentLevel(stats.hitpoints, 50)
         check(fireMelee(deps, npc))
-        assertTrue(player.stat(stats.hitpoints) >= 60) { "Healed to ${player.stat(stats.hitpoints)}." }
+        assertTrue(player.stat(stats.hitpoints) >= 60) {
+            "Healed to ${player.stat(stats.hitpoints)}."
+        }
     }
 
     @Test
@@ -252,5 +255,4 @@ class MeleeEffectsTest {
         assertFalse(guards.hasPowerOfDeath(player))
         npc.hitpoints = 0
     }
-
 }

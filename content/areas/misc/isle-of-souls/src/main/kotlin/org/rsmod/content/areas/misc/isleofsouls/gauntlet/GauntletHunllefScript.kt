@@ -13,6 +13,7 @@ import org.rsmod.api.script.onAiOpPlayer2
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onNpcQueue
 import org.rsmod.api.type.editors.npc.NpcEditor
+import org.rsmod.content.other.special.attacks.support.SpecialPlayerEvents
 import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.entity.npc.NpcMode
 import org.rsmod.game.type.seq.SeqTypeList
@@ -54,6 +55,13 @@ constructor(
         }
         // A hit of the style it protects against does nothing, unless the attacker has the combat
         // mastery that penetrates a protection prayer: that part of the damage goes through.
+        // The crystal dagger's special pierces the Echo's triple prayer.
+        onEvent<SpecialPlayerEvents.PrayerPierced> {
+            if (npc.type.id !in forms) {
+                return@onEvent
+            }
+            gauntlet.runOfHunllef(npc)?.let(hunllef::pierce)
+        }
         onEvent<NpcHitEvents.ModifyAny> {
             if (npc.type.id !in forms) {
                 return@onEvent
@@ -103,7 +111,8 @@ internal object GauntletHunllefEdits : NpcEditor() {
                 param[params.death_anim] = gauntlet_seqs.hunllef_death_b
             }
         }
-        for (type in listOf(gauntlet_npcs.tornado, gauntlet_npcs.tornado_hm)) {
+        for (type in
+            listOf(gauntlet_npcs.tornado, gauntlet_npcs.tornado_hm, EchoHunllefNpcs.tornado)) {
             edit(type) { defaultMode = NpcMode.None }
         }
     }

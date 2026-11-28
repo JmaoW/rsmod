@@ -1,6 +1,7 @@
 package org.rsmod.content.other.special.attacks.support
 
 import org.rsmod.events.UnboundEvent
+import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 
 /**
@@ -10,11 +11,17 @@ import org.rsmod.game.entity.Player
 object SpecialPlayerEvents {
     /**
      * Published when a special attack takes the poison and venom away from [player]. A listener
-     * that owns a sickness cures it and adds the damage its next hit would have dealt to
-     * [damage].
+     * that owns a sickness cures it and adds the damage its next hit would have dealt to [damage].
      */
     class CureSickness(val player: Player) : UnboundEvent {
         /** The damage the cured sickness would have dealt next, added up. */
         var damage: Int = 0
     }
+
+    /**
+     * Published when the crystal dagger's special (Crystalline Severance) lands on [npc]. An npc
+     * that prays (the Corrupted Hunllef (Echo)) drops its prayers; it is published after the hit is
+     * queued, so the special's own hit still meets them.
+     */
+    class PrayerPierced(val player: Player, val npc: Npc) : UnboundEvent
 }

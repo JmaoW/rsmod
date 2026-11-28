@@ -8,6 +8,7 @@ import org.rsmod.api.combat.formulas.HIT_CHANCE_SCALE
 import org.rsmod.api.combat.formulas.accuracy.AccuracyOperations
 import org.rsmod.api.combat.formulas.attributes.CombatMeleeAttributes
 import org.rsmod.api.combat.formulas.attributes.CombatNpcAttributes
+import org.rsmod.api.combat.formulas.attributes.crystalArmourAdditive
 import org.rsmod.api.combat.formulas.scale
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.player.stat.attackLvl
@@ -29,6 +30,13 @@ public object MeleeAccuracyOperations {
         npcAttributes: EnumSet<CombatNpcAttributes>,
     ): Int {
         var modified = attackRoll
+
+        // The crystal blessing (ammo slot) gives melee the crystal armour bonus the crystal bow
+        // gets: helm 5%, body 15%, legs 10% accuracy.
+        val crystalAdditive = crystalArmourAdditive(meleeAttributes)
+        if (crystalAdditive > 0) {
+            modified = scale(modified, multiplier = 20 + crystalAdditive, divisor = 20)
+        }
 
         if (MeleeAttr.AmuletOfAvarice in meleeAttributes && NpcAttr.Revenant in npcAttributes) {
             val multiplier = if (MeleeAttr.ForinthrySurge in meleeAttributes) 27 else 24

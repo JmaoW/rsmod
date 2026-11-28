@@ -122,14 +122,14 @@ class EchoSolTest {
     // His looks ---------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`Sol's types have a do-nothing recolour source for every colour`() =
+    fun GameTestState.`Sol's types keep their own looks, and the Echo keeps his extra parts`() =
         runEchoTest(echo = false) { _, _, _ ->
-            for (type in listOf(colosseum_npcs.sol, colosseum_npcs.sol_seated)) {
-                val unpacked = npcTypes[type]
-                assertEquals(EchoSolLook.RECOLOURS.size, unpacked.recolS.size, "$type")
-                assertTrue(unpacked.recolS.contentEquals(unpacked.recolD), "nothing changes")
-            }
-            assertEquals(EchoSolLook.RECOLOURS.size, EchoSolLook.COLOURS.size)
+            val sol = npcTypes[colosseum_npcs.sol]
+            val seated = npcTypes[colosseum_npcs.sol_seated]
+            assertTrue(sol.recolS.isEmpty(), "no recolours on Sol")
+            assertTrue(seated.recolS.isEmpty(), "no recolours on the seated Sol")
+            assertTrue(EchoSolLook.MODELS[1] in sol.models, "Sol's fourth part")
+            assertTrue(EchoSolLook.SEATED_MODELS[1] in seated.models, "Sol's throne")
         }
 
     // The echo run ------------------------------------------------------------------------------
@@ -140,7 +140,7 @@ class EchoSolTest {
             assertTrue(run.echo)
             assertEquals(listOf(ColosseumWaves.FINAL_WAVE), run.waves)
             val seated = checkNotNull(run.seatedSol)
-            assertEquals(EchoSolLook.COLOURS, seated.bodyRecolours, "the seated Sol is the Echo")
+            assertEquals(EchoSolLook.SEATED_MODELS, seated.bodyModels, "the seated Sol is the Echo")
             assertEquals(EchoSolLook.NAME, seated.nameOverride)
             deps.colosseum.startWaveRequested(alice)
             assertEquals(ColosseumStage.Starting, run.stage, "no intermission screen")
@@ -152,17 +152,17 @@ class EchoSolTest {
             assertEquals(EchoSolLook.HITPOINTS, npc.baseHitpointsLvl)
             assertEquals(EchoSolLook.DEFENCE, npc.defenceLvl)
             assertEquals(EchoSolLook.COMBAT_LEVEL, npc.combatLevelOverride)
-            assertEquals(EchoSolLook.COLOURS, npc.bodyRecolours)
+            assertEquals(EchoSolLook.MODELS, npc.bodyModels)
             assertEquals(EchoSolLook.NAME, npc.nameOverride)
         }
 
     @Test
     fun GameTestState.`a normal run's Sol keeps his own looks`() =
         runEchoTest(echo = false) { deps, alice, run ->
-            assertNull(checkNotNull(run.seatedSol).bodyRecolours)
+            assertNull(checkNotNull(run.seatedSol).bodyModels)
             val fight = toSol(deps, alice, run)
             assertFalse(fight.echo)
-            assertNull(fight.npc.bodyRecolours)
+            assertNull(fight.npc.bodyModels)
             assertNull(fight.npc.nameOverride)
             assertEquals(SolHeredit.NORMAL_HITPOINTS, fight.npc.baseHitpointsLvl)
         }

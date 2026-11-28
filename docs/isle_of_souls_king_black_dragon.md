@@ -1,7 +1,8 @@
 # King Black Dragon
 
-Built 2026-10-22. The normal King Black Dragon only: the Echo version is saved for later, together with
-the echo-orb mechanic the other eight echo bosses need (see `isle_of_souls_content_plan.md`, 3.4).
+Built 2026-10-22. The normal King Black Dragon. Its Echo was built 2026-11-27
+(`isle_of_souls_echo_kbd.md`): the King Black Dragon now drops the Wilderness echo orb (1 in 30),
+and the lever offers the Echo to a player who carries it.
 
 Code: `content/areas/misc/isle-of-souls/.../kingblackdragon/` (`KbdConfigs.kt`, `KingBlackDragon.kt`,
 `KbdScript.kt`), the breath effects in `content/other/dragonfire/.../BreathEffects.kt` and
@@ -72,6 +73,6 @@ Code: `content/areas/misc/isle-of-souls/.../kingblackdragon/` (`KbdConfigs.kt`, 
 
 ## Not built
 
-The Echo King Black Dragon; the 50,000 coin private-instance fee (every lair is private and free);
+The 50,000 coin private-instance fee (every lair is private and free);
 the lair's treasure-trail restrictions; the Combat Achievement tasks (not in the league list); the
 dragonfire shield's charges and special attack.

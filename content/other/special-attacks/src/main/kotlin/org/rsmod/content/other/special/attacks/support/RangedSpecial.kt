@@ -44,8 +44,10 @@ class RangedKit @Inject constructor(val ammunition: RangedAmmoManager, val objTy
  * A ranged special attack that treats both kinds of target alike: [perform] is the whole attack,
  * including firing the projectiles ([fire]) and using up the ammunition ([hitRanged]).
  */
-abstract class RangedSpecial(protected val manager: SpecialAttackManager, protected val kit: RangedKit) :
-    RangedSpecialAttack {
+abstract class RangedSpecial(
+    protected val manager: SpecialAttackManager,
+    protected val kit: RangedKit,
+) : RangedSpecialAttack {
     final override suspend fun ProtectedAccess.attack(
         target: Npc,
         attack: CombatAttack.Ranged,

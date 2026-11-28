@@ -1,0 +1,702 @@
+package org.rsmod.content.areas.misc.isleofsouls.dagannothkings
+
+import jakarta.inject.Inject
+import org.rsmod.api.combat.mastery.CombatMasteryEffects
+import org.rsmod.api.config.constants
+import org.rsmod.api.config.refs.params
+import org.rsmod.api.death.NpcDeath
+import org.rsmod.api.drops.DropRoller
+import org.rsmod.api.drops.DropTables
+import org.rsmod.api.drops.NpcDropEvents
+import org.rsmod.api.npc.interact.AiPlayerInteractions
+import org.rsmod.api.npc.queueDeath
+import org.rsmod.api.player.hit.queueImpactHit
+import org.rsmod.api.player.isValidTarget
+import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.stat.hitpoints
+import org.rsmod.api.random.GameRandom
+import org.rsmod.api.repo.loc.LocRepository
+import org.rsmod.api.repo.npc.NpcRepository
+import org.rsmod.api.repo.obj.ObjRepository
+import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
+import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
+import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBossKilled
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBosses
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
+import org.rsmod.events.EventBus
+import org.rsmod.game.MapClock
+import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.PlayerList
+import org.rsmod.game.entity.npc.NpcMode
+import org.rsmod.game.headbar.Headbar
+import org.rsmod.game.hit.HitType
+import org.rsmod.game.interact.InteractionPlayerOp
+import org.rsmod.game.loc.LocAngle
+import org.rsmod.game.loc.LocShape
+import org.rsmod.game.proj.ProjAnim
+import org.rsmod.game.type.loc.LocTypeList
+import org.rsmod.game.type.npc.NpcTypeList
+import org.rsmod.game.type.proj.ProjAnimTypeList
+import org.rsmod.map.CoordGrid
+import org.rsmod.routefinder.collision.CollisionFlagMap
+import org.rsmod.routefinder.flag.CollisionFlag
+
+/** A lob of poison from a spinolyp, thrown at [thrownAt]: it lands on [tile] at [landsAt]. */
+class EchoDkSpine(val tile: CoordGrid, val thrownAt: Int, val landsAt: Int)
+
+/**
+ * One kill of the Echo kings, kept on its [DkRun.echo] from the moment they appear until the next
+ * three appear. [pool] is their shared hitpoints.
+ */
+class EchoDkFight(val spawnedAt: Int, val cycleStart: Int) {
+
+    var pool = EchoDkLook.HITPOINTS
+
+    /** `false` once the pool is empty: the three are dying, or dead and waiting to come back. */
+    var alive = true
+
+    /** When the next three appear, once all three are dead. */
+    var respawnAt = Int.MAX_VALUE
+
+    /** The pool at or below which the cave next rumbles. */
+    var nextRumble = EchoDkLook.HITPOINTS - EchoDagannothKings.RUMBLE_EVERY
+
+    /** The king that does not pray (wiki: Supreme first, then Rex, then Prime, round again). */
+    var unprotected: DkKing? = DkKing.Supreme
+
+    var enraged = false
+
+    /** The player all three kings are on. */
+    var target: Player? = null
+
+    /** Set once the kill's rewards are given, as the first of the three dies. */
+    var rewarded = false
+
+    /** Where the uniques fall: the middle of the king that took the last of the pool. */
+    var killedAt: CoordGrid? = null
+
+    /** How many times the cave has rumbled (for the tests). */
+    var rumbles = 0
+
+    /** The tick each king last attacked (for the tests and the debug of the cycle). */
+    val lastAttack = HashMap<DkKing, Int>()
+
+    val spines = ArrayList<EchoDkSpine>()
+
+    /** Tiles with a pool of poison on them. They stay until the three die. */
+    val pools = HashSet<CoordGrid>()
+
+    fun isProtected(king: DkKing): Boolean = !enraged && unprotected != king
+}
+
+/**
+ * The Dagannoth Kings (Echo), the Fremennik echo boss of Raging Echoes (OSRS Wiki, "Dagannoth Kings
+ * (Echo)", the page as it stood when the league ended). Players carrying the Fremennik echo orb
+ * choose them at the Kings' ladder; they have a lair of their own, the same lair as the kings'.
+ * - The three share one pool of [EchoDkLook.HITPOINTS] hitpoints (every hit on any of them comes
+ *   off the pool: [landing]), and die together when it is empty.
+ * - They are all aggressive at once and all go for the same player ([EchoDkFight.target], the
+ *   user's call for a team: the player who has done the most damage to them, or the nearest).
+ * - They attack on a [CYCLE]-tick cycle: Prime (magic) on its first tick, Supreme (ranged) on the
+ *   second, Rex (melee) on the third, then two quiet ticks, so a player can pray against all three.
+ *   A king that cannot reach its target on its tick (Rex still walking) waits for its tick of the
+ *   next cycle.
+ * - Prime and Rex pray against every style; Supreme does not. Every [RUMBLE_EVERY] damage the cave
+ *   rumbles ([rumble]): the spinolyps lob [RUMBLE_LOBS] lobs of poison, one at each player and the
+ *   rest at random across the lair, and the next king stops praying (Rex, then Prime, then Supreme,
+ *   and round again) while the one that was not praying starts.
+ * - At [ENRAGE_AT] hitpoints they enrage: all three stop praying, and every cycle the spinolyps lob
+ *   poison on its fourth tick (the one after Rex's attack), which lands on its fifth.
+ * - Every lob lands as a pool of poison that stays until the three die: whoever stands in one takes
+ *   [POOL_DAMAGE] each tick and is poisoned (starting at [POISON_DAMAGE]). Every volley puts one
+ *   pool under each player.
+ *
+ * When they die each king drops its own table to whoever did the most damage to it (a king nobody
+ * hit drops nothing, the wiki's rule), and the whole kill's uniques, kill count and echo tasks go
+ * to whoever did the most damage to the three ([EchoDkRewards]). The next three come back after the
+ * kings' [DkKing.RESPAWN_TICKS] (scaled by the event's respawn speed), for whoever is still there.
+ */
+class EchoDagannothKings
+@Inject
+constructor(
+    instances: TeamInstances,
+    npcRepo: NpcRepository,
+    npcTypes: NpcTypeList,
+    interactions: AiPlayerInteractions,
+    collision: CollisionFlagMap,
+    mapClock: MapClock,
+    players: PlayerList,
+    random: GameRandom,
+    attacks: DkAttacks,
+    private val worldRepo: WorldRepository,
+    private val locRepo: LocRepository,
+    private val locTypes: LocTypeList,
+    private val poison: PlayerPoison,
+    private val masteries: CombatMasteryEffects,
+    private val rewards: EchoDkRewards,
+    private val projAnimTypes: ProjAnimTypeList,
+) :
+    DagannothKings(
+        instances,
+        npcRepo,
+        npcTypes,
+        interactions,
+        collision,
+        mapClock,
+        players,
+        random,
+        attacks,
+    ) {
+    override val instanceType: TeamInstanceType
+        get() = EchoDkInstance.type
+
+    override fun startPlayer(player: Player) {
+        player.softTimer(dk_timers.tick, 1)
+        player.mes(ENTER_MESSAGE)
+    }
+
+    override fun spawnWave(run: DkRun, inside: List<Player>) {
+        spawnKings(run)
+        for (spot in DkSpinolyps.spots) {
+            run.echoSpinolyps += spawn(run, echo_dk_npcs.spinolyp, spot.coords)
+        }
+    }
+
+    override fun onWaveTick(run: DkRun) {
+        val fight = run.echo ?: return
+        val now = mapClock.cycle
+        // The old poison first, so that a lob landing now does its first tick only once.
+        tickPools(run, fight)
+        landSpines(run, fight, now)
+
+        if (!fight.alive) {
+            if (now >= fight.respawnAt) {
+                spawnKings(run)
+            }
+            return
+        }
+        syncHitpoints(run, fight)
+
+        val inside = instances.playersIn(run.instance).filter { it.isValidTarget() }
+        if (inside.isEmpty()) {
+            fight.target = null
+            return
+        }
+        val target = pickTarget(run, fight, inside)
+        fight.target = target
+        for (slot in run.kings.values) {
+            val npc = slot.npc ?: continue
+            aim(npc, slot.king, target)
+        }
+        if (fight.enraged && now >= fight.cycleStart && offset(fight, now) == POISON_TICK) {
+            volley(run, fight, inside, ENRAGED_LOBS)
+        }
+    }
+
+    override fun onRunEnded(run: DkRun) {
+        run.echo?.let(::clearGround)
+        run.echo = null
+    }
+
+    // The three kings -------------------------------------------------------------------------
+
+    private fun spawnKings(run: DkRun) {
+        val now = mapClock.cycle
+        run.echo?.let(::clearGround)
+        val fight = EchoDkFight(spawnedAt = now, cycleStart = now + FIRST_ATTACK_DELAY)
+        run.echo = fight
+        for (slot in run.kings.values) {
+            val echo = EchoDkKing.of(slot.king)
+            val npc = spawn(run, echo.type, slot.king.home)
+            npc.hitpoints = fight.pool
+            slot.npc = npc
+        }
+        showPrayers(run, fight)
+    }
+
+    /** The king of [npc] in an Echo lair's run, or `null`. */
+    fun kingOf(run: DkRun, npc: Npc): DkKing? = run.kingOf(npc)?.king
+
+    /** Keeps every king's own hitpoints at the pool (nothing heals one of them alone). */
+    private fun syncHitpoints(run: DkRun, fight: EchoDkFight) {
+        for (slot in run.kings.values) {
+            val npc = slot.npc ?: continue
+            if (npc.hitpoints != fight.pool && npc.hitpoints > 0) {
+                npc.hitpoints = fight.pool
+                showHeadbar(npc)
+            }
+        }
+    }
+
+    /**
+     * Keeps the player all three are on while they can still be fought; otherwise the one who has
+     * done the most damage to the three, or the nearest to Prime.
+     */
+    private fun pickTarget(run: DkRun, fight: EchoDkFight, inside: List<Player>): Player {
+        val current = fight.target
+        if (current != null && current in inside) {
+            return current
+        }
+        val damage = damageByPlayer(run)
+        val top = inside.filter { (damage[it.uuid] ?: 0) > 0 }.maxByOrNull { damage[it.uuid] ?: 0 }
+        if (top != null) {
+            return top
+        }
+        val prime = run.kings[DkKing.Prime]?.npc
+        return if (prime != null) inside.minBy { prime.distanceTo(it) } else inside.first()
+    }
+
+    /** The damage each player has done to the living kings (their hero points), by uuid. */
+    fun damageByPlayer(run: DkRun): Map<Long?, Int> {
+        val totals = HashMap<Long?, Int>()
+        for (slot in run.kings.values) {
+            val npc = slot.npc ?: continue
+            for (hero in npc.heroPoints.toMutableList()) {
+                totals.merge(hero.uuid, hero.points, Int::plus)
+            }
+        }
+        return totals
+    }
+
+    /** Points [npc] at [target]: Rex walks up, Prime and Supreme shoot from where they are. */
+    private fun aim(npc: Npc, king: DkKing, target: Player) {
+        if (!npc.isSlotAssigned || npc.hitpoints <= 0 || npc.isDelayed) {
+            return
+        }
+        val current = (npc.interaction as? InteractionPlayerOp)?.target
+        val hunting = npc.mode == NpcMode.OpPlayer2 || npc.mode == NpcMode.ApPlayer2
+        if (current === target && hunting) {
+            return
+        }
+        engage(npc, target, ranged = king.ranged)
+    }
+
+    /** Where in the cycle tick [now] falls (0: Prime's tick). */
+    private fun offset(fight: EchoDkFight, now: Int): Int =
+        Math.floorMod(now - fight.cycleStart, CYCLE)
+
+    /**
+     * Called each tick a king's interaction has [target] in reach (its attack handler): it attacks
+     * only on its own tick of the cycle, and only the fight's target.
+     */
+    fun kingTurn(npc: Npc, target: Player) {
+        val run = runOf(npc) ?: return
+        val fight = run.echo ?: return
+        val king = run.kingOf(npc)?.king ?: return
+        val now = mapClock.cycle
+        if (!fight.alive || target !== fight.target || !target.isValidTarget()) {
+            return
+        }
+        if (now < fight.cycleStart || offset(fight, now) != turnOf(king)) {
+            return
+        }
+        if (fight.lastAttack[king] == now) {
+            return
+        }
+        attack(fight, king, npc, target)
+    }
+
+    /** [npc], the Echo of [king], attacks [target] now. */
+    fun attack(fight: EchoDkFight, king: DkKing, npc: Npc, target: Player) {
+        npc.facePlayer(target)
+        attacks.echoKing(npc, king, target)
+        fight.lastAttack[king] = mapClock.cycle
+    }
+
+    // Damage, prayers, the rumble ---------------------------------------------------------------
+
+    /** Whether [npc] is an Echo king that prays against every style right now. */
+    fun isProtected(npc: Npc): Boolean {
+        val run = runOf(npc) ?: return false
+        val fight = run.echo ?: return false
+        val king = run.kingOf(npc)?.king ?: return false
+        return fight.isProtected(king)
+    }
+
+    /**
+     * What a hit of [damage] landing on the king [npc] really does: it comes off the shared pool,
+     * which every king's hitpoints follow. The cave rumbles each [RUMBLE_EVERY] of it, they enrage
+     * at [ENRAGE_AT], and when the pool is empty all three die.
+     */
+    fun landing(npc: Npc, damage: Int): Int {
+        val run = runOf(npc) ?: return damage
+        val fight = run.echo ?: return damage
+        run.kingOf(npc) ?: return damage
+        if (!fight.alive) {
+            return 0
+        }
+        val dealt = minOf(damage, fight.pool)
+        // The king that takes the hit loses it from the pool as it was.
+        npc.hitpoints = fight.pool
+        fight.pool -= dealt
+        for (slot in run.kings.values) {
+            val other = slot.npc ?: continue
+            if (other !== npc) {
+                other.hitpoints = fight.pool
+                showHeadbar(other)
+            }
+        }
+        if (fight.pool <= 0) {
+            fight.alive = false
+            fight.killedAt = npc.coords.translate(DkKing.SIZE / 2, DkKing.SIZE / 2)
+            for (slot in run.kings.values) {
+                val other = slot.npc ?: continue
+                if (other !== npc) {
+                    other.queueDeath()
+                }
+            }
+            return dealt
+        }
+        if (!fight.enraged && fight.pool <= ENRAGE_AT) {
+            enrage(run, fight)
+        } else {
+            while (!fight.enraged && fight.pool <= fight.nextRumble) {
+                fight.nextRumble -= RUMBLE_EVERY
+                rumble(run, fight)
+            }
+        }
+        return dealt
+    }
+
+    /**
+     * Every [RUMBLE_EVERY] damage: the spinolyps lob poison across the lair, one lob at each
+     * player, and the kings swap prayers.
+     */
+    fun rumble(run: DkRun, fight: EchoDkFight) {
+        fight.rumbles++
+        fight.unprotected = nextUnprotected(fight.unprotected)
+        showPrayers(run, fight)
+        val inside = instances.playersIn(run.instance).filter { it.isValidTarget() }
+        for (player in inside) {
+            player.mes(RUMBLE_MESSAGE)
+        }
+        volley(run, fight, inside, RUMBLE_LOBS)
+    }
+
+    /**
+     * At [ENRAGE_AT]: all three stop praying, and poison is lobbed every cycle on its fourth tick,
+     * landing on its fifth.
+     */
+    fun enrage(run: DkRun, fight: EchoDkFight) {
+        if (fight.enraged) {
+            return
+        }
+        fight.enraged = true
+        showPrayers(run, fight)
+        run.kings[DkKing.Rex]?.npc?.say(ENRAGE_SHOUT)
+        for (player in instances.playersIn(run.instance)) {
+            player.mes(ENRAGE_MESSAGE)
+        }
+    }
+
+    private fun showPrayers(run: DkRun, fight: EchoDkFight) {
+        for (slot in run.kings.values) {
+            val npc = slot.npc ?: continue
+            if (fight.isProtected(slot.king)) {
+                npc.infoProtocol.setHeadIcon(0, HEAD_ICONS_PRAYER, ICON_ALL_THREE)
+            } else {
+                npc.infoProtocol.setHeadIcon(0, -1, -1)
+            }
+        }
+    }
+
+    /** The king's health bar redrawn at its hitpoints, without a hitsplat. */
+    private fun showHeadbar(npc: Npc) {
+        if (!npc.isSlotAssigned) {
+            return
+        }
+        val headbar = npc.visHeadbar(params.headbar)
+        val maxHp = npc.baseHitpointsLvl.coerceAtLeast(1)
+        val fill = (npc.hitpoints.coerceIn(0, maxHp) * headbar.segments) / maxHp
+        npc.showHeadbar(
+            Headbar.fromNoSource(
+                self = headbar.id,
+                public = headbar.id,
+                startFill = fill,
+                endFill = fill,
+                startTime = 0,
+                endTime = 0,
+            )
+        )
+    }
+
+    // The poison --------------------------------------------------------------------------------
+
+    /**
+     * The spinolyps lob [total] lobs of poison, each from a spinolyp picked at random: one at the
+     * tile each of [inside] stands on (always, even past [total]), the rest at different random
+     * floor tiles of the lair's main area.
+     */
+    fun volley(run: DkRun, fight: EchoDkFight, inside: List<Player>, total: Int) {
+        val spinolyps = run.echoSpinolyps.filter { it.isSlotAssigned }
+        if (spinolyps.isEmpty()) {
+            return
+        }
+        val tiles = LinkedHashSet<CoordGrid>()
+        inside.mapTo(tiles) { it.coords }
+        var tries = 0
+        while (tiles.size < total && tries++ < total * RANDOM_TILE_TRIES) {
+            randomFloor(run)?.let(tiles::add)
+        }
+        val now = mapClock.cycle
+        for (tile in tiles) {
+            val spinolyp = spinolyps[random.of(spinolyps.size)]
+            spinolyp.anim(dk_seqs.spinolyp_attack)
+            val proj =
+                ProjAnim.fromBoundsToCoord(
+                        spinolyp.bounds(),
+                        tile,
+                        echo_dk_spotanims.poison_travel.id,
+                        projAnimTypes[echo_dk_projanims.poison],
+                    )
+                    .copy(startTime = 0, endTime = LOB_CLIENT_CYCLES)
+            worldRepo.projAnim(proj)
+            fight.spines += EchoDkSpine(tile, now, now + LOB_FLIGHT)
+        }
+    }
+
+    private fun landSpines(run: DkRun, fight: EchoDkFight, now: Int) {
+        if (fight.spines.isEmpty()) {
+            return
+        }
+        val due = fight.spines.filter { now >= it.landsAt }
+        fight.spines.removeAll(due.toSet())
+        for (spine in due) {
+            land(run, fight, spine.tile, now)
+        }
+    }
+
+    /** A lob lands on [tile]: a pool of poison that stays until the three die. */
+    fun land(run: DkRun, fight: EchoDkFight, tile: CoordGrid, now: Int) {
+        worldRepo.spotanimMap(echo_dk_spotanims.poison_splash, tile)
+        if (!isFloor(tile) || !fight.pools.add(tile)) {
+            return
+        }
+        val loc = locTypes[echo_dk_locs.poison]
+        locRepo.add(tile, loc, Int.MAX_VALUE, LocAngle.West, LocShape.CentrepieceStraight)
+    }
+
+    /** Whoever stands in a pool of poison is hurt and poisoned, every tick. */
+    private fun tickPools(run: DkRun, fight: EchoDkFight) {
+        if (fight.pools.isEmpty()) {
+            return
+        }
+        val source = run.echoSpinolyps.firstOrNull { it.isSlotAssigned } ?: return
+        for (player in instances.playersIn(run.instance)) {
+            if (!player.isValidTarget() || player.coords !in fight.pools) {
+                continue
+            }
+            val rolled = random.of(POOL_DAMAGE)
+            val damage = minOf(masteries.reduceDamageTaken(player, rolled), player.hitpoints)
+            player.queueImpactHit(source, 1, HitType.Typeless, damage)
+            poison.poison(player, POISON_DAMAGE)
+        }
+    }
+
+    private fun clearGround(fight: EchoDkFight) {
+        fight.spines.clear()
+        for (tile in fight.pools) {
+            locRepo.findExact(tile, echo_dk_locs.poison)?.let { locRepo.del(it, Int.MAX_VALUE) }
+        }
+        fight.pools.clear()
+    }
+
+    private fun randomFloor(run: DkRun): CoordGrid? {
+        repeat(RANDOM_TILE_TRIES) {
+            val x = FLOOR_X.first + random.of(FLOOR_X.last - FLOOR_X.first + 1)
+            val z = FLOOR_Z.first + random.of(FLOOR_Z.last - FLOOR_Z.first + 1)
+            val tile = run.instance.region.normal[CoordGrid(x, z, 0)]
+            if (isFloor(tile)) {
+                return tile
+            }
+        }
+        return null
+    }
+
+    private fun isFloor(tile: CoordGrid): Boolean =
+        (collision[tile.x, tile.z, tile.level] and WALK_BLOCKED) == 0
+
+    // Death -------------------------------------------------------------------------------------
+
+    /**
+     * An Echo king has died (its death script, which then drops its own table to whoever did the
+     * most damage to it). The first of the three to die gives the kill's rewards; the last sets
+     * when the next three appear. Returns where its drops fall (the middle of its 3x3).
+     */
+    fun echoKingDied(npc: Npc): CoordGrid? {
+        val run = runOf(npc) ?: return null
+        val slot = run.kingOf(npc) ?: return null
+        val fight = run.echo
+        val dropAt = npc.coords.translate(DkKing.SIZE / 2, DkKing.SIZE / 2)
+        if (fight != null) {
+            if (fight.alive) {
+                // Something took one of them to nothing without the pool: they die together.
+                fight.alive = false
+                fight.pool = 0
+                for (other in run.kings.values) {
+                    other.npc
+                        ?.takeIf { it !== npc }
+                        ?.let {
+                            it.hitpoints = 0
+                            it.queueDeath()
+                        }
+                }
+            }
+            if (!fight.rewarded) {
+                fight.rewarded = true
+                val inside = instances.playersIn(run.instance)
+                rewards.give(run, damageByPlayer(run), inside, npc, fight.killedAt ?: dropAt)
+            }
+        }
+        slot.npc = null
+        if (fight != null && run.kings.values.all { it.npc == null }) {
+            clearGround(fight)
+            fight.respawnAt = mapClock.cycle + npcRepo.respawnSpeed.scale(DkKing.RESPAWN_TICKS)
+            fight.target = null
+        }
+        return dropAt
+    }
+
+    companion object {
+        /**
+         * Wiki: a 5-tick cycle, every king attacking once in it, then two ticks of rest (enraged,
+         * the poison is lobbed on the first and lands on the second).
+         */
+        const val CYCLE = 5
+
+        /** Ticks from their appearing to the first cycle (a guess). */
+        const val FIRST_ATTACK_DELAY = 4
+
+        /** Wiki: every 250 damage the cave rumbles; at 350 hitpoints they enrage. */
+        const val RUMBLE_EVERY = 250
+        const val ENRAGE_AT = 350
+
+        /** Enraged, the poison is lobbed on this tick of the cycle: the one after Rex's attack. */
+        const val POISON_TICK = 3
+
+        /** Every lob lands the tick after it is thrown (enraged, on the cycle's fifth tick). */
+        const val LOB_FLIGHT = 1
+
+        /** The lob's flight on screen, in client cycles (30 to a tick). */
+        private const val LOB_CLIENT_CYCLES = 30
+
+        /**
+         * How many lobs a rumble and an enraged cycle throw (the user's numbers): one at each
+         * player, the rest at random tiles.
+         */
+        const val RUMBLE_LOBS = 10
+        const val ENRAGED_LOBS = 15
+
+        /** Wiki: 6-7 a tick, and poison starting at 2. */
+        val POOL_DAMAGE = 6..7
+        const val POISON_DAMAGE = 2
+
+        const val HEAD_ICONS_PRAYER = 440
+
+        /** The head icon of all three protection prayers. */
+        const val ICON_ALL_THREE = 9
+
+        /** The lair's floor (ordinary map coordinates), for the random lobs. */
+        val FLOOR_X = 2899..2929
+        val FLOOR_Z = 4435..4463
+        private const val RANDOM_TILE_TRIES = 12
+
+        const val ENTER_MESSAGE =
+            "The echo orb hums as you climb down. The kings below have changed."
+        const val RUMBLE_MESSAGE = "<col=ef1020>The cave rumbles as the kings shift their prayers!"
+        const val ENRAGE_MESSAGE =
+            "<col=ef1020>The Dagannoth Kings (Echo) enrage and drop their prayers!"
+        const val ENRAGE_SHOUT = "Enough!"
+
+        private const val WALK_BLOCKED = CollisionFlag.BLOCK_WALK or CollisionFlag.LOC
+
+        /** The tick of the cycle each king attacks on (wiki): Prime, then Supreme, then Rex. */
+        fun turnOf(king: DkKing): Int =
+            when (king) {
+                DkKing.Prime -> 0
+                DkKing.Supreme -> 1
+                DkKing.Rex -> 2
+            }
+
+        /** Who stops praying next (wiki): after Supreme comes Rex, then Prime, then Supreme. */
+        fun nextUnprotected(current: DkKing?): DkKing =
+            when (current) {
+                DkKing.Supreme -> DkKing.Rex
+                DkKing.Rex -> DkKing.Prime
+                DkKing.Prime,
+                null -> DkKing.Supreme
+            }
+    }
+}
+
+/**
+ * What a kill of the Echo kings gives besides each king's own drops: one roll of their uniques'
+ * table (`isle.toml`: the amulet of the monarchs and the emperor ring, 1 in 25 each, held by
+ * [echo_dk_npcs.uniques]) for the player who did the most damage to the three, with the 50th kill's
+ * promise, the kill count and the echo tasks. The uniques fall at the middle of the king that took
+ * the last of the pool, for that player.
+ */
+class EchoDkRewards
+@Inject
+constructor(
+    private val players: PlayerList,
+    private val npcTypes: NpcTypeList,
+    private val dropTables: DropTables,
+    private val dropRoller: DropRoller,
+    private val objRepo: ObjRepository,
+    private val npcDeath: NpcDeath,
+    private val eventBus: EventBus,
+) {
+    fun give(
+        run: DkRun,
+        damage: Map<Long?, Int>,
+        inside: List<Player>,
+        died: Npc,
+        dropAt: CoordGrid,
+    ) {
+        val hero = heroOf(damage, inside) ?: return
+        val promise = EchoPromises.DAGANNOTH_KINGS
+        EchoPromises.countKill(hero, promise)
+        eventBus.publish(EchoBossKilled(hero, EchoBosses.DAGANNOTH_KINGS))
+        val type = echo_dk_npcs.uniques
+        val table = dropTables[type] ?: return
+        // The holder stands for the source of the roll (boosts and the promise know it).
+        val source = Npc(npcTypes[type], dropAt)
+        val modify = NpcDropEvents.Modify(source, hero)
+        eventBus.publish(modify)
+        val uniques = promise.uniques.map { it.first().id }.toSet()
+        val roll =
+            dropRoller
+                .roll(table, modify.multiplier, modify.chanceMultipliers, modify.chanceFloors)
+                .map { it.copy(count = modify.countOf(it)) }
+        val drops =
+            roll +
+                modify.guaranteed.filter { extra ->
+                    extra.obj.id in uniques && roll.none { it.obj.id == extra.obj.id }
+                }
+        val claim = NpcDropEvents.Claim(source, hero, drops.toMutableList())
+        eventBus.publish(claim)
+        val duration = hero.lootDropDuration ?: constants.lootdrop_duration
+        for (drop in claim.drops) {
+            objRepo.add(drop.obj, dropAt, duration, hero, count = drop.count)
+        }
+        // The tracker shows them under the king that died first.
+        npcDeath.sendLootTracker(hero, died, drops)
+        eventBus.publish(NpcDropEvents.Rolled(source, hero, drops))
+    }
+
+    /** The player who did the most damage to the three, if they are still about. */
+    private fun heroOf(damage: Map<Long?, Int>, inside: List<Player>): Player? {
+        for ((uuid, _) in damage.entries.sortedByDescending { it.value }) {
+            val player =
+                inside.firstOrNull { it.uuid == uuid } ?: players.firstOrNull { it.uuid == uuid }
+            if (player != null) {
+                return player
+            }
+        }
+        return null
+    }
+}

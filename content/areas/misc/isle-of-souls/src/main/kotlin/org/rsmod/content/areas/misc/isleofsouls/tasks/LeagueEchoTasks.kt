@@ -5,6 +5,9 @@ import org.rsmod.api.death.NpcDeathEvents
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.script.onEvent
 import org.rsmod.content.areas.misc.isleofsouls.cerberus.cerberus_npcs
+import org.rsmod.content.areas.misc.isleofsouls.hespori.hespori_npcs
+import org.rsmod.content.areas.misc.isleofsouls.kalphite.echo_kalphite_npcs
+import org.rsmod.content.areas.misc.isleofsouls.kingblackdragon.echo_kbd_npcs
 import org.rsmod.content.areas.misc.isleofsouls.masteries.LeagueMasteryTasks
 import org.rsmod.content.areas.misc.isleofsouls.smokedevil.thermy_npcs
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
@@ -29,12 +32,24 @@ object EchoBosses {
     const val CERBERUS = "cerberus"
     const val SOL_HEREDIT = "sol_heredit"
     const val THERMY = "thermonuclear_smoke_devil"
+    const val HESPORI = "hespori"
+    const val CORRUPTED_HUNLLEF = "corrupted_hunllef"
+    const val KALPHITE_QUEEN = "kalphite_queen"
+    const val KING_BLACK_DRAGON = "king_black_dragon"
+    const val DAGANNOTH_KINGS = "dagannoth_kings"
 
     val all: List<EchoBoss> =
         listOf(
             EchoBoss(CERBERUS, 0, cerberus_npcs.echo_boss),
             EchoBoss(SOL_HEREDIT, 1, null),
             EchoBoss(THERMY, 2, thermy_npcs.echo_boss),
+            EchoBoss(HESPORI, 3, hespori_npcs.echo_boss),
+            // Shares the Corrupted Hunllef's types: the Gauntlet publishes its kill.
+            EchoBoss(CORRUPTED_HUNLLEF, 4, null),
+            EchoBoss(KALPHITE_QUEEN, 5, echo_kalphite_npcs.crawling),
+            EchoBoss(KING_BLACK_DRAGON, 6, echo_kbd_npcs.boss),
+            // Three npcs, one kill: the lair publishes it once for the top damage.
+            EchoBoss(DAGANNOTH_KINGS, 7, null),
         )
 
     fun of(npcId: Int): EchoBoss? = all.firstOrNull { it.npc?.id == npcId }

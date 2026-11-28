@@ -21,12 +21,16 @@ import org.rsmod.routefinder.collision.CollisionFlagMap
  * [entry] and [exit] are ordinary map coordinates: [entry] must lie inside a zone that [template]
  * copies (the player is placed at the matching spot in their own copy), and [exit] is where players
  * are sent when they leave, and where a player who was saved inside an instance wakes up.
+ *
+ * A [personal] type gives every player a copy of their own, even on a team (the Hespori cave, whose
+ * patch is each player's own).
  */
 class TeamInstanceType(
     val name: String,
     val template: RegionTemplate,
     val entry: CoordGrid,
     val exit: CoordGrid,
+    val personal: Boolean = false,
 )
 
 /** A live copy of a [TeamInstanceType]. [owner] is the team (or lone player) it belongs to. */
@@ -109,11 +113,11 @@ constructor(
 
     /** [player]'s team's live instance of [type], wherever [player] stands. */
     fun teamInstance(player: Player, type: TeamInstanceType): TeamInstance? =
-        instances[Key(ownerOf(player), type.name)]?.takeIf { isActive(it) }
+        instances[Key(ownerOf(player, type), type.name)]?.takeIf { isActive(it) }
 
     /** Puts [player] into their team's instance of [type], creating it if nobody is in one. */
     fun enter(player: Player, type: TeamInstanceType): EnterResult {
-        val key = Key(ownerOf(player), type.name)
+        val key = Key(ownerOf(player, type), type.name)
 
         var instance = instances[key]
         if (instance != null && !isActive(instance)) {
@@ -160,8 +164,8 @@ constructor(
     private fun isActive(instance: TeamInstance): Boolean =
         instance.registered && players.any { instance.contains(it.coords) }
 
-    private fun ownerOf(player: Player): String {
-        val team = teams.teamOf(player)
+    private fun ownerOf(player: Player, type: TeamInstanceType): String {
+        val team = if (type.personal) null else teams.teamOf(player)
         return if (team != null) "team:${team.id}" else "solo:${player.accountId}"
     }
 }

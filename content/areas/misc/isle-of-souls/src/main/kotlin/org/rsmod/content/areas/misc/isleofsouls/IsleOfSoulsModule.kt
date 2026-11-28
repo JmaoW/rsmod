@@ -13,6 +13,7 @@ import org.rsmod.content.areas.misc.isleofsouls.cerberus.EchoCerberus
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.Colosseum
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.ColosseumWeapons
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.DagannothKings
+import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.EchoDagannothKings
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueAnnouncer
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueEvent
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueScoreboard
@@ -22,10 +23,17 @@ import org.rsmod.content.areas.misc.isleofsouls.gauntlet.Gauntlet
 import org.rsmod.content.areas.misc.isleofsouls.gauntlet.GauntletWeapons
 import org.rsmod.content.areas.misc.isleofsouls.giants.Bryophyta
 import org.rsmod.content.areas.misc.isleofsouls.giants.Obor
+import org.rsmod.content.areas.misc.isleofsouls.hespori.HesporiFights
+import org.rsmod.content.areas.misc.isleofsouls.hespori.NaturesReprisalWeapons
 import org.rsmod.content.areas.misc.isleofsouls.inferno.Inferno
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceLoginPipeline
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
+import org.rsmod.content.areas.misc.isleofsouls.kalphite.DrygoreBlowpipeWeapons
+import org.rsmod.content.areas.misc.isleofsouls.kalphite.EchoKalphiteQueen
 import org.rsmod.content.areas.misc.isleofsouls.kalphite.KalphiteQueen
+import org.rsmod.content.areas.misc.isleofsouls.kingblackdragon.EchoKingBlackDragon
+import org.rsmod.content.areas.misc.isleofsouls.kingblackdragon.KingBlackDragon
+import org.rsmod.content.areas.misc.isleofsouls.kingblackdragon.ThunderKhopeshWeapons
 import org.rsmod.content.areas.misc.isleofsouls.magic.IsleTeleportProvider
 import org.rsmod.content.areas.misc.isleofsouls.magic.LeagueSpellTeams
 import org.rsmod.content.areas.misc.isleofsouls.masteries.LeagueMasteryTracker
@@ -59,6 +67,9 @@ class IsleOfSoulsModule : PluginModule() {
         addSetBinding<WeaponMap>(GauntletWeapons::class.java)
         addSetBinding<WeaponMap>(ColosseumWeapons::class.java)
         addSetBinding<WeaponMap>(TobWeapons::class.java)
+        addSetBinding<WeaponMap>(NaturesReprisalWeapons::class.java)
+        addSetBinding<WeaponMap>(DrygoreBlowpipeWeapons::class.java)
+        addSetBinding<WeaponMap>(ThunderKhopeshWeapons::class.java)
         addSetBinding<HuntTolerance>(RevenantTolerance::class.java)
 
         // One shared roster, progress store and set of live instances: every script must see the
@@ -75,15 +86,20 @@ class IsleOfSoulsModule : PluginModule() {
         bindInstance<Zulrah>()
         bindInstance<Scurrius>()
         bindInstance<KalphiteQueen>()
+        bindInstance<EchoKalphiteQueen>()
         bindInstance<WildBosses>()
         bindInstance<Obor>()
         bindInstance<Bryophyta>()
         bindInstance<DagannothKings>()
+        bindInstance<EchoDagannothKings>()
         bindInstance<Vorkath>()
+        bindInstance<KingBlackDragon>()
+        bindInstance<EchoKingBlackDragon>()
         bindInstance<Cerberus>()
         bindInstance<EchoCerberus>()
         bindInstance<Thermy>()
         bindInstance<EchoThermy>()
+        bindInstance<HesporiFights>()
         bindInstance<Colosseum>()
         // Every player's follower lives here: one pet system for the whole isle.
         bindInstance<Pets>()

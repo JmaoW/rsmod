@@ -165,8 +165,7 @@ abstract class StaffSpecial(protected val manager: SpecialAttackManager) : Magic
         minHit: Double = 0.0,
     ): MeleeRoll {
         val maxHit = manager.calculateStaffMaxHit(this, target, baseMaxHit, damage)
-        val accurate =
-            guaranteed || manager.rollStaffAccuracy(this, target, attack.style, accuracy)
+        val accurate = guaranteed || manager.rollStaffAccuracy(this, target, attack.style, accuracy)
         if (!accurate) {
             return MeleeRoll(false, 0, maxHit)
         }

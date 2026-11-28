@@ -1,5 +1,6 @@
 plugins {
     id("base-conventions")
+    id("integration-test-suite")
 }
 
 kotlin {
@@ -22,4 +23,8 @@ dependencies {
     implementation(projects.engine.map)
     implementation(projects.engine.objtx)
     implementation(projects.engine.plugin)
+    integrationImplementation(projects.api.config)
+    integrationImplementation(projects.api.player)
+    integrationImplementation(projects.api.repo)
+    integrationImplementation(projects.engine.game)
 }

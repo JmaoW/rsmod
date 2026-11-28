@@ -7,6 +7,7 @@ import kotlin.math.max
 import org.rsmod.api.combat.NpcAttack
 import org.rsmod.api.combat.NpcAttacks
 import org.rsmod.api.combat.NpcImpactListener
+import org.rsmod.api.combat.mastery.CombatMasteryEffects
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.npc.hit.modifier.NpcHitModifier
@@ -90,6 +91,7 @@ constructor(
     val objRepo: ObjRepository,
     val seqTypes: SeqTypeList,
     val wornBonuses: WornBonuses,
+    val masteries: CombatMasteryEffects,
 )
 
 /**

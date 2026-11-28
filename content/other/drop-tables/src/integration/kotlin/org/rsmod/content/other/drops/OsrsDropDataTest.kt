@@ -145,6 +145,49 @@ class OsrsDropDataTest {
         }
 
     @Test
+    fun GameTestState.`the Kalphite Queen drops her echo orb, and her Echo the blowpipe`() =
+        runRealData { deps ->
+            fun names(internal: String): List<String> {
+                val npc = deps.npcTypes.values.first { it.internalName == internal }
+                val table = checkNotNull(deps.dropTables.forNpc(npc.id)) { "$internal's table" }
+                return (table.main + table.tertiary)
+                    .mapNotNull { (it.outcome as? DropOutcome.Item)?.stack?.obj }
+                    .map { deps.objTypes[it].name }
+            }
+            assertTrue("Desert echo orb" in names("kalphite_queen"), "the orb")
+            val echo = names("clancup_kalphite_queen")
+            assertTrue("Drygore blowpipe (empty)" in echo, "the blowpipe in $echo")
+            assertTrue("Dragon chainbody" in echo, "the Kalphite Queen's drops too")
+            assertFalse("Desert echo orb" in echo, "no orb from the Echo")
+        }
+
+    @Test
+    fun GameTestState.`the kings drop their echo orb, each Echo king its king's table`() =
+        runRealData { deps ->
+            fun names(internal: String): List<String> {
+                val npc = deps.npcTypes.values.first { it.internalName == internal }
+                val table = checkNotNull(deps.dropTables.forNpc(npc.id)) { "$internal's table" }
+                return (table.always.map { it.obj } +
+                        (table.main + table.tertiary).mapNotNull {
+                            (it.outcome as? DropOutcome.Item)?.stack?.obj
+                        })
+                    .map { deps.objTypes[it].name }
+            }
+            val kings = listOf("dagcave_melee_boss", "dagcave_magic_boss", "dagcave_ranged_boss")
+            for (king in kings) {
+                assertTrue("Fremennik echo orb" in names(king), "$king drops the orb")
+            }
+            val rex = names("clancup_dagcave_melee_boss")
+            assertTrue("Berserker ring" in rex, "Rex's drops: $rex")
+            assertFalse("Fremennik echo orb" in rex, "no orb from the Echo")
+            assertFalse("Emperor ring" in rex, "the uniques are rolled once a kill, not per king")
+            assertTrue("Seers ring" in names("clancup_dagcave_magic_boss"), "Prime's drops")
+            assertTrue("Archers ring" in names("clancup_dagcave_ranged_boss"), "Supreme's drops")
+            val uniques = names("dagannoth_water_creature_echo_invis")
+            assertEquals(setOf("Amulet of the monarchs", "Emperor ring"), uniques.toSet())
+        }
+
+    @Test
     fun GameTestState.`Cerberus (Echo) rolls Cerberus' drops and the dogsword, but no orb`() =
         runRealData { deps ->
             val echo = deps.npcTypes.values.first { it.internalName == "deadman_breach_cerberus" }

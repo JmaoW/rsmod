@@ -165,6 +165,9 @@ object FarmingModel {
         return when {
             crop.kind == PatchKind.Hespori && state.status == CropStatus.Grown ->
                 crop.harvestable.first()
+            // A defeated Hespori: the dead plant that is cleared for its drops.
+            crop.kind == PatchKind.Hespori && state.status == CropStatus.Dead ->
+                crop.harvestable.last()
             crop.kind == PatchKind.Celastrus && state.stump -> CELASTRUS_STUMP
             state.stump -> if (crop.stump >= 0) crop.stump else grownValue
             state.status == CropStatus.Dead ->

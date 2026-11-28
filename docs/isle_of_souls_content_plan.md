@@ -104,7 +104,7 @@ event. Effort: S = a day or less, M = a few days, L = a week or more of normal w
 | Agility | Done 2026-10-09 (`isle_of_souls_agility_plan.md`): the real Brimhaven Agility Arena, Grace's graceful shop, marks of grace, Corner Cutter, 11 tasks (the 6 courses and 5 shortcuts built first were removed 2026-10-10 with their 11 tasks) | One course on the isle, run energy, shortcuts; Corner Cutter | done |
 | Hunter | Done 2026-10-09 (`isle_of_souls_hunter_plan.md`): 27 trap creatures (bird snare, box trap, magic box, deadfall, net traps, pitfalls), butterflies, moths, implings, falconry, birdhouses on a ten minute growth, 35 tasks, `::huntkit` | Chinchompas (ranged ammo), implings, fur; Animal Wrangler hunter half and Forager hook | done |
 | Slayer | Done 2026-10-11 (`isle_of_souls_slayer_plan.md`): 3 masters (Turael, Vannaka, Duradel), the cache task tables, gear rules, finishing items, the rewards store as a dialogue, superiors, Passives and Slayer Master relics, 16 tasks | Task assigner, Slayer points and XP; reuses combat NPCs | done |
-| Farming | Done 2026-11-26 (`isle_of_souls_farming_plan.md`): module `content/skills/farming`, per-player farm north of the Soul Wars arena (2 allotments, flower, herb, bush, tree, fruit tree, cactus, celastrus, compost bin), Hespori cave (grows at once, fight to come), Sarah's shop, leprechaun, gardener, 20x growth (`farmingGrowthMultiplier`), Overgrown, 15 tasks; needs packCache + client check | Herbs for herblore, food, tree XP; Overgrown | done |
+| Farming | Done 2026-11-26 (`isle_of_souls_farming_plan.md`): module `content/skills/farming`, per-player farm north of the Soul Wars arena (2 allotments, flower, herb, bush, tree, fruit tree, cactus, celastrus, compost bin), Hespori cave (grows at once; the fight and its Echo built 2026-11-27, `isle_of_souls_hespori.md`), Sarah's shop, leprechaun, gardener, 20x growth (`farmingGrowthMultiplier`), Overgrown, 15 tasks; needs packCache + client check | Herbs for herblore, food, tree XP; Overgrown | done |
 | Construction | None | Biggest unknown: see below | L |
 
 **Construction and Farming (decided as the starting point, design still open):** you called these
@@ -185,7 +185,7 @@ a repick; tier 3 teleports become island teleports.
 | 7 | Grimoire | Done 2026-11-03: arcane grimoire swaps spellbooks | Check in client |
 | 7 | Overgrown | Done 2026-11-26: crops never sicken or die, 75% seed save, grown crops harvest into the team bank and replant with ultracompost | Check in client |
 | 8 | Specialist | Done 2026-11-03: 20% cost, 2x accuracy, refunds | Check in client |
-| 8 | Guardian | Done 2026-11-03: horn follower, weakest-style hits, area attack; looks like a royal guard (cache npc has no model) | Check in client |
+| 8 | Guardian | Done 2026-11-03: horn follower, weakest-style hits, area attack; its own cache look (2026-11-27; name + stand/walk anims added, needs packCache) | Check in client |
 | 8 | Last Stand | Done 2026-11-03: heal from damage dealt; food not blocked | Check in client |
 
 Relics that depend on a skill are built when that skill is.
@@ -283,6 +283,38 @@ it), entered through the Colosseum tunnel with the Varlamore echo orb. See
 the third echo boss, a new fight in the boss's lair (resonance tiles, orb cycles, a distance
 special). See `docs/isle_of_souls_echo_thermy.md`.
 
+**Corrupted Hunllef (Echo) (built 2026-11-27, needs packCache and a real-client check):** the fifth
+echo boss, inside the Gauntlet: the Corrupted chest drops the Tirannwn echo orb (1 in 15), the
+Corrupted entrance then offers the Echo to the team (a duo, no preparation, perfected kit). Triple
+prayer broken by the crystal dagger's special, double hits every 4 ticks, a prayer inversion and
+purple tornadoes; recoloured per npc. Drops the crystal blessing, whose melee crystal-armour bonus
+is built. See `docs/isle_of_souls_echo_hunllef.md`.
+
+**Kalphite Queen (Echo) (built 2026-11-27, needs packCache and a real-client check):** the sixth
+echo boss, in a chamber of her own down the same rope (the queen drops the Desert echo orb, 1 in
+30). Both forms on the Clan Cup copies, recoloured; magic decided as it lands, a piercing spine for
+standing off, a charge bar and lightning specials (round/under her crawling, aimed lines airborne),
+no workers. Drops the Drygore blowpipe, which now loads darts and rolls its accuracy twice. See
+`docs/isle_of_souls_echo_kalphite_queen.md`.
+
+**King Black Dragon (Echo) (built 2026-11-27, needs packCache and a real-client check):** the
+seventh echo boss, in a lair of its own through the same lever (the King Black Dragon drops the
+Wilderness echo orb, 1 in 30). The Clan Cup copy, recoloured slate, cyan and magenta with the pink
+glow. No melee: five breaths aimed at the target's tile (an X of fire, a cross of electricity that
+drains stats, a freeze, venom pools, prayer-disabling fire that follows); immune at half while four
+black dragons live, then enraged. Drops the thunder khopesh (lightning passive; its special now
+uses the Raging Echoes numbers) and the thousand-dragon ward (immune to dragonfire, icy breath,
+poison and venom), both always on the 50th kill. See `docs/isle_of_souls_echo_kbd.md`.
+
+**Dagannoth Kings (Echo) (built 2026-11-28, needs packCache and a real-client check):** the eighth
+echo boss, in a lair of its own down the same ladder (each king drops the Fremennik echo orb, 1 in
+30). The Clan Cup kings with each Echo's own model. One 1,800 hitpoint pool for the three, all on
+one player, attacking on a 5-tick cycle (Prime, Supreme, Rex, two quiet ticks); Prime and Rex pray
+against everything until each 250 damage moves the prayers on and the spinolyps lob poison; enraged
+at 350 with poison every cycle (pools stay until the kill; max hits 1.5 times the kings'). Each king drops its own table, and one roll for the amulet of the
+monarchs and the emperor ring (both always on the 50th kill) goes to the top damage. See
+`docs/isle_of_souls_echo_dagannoth_kings.md`.
+
 The nine echo bosses from the
 [wiki](https://oldschool.runescape.wiki/w/Raging_Echoes_League/Echo_bosses_and_echo_equipment). Each
 one is reached by carrying the echo orb dropped by its normal version, so the normal boss has to
@@ -345,12 +377,18 @@ the model, replacement colour), and the server controls them:
    wiki picture is probably a separate effect (a spotanim or ground model) and needs checking.
 4. Retexturing (`retex_s`/`retex_d`) is also supported if a boss uses textures instead of flat
    colours.
+**Hespori and Hespori (Echo): built 2026-11-27** (`isle_of_souls_hespori.md`). The normal fight
+in a cave of each player's own (buds, spores and wave, the entangle; the dead plant cleared for
+12,600 XP and the drops, the Kourend echo orb with every clear for a player without one); the Echo
+from the quest's spare Hespori, recoloured, with 14 flowers that pray, quarter seed bursts and a
+prayer-checked magic hit; Nature's reprisal as a full three-style weapon; Hespori seeds from
+farming; five island tasks. Needs packCache and a client check.
+
 - [x] **P1** Make the first recoloured echo to prove the method *(2026-11-26: Cerberus, recoloured
   from model 29270's decoded colours; still to be seen in the real client)*.
 
 Suggested order, easiest first (revised 2026-11-26 after reading every echo page): Cerberus
-(done), Sol Heredit (done), Hespori (needs its normal fight first), Thermonuclear smoke devil
-(done),
+(done), Sol Heredit (done), Hespori (done), Thermonuclear smoke devil (done),
 Kalphite Queen and Dagannoth Kings (new fights on the old bosses), then King Black Dragon and the
 Corrupted Hunllef (the most new mechanics). Grotesque Guardians needs its normal boss first. Each
 echo is added to `EchoBosses.all` for the unique-echo tasks.

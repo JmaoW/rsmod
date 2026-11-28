@@ -10,6 +10,7 @@ import org.rsmod.content.areas.misc.isleofsouls.colosseum.ColosseumSettings
 import org.rsmod.content.areas.misc.isleofsouls.cox.CoxSettings
 import org.rsmod.content.areas.misc.isleofsouls.fightcaves.FightCaveSettings
 import org.rsmod.content.areas.misc.isleofsouls.pvp.PvpSettings
+import org.rsmod.content.areas.misc.isleofsouls.supplies.SupplySettings
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.areas.misc.isleofsouls.toa.ToaSettings
 import org.rsmod.content.areas.misc.isleofsouls.tob.TobSettings
@@ -35,7 +36,8 @@ import org.rsmod.content.skills.farming.FarmingSettings
  *   "colosseum": { "mode": "full", "shortenedWaves": [1, 4, 7, 10, 12], "bankChestGlory": 0,
  *                  "ringGlory": 0 },
  *   "petOdds": 1.0,
- *   "farmingGrowthMultiplier": 20.0
+ *   "farmingGrowthMultiplier": 20.0,
+ *   "supplies": { "enabled": true, "hitpointsPerRoll": 150, "bossRolls": 2, ... }
  * }
  * ```
  *
@@ -81,6 +83,8 @@ class EventSettings(
      * and minigame pets and skilling pets all use it; the relics' drop boost never applies to pets.
      */
     val petOdds: Double = DEFAULT_PET_ODDS,
+    /** The global supplies table, its boss bonuses and crate, and Nurse Milo's rations. */
+    val supplies: SupplySettings = SupplySettings(),
     /** Keys in the file that no setting reads, most likely typos. */
     val unknownKeys: List<String> = emptyList(),
 ) {
@@ -139,6 +143,7 @@ class EventSettings(
             val tob = root.obj("tob")
             val cox = root.obj("cox")
             val colosseum = root.obj("colosseum")
+            val supplies = root.obj("supplies")
             val known =
                 OTHER_KEYS +
                     setOf(
@@ -159,6 +164,7 @@ class EventSettings(
                         "colosseum",
                         "petOdds",
                         "farmingGrowthMultiplier",
+                        "supplies",
                     )
             val unknown =
                 root.unknown(known) +
@@ -172,7 +178,8 @@ class EventSettings(
                     toa.unknown(ToaSettings.KEYS, "toa.") +
                     tob.unknown(TobSettings.KEYS, "tob.") +
                     cox.unknown(CoxSettings.KEYS, "cox.") +
-                    colosseum.unknown(ColosseumSettings.KEYS, "colosseum.")
+                    colosseum.unknown(ColosseumSettings.KEYS, "colosseum.") +
+                    supplies.unknown(SupplySettings.KEYS, "supplies.")
             return EventSettings(
                 baseXpRate = root.number("baseXpRate", above = 0.0),
                 xpBase = xp.number("base", above = 0.0, path = "xpMultiplier") ?: DEFAULT_XP_BASE,
@@ -215,6 +222,7 @@ class EventSettings(
                 cox = cox.coxSettings(),
                 colosseum = colosseum.colosseumSettings(),
                 petOdds = root.number("petOdds", above = 0.0) ?: DEFAULT_PET_ODDS,
+                supplies = supplies.supplySettings(),
                 unknownKeys = unknown,
             )
         }
@@ -327,6 +335,54 @@ class EventSettings(
                 shortenedWaves = shortened,
                 bankChestGlory = whole("bankChestGlory", atLeast = 0, path = "colosseum") ?: 0,
                 ringGlory = whole("ringGlory", atLeast = 0, path = "colosseum") ?: 0,
+            )
+        }
+
+        private fun JsonNode?.supplySettings(): SupplySettings {
+            if (this == null) {
+                return SupplySettings()
+            }
+            val path = "supplies"
+            val default = SupplySettings()
+            fun chance(key: String, fallback: Double): Double {
+                val node = get(key) ?: return fallback
+                require(node.isNumber && node.asDouble() in 0.0..1.0) {
+                    "$path.$key must be a number from 0 to 1, not $node"
+                }
+                return node.asDouble()
+            }
+            return SupplySettings(
+                enabled =
+                    get("enabled")?.let { node ->
+                        require(node.isBoolean) { "$path.enabled must be true or false, not $node" }
+                        node.asBoolean()
+                    } ?: default.enabled,
+                hitpointsPerRoll =
+                    number("hitpointsPerRoll", above = 0.0, path = path)
+                        ?: default.hitpointsPerRoll,
+                bossRolls = whole("bossRolls", atLeast = 1, path = path) ?: default.bossRolls,
+                minCombatLevel =
+                    whole("minCombatLevel", atLeast = 0, path = path) ?: default.minCombatLevel,
+                minDamageShare = chance("minDamageShare", default.minDamageShare),
+                potionChance = chance("potionChance", default.potionChance),
+                hitpointsPerFish =
+                    number("hitpointsPerFish", above = 0.0, path = path)
+                        ?: default.hitpointsPerFish,
+                hitpointsPerKit =
+                    number("hitpointsPerKit", above = 0.0, path = path) ?: default.hitpointsPerKit,
+                wranglerFoodMultiplier =
+                    number("wranglerFoodMultiplier", above = 0.0, path = path)
+                        ?: default.wranglerFoodMultiplier,
+                bonusMultiplier =
+                    get("bonusMultiplier")?.let { node ->
+                        require(node.isNumber && node.asDouble() >= 0.0) {
+                            "$path.bonusMultiplier must be a number of 0 or more, not $node"
+                        }
+                        node.asDouble()
+                    } ?: default.bonusMultiplier,
+                crateEvery = whole("crateEvery", atLeast = 0, path = path) ?: default.crateEvery,
+                rationMinutes =
+                    whole("rationMinutes", atLeast = 1, path = path) ?: default.rationMinutes,
             )
         }
 

@@ -2,11 +2,10 @@ package org.rsmod.content.other.special.attacks.melee
 
 import jakarta.inject.Inject
 import org.rsmod.api.combat.commons.CombatAttack
-import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.player.stat.stat
+import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.specials.SpecialAttackManager
 import org.rsmod.api.specials.SpecialAttackMap
 import org.rsmod.api.specials.SpecialAttackRepository
@@ -210,7 +209,8 @@ class HeavySpecials @Inject constructor(private val areas: AreaTargets) : Specia
             attack: CombatAttack.Melee,
         ): Boolean {
             fx.playAll(this, target)
-            val missing = (player.statBase(stats.prayer) - player.stat(stats.prayer)).coerceAtLeast(0)
+            val missing =
+                (player.statBase(stats.prayer) - player.stat(stats.prayer)).coerceAtLeast(0)
             val roll = rollMelee(target, attack, damage = 1.0 + missing * 0.005)
             hitMelee(target, attack, roll)
             return resume(target)
@@ -304,7 +304,10 @@ class HeavySpecials @Inject constructor(private val areas: AreaTargets) : Specia
         ): Boolean {
             fx.play(this)
             hitMelee(target, attack, rollMelee(target, attack, accuracy = 1.2))
-            val others = with(areas) { around(target, center = player.coords, radius = RADIUS, limit = LIMIT) }
+            val others =
+                with(areas) {
+                    around(target, center = player.coords, radius = RADIUS, limit = LIMIT)
+                }
             for (other in others) {
                 hitMelee(other, attack, rollMelee(other, attack, accuracy = 1.2))
             }

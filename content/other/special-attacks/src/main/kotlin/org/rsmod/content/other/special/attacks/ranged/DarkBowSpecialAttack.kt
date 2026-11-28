@@ -134,7 +134,12 @@ constructor(private val objTypes: ObjTypeList, private val ammunition: RangedAmm
             target.spotanim(descentImpact, height = 96, delay = clientDelay2)
 
             val damage =
-                calculateDamage(target, attack, damageRange = minimumHit..Int.MAX_VALUE, multiplier = 1.3)
+                calculateDamage(
+                    target,
+                    attack,
+                    damageRange = minimumHit..Int.MAX_VALUE,
+                    multiplier = 1.3,
+                )
             val hitDelay1 = proj1.serverCycles
             val hitDelay2 = proj2.serverCycles
 

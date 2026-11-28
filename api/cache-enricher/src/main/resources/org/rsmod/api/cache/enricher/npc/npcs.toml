@@ -24498,14 +24498,56 @@ examine = 'A servant of the god Zamorak.'
 [[config]]
 npc = 'clancup_dagcave_ranged_boss'
 examine = 'The dagannoth king responsible for the death of the Bukalla.'
+# Dagannoth Supreme (Echo) on the Isle of Souls (EchoDkNpcEdits), as in Raging Echoes: the wiki's
+# ranged defence and venom immunity; the normal king's Slayer XP, weakness and anims.
+respawn_rate = 150
+slayer_xp = 255.0
+defence_light = 550
+defence_standard = 550
+defence_heavy = 550
+venom_immunity = 'Immune'
+elemental_weakness_type = 'Earth'
+elemental_weakness_percent = 35
+attack_anim = 2855
+defend_anim = 2852
+death_anim = 2856
 
 [[config]]
 npc = 'clancup_dagcave_magic_boss'
 examine = 'A legendary dagannoth king, rumoured to fly on the North winds.'
+# Dagannoth Prime (Echo) on the Isle of Souls (EchoDkNpcEdits), as in Raging Echoes: the wiki's
+# ranged defence and venom immunity; the normal king's Slayer XP, weakness and anims.
+respawn_rate = 150
+bonus_xp = 30.0
+slayer_xp = 331.4
+defence_light = 10
+defence_standard = 10
+defence_heavy = 10
+venom_immunity = 'Immune'
+elemental_weakness_type = 'Earth'
+elemental_weakness_percent = 35
+attack_anim = 2854
+defend_anim = 2852
+death_anim = 2856
 
 [[config]]
 npc = 'clancup_dagcave_melee_boss'
 examine = 'Firstborn of the legendary dagannoth kings.'
+# Dagannoth Rex (Echo) on the Isle of Souls (EchoDkNpcEdits), as in Raging Echoes: the wiki's
+# slash, ranged defence and venom immunity; the normal king's Slayer XP, weakness and anims.
+attack_type = 'Slash'
+respawn_rate = 150
+bonus_xp = 30.0
+slayer_xp = 331.4
+defence_light = 255
+defence_standard = 255
+defence_heavy = 255
+venom_immunity = 'Immune'
+elemental_weakness_type = 'Earth'
+elemental_weakness_percent = 35
+attack_anim = 2853
+defend_anim = 2852
+death_anim = 2856
 
 [[config]]
 npc = 'clancup_mole_giant'
@@ -24514,14 +24556,37 @@ examine = 'Holy Mole-y!'
 [[config]]
 npc = 'clancup_kalphite_queen'
 examine = "I don't think insect repellent will work..."
+slayer_xp = 856.8
+defence_light = 100
+defence_standard = 100
+defence_heavy = 100
+elemental_weakness_type = 'Fire'
+elemental_weakness_percent = 40
+venom_immunity = 'Immune'
+attack_anim = 6241
 
 [[config]]
 npc = 'clancup_kalphite_flyingqueen'
 examine = "I don't think insect repellent will work..."
+slayer_xp = 856.8
+defence_light = 10
+defence_standard = 10
+defence_heavy = 10
+elemental_weakness_type = 'Fire'
+elemental_weakness_percent = 40
+venom_immunity = 'Immune'
+attack_anim = 6234
 
 [[config]]
 npc = 'clancup_king_dragon'
 examine = 'One of the biggest, meanest dragons around.'
+# The King Black Dragon (Echo) (EchoKbdNpcEdits): the wiki's ranged defences and weakness.
+defence_light = 70
+defence_standard = 70
+defence_heavy = 50
+elemental_weakness_type = 'Water'
+elemental_weakness_percent = 50
+burn_immunity = true
 
 [[config]]
 npc = 'clancup_callisto'

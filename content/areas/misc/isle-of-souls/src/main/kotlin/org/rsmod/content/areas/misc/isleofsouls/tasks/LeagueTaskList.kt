@@ -239,6 +239,13 @@ internal object LeagueTaskList {
             LeagueTask(1874, LeagueTier.Hard, "Defeat the Thermonuclear Smoke Devil 150 times"),
             LeagueTask(1875, LeagueTier.Elite, "Defeat the Thermonuclear Smoke Devil 300 times"),
             LeagueTask(723, LeagueTier.Elite, "Equip an Occult Necklace"),
+            // The Hespori and its Echo: the isle's own tasks (IsleOfSoulsTaskStructs.HESPORI_*,
+            // LeagueHesporiTasks); the numbers are written out so tools/wiki can read them.
+            LeagueTask(1876, LeagueTier.Hard, "Defeat the Hespori"),
+            LeagueTask(1877, LeagueTier.Hard, "Obtain a Bottomless Compost Bucket"),
+            LeagueTask(1878, LeagueTier.Elite, "Obtain the Tangleroot Pet"),
+            LeagueTask(1879, LeagueTier.Elite, "Defeat the Hespori (Echo)"),
+            LeagueTask(1880, LeagueTier.Elite, "Obtain Nature's Reprisal"),
             // The Fortis Colosseum ("Colosseum Combat Achievements" is left out: no combat
             // achievements in the event).
             LeagueTask(1655, LeagueTier.Medium, "Teleport to the Fortis Colosseum"),

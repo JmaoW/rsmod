@@ -20,8 +20,7 @@ import org.rsmod.game.type.spot.SpotanimType
  * The special attacks that are used on the spot and boost the player: Sanctuary (Excalibur),
  * Rampage (dragon battleaxe) and Power of Death (the staves of the dead, light and balance).
  */
-class CombatBoostSpecials @Inject constructor(private val guards: DamageGuards) :
-    SpecialAttackMap {
+class CombatBoostSpecials @Inject constructor(private val guards: DamageGuards) : SpecialAttackMap {
     override fun SpecialAttackRepository.register(manager: SpecialAttackManager) {
         registerInstant(sobjs.excalibur) { sanctuary() }
 
@@ -76,8 +75,8 @@ class CombatBoostSpecials @Inject constructor(private val guards: DamageGuards) 
     }
 
     /**
-     * Lowers Attack, Defence, Ranged and Magic by 10% of each, and raises Strength by 10 levels
-     * and a quarter of the levels it took.
+     * Lowers Attack, Defence, Ranged and Magic by 10% of each, and raises Strength by 10 levels and
+     * a quarter of the levels it took.
      */
     private fun ProtectedAccess.rampage(): Boolean {
         say("Raarrrrrgggggghhhhhhh!")

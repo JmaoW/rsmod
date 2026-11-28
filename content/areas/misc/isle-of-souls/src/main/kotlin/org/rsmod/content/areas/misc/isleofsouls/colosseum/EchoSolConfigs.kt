@@ -14,10 +14,8 @@ typealias echo_sol_varps = EchoSolVarps
  * page as the league ended on 22 January 2025).
  *
  * He is the normal Sol Heredit npc, made to look different one npc at a time: the client takes a
- * per-npc list of colours ("body customisation", the wiki's id "override12821"), one for each
- * recolour source of the npc's type. So `ColosseumNpcEdits` gives Sol's types every colour of his
- * model as a recolour source that keeps its own colour ([SOURCES]), and the Echo is sent [COLOURS]
- * with his name and combat level. Needs `packCache` for the sources.
+ * per-npc list of models ("body customisation", the wiki's id "override12821"), and the Echo is
+ * sent his own models with his name and combat level.
  */
 object EchoSolLook {
     const val NAME = "Sol Heredit (Echo)"
@@ -26,86 +24,15 @@ object EchoSolLook {
     const val DEFENCE = 220
 
     /**
-     * (colour in Sol's models 52580/52582/52578, the Echo's colour), as the client's 16-bit HSL.
-     * After the Raging Echoes picture: the gold turns pale lavender, the fur, shield star and trims
-     * darker purple, the red cloak purple, and the shins fade to magenta boots. His eyes share the
-     * face's dark brown, so they stay lavender (they are cyan in the picture). Made by
-     * `tools/echo/sol_map.py`.
+     * The Echo's own models from Raging Echoes, still in the cache though no npc uses them (found
+     * with `tools/echo/echo_models.py`): 55551 is Sol's body, spear and shield (52580, 52582,
+     * 52578) as one model in lavender, purple and magenta, and 55550 his body alone. The fighting
+     *        Sol keeps his small fourth part (52585) and the seated one his throne (52583).
      */
-    val RECOLOURS: List<Pair<Int, Int>> =
-        listOf(
-            3470 to 52520,
-            4626 to 44341,
-            3350 to 44345,
-            3230 to 44354,
-            3226 to 44349,
-            5524 to 44343,
-            5532 to 44351,
-            5648 to 44339,
-            5652 to 44343,
-            3604 to 44343,
-            3974 to 44328,
-            4634 to 53678,
-            4510 to 44354,
-            4758 to 54832,
-            4762 to 44349,
-            4886 to 44345,
-            4888 to 44347,
-            4890 to 44349,
-            4892 to 44351,
-            4894 to 44354,
-            4896 to 44228,
-            4898 to 54836,
-            4900 to 59190,
-            4904 to 44236,
-            4908 to 60346,
-            4916 to 60352,
-            4770 to 44230,
-            4774 to 44234,
-            5662 to 44354,
-            5798 to 44234,
-            5802 to 44238,
-            5924 to 44232,
-            5930 to 44238,
-            5932 to 44240,
-            5938 to 44246,
-            5940 to 44249,
-            6824 to 44236,
-            6826 to 44238,
-            6832 to 44244,
-            6840 to 44253,
-            6842 to 44255,
-            6848 to 44261,
-            6968 to 44253,
-            7878 to 44268,
-            8000 to 44261,
-            7386 to 44287,
-            7626 to 44272,
-            7638 to 44284,
-            39998 to 44230,
-            40010 to 44242,
-            40026 to 44258,
-            40158 to 44262,
-            41058 to 44266,
-            41062 to 44270,
-            41150 to 44230,
-            41156 to 44236,
-            41166 to 44246,
-            41176 to 44256,
-            41196 to 44276,
-            41438 to 44262,
-            43302 to 45480,
-            43304 to 45480,
-            43306 to 45480,
-            40354 to 45480,
-            680 to 46516,
-        )
+    val MODELS: List<Int> = listOf(55551, 52585)
 
-    /** Sol's types' recolour sources: every colour, kept as it is. */
-    val SOURCES: List<Pair<Int, Int>> = RECOLOURS.map { it.first to it.first }
-
-    /** The Echo's colours, one per source, in the sources' order. */
-    val COLOURS: List<Int> = RECOLOURS.map { it.second }
+    /** The seated Sol's models: the Echo's body on Sol's own throne. */
+    val SEATED_MODELS: List<Int> = listOf(55550, 52583)
 }
 
 /**

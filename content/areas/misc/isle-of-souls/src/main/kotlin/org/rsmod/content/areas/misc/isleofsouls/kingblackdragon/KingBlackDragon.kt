@@ -16,6 +16,7 @@ import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.loc.LocAngle
+import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.routefinder.collision.CollisionFlagMap
@@ -87,7 +88,10 @@ class KbdRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, startC
     var killed: Npc? = null
     var dropAt: CoordGrid? = null
 
-    override fun allNpcs(): List<Npc> = listOfNotNull(boss?.takeIf { !dead })
+    /** The Echo's fight, in an Echo's lair ([EchoKingBlackDragon]); `null` for the normal one. */
+    var echo: EchoKbdFight? = null
+
+    override fun allNpcs(): List<Npc> = super.allNpcs() + listOfNotNull(boss?.takeIf { !dead })
 
     override fun clearNpcs() {
         super.clearNpcs()
@@ -102,7 +106,7 @@ class KbdRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, startC
  * [org.rsmod.content.other.dragonfire.DragonScript] decides. When it dies the drops fall and, after
  * the wiki's 16 ticks, the next one appears, for whoever is still in the lair.
  */
-class KingBlackDragon
+open class KingBlackDragon
 @Inject
 constructor(
     instances: TeamInstances,
@@ -111,10 +115,17 @@ constructor(
     interactions: AiPlayerInteractions,
     collision: CollisionFlagMap,
     mapClock: MapClock,
-    private val players: PlayerList,
+    protected val players: PlayerList,
 ) : WaveDirector<KbdRun>(instances, npcRepo, npcTypes, interactions, collision, mapClock) {
     override val instanceType: TeamInstanceType
         get() = KbdInstance.type
+
+    /** The dragon this lair has. */
+    open val bossType: NpcType
+        get() = kbd_npcs.boss
+
+    /** Called once the dragon of a new kill has appeared. */
+    protected open fun onBossSpawned(run: KbdRun, boss: Npc) {}
 
     override fun createRun(instance: TeamInstance): KbdRun = KbdRun(instance, mapClock.cycle)
 
@@ -127,7 +138,9 @@ constructor(
 
     override fun spawnWave(run: KbdRun, inside: List<Player>) {
         run.dead = false
-        run.boss = spawn(run, kbd_npcs.boss, KbdArena.bossSpot)
+        val boss = spawn(run, bossType, KbdArena.bossSpot)
+        run.boss = boss
+        onBossSpawned(run, boss)
     }
 
     /**

@@ -46,7 +46,7 @@ constructor(
     override fun ScriptContext.startup() {
         onGameStartup { placeEntrances() }
 
-        for (dungeon in Dungeon.entries) {
+        for (dungeon in Dungeon.entries.filterNot { it.selfHandled }) {
             // An entrance that is part of the map may share its type with others elsewhere in the
             // cache (the Isle of Souls cave has a twin in the tutorial area), so go by where it
             // stands.
@@ -58,7 +58,8 @@ constructor(
             }
         }
 
-        for ((type, exits) in Dungeon.entries.flatMap { it.exits }.groupBy { it.type }) {
+        val exitsHere = Dungeon.entries.filterNot { it.selfHandled }.flatMap { it.exits }
+        for ((type, exits) in exitsHere.groupBy { it.type }) {
             onOpLoc1(type) { leave(exits, it.loc) }
         }
 

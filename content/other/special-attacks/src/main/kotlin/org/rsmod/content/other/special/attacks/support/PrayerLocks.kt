@@ -25,7 +25,10 @@ class PrayerLocks @Inject constructor() {
     fun isLocked(player: Player): Boolean =
         (lockedUntil[player] ?: Int.MIN_VALUE) > player.currentMapClock
 
-    /** Locks the protection prayers of [player] for [ticks]. Does nothing to an unlocked player's other prayers. */
+    /**
+     * Locks the protection prayers of [player] for [ticks]. Does nothing to an unlocked player's
+     * other prayers.
+     */
     fun lock(player: Player, ticks: Int) {
         val wasLocked = isLocked(player)
         lockedUntil[player] = player.currentMapClock + ticks
@@ -61,8 +64,7 @@ class PrayerLocks @Inject constructor() {
     }
 }
 
-class PrayerLockScript @Inject constructor(private val locks: PrayerLocks) :
-    PluginScript() {
+class PrayerLockScript @Inject constructor(private val locks: PrayerLocks) : PluginScript() {
     override fun ScriptContext.startup() {
         onEvent<PrayerEvents.Enabled> { locks.enforce(player, prayer.enabled) }
     }

@@ -241,6 +241,14 @@ class DkRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, startCl
      */
     val visitKills = HashMap<String, MutableSet<DkKing>>()
 
+    /**
+     * The Echo kings' fight, in an Echo's lair ([EchoDagannothKings]); `null` for the normal one.
+     */
+    var echo: EchoDkFight? = null
+
+    /** The Echo's lair's spinolyps, which cannot be attacked (the normal lair uses [spinolyps]). */
+    val echoSpinolyps = ArrayList<Npc>()
+
     init {
         // The kings are in the lair from the start, not after a wave pause.
         nextWaveAt = startClock + FIRST_SPAWN_DELAY
@@ -251,12 +259,13 @@ class DkRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, startCl
     fun spinolypOf(npc: Npc): DkSpinolypSlot? = spinolyps.firstOrNull { it.npc === npc }
 
     override fun allNpcs(): List<Npc> =
-        kings.values.mapNotNull { it.npc } + spinolyps.mapNotNull { it.npc }
+        kings.values.mapNotNull { it.npc } + spinolyps.mapNotNull { it.npc } + echoSpinolyps
 
     override fun clearNpcs() {
         super.clearNpcs()
         kings.values.forEach { it.npc = null }
         spinolyps.forEach { it.npc = null }
+        echoSpinolyps.clear()
     }
 
     private companion object {
@@ -278,7 +287,7 @@ class DkRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, startCl
  * dives into the water as suspicious water for a while (see [DkSpinolyps]). How each of them
  * attacks is [DkAttacks].
  */
-class DagannothKings
+open class DagannothKings
 @Inject
 constructor(
     instances: TeamInstances,
@@ -287,9 +296,9 @@ constructor(
     interactions: AiPlayerInteractions,
     collision: CollisionFlagMap,
     mapClock: MapClock,
-    private val players: PlayerList,
-    private val random: GameRandom,
-    private val attacks: DkAttacks,
+    protected val players: PlayerList,
+    protected val random: GameRandom,
+    protected val attacks: DkAttacks,
 ) : WaveDirector<DkRun>(instances, npcRepo, npcTypes, interactions, collision, mapClock) {
     override val instanceType: TeamInstanceType
         get() = DkInstance.type

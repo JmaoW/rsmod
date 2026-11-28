@@ -51,6 +51,11 @@ class GauntletRun(
     val region: Region,
     val layout: GauntletLayout,
     val startCycle: Int,
+    /**
+     * A Corrupted Hunllef (Echo) run: no preparation, only the start room and the Hunllef's room,
+     * the perfected kit from the start.
+     */
+    val echo: Boolean = false,
 ) {
     /** Players inside the maze right now. */
     val members: MutableList<Player> = ArrayList()

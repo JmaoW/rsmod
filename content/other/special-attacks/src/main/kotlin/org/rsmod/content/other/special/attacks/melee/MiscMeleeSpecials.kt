@@ -45,7 +45,10 @@ class MiscMeleeSpecials @Inject constructor(private val areas: AreaTargets) : Sp
         ): Boolean {
             fx.play(this)
             hitMelee(target, attack, rollMelee(target, attack))
-            val others = with(areas) { around(target, center = player.coords, radius = 1, limit = LIMIT - 1) }
+            val others =
+                with(areas) {
+                    around(target, center = player.coords, radius = 1, limit = LIMIT - 1)
+                }
             for (other in others) {
                 hitMelee(other, attack, rollMelee(other, attack))
             }
@@ -58,8 +61,8 @@ class MiscMeleeSpecials @Inject constructor(private val areas: AreaTargets) : Sp
     }
 
     /**
-     * A hit drains the target's Attack, Strength and Defence by 5% of their level plus 1, two
-     * times that (three for Emberlight) against demons.
+     * A hit drains the target's Attack, Strength and Defence by 5% of their level plus 1, two times
+     * that (three for Emberlight) against demons.
      */
     private class Weaken(manager: SpecialAttackManager, private val demonMultiplier: Int) :
         MeleeSpecial(manager) {

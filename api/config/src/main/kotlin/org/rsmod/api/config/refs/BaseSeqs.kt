@@ -63,16 +63,22 @@ object BaseSeqs : SeqReferences() {
     val human_mining_rune_pickaxe = find("human_mining_rune_pickaxe", 3904550334659032950)
     val human_mining_gilded_pickaxe = find("human_mining_gilded_pickaxe", 3905702416378575301)
     val human_mining_dragon_pickaxe = find("human_mining_dragon_pickaxe", 3905097259750522423)
-    val human_mining_dragon_pickaxe_pretty = find("human_mining_dragon_pickaxe_pretty", 3905142443118830523)
+    val human_mining_dragon_pickaxe_pretty =
+        find("human_mining_dragon_pickaxe_pretty", 3905142443118830523)
     val human_mining_3a_pickaxe = find("human_mining_3a_pickaxe", 3905514265660600501)
     val human_mining_infernal_pickaxe = find("human_mining_infernal_pickaxe", 3905165421205799369)
     val human_mining_crystal_pickaxe = find("human_mining_crystal_pickaxe", 3905703139353008991)
-    val human_mining_gauntlet_pickaxe_hm = find("human_mining_gauntlet_pickaxe_hm", 3905710455246168254)
+    val human_mining_gauntlet_pickaxe_hm =
+        find("human_mining_gauntlet_pickaxe_hm", 3905710455246168254)
     val human_mining_zalcano_pickaxe = find("human_mining_zalcano_pickaxe", 3905702984791885907)
-    val human_mining_zalcano_dragon_pickaxe = find("human_mining_zalcano_dragon_pickaxe", 3905097259750977605)
-    val human_mining_zalcano_gilded_pickaxe = find("human_mining_zalcano_gilded_pickaxe", 3905702416379029308)
-    val human_mining_zalcano_zalcano_pickaxe = find("human_mining_zalcano_zalcano_pickaxe", 3905702984792339884)
-    val human_mining_trailblazer_pickaxe = find("human_mining_trailblazer_pickaxe", 3905774392030753738)
+    val human_mining_zalcano_dragon_pickaxe =
+        find("human_mining_zalcano_dragon_pickaxe", 3905097259750977605)
+    val human_mining_zalcano_gilded_pickaxe =
+        find("human_mining_zalcano_gilded_pickaxe", 3905702416379029308)
+    val human_mining_zalcano_zalcano_pickaxe =
+        find("human_mining_zalcano_zalcano_pickaxe", 3905702984792339884)
+    val human_mining_trailblazer_pickaxe =
+        find("human_mining_trailblazer_pickaxe", 3905774392030753738)
     val human_mining_trailblazer_pickaxe_no_infernal =
         find("human_mining_trailblazer_pickaxe_no_infernal", 3905790517907925787)
     val human_mining_trailblazer_reloaded_pickaxe =

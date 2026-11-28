@@ -291,6 +291,25 @@ class PlayerAttackMasteryTest {
     }
 
     @Test
+    fun GameTestState.`melee four heals from a hit on a player too`() =
+        runMasteryTest { deps, npc ->
+            val target = registerPlayer(coords = npc.coords.translateX(2))
+            target.stats[stats.hitpoints] = 99
+            player.setBaseLevel(stats.hitpoints, 99)
+            player.setCurrentLevel(stats.hitpoints, 50)
+            TestCombatMasteries.set(player, MasteryStyle.Melee, 4)
+
+            // First roll 10, no re-roll (99), then the heal chance roll 0 (under 5).
+            random.next = 10
+            random.next = 99
+            random.next = 0
+            assertEquals(10, deps.manager.rollMeleeMaxHit(player, target, null, null, 1.0))
+
+            // Healing works in PvP as well (event rule): 40% of 10 with the 20% passive, so 4.
+            assertEquals(54, player.hitpoints)
+        }
+
+    @Test
     fun GameTestState.`ranged four heals on every fifth hit`() = runMasteryTest { deps, npc ->
         player.setBaseLevel(stats.hitpoints, 99)
         player.setCurrentLevel(stats.hitpoints, 50)

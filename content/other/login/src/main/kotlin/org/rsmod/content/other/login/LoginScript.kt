@@ -49,6 +49,7 @@ constructor(
     private var Player.chatboxUnlocked: Boolean by boolVarBit(varbits.has_displayname_transmitter)
     private var Player.hideRoofs by boolVarBit(varbits.option_hide_rooftops)
     private var Player.shiftClickDrop by boolVarBit(varbits.desktop_shiftclickdrop_enabled)
+    private var Player.ammoPicking by boolVarBit(varbits.take_ammo_toggle)
 
     override fun ScriptContext.startup() {
         onEvent<SessionStateEvent.EngineLogin>(0L) { player.engineLogin() }
@@ -91,6 +92,9 @@ constructor(
         // The client-built settings screen never reports toggles to the server, so a saved value
         // would just be stale. Default shift-click drop on until that can be persisted.
         shiftClickDrop = true
+        // The same goes for "Ammo-picking behaviour" (off in vanilla): on, picked-up ammo goes onto
+        // the same ammo in the ammo slot, and darts into a blowpipe holding the same darts.
+        ammoPicking = true
         // Vanilla fills the tab keys in when an account is created.
         TabKeybinds.applyDefaults(this)
         for (varp in transmitVars) {

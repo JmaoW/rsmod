@@ -203,6 +203,7 @@ constructor(
             FletchingMethod.Assemble -> "You fit the limbs to the stock and make $product."
             FletchingMethod.Attach -> "You make $product."
             FletchingMethod.Chisel -> "You carefully cut the gem into $product."
+            FletchingMethod.Fang -> "You carefully fletch the fang into a blowpipe."
         }
     }
 

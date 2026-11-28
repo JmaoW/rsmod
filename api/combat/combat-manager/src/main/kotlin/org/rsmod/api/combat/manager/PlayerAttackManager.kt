@@ -30,6 +30,7 @@ import org.rsmod.api.config.refs.projanims
 import org.rsmod.api.config.refs.spotanims
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.synths
+import org.rsmod.api.config.refs.varps
 import org.rsmod.api.npc.hit.modifier.NpcHitModifier
 import org.rsmod.api.npc.hit.queueHit
 import org.rsmod.api.player.hit.modifier.NoopPlayerHitModifier
@@ -46,6 +47,7 @@ import org.rsmod.api.player.righthand
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.player.stat.statAdvance
 import org.rsmod.api.player.stat.statHeal
+import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.player.worn.EquipmentChecks
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.world.WorldRepository
@@ -652,9 +654,9 @@ constructor(
                 masteryEffects.rollMelee(source, range.last, range.first)
             }
         val damage = rolled + (attackBuffs.of(source)?.flatDamage ?: 0)
-        if (target is Npc) {
-            healPlayer(source, masteryEffects.meleeHitHeal(source, min(damage, target.hitpoints)))
-        }
+        // Heal-on-hit works against players too (event rule: masteries' defensive and healing
+        // effects apply in PvP). The heal is based on the rolled hit, before protection prayers.
+        healPlayer(source, masteryEffects.meleeHitHeal(source, min(damage, hitpointsOf(target))))
         return damage
     }
 
@@ -1039,9 +1041,7 @@ constructor(
             } else {
                 masteryEffects.rollRanged(source, maxHit)
             }
-        if (target is Npc) {
-            healPlayer(source, masteryEffects.rangedHitHeal(source, min(damage, target.hitpoints)))
-        }
+        healPlayer(source, masteryEffects.rangedHitHeal(source, min(damage, hitpointsOf(target))))
         return damage
     }
 
@@ -1399,6 +1399,9 @@ constructor(
         val targetHitpoints = hitpointsOf(target)
         val multiplier = masteryEffects.magicMaxHitMultiplier(source, targetHitpoints)
         val scaledRange = masteryEffects.scale(hitRange, multiplier)
+        // The formula stored the unscaled max hit; the max-hit hitsplat tint reads this varp, so it
+        // must hold the max hit the magic masteries actually roll against.
+        source.comMaxHit = scaledRange.last
         val damage =
             if (forcedMaxHits.isForced(source, target, PlayerAttackKind.Magic)) {
                 scaledRange.last
@@ -1407,16 +1410,14 @@ constructor(
             }
         val adjusted =
             masteryEffects.adjustMagicDamage(source, damage, scaledRange.last, targetHitpoints)
-        if (target is Npc) {
-            val heal =
-                masteryEffects.magicHitHeal(
-                    source,
-                    adjusted,
-                    scaledRange.last,
-                    dealt = min(adjusted, targetHitpoints),
-                )
-            healPlayer(source, heal)
-        }
+        val heal =
+            masteryEffects.magicHitHeal(
+                source,
+                adjusted,
+                scaledRange.last,
+                dealt = min(adjusted, targetHitpoints),
+            )
+        healPlayer(source, heal)
         return adjusted
     }
 
@@ -1593,16 +1594,14 @@ constructor(
                 random.of(1..maxHit)
             }
         val adjusted = masteryEffects.adjustMagicDamage(source, damage, maxHit, targetHitpoints)
-        if (target is Npc) {
-            val heal =
-                masteryEffects.magicHitHeal(
-                    source,
-                    adjusted,
-                    maxHit,
-                    dealt = min(adjusted, targetHitpoints),
-                )
-            healPlayer(source, heal)
-        }
+        val heal =
+            masteryEffects.magicHitHeal(
+                source,
+                adjusted,
+                maxHit,
+                dealt = min(adjusted, targetHitpoints),
+            )
+        healPlayer(source, heal)
         return adjusted
     }
 
@@ -2376,6 +2375,8 @@ constructor(
             player.statHeal(stats.hitpoints, constant = amount, percent = 0)
         }
     }
+
+    private var Player.comMaxHit by intVarp(varps.com_maxhit)
 
     private fun hitpointsOf(target: PathingEntity): Int =
         when (target) {

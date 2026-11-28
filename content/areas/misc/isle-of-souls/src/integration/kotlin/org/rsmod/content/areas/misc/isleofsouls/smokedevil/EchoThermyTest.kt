@@ -148,7 +148,7 @@ class EchoThermyTest {
             assertEquals(EchoThermyLook.COMBAT_LEVEL, type.vislevel)
             assertEquals(324, type.defence)
             assertEquals(387, type.ranged)
-            assertEquals(EchoThermyLook.RECOLOURS.size, type.recolS.size)
+            assertEquals(listOf(EchoThermyLook.MODEL), type.models.toList())
             assertEquals("Thermonuclear smoke devil", npcTypes[thermy_npcs.boss].name)
         }
 

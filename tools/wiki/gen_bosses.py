@@ -126,7 +126,7 @@ FIGHTS = {
     "grotesque_guardians": dict(npcs=["name:Dusk", "name:Dawn"], tables=[]),
     "thermonuclear_smoke_devil": dict(npcs=["smoke_devil_boss"],
                                       tables=[("Thermonuclear smoke devil", "Thermonuclear smoke devil", None)]),
-    "hespori": dict(npcs=["name:Hespori"], tables=[]),
+    "hespori": dict(npcs=["hespori"], tables=[("Hespori", "Hespori", None)]),
 }
 
 # The echo bosses' own uniques, by their drop source (osrs.toml), keyed by the page they belong to.
@@ -163,6 +163,7 @@ def isle_entrances():
     out["scurrius"] = ("Broken bars", 3281, 9867, 0)      # ScurriusScript: the bars at 3282,9867
     out["cerberus"] = ("Cave in the hellhound area", 2873, 9847, 0)  # CerberusRoom.taverleyFront, Taverley Dungeon
     out["thermy"] = ("Crevice", 2379, 9452, 0)  # ThermyArena.exit, the dungeon's side of the boss crevice
+    out["hespori"] = ("Cave entrance beside the farm", 2211, 2959, 0)  # Dungeon.HESPORI_CAVE.entrance
     return out
 
 
@@ -198,7 +199,8 @@ PAGES = {
     "grotesque_guardians": dict(fights=["grotesque_guardians"], clog=["Grotesque Guardians"], tasks=[], entrances=[]),
     "thermonuclear_smoke_devil": dict(fights=["thermonuclear_smoke_devil"], clog=["Thermonuclear Smoke Devil"],
                                       tasks=[719, 1873, 1874, 1875, 723], entrances=["thermy"]),
-    "hespori": dict(fights=["hespori"], clog=["Hespori"], tasks=[], entrances=[]),
+    "hespori": dict(fights=["hespori"], clog=["Hespori"], tasks=[1876, 1877, 1878, 1879, 1880],
+                    entrances=["hespori"]),
 }
 
 

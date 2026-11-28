@@ -17,6 +17,8 @@ import org.rsmod.api.registry.region.RegionRegistry
 import org.rsmod.api.registry.zone.ZonePlayerActivityBitSet
 import org.rsmod.api.repo.region.RegionRepository
 import org.rsmod.api.repo.region.RegionTemplate
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBossKilled
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBosses
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.tasks.league_progress
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
@@ -112,6 +114,9 @@ constructor(
     fun runOf(player: Player): GauntletRun? =
         runs.values.firstOrNull { run -> run.members.any { it === player } }
 
+    /** The run [player]'s team (or [player] alone) has going, whether or not they are in it. */
+    fun teamRunOf(player: Player): GauntletRun? = runs[ownerOf(player)]
+
     // Entering ----------------------------------------------------------------------------------
 
     /** Whether [player] has completed either version at least once. */
@@ -119,10 +124,11 @@ constructor(
         player.vars[gauntlet_varps.done] + player.vars[gauntlet_varps.done_hm] > 0
 
     /**
-     * Takes [player] into their team's run of [mode], starting one if the team has none. Every
+     * Takes [player] into their team's run of [mode], starting one if the team has none (a
+     * Corrupted Hunllef (Echo) run if [echo]; a player joining a run takes whatever it is). Every
      * condition Bryn and the entrance enforce is checked here.
      */
-    fun enter(player: Player, mode: GauntletMode): GauntletEntry {
+    fun enter(player: Player, mode: GauntletMode, echo: Boolean = false): GauntletEntry {
         sweep()
         if (runOf(player) != null) {
             return GauntletEntry.AlreadyInside
@@ -149,7 +155,7 @@ constructor(
                 player.accountId in run.barred -> return GauntletEntry.Barred
             }
         } else {
-            run = createRun(owner, mode) ?: return GauntletEntry.NoSpace
+            run = createRun(owner, mode, echo && mode.corrupted) ?: return GauntletEntry.NoSpace
             runs[owner] = run
         }
 
@@ -168,20 +174,25 @@ constructor(
         // The engine only marks a zone as occupied when it next processes the player, and a region
         // that looks empty is reclaimed as soon as any other region is created.
         zoneActivity.flag(ZoneKey.from(dest))
-        giveKit(player, run.mode)
+        if (run.echo) giveEchoKit(player) else giveKit(player, run.mode)
         syncMaze(player, run)
         player.ifOpenOverlay(
             gauntlet_interfaces.overlay,
             components.toplevel_target_overlay_hud,
             eventBus,
         )
-        player.runClientScript(TIMER_UPDATE_SCRIPT, run.prepLeft)
+        if (run.echo) {
+            // No preparation, so no clock.
+            player.runClientScript(TIMER_END_SCRIPT)
+        } else {
+            player.runClientScript(TIMER_UPDATE_SCRIPT, run.prepLeft)
+        }
     }
 
-    private fun createRun(owner: String, mode: GauntletMode): GauntletRun? {
+    private fun createRun(owner: String, mode: GauntletMode, echo: Boolean): GauntletRun? {
         val region = regionRepo.add(RegionTemplate.create {}) ?: return null
         val layout = GauntletLayout.plan(pick)
-        val run = GauntletRun(owner, mode, region, layout, mapClock.cycle)
+        val run = GauntletRun(owner, mode, region, layout, mapClock.cycle, echo)
         // The Hunllef's room and the start room are there from the beginning.
         lightRoom(run, layout.boss)
         lightRoom(run, layout.start)
@@ -201,8 +212,35 @@ constructor(
         }
     }
 
+    /**
+     * The Corrupted Hunllef (Echo)'s kit (wiki): the perfected corrupted armour, worn, all three
+     * perfected weapons (the bow wielded, a guess), the perfected crystal dagger, 14 paddlefish and
+     * two Egniol potions (4). No tools: there is nothing to gather.
+     */
+    private fun giveEchoKit(player: Player) {
+        val items = GauntletCorruptedItems
+        for ((pos, obj) in
+            listOf(
+                Wearpos.Hat to items.helm.last(),
+                Wearpos.Torso to items.body.last(),
+                Wearpos.Legs to items.legs.last(),
+                Wearpos.RightHand to items.bow.last(),
+            )) {
+            player.worn[pos.slot] = InvObj(obj)
+            eventBus.publish(HeldEquipEvents.WearposChange(player, pos, objTypes[obj]))
+        }
+        player.rebuildAppearance()
+        player.invAdd(player.inv, items.halberd.last(), 1)
+        player.invAdd(player.inv, items.staff.last(), 1)
+        player.invAdd(player.inv, echo_hunllef_objs.dagger, 1)
+        repeat(ECHO_FOOD) { player.invAdd(player.inv, GauntletShared.food, 1) }
+        repeat(ECHO_POTIONS) { player.invAdd(player.inv, echo_hunllef_objs.egniol_4, 1) }
+    }
+
+    /** Nothing may be taken in but echo orbs, which stay in the pack (they are never used up). */
     private fun isEmptyHanded(player: Player): Boolean =
-        player.inv.isEmpty() && player.worn.isEmpty()
+        player.worn.isEmpty() &&
+            player.inv.objs.all { it == null || it.id == echo_hunllef_objs.orb.id }
 
     private fun ownerOf(player: Player): String {
         val team = teams.teamOf(player)
@@ -272,6 +310,9 @@ constructor(
         /** The node is on the maze's edge: there is no room past it. */
         NothingBeyond,
 
+        /** A Corrupted Hunllef (Echo) run has only its two rooms. */
+        EchoOnly,
+
         /** The sceptre lights nodes; without one in the pack or in hand nothing happens. */
         NoSceptre,
         NotInRun,
@@ -285,6 +326,9 @@ constructor(
         val run = runOf(player) ?: return LightResult.NotInRun
         if (run.stage != GauntletStage.Prep) {
             return LightResult.NotInRun
+        }
+        if (run.echo) {
+            return LightResult.EchoOnly
         }
         if (run.mode.sceptre !in player.inv && run.mode.sceptre !in player.worn) {
             return LightResult.NoSceptre
@@ -401,7 +445,7 @@ constructor(
                 }
             }
         }
-        if (run.stage != GauntletStage.Prep) {
+        if (run.stage != GauntletStage.Prep || run.echo) {
             return
         }
         run.prepLeft--
@@ -424,7 +468,7 @@ constructor(
         }
         run.stage = GauntletStage.Boss
         run.bossCycle = mapClock.cycle
-        hunllef.start(run)
+        hunllef.start(run, pick)
         for ((index, member) in run.members.withIndex()) {
             VarPlayerIntMapSetter.set(member, gauntlet_varbits.boss_started, 1)
             member.runClientScript(TIMER_END_SCRIPT)
@@ -451,7 +495,7 @@ constructor(
         // What the run earned, by how it ended (see [GauntletRewards]).
         val kind = rewards.kindFor(reason, run.points[player.accountId] ?: 0)
         if (kind != null) {
-            rewards.award(player, run.mode, kind)
+            rewards.award(player, run.mode, kind, echo = run.echo)
             player.mes("Your reward awaits you in the nearby chest.")
         }
 
@@ -504,6 +548,10 @@ constructor(
         run.won = true
         run.endAt = mapClock.cycle + COMPLETE_DELAY
         hunllef.clearExtras(run)
+        if (run.echo) {
+            echoDied(run)
+            return
+        }
         val now = mapClock.cycle
         val total = (now - run.startCycle).coerceAtLeast(1)
         val prep = ((run.bossCycle.takeIf { it > 0 } ?: now) - run.startCycle).coerceAtLeast(0)
@@ -557,6 +605,34 @@ constructor(
         }
     }
 
+    /**
+     * The Corrupted Hunllef (Echo) died. It is not a Corrupted Hunllef kill (its kill count,
+     * completion count, best time and scoreboard stay as they were), but the wiki has it count as a
+     * Corrupted Gauntlet completion for league tasks; it is also an echo boss.
+     */
+    private fun echoDied(run: GauntletRun) {
+        val kill = (mapClock.cycle - run.bossCycle).coerceAtLeast(0)
+        val counted = HashSet<Any>()
+        for (member in run.members) {
+            val kills = member.vars[echo_hunllef_varps.kills] + 1
+            VarPlayerIntMapSetter.set(member, echo_hunllef_varps.kills, kills)
+            member.mes("Hunllef kill time: ${red(GauntletScoreboard.time(kill))}.")
+            member.mes("Your ${EchoHunllefLook.NAME} kill count is: ${red(kills.toString())}.")
+            tracker.complete(member, TASK_COMPLETE_CORRUPTED)
+            // The counted tasks are the team's: count the kill once for each team.
+            if (counted.add(teams.teamOf(member) ?: member.username)) {
+                tracker.addProgress(member, TASK_CORRUPTED_50, league_progress.gauntlet_hm_50, 50)
+                tracker.addProgress(
+                    member,
+                    TASK_CORRUPTED_150,
+                    league_progress.gauntlet_hm_150,
+                    150,
+                )
+                eventBus.publish(EchoBossKilled(member, EchoBosses.CORRUPTED_HUNLLEF))
+            }
+        }
+    }
+
     private fun red(text: String) = "<col=ef1020>$text</col>"
 
     /** The run a monster belongs to. */
@@ -576,7 +652,13 @@ constructor(
      */
     private fun clearKit(player: Player, notify: Boolean = true) {
         val taken = Wearpos.entries.mapNotNull { pos -> player.worn[pos.slot]?.let { pos to it } }
-        player.inv.fillNulls()
+        // Echo orbs are the player's own and stay; everything else was the run's.
+        for (slot in player.inv.indices) {
+            val obj = player.inv[slot] ?: continue
+            if (obj.id != echo_hunllef_objs.orb.id) {
+                player.inv[slot] = null
+            }
+        }
         player.worn.fillNulls()
         if (notify) {
             for ((pos, obj) in taken) {
@@ -697,5 +779,9 @@ constructor(
         /** The overlay counts down by itself; it is told the time left now and then. */
         const val TIMER_RESYNC = 50
         const val TIMER_FINAL_SYNC = 15
+
+        /** The echo run's paddlefish and Egniol potions (4) (wiki). */
+        const val ECHO_FOOD = 14
+        const val ECHO_POTIONS = 2
     }
 }

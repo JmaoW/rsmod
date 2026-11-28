@@ -309,3 +309,84 @@ tertiary = [
 source = "Echo Thermonuclear smoke devil"
 npcs = ["deadman_breach_smoke_devil"]
 attach = true
+
+# The Hespori (Echo): osrs.toml's "Echo Hespori" table (the Hespori's drops plus Nature's
+# reprisal at 1 in 15), given to the Echo's type. The table is rolled when the dead Echo is cleared
+# from the patch (HesporiRewards), the 30th kill's reprisal is EchoPromiseScript, and the Kourend
+# echo orb (the cache's rate is 1, every kill, to a player who has none) is given by HesporiRewards.
+[[monster]]
+source = "Echo Hespori"
+npcs = ["tobquest_hespori"]
+attach = true
+
+# The Kalphite Queen's Desert echo orb, which leads to the Kalphite Queen (Echo). 1 in 30 is the
+# cache's rate (leagues_echo_bosses). Not boosted. Only the Kalphite Queen's type has it, not the
+# Echo's (who inherits her table below).
+[[monster]]
+source = "Kalphite Queen (echo orb)"
+npcs = ["kalphite_queen"]
+tertiary = [
+  { item = "Desert echo orb", chance = "1/30" },
+]
+
+# The Kalphite Queen (Echo): osrs.toml's "Echo Kalphite Queen" table (the Kalphite Queen's drops
+# plus the Drygore blowpipe at 1 in 20), given to the Echo's crawling type (the one she dies as, as
+# the airborne form is a transmog). The 40th kill's blowpipe is EchoPromiseScript.
+[[monster]]
+source = "Echo Kalphite Queen"
+npcs = ["clancup_kalphite_queen"]
+attach = true
+
+# The King Black Dragon's Wilderness echo orb, which leads to the King Black Dragon (Echo). 1 in 30
+# is the cache's rate (leagues_echo_bosses). Not boosted. Only the King Black Dragon's type has it,
+# not the Echo's (which inherits its table below).
+[[monster]]
+source = "King Black Dragon (echo orb)"
+npcs = ["king_dragon"]
+tertiary = [
+  { item = "Wilderness echo orb", chance = "1/30" },
+]
+
+# The King Black Dragon (Echo): osrs.toml's "Echo King Black Dragon" table (the King Black Dragon's
+# drops plus the thunder khopesh and the thousand-dragon ward at 1 in 25 each), given to the Echo's
+# type. The 50th kill's uniques are EchoPromiseScript.
+[[monster]]
+source = "Echo King Black Dragon"
+npcs = ["clancup_king_dragon"]
+attach = true
+
+# The Dagannoth Kings' Fremennik echo orb, which leads to the Dagannoth Kings (Echo). 1 in 30 is the
+# cache's rate (leagues_echo_bosses) and the Raging Echoes wiki's for each king. Not boosted. Only
+# the normal kings have it, not the Echo kings (which inherit their tables below).
+[[monster]]
+source = "Dagannoth Kings (echo orb)"
+npcs = ["dagcave_melee_boss", "dagcave_magic_boss", "dagcave_ranged_boss"]
+tertiary = [
+  { item = "Fremennik echo orb", chance = "1/30" },
+]
+
+# The Dagannoth Kings (Echo): each Echo king (a spare Clan Cup king) drops its normal king's table,
+# for whoever did the most damage to it (wiki: "roll the same drops as regular Dagannoth Kings").
+[[monster]]
+source = "Echo Dagannoth Rex"
+inherit = ["Dagannoth Rex"]
+npcs = ["clancup_dagcave_melee_boss"]
+
+[[monster]]
+source = "Echo Dagannoth Prime"
+inherit = ["Dagannoth Prime"]
+npcs = ["clancup_dagcave_magic_boss"]
+
+[[monster]]
+source = "Echo Dagannoth Supreme"
+inherit = ["Dagannoth Supreme"]
+npcs = ["clancup_dagcave_ranged_boss"]
+
+# ...and once a kill, osrs.toml's "Echo Dagannoth Kings" table (the amulet of the monarchs and the
+# emperor ring at 1 in 25 each) for whoever did the most damage to the three (EchoDkRewards). It is
+# held by the Echo lair's unused suspicious water so the loader has an npc to attach it to. The 50th
+# kill's uniques are EchoPromiseScript.
+[[monster]]
+source = "Echo Dagannoth Kings"
+npcs = ["dagannoth_water_creature_echo_invis"]
+attach = true

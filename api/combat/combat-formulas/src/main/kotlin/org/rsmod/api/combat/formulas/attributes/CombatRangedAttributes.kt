@@ -20,4 +20,7 @@ public enum class CombatRangedAttributes {
     TwistedBow,
     RatBoneWeapon,
     CorpBaneWeapon,
+
+    /** The Drygore blowpipe (loaded): two accuracy rolls, as Osmumten's fang. */
+    DrygoreBlowpipe,
 }

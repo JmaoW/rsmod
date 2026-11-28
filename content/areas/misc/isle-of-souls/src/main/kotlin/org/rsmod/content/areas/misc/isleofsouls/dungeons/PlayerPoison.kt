@@ -10,6 +10,7 @@ import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.refs.timer.TimerReferences
 import org.rsmod.api.type.refs.varp.VarpReferences
 import org.rsmod.content.areas.misc.isleofsouls.zulrah.zulrah_vars
+import org.rsmod.content.other.dragonfire.DragonWard
 import org.rsmod.content.skills.herblore.scripts.PotionEffects
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitType
@@ -43,6 +44,7 @@ internal object PoisonVarpBuilder : VarpBuilder() {
  * after every [HITS_PER_STEP] hits until it reaches 0 and the poison ends. A second dose while
  * poisoned changes nothing. The protection of an antipoison potion stops it, and drinking one cures
  * any that is there (see `SicknessScript`). It is saved on log-out and picks up again on log-in.
+ * The thousand-dragon ward makes its wearer immune.
  */
 @Singleton
 class PlayerPoison @Inject constructor(private val potions: PotionEffects) {
@@ -55,7 +57,12 @@ class PlayerPoison @Inject constructor(private val potions: PotionEffects) {
      * takes the place of poison, the two never run together).
      */
     fun poison(player: Player, damage: Int): Boolean {
-        if (isPoisoned(player) || potions.hasPoisonProtection(player) || isVenomed(player)) {
+        if (
+            isPoisoned(player) ||
+                potions.hasPoisonProtection(player) ||
+                DragonWard.isWorn(player) ||
+                isVenomed(player)
+        ) {
             return false
         }
         set(player, damage, hits = 0)

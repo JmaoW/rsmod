@@ -138,4 +138,13 @@ class PvpPoisonTest {
             assertFalse(deps.venom.isVenomed(bob))
             assertFalse(deps.poison.isPoisoned(bob), "and does not leave poison behind")
         }
+
+    @Test
+    fun GameTestState.`a player's venom, as the toxic blowpipe deals it, is the player's own`() =
+        runPvpPoisonTest { deps, alice, bob ->
+            assertTrue(deps.dots.venom(bob, alice))
+            assertTrue(deps.venom.isVenomed(bob))
+            assertFalse(deps.dots.has(bob, DotKind.Venom), "not a special attack dot")
+            assertFalse(deps.dots.venom(bob, alice), "a second dose is no worse")
+        }
 }

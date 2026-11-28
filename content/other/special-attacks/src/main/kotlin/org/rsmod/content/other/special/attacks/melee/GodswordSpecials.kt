@@ -132,8 +132,8 @@ constructor(
         }
 
         /**
-         * Drains the target by the damage dealt, a stat at a time: Defence, Strength, Prayer, Attack,
-         * Magic and Ranged, until the damage is spent or there is nothing left to drain.
+         * Drains the target by the damage dealt, a stat at a time: Defence, Strength, Prayer,
+         * Attack, Magic and Ranged, until the damage is spent or there is nothing left to drain.
          */
         private fun warstrike(target: PathingEntity, damage: Int) {
             var remaining = damage
@@ -227,7 +227,10 @@ constructor(
             God(
                 damage = 1.375,
                 standard =
-                    SpecialFx(fx_seqs.ags_special_player, fx_spots.dh_sword_update_armadyl_special_spotanim),
+                    SpecialFx(
+                        fx_seqs.ags_special_player,
+                        fx_spots.dh_sword_update_armadyl_special_spotanim,
+                    ),
                 ornate =
                     SpecialFx(
                         fx_seqs.ags_special_ornate_player,
@@ -239,7 +242,10 @@ constructor(
             God(
                 damage = 1.21,
                 standard =
-                    SpecialFx(fx_seqs.bgs_special_player, fx_spots.dh_sword_update_bandos_special_spotanim),
+                    SpecialFx(
+                        fx_seqs.bgs_special_player,
+                        fx_spots.dh_sword_update_bandos_special_spotanim,
+                    ),
                 ornate =
                     SpecialFx(
                         fx_seqs.bgs_special_ornate_player,
@@ -251,7 +257,10 @@ constructor(
             God(
                 damage = 1.1,
                 standard =
-                    SpecialFx(fx_seqs.sgs_special_player, fx_spots.dh_sword_update_saradomin_special_spotanim),
+                    SpecialFx(
+                        fx_seqs.sgs_special_player,
+                        fx_spots.dh_sword_update_saradomin_special_spotanim,
+                    ),
                 ornate =
                     SpecialFx(
                         fx_seqs.sgs_special_ornate_player,
@@ -263,7 +272,10 @@ constructor(
             God(
                 damage = 1.1,
                 standard =
-                    SpecialFx(fx_seqs.zgs_special_player, fx_spots.dh_sword_update_zamorak_special_spotanim),
+                    SpecialFx(
+                        fx_seqs.zgs_special_player,
+                        fx_spots.dh_sword_update_zamorak_special_spotanim,
+                    ),
                 ornate =
                     SpecialFx(
                         fx_seqs.zgs_special_ornate_player,

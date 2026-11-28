@@ -20,6 +20,7 @@ import org.rsmod.api.combat.weapon.types.AttackTypes
 import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.death.plugin.PlayerDeathScript
 import org.rsmod.api.hit.plugin.NpcHitScript
 import org.rsmod.api.hit.plugin.PlayerHitScript
@@ -291,6 +292,34 @@ class PvpTest {
 
         assertNull(deps.pvp.denial(alice, bob))
     }
+
+    @Test
+    fun GameTestState.`skull prevention refuses only an attack that would skull`() =
+        runPvpTest { deps, alice, bob ->
+            open(revenants = true)
+            stand(alice, bob, cave)
+            alice.setVarBit(varbits.skull_prevent, 1)
+
+            assertEquals(PvpScript.SKULL_PREVENTED_MESSAGE, deps.pvp.denial(alice, bob))
+            assertNull(alice.skullIcon, "a refused attack skulls nobody")
+
+            // Answering an attack bob started never skulls, so it is allowed.
+            deps.pvp.attacked(bob, alice)
+            assertNull(deps.pvp.denial(alice, bob), "answering is allowed")
+
+            // A player who is already skulled may attack anyone.
+            val carol = registerPlayer(coords = alice.coords.translateX(1))
+            carol.username = "carol"
+            carol.setVarBit(varbits.skull_prevent, 1)
+            assertEquals(PvpScript.SKULL_PREVENTED_MESSAGE, deps.pvp.denial(carol, bob))
+            deps.skull.refresh(carol)
+            assertNull(deps.pvp.denial(carol, bob), "already skulled")
+
+            alice.setVarBit(varbits.skull_prevent, 0)
+            deps.skull.expire(carol)
+            carol.setVarBit(varbits.skull_prevent, 0)
+            assertNull(deps.pvp.denial(carol, bob), "the setting is off")
+        }
 
     @Test
     fun GameTestState.`every zone is where it should be`() = runPvpTest { deps, alice, bob ->

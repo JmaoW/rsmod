@@ -104,8 +104,13 @@ constructor(
     // The entrance ------------------------------------------------------------------------------
 
     private suspend fun ProtectedAccess.enter(mode: GauntletMode) {
-        when (gauntlet.enter(player, mode)) {
-            GauntletEntry.Entered -> mes("You enter the Gauntlet.")
+        val echo = mode.corrupted && offersEcho() && askEcho()
+        when (gauntlet.enter(player, mode, echo)) {
+            GauntletEntry.Entered ->
+                mes(
+                    if (echo) "The echo orb pulls you towards the Hunllef."
+                    else "You enter the Gauntlet."
+                )
             GauntletEntry.AlreadyInside -> mes("You are already in the Gauntlet.")
             GauntletEntry.NotBriefed -> brynSays(BRYN_NOT_BRIEFED)
             GauntletEntry.RewardWaiting -> brynSays(BRYN_REWARD)
@@ -125,6 +130,27 @@ constructor(
         }
     }
 
+    /**
+     * Whether the Corrupted entrance offers the Corrupted Hunllef (Echo): the player carries a
+     * Tirannwn echo orb, may go in, and their team has no run going (a partner joins whatever the
+     * team's run is).
+     */
+    private fun ProtectedAccess.offersEcho(): Boolean =
+        echo_hunllef_objs.orb in inv &&
+            gauntlet.hasCompleted(player) &&
+            player.vars[gauntlet_varps.bryn] != 0 &&
+            player.vars[gauntlet_varbits.reward_available] == 0 &&
+            gauntlet.teamRunOf(player) == null
+
+    private suspend fun ProtectedAccess.askEcho(): Boolean =
+        choice2(
+            "The Corrupted Gauntlet.",
+            false,
+            "${EchoHunllefLook.NAME}.",
+            true,
+            title = "The echo orb hums. What will you face?",
+        )
+
     private suspend fun ProtectedAccess.brynSays(text: String) {
         startDialogue { chatNpcSpecific("Bryn", npcTypes[gauntlet_npcs.bryn], neutral, text) }
     }
@@ -134,7 +160,9 @@ constructor(
     private fun ProtectedAccess.openChest() {
         val cape = GauntletRewardObjs.gauntlet_crystalline_cape
         val owns = cape in inv || cape in worn || cape in bank
-        with(rewards) { open(owns, gauntlet.pick) }
+        val orb = echo_hunllef_objs.orb
+        val ownsOrb = orb in inv || orb in bank
+        with(rewards) { open(owns, ownsOrb, gauntlet.pick) }
     }
 
     // Bryn --------------------------------------------------------------------------------------
@@ -175,6 +203,8 @@ constructor(
                 mes("You light the nodes in the corridor to help guide the way.")
             Gauntlet.LightResult.NoSceptre -> mes("You need something to light the nodes with.")
             Gauntlet.LightResult.NothingBeyond -> mes("There is nothing past this node to light.")
+            Gauntlet.LightResult.EchoOnly ->
+                mes("There is only the echo hunllef in this Gauntlet. It awaits you.")
             Gauntlet.LightResult.AlreadyLit,
             Gauntlet.LightResult.NotInRun -> {}
         }

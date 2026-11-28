@@ -38,6 +38,17 @@ class PvpFights @Inject constructor() {
         return false
     }
 
+    /**
+     * Whether an attack by [attacker] on [target] right now would answer an attack that [target]
+     * started (and so not earn the skull), without recording it.
+     */
+    fun isRetaliation(attacker: Player, target: Player): Boolean {
+        val now = attacker.currentMapClock
+        val key = minOf(attacker.fightId, target.fightId) to maxOf(attacker.fightId, target.fightId)
+        val fight = fights[key] ?: return false
+        return now - fight.last <= RETALIATION_TICKS && fight.aggressor == target.fightId
+    }
+
     /** The player's account-wide id; the slot only for a player who has none yet. */
     private val Player.fightId: Long
         get() = uuid ?: slotId.toLong()

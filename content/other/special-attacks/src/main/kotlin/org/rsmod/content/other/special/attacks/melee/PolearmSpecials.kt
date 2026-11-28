@@ -25,9 +25,9 @@ import org.rsmod.game.entity.util.PathingEntityCommon
 import org.rsmod.routefinder.collision.CollisionFlagMap
 
 /**
- * The spears, halberds and whips: Sweep (dragon halberd), Shove (the dragon and Zamorakian
- * spears), Unleash (dragon hasta), Spear Wall (Vesta's spear), Energy Drain (abyssal whip) and
- * Binding Tentacle (abyssal tentacle).
+ * The spears, halberds and whips: Sweep (dragon halberd), Shove (the dragon and Zamorakian spears),
+ * Unleash (dragon hasta), Spear Wall (Vesta's spear), Energy Drain (abyssal whip) and Binding
+ * Tentacle (abyssal tentacle).
  */
 class PolearmSpecials
 @Inject
@@ -86,7 +86,8 @@ constructor(
      */
     private class Sweep(manager: SpecialAttackManager, private val areas: AreaTargets) :
         MeleeSpecial(manager) {
-        private val fx = SpecialFx(fx_seqs.dragon_halberd_special_attack, fx_spots.lunar_enchant_dragonstone)
+        private val fx =
+            SpecialFx(fx_seqs.dragon_halberd_special_attack, fx_spots.lunar_enchant_dragonstone)
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,
@@ -112,8 +113,8 @@ constructor(
     }
 
     /**
-     * Knocks the target back a tile and stuns it for three seconds, and deals no damage. A npc
-     * that is more than one tile wide is too large to push.
+     * Knocks the target back a tile and stuns it for three seconds, and deals no damage. A npc that
+     * is more than one tile wide is too large to push.
      */
     private class Shove(
         manager: SpecialAttackManager,
@@ -158,8 +159,8 @@ constructor(
     }
 
     /**
-     * Spends the whole special attack bar, not just the five percent it needs: 5% more accuracy
-     * and 2.5% more strength for every five percent used.
+     * Spends the whole special attack bar, not just the five percent it needs: 5% more accuracy and
+     * 2.5% more strength for every five percent used.
      */
     private class Unleash(manager: SpecialAttackManager) : MeleeSpecial(manager) {
         override fun ProtectedAccess.perform(
@@ -211,7 +212,10 @@ constructor(
             fx.play(this)
             val everyone = ArrayList<PathingEntity>()
             everyone += target
-            everyone += with(areas) { around(target, center = player.coords, radius = 1, limit = LIMIT - 1) }
+            everyone +=
+                with(areas) {
+                    around(target, center = player.coords, radius = 1, limit = LIMIT - 1)
+                }
             for (victim in everyone) {
                 val roll = rollMelee(victim, attack, damage = 0.5)
                 hitMelee(victim, attack, roll)
@@ -238,7 +242,10 @@ constructor(
      */
     private class EnergyDrain(manager: SpecialAttackManager) : MeleeSpecial(manager) {
         private val fx =
-            SpecialFx(fx_seqs.slayer_abyssal_whip_attack, targetSpot = fx_spots.sp_attack_abyssal_whip)
+            SpecialFx(
+                fx_seqs.slayer_abyssal_whip_attack,
+                targetSpot = fx_spots.sp_attack_abyssal_whip,
+            )
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,

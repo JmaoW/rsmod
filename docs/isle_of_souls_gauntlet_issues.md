@@ -46,10 +46,13 @@ The plan and what was built are in `isle_of_souls_gauntlet_plan.md`.
 
 ## D. Not built
 
-- **Pets**: a rolled Youngllef is given as the item; there is no follower system to turn it into one.
-- **Elite clue scroll**: dropped as the scroll item; the clue system (content plan 3.5) does not exist, so reading it does nothing yet.
-- **Bryn's pet check** (no pet system to ask), fades on entering and leaving, the lit-node sound, the dragon impact is shown but the sound is not.
-- **Echo Corrupted Hunllef**, **Combat Achievements** (task 1437).
+Built since this list was written (2026-11-27 check): the **Youngllef** is a follower through the pet
+system (`pets/`, 2026-11-25); the **elite clue** is now the league's elite scroll box
+(`league_clue_box_elite`), opened by the clue system (2026-11-26); the **Echo Corrupted Hunllef** is
+built (`isle_of_souls_echo_hunllef.md`, 2026-11-27).
+
+- **Bryn's pet check**, fades on entering and leaving, the lit-node sound, the dragon impact is shown but the sound is not.
+- **Combat Achievements** (task 1437).
 - **A third player or a late joiner** after the barrier is passed (the maze is closed to them).
 - **Tool storage's choice menu** with several tools missing and the **recipes book** could not be tested (the test world cannot answer a chat choice or open a client interface).
 

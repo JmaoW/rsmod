@@ -1,4 +1,4 @@
-"""Renders a type-3 (0xFFFD) model with flat shading, before and after a recolour map.
+"""Renders a type-3 (0xFFFD) or type-2 (0xFFFE) model with flat shading, before and after a recolour map.
 
     python tools/echo/render.py <model[,model...]> <out.png> [yaw degrees] [map.json]   (needs Pillow, so no -I)
 """
@@ -39,7 +39,8 @@ def decode3(d):
     vc, fc = h.u16(), h.u16()
     tc, r12, r13, r14, r15, r16, r17, r18 = (h.u8() for _ in range(8))
     v19, v20, v21, v22, v23, v24 = (h.u16() for _ in range(6))
-    assert tc == 0, "texture triangles not handled"
+    # Texture triangles: their render types are the first tc bytes and their data comes after the
+    # vertices, so the offsets below hold; the textures themselves are drawn as plain colour.
     p = tc + vc
     o30 = p
     if r12 == 1: p += fc
@@ -89,6 +90,65 @@ def decode3(d):
             a, b = b, a; c = ib.smart() + last; last = c
         faces.append((a, b, c))
     return xs, ys, zs, faces, cols, alphas
+
+
+def decode2(d):
+    """The older 0xFFFE format (ModelData.decodeType2): only the vertices, faces and colours."""
+    h = B(d, len(d) - 23)
+    vc, fc = h.u16(), h.u16()
+    tc, r12, r13, r14, r15, r16, r17 = (h.u8() for _ in range(7))
+    v18, v19, v20, v21, v22 = (h.u16() for _ in range(5))
+    p = vc
+    o_types = p; p += fc
+    if r13 == 255: p += fc
+    if r15 == 1: p += fc
+    if r12 == 1: p += fc
+    p += v22
+    o_alpha = p
+    if r14 == 1: p += fc
+    o_index = p; p += v21
+    o_col = p; p += fc * 2
+    p += tc * 6
+    o_x = p; p += v18
+    o_y = p; p += v19
+    o_z = p
+    flags, bx, by, bz = B(d, 0), B(d, o_x), B(d, o_y), B(d, o_z)
+    xs, ys, zs = [], [], []
+    x = y = z = 0
+    for _ in range(vc):
+        f = flags.u8()
+        x += bx.smart() if f & 1 else 0
+        y += by.smart() if f & 2 else 0
+        z += bz.smart() if f & 4 else 0
+        xs.append(x); ys.append(y); zs.append(z)
+    cb = B(d, o_col)
+    cols = [cb.u16() for _ in range(fc)]
+    alphas = None
+    if r14 == 1:
+        ab = B(d, o_alpha)
+        alphas = [ab.u8() for _ in range(fc)]
+    ib, tb = B(d, o_index), B(d, o_types)
+    a = b = c = last = 0
+    faces = []
+    for _ in range(fc):
+        t = tb.u8()
+        if t == 1:
+            a = ib.smart() + last; b = ib.smart() + a; c = ib.smart() + b; last = c
+        elif t == 2:
+            b = c; c = ib.smart() + last; last = c
+        elif t == 3:
+            a = c; c = ib.smart() + last; last = c
+        elif t == 4:
+            a, b = b, a; c = ib.smart() + last; last = c
+        faces.append((a, b, c))
+    return xs, ys, zs, faces, cols, alphas
+
+
+def decode(d):
+    """A model in either format the tool reads (ending FF FD or FF FE)."""
+    if d[-2] == 0xFF and d[-1] == 0xFE:
+        return decode2(d)
+    return decode3(d)
 
 
 def merge(models):
@@ -156,7 +216,7 @@ def main():
     recol = {}
     if len(sys.argv) > 4:
         recol = {int(k): v for k, v in json.load(open(sys.argv[4])).items()}
-    model = merge([decode3(js5.read_group(7, mid)) for mid in mids])
+    model = merge([decode(js5.read_group(7, mid)) for mid in mids])
     a = render(model, yaw, {})
     b = render(model, yaw, recol)
     both = Image.new("RGB", (a.width * 2, a.height), (255, 255, 255))

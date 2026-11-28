@@ -51,7 +51,12 @@ constructor(
         val attackRoll = (baseAttackRoll * specialMultiplier).toInt()
 
         val defenceRoll = computeDefenceRoll(target)
-        return AccuracyOperations.calculateHitChance(attackRoll, defenceRoll)
+        // The Drygore blowpipe rolls its attack twice and hits if either is higher (wiki).
+        return if (CombatRangedAttributes.DrygoreBlowpipe in rangeAttributes) {
+            AccuracyOperations.calculateFangHitRoll(attackRoll, defenceRoll)
+        } else {
+            AccuracyOperations.calculateHitChance(attackRoll, defenceRoll)
+        }
     }
 
     public fun computeAttackRoll(

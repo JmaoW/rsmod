@@ -164,9 +164,10 @@ Inferno will be types of this kind.
 
 ## Not built yet
 
-The leaderboard / ranking screen, and any Fight Caves / Inferno content (waves, bosses, and NPCs that
-attack both players at once). The progress file already stores a completion time for every task,
-which is what the "fastest to finish" tiebreak will read.
+An in-game leaderboard / ranking screen. (Checked 2026-11-27: a basic live scoreboard exists,
+`event/LeagueScoreboard.kt`, which rewrites `.data/league/leaderboard.html` and `leaderboard.json`
+whenever the standings change; the Fight Caves and Inferno have long been built.) The progress
+file stores a completion time for every task, for a "fastest to finish" tiebreak.
 
 ## Ranking, freezing and the scoreboard
 

@@ -13,6 +13,8 @@ import org.rsmod.content.other.special.attacks.support.MeleeRoll
 import org.rsmod.content.other.special.attacks.support.MeleeSpecial
 import org.rsmod.content.other.special.attacks.support.PrayerLocks
 import org.rsmod.content.other.special.attacks.support.SpecialFx
+import org.rsmod.content.other.special.attacks.support.SpecialPlayerEvents
+import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.PathingEntity
 import org.rsmod.game.entity.Player
 
@@ -47,7 +49,10 @@ class DaggerSpecials @Inject constructor(private val prayerLocks: PrayerLocks) :
         registerMelee(sobjs.bh_abyssal_dagger_p_plus_plus_imbue, imbued)
 
         registerMelee(sobjs.osb10_dragon_candle, Celebrate(manager))
-        registerMelee(sobjs.echo_gauntlet_crystal_dagger_t3, CrystallineSeverance(manager, prayerLocks))
+        registerMelee(
+            sobjs.echo_gauntlet_crystal_dagger_t3,
+            CrystallineSeverance(manager, prayerLocks),
+        )
     }
 
     /** Two quick slashes, each with 15% more accuracy and damage. */
@@ -73,7 +78,8 @@ class DaggerSpecials @Inject constructor(private val prayerLocks: PrayerLocks) :
      */
     private class AbyssalPuncture(manager: SpecialAttackManager, private val damage: Double) :
         MeleeSpecial(manager) {
-        private val fx = SpecialFx(fx_seqs.abyssal_dagger_special, fx_spots.abyssal_dagger_special_spotanim)
+        private val fx =
+            SpecialFx(fx_seqs.abyssal_dagger_special, fx_spots.abyssal_dagger_special_spotanim)
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,
@@ -85,7 +91,8 @@ class DaggerSpecials @Inject constructor(private val prayerLocks: PrayerLocks) :
             val second =
                 if (first.landed) {
                     // Guaranteed to land: it only has the damage left to roll.
-                    val rolled = manager.rollMeleeMaxHit(this, target, attack.type, attack.style, damage)
+                    val rolled =
+                        manager.rollMeleeMaxHit(this, target, attack.type, attack.style, damage)
                     MeleeRoll(true, rolled, first.maxHit)
                 } else {
                     rollMelee(target, attack, accuracy = 1.25, damage = damage)
@@ -97,7 +104,8 @@ class DaggerSpecials @Inject constructor(private val prayerLocks: PrayerLocks) :
 
     /** The dragon candle's party trick: an ordinary hit with some confetti. */
     private class Celebrate(manager: SpecialAttackManager) : MeleeSpecial(manager) {
-        private val fx = SpecialFx(fx_seqs.fx_dagger01_candle01_special, fx_spots.fx_dagger01_candle01_special)
+        private val fx =
+            SpecialFx(fx_seqs.fx_dagger01_candle01_special, fx_spots.fx_dagger01_candle01_special)
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,
@@ -111,7 +119,8 @@ class DaggerSpecials @Inject constructor(private val prayerLocks: PrayerLocks) :
 
     /**
      * The crystal dagger's attack, made for the Hunllef: it hits normally and, on a player, takes
-     * the protection prayers away for a few seconds. Against anything else it is an ordinary hit.
+     * the protection prayers away for a few seconds. On an npc it tells content that the npc's
+     * prayers are pierced ([SpecialPlayerEvents.PrayerPierced]); the echo Hunllef listens.
      */
     private class CrystallineSeverance(
         manager: SpecialAttackManager,
@@ -126,6 +135,11 @@ class DaggerSpecials @Inject constructor(private val prayerLocks: PrayerLocks) :
             fx.play(this)
             val roll = rollMelee(target, attack, accuracy = 1.25)
             hitMelee(target, attack, roll)
+            // After the hit is queued (and modified), so the special's own hit meets the old
+            // prayers and only the next hit finds them gone.
+            if (roll.accurate && target is Npc) {
+                publish(SpecialPlayerEvents.PrayerPierced(player, target))
+            }
             if (roll.accurate && target is Player) {
                 prayerLocks.lock(target, PRAYER_LOCK_TICKS)
             }

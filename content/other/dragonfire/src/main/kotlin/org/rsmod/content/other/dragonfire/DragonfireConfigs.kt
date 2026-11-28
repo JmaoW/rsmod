@@ -5,6 +5,8 @@ import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.game.entity.Player
+import org.rsmod.game.inv.isType
 import org.rsmod.game.type.npc.NpcType
 
 /**
@@ -17,14 +19,26 @@ import org.rsmod.game.type.npc.NpcType
  *   Past melee range a long-ranged dragon always breathes. The Wiki gives `6` for the chromatic
  *   dragons and nothing for the others: those are our guesses. The drake does not use it: it
  *   shoots, and breathes after every seven shots (see [DragonScript]).
+ * @param breathRange How far from its target a long-ranged dragon breathes (its attack range).
  */
-enum class DragonKind(val longRanged: Boolean, val fireOdds: Int) {
+enum class DragonKind(
+    val longRanged: Boolean,
+    val fireOdds: Int,
+    val breathRange: Int = DragonScript.BREATH_RANGE,
+) {
     Chromatic(longRanged = false, fireOdds = 6),
     Brutal(longRanged = true, fireOdds = 3),
     Metallic(longRanged = true, fireOdds = 3),
     KingBlackDragon(longRanged = true, fireOdds = 2),
     Elvarg(longRanged = true, fireOdds = 2),
     Drake(longRanged = true, fireOdds = 0),
+
+    /**
+     * The black dragons the King Black Dragon (Echo) summons (Raging Echoes): melee next to the
+     * target and a long-range dragonfire, a black dragon's from further away. The range and the
+     * share of breaths next to the target are guesses (the wiki: "a long-range dragonfire attack").
+     */
+    EchoBlack(longRanged = true, fireOdds = 3, breathRange = 8),
 }
 
 object DragonNpcs : NpcReferences() {
@@ -108,6 +122,8 @@ object DragonNpcs : NpcReferences() {
 
     val drake = listOf(find("drake"))
 
+    val echo_black = listOf(find("black_dragon_echokbd"))
+
     fun of(kind: DragonKind): List<NpcType> =
         when (kind) {
             DragonKind.Chromatic -> chromatic
@@ -116,6 +132,7 @@ object DragonNpcs : NpcReferences() {
             DragonKind.KingBlackDragon -> king_black_dragon
             DragonKind.Elvarg -> elvarg
             DragonKind.Drake -> drake
+            DragonKind.EchoBlack -> echo_black
         }
 }
 
@@ -131,6 +148,22 @@ object DragonObjs : ObjReferences() {
             find("wyvern_shield"),
             find("wyvern_shield_uncharged"),
         )
+
+    /**
+     * The thousand-dragon ward (Raging Echoes, from the King Black Dragon (Echo)): immunity to
+     * dragonfire (not a drake's), icy breath, poison and venom. See [DragonWard].
+     */
+    val thousand_dragon_ward = find("thousand_bone_door")
+}
+
+/**
+ * Whether a player wears the thousand-dragon ward, which makes them immune (OSRS Wiki, "Thousand-
+ * dragon ward", Raging Echoes) to dragonfire except a drake's, icy breath, poison, venom and the
+ * other sicknesses and burns that the content asks this about.
+ */
+object DragonWard {
+    fun isWorn(player: Player): Boolean =
+        player.worn.objs.any { it != null && it.isType(DragonObjs.thousand_dragon_ward) }
 }
 
 object DragonSeqs : SeqReferences() {
@@ -151,6 +184,9 @@ object DragonSpotanims : SpotanimReferences() {
     val ice = find("dragon_ranged_ice_attack")
     val shock = find("dragon_ranged_lightning_attack")
 
+    /** The breath of the King Black Dragon (Echo)'s black dragons. */
+    val echo = find("dragon_ranged_echo_attack")
+
     /** The drake's arrows, its volcanic breath in flight and where the breath burns the player. */
     val drake_range = find("drake_range_proj")
     val drake_burn = find("drake_burn_proj")
@@ -168,7 +204,7 @@ internal object DragonNpcEdits : NpcEditor() {
                 continue
             }
             for (type in DragonNpcs.of(kind)) {
-                edit(type) { attackRange = DragonScript.BREATH_RANGE }
+                edit(type) { attackRange = kind.breathRange }
             }
         }
     }

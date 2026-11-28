@@ -34,6 +34,7 @@ constructor(
             shield = player.wearsShield(),
             prayer = player.vars[varbits.protect_from_magic] == 1,
             potion = potions.antifire(player),
+            ward = DragonWard.isWorn(player),
         )
 
     private fun Player.wearsShield(): Boolean {
@@ -49,14 +50,25 @@ constructor(
      * switches their prayer while the breath is in the air is protected.
      */
     fun resolve(target: Player, hit: HitBuilder, breath: Breath, burnt: Boolean) {
+        hit.damage = strike(target, breath, burnt)
+    }
+
+    /**
+     * A breath of [breath] lands on [target] now, with no hit of its own (one that lands on a tile,
+     * say): returns the damage it does after their protection, the combat mastery that lowers
+     * damage taken and the cap to their hitpoints, and tells them how much their protection took.
+     * The caller queues the hit.
+     */
+    fun strike(target: Player, breath: Breath, burnt: Boolean): Int {
         val protection = protectionOf(target)
         val max = breath.maxHit(protection, burnt)
-        setDamage(target, hit, random.of(0..max))
+        val damage = finalDamage(target, random.of(0..max))
         target.mes(messageFor(protection, burnt, max))
-        if (protection.shield) {
+        if (protection.shield && !protection.ward) {
             // A shield that stores dragonfire takes a charge from the breath it absorbs.
             shields.charge(target)
         }
+        return damage
     }
 
     /**
@@ -79,11 +91,15 @@ constructor(
      * first would round a last hitpoint's hit down to 0 and the player could never die.
      */
     private fun setDamage(target: Player, hit: HitBuilder, rolled: Int) {
-        hit.damage = minOf(masteries.reduceDamageTaken(target, rolled), target.hitpoints)
+        hit.damage = finalDamage(target, rolled)
     }
+
+    private fun finalDamage(target: Player, rolled: Int): Int =
+        minOf(masteries.reduceDamageTaken(target, rolled), target.hitpoints)
 
     private fun messageFor(protection: DragonfireProtection, burnt: Boolean, max: Int): String =
         when {
+            protection.ward -> WARD_MESSAGE
             max == 0 && protection.potion != AntifireLevel.None -> POTION_MESSAGE
             protection.shield -> SHIELD_MESSAGE
             burnt -> BURNT_MESSAGE
@@ -95,5 +111,6 @@ constructor(
         const val SHIELD_MESSAGE = "Your shield absorbs most of the dragon fire!"
         const val BURNT_MESSAGE = "You are horribly burnt by the dragon fire!"
         const val RESISTED_MESSAGE = "You manage to resist some of the dragon fire!"
+        const val WARD_MESSAGE = "Your ward shields you from the dragon fire!"
     }
 }

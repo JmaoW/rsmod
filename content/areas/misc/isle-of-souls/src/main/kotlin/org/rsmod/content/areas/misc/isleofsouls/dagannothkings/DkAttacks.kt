@@ -57,6 +57,26 @@ constructor(
         return targets
     }
 
+    /**
+     * [npc], the Echo of [king], attacks [primary]: the same attacks as the king's, at 1.5 times
+     * its max hit (the user's call; the wiki's were Rex 48+, Prime "at least 49", Supreme 26), with
+     * the Echo's graphics. Prime and Supreme keep their splash round the target (a guess: the wiki
+     * says the kings "retain the same stats").
+     */
+    fun echoKing(npc: Npc, king: DkKing, primary: Player): List<Player> {
+        val (attack, radius) =
+            when (king) {
+                DkKing.Rex -> ECHO_REX_MELEE to 0
+                DkKing.Prime -> ECHO_PRIME_MAGIC to PRIME_SPLASH
+                DkKing.Supreme -> ECHO_SUPREME_RANGED to SUPREME_SPLASH
+            }
+        val targets = listOf(primary) + splashTargets(npc, primary, radius)
+        for ((index, target) in targets.withIndex()) {
+            attacks.attack(npc, target, attack, playAnim = index == 0)
+        }
+        return targets
+    }
+
     /** The other players within [radius] tiles of [primary] that [npc] can reach. */
     fun splashTargets(npc: Npc, primary: Player, radius: Int): List<Player> {
         if (radius <= 0) {
@@ -135,6 +155,26 @@ constructor(
                 projectile = dk_spotanims.supreme_travel,
                 projanim = projanims.arrow,
                 maxHit = SUPREME_MAX,
+            )
+
+        /** The Echo kings hit 1.5 times as hard as the kings (the user's call). */
+        const val ECHO_REX_MAX = REX_MAX * 3 / 2
+        const val ECHO_PRIME_MAX = PRIME_MAX * 3 / 2
+        const val ECHO_SUPREME_MAX = SUPREME_MAX * 3 / 2
+
+        val ECHO_REX_MELEE = REX_MELEE.copy(maxHit = ECHO_REX_MAX)
+
+        val ECHO_PRIME_MAGIC =
+            PRIME_MAGIC.copy(
+                maxHit = ECHO_PRIME_MAX,
+                projectile = echo_dk_spotanims.prime_travel,
+                impactSpot = echo_dk_spotanims.prime_impact,
+            )
+
+        val ECHO_SUPREME_RANGED =
+            SUPREME_RANGED.copy(
+                maxHit = ECHO_SUPREME_MAX,
+                projectile = echo_dk_spotanims.supreme_travel,
             )
 
         /** Its accuracy is rolled by [spinolyp], so it always "hits" for 0 up to the max set. */

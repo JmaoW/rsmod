@@ -24,6 +24,7 @@ import org.rsmod.api.script.onOpHeld2
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onPlayerLogout
+import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
@@ -42,12 +43,16 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 object GuardianNpcs : NpcReferences() {
+    /** The cache's own guardian: a hooded figure in a purple robe with a mace. */
+    val guardian = find("league_guardian")
+
     /**
-     * The guardian's outfits, in "Change-outfit" order. The cache's own `league_guardian` has no
-     * model (the real game dresses it from the server), so these armoured humans stand in for it.
+     * The guardian's outfits, in "Change-outfit" order: its own look first, then three armoured
+     * humans as alternatives.
      */
     val outfits =
         listOf(
+            guardian,
             find("kourend_royal_guard_female"),
             find("kourend_royal_guard_male"),
             find("white_knight"),
@@ -60,6 +65,32 @@ object GuardianSeqs : SeqReferences() {
     val spawn = find("trailblazer_spawn_guardian_01")
     val cast = find("league05_guardian_attack_magic_01")
     val punch = find("human_unarmedpunch")
+    val idle = find("trailblazer_guardian_01_idle_01")
+    val walk = find("human_walk_f")
+    val walk_back = find("human_walk_b")
+    val walk_left = find("human_walk_l")
+    val walk_right = find("human_walk_r")
+    val run = find("human_running")
+}
+
+/**
+ * The cache's `league_guardian` has models and colours but no name and no stand or walk animations
+ * (the real game sends those from the server), so it would stand in its model's base pose and
+ * glide. Its models are built for the human skeleton, as are its own idle and attack animations, so
+ * it gets its idle and the human walk and run.
+ */
+internal object GuardianNpcEdits : NpcEditor() {
+    init {
+        edit(GuardianNpcs.guardian) {
+            name = "Guardian"
+            readyAnim = GuardianSeqs.idle.id
+            walkAnim = GuardianSeqs.walk.id
+            turnBackAnim = GuardianSeqs.walk_back.id
+            turnLeftAnim = GuardianSeqs.walk_left.id
+            turnRightAnim = GuardianSeqs.walk_right.id
+            runAnim = GuardianSeqs.run.id
+        }
+    }
 }
 
 object GuardianSpotanims : SpotanimReferences() {
@@ -284,7 +315,8 @@ constructor(
         npc.faceNpc(target)
         when (style) {
             HitType.Melee -> {
-                npc.anim(target.visType.paramOrNull(params.attack_anim) ?: GuardianSeqs.punch)
+                // Its own punch: the target's attack animation is built for the target's skeleton.
+                npc.anim(GuardianSeqs.punch)
                 hit(owner, target, style, delay = 1)
             }
             else -> {

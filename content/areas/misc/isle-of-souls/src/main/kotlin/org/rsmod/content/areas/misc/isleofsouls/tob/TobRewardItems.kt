@@ -90,7 +90,8 @@ internal object TobItemEdits : ObjEditor() {
 /**
  * How the theatre's weapons fight (wiki):
  * - The Scythe of Vitur hits a monster two tiles wide twice and a larger one three times, for full,
- *   half and a quarter of a hit, each rolled on its own; one charge an attack.
+ *   half and a quarter of a hit, each rolled on its own; one charge an attack. Combat mastery
+ *   echoes roll once a swing (not once a hit), against npcs only.
  * - The Sanguinesti staff casts its own spell (max hit a third of the Magic level, less one), and
  *   one hit in six heals the caster for half the damage; one charge a cast. Uncharged, it does
  *   nothing.
@@ -154,6 +155,10 @@ constructor(private val charges: CombatChargeManager, private val random: GameRa
                 val damage = manager.rollMeleeDamage(this, target, attack, 1.0, SPLASH[index])
                 manager.giveCombatXp(this, target, attack, damage)
                 manager.queueMeleeHit(this, target, damage)
+            }
+            // Mastery echoes roll once a swing, off the first (full) hit, like any other weapon.
+            if (target is Npc) {
+                manager.queueMeleeEchoes(this, target, attack)
             }
             if (result.fullyUncharged) {
                 manager.stopCombat(this)

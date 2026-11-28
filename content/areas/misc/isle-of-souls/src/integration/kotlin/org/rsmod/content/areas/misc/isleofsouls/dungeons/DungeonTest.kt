@@ -102,7 +102,8 @@ class DungeonTest {
             }
             deps.script.placeEntrances()
 
-            for (dungeon in Dungeon.entries) {
+            // The Hespori cave (selfHandled) is entered by HesporiScript, into a cave of one's own.
+            for (dungeon in Dungeon.entries.filterNot { it.selfHandled }) {
                 val entrance =
                     if (dungeon.onMap) {
                         placeMapLoc(
@@ -171,7 +172,8 @@ class DungeonTest {
     @Test
     fun GameTestState.`every listed exit leads to the front of its entrance`() =
         runDungeonTest { _ ->
-            for (dungeon in Dungeon.entries) {
+            // The Hespori cave's exit (selfHandled) belongs to HesporiScript.
+            for (dungeon in Dungeon.entries.filterNot { it.selfHandled }) {
                 allocZoneCollision(dungeon.front)
                 for (exit in dungeon.exits) {
                     allocZoneCollision(exit.coords)

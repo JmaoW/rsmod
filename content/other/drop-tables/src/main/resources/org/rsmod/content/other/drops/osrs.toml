@@ -22666,7 +22666,7 @@ source = "Echo Kalphite Queen"
 inherit = ["Kalphite Queen"]
 # no npc ids: attach to the npcs with `attach = true` in isle.toml
 tertiary = [
-  { item = "Drygore blowpipe", chance = "1/20" },
+  { item = "Drygore blowpipe (empty)", chance = "1/20" },
 ]
 
 [[monster]]
@@ -22698,7 +22698,7 @@ source = "Echo Hespori"
 inherit = ["Hespori"]
 # no npc ids: attach to the npcs with `attach = true` in isle.toml
 tertiary = [
-  { item = "Nature's reprisal", chance = "1/15" },
+  { item = "Nature's reprisal (uncharged)", chance = "1/15" },
 ]
 
 [[monster]]

@@ -422,8 +422,15 @@ public class Npc(
     }
 
     /**
-     * Colours shown instead of the type's, one for each of its recolour sources (an echo boss is
-     * its normal boss in other colours); `null` when the type's own colours show.
+     * Models shown instead of the type's (an echo boss is its normal boss with the echo's own
+     * model); `null` when the type's own models show.
+     */
+    public var bodyModels: List<Int>? = null
+        private set
+
+    /**
+     * Colours shown instead of the type's, one for each of its recolour sources; `null` when the
+     * type's own colours show.
      */
     public var bodyRecolours: List<Int>? = null
         private set
@@ -435,10 +442,14 @@ public class Npc(
     public var combatLevelOverride: Int = -1
         private set
 
-    /** Shows the npc with [recolours] (see [bodyRecolours]); `null` brings its own colours back. */
-    public fun recolourBody(recolours: List<Int>?) {
+    /**
+     * Shows the npc with [models] (see [bodyModels]) and [recolours] (see [bodyRecolours]) instead
+     * of its type's; a `null` keeps the type's own, and both `null` bring its own looks back.
+     */
+    public fun customiseBody(models: List<Int>? = null, recolours: List<Int>? = null) {
+        bodyModels = models
         bodyRecolours = recolours
-        infoProtocol.setBodyRecolours(recolours)
+        infoProtocol.setBodyCustomisation(models, recolours)
     }
 
     /** Shows [name] instead of the type's name; `null` brings the type's back. */

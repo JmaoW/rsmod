@@ -56,6 +56,31 @@ object FarmingEvents {
         val count: Int,
     ) : UnboundEvent
 
+    /**
+     * A harvest of a patch has ended, [picked] items in all (one event per harvest, however much
+     * was picked; [Harvested] comes for each pick).
+     */
+    class HarvestDone(
+        val player: Player,
+        val patch: FarmingPatch,
+        val crop: Crop,
+        val picked: Int,
+    ) : UnboundEvent
+
+    /**
+     * The player dug at their grown Hespori to wake it. Whoever runs the fight sets [woken];
+     * otherwise the player is told it is not ready.
+     */
+    class HesporiWake(val player: Player) : UnboundEvent {
+        var woken: Boolean = false
+    }
+
+    /**
+     * The player cleared their defeated Hespori with a spade and had its Farming experience; its
+     * drops are for whoever ran the fight to give.
+     */
+    class HesporiCleared(val player: Player) : UnboundEvent
+
     /** A grown crop was harvested and planted again by itself (see [Grown.autoReplant]). */
     class Replanted(val player: Player, val patch: FarmingPatch, val crop: Crop) : UnboundEvent
 

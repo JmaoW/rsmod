@@ -49,8 +49,14 @@ constructor(
         registerRanged(sobjs.dragon_knife_p_plus, poisonedDuality)
         registerRanged(sobjs.dragon_knife_p_plus_plus, poisonedDuality)
 
-        registerRanged(sobjs.morrigans_thrownaxe, Hamstring(manager, kit, worldQueues, bounty = false))
-        registerRanged(sobjs.morrigans_thrownaxe_bh, Hamstring(manager, kit, worldQueues, bounty = true))
+        registerRanged(
+            sobjs.morrigans_thrownaxe,
+            Hamstring(manager, kit, worldQueues, bounty = false),
+        )
+        registerRanged(
+            sobjs.morrigans_thrownaxe_bh,
+            Hamstring(manager, kit, worldQueues, bounty = true),
+        )
 
         val phantom = PhantomStrike(manager, kit, dots, bleed = 100, accuracy = 1.0)
         registerRanged(sobjs.morrigans_javelin, phantom)
@@ -65,19 +71,28 @@ constructor(
      * The axe hits the target and then chains to other targets near it, at ten percent of the
      * special attack bar for each one.
      */
-    private class Chainhit(manager: SpecialAttackManager, kit: RangedKit, private val areas: AreaTargets) :
-        RangedSpecial(manager, kit) {
+    private class Chainhit(
+        manager: SpecialAttackManager,
+        kit: RangedKit,
+        private val areas: AreaTargets,
+    ) : RangedSpecial(manager, kit) {
         override fun ProtectedAccess.perform(
             target: PathingEntity,
             attack: CombatAttack.Ranged,
         ): Boolean {
             val shot = prepare(attack) ?: return false
             anim(fx_seqs.chainhit)
-            spotanim(fx_spots.sp_attack_chainhit_launch_spotanim, height = 96, slot = constants.spotanim_slot_combat)
-            val proj = fire(shot, target, fx_spots.sp_attack_chainhit_travel_spotanim, projanims.thrown)
+            spotanim(
+                fx_spots.sp_attack_chainhit_launch_spotanim,
+                height = 96,
+                slot = constants.spotanim_slot_combat,
+            )
+            val proj =
+                fire(shot, target, fx_spots.sp_attack_chainhit_travel_spotanim, projanims.thrown)
             hitRanged(shot, target, attack, rollRanged(target, attack).damage, proj)
 
-            // Each further target costs ten percent more, and the first five percent of the weapon's
+            // Each further target costs ten percent more, and the first five percent of the
+            // weapon's
             // own cost is taken once this returns.
             val spare = manager.specialEnergy(this) - COST
             val affordable = (spare / CHAIN_COST).coerceAtLeast(0)
@@ -85,7 +100,13 @@ constructor(
                 val others =
                     with(areas) { around(target, radius = CHAIN_RADIUS, limit = affordable) }
                 for (other in others) {
-                    val chained = fire(shot, other, fx_spots.sp_attack_chainhit_travel_spotanim, projanims.thrown)
+                    val chained =
+                        fire(
+                            shot,
+                            other,
+                            fx_spots.sp_attack_chainhit_travel_spotanim,
+                            projanims.thrown,
+                        )
                     hitRanged(shot, other, attack, rollRanged(other, attack).damage, chained)
                     manager.takeSpecialEnergy(this, CHAIN_COST)
                 }
@@ -110,30 +131,54 @@ constructor(
         ): Boolean {
             val shot = prepare(attack) ?: return false
             anim(fx_seqs.human_dragon_taxe_spec)
-            spotanim(fx_spots.dragon_taxe_launch_spec, height = 96, slot = constants.spotanim_slot_combat)
+            spotanim(
+                fx_spots.dragon_taxe_launch_spec,
+                height = 96,
+                slot = constants.spotanim_slot_combat,
+            )
             val proj = fire(shot, target, fx_spots.dragon_taxe_travel_spec, projanims.thrown)
-            hitRanged(shot, target, attack, rollRanged(target, attack, accuracy = 1.25).damage, proj)
+            hitRanged(
+                shot,
+                target,
+                attack,
+                rollRanged(target, attack, accuracy = 1.25).damage,
+                proj,
+            )
             slowNextAttack(-2)
             return resume(target)
         }
     }
 
     /** Two knives, thrown together and rolled on their own. */
-    private class Duality(manager: SpecialAttackManager, kit: RangedKit, private val poisoned: Boolean) :
-        RangedSpecial(manager, kit) {
+    private class Duality(
+        manager: SpecialAttackManager,
+        kit: RangedKit,
+        private val poisoned: Boolean,
+    ) : RangedSpecial(manager, kit) {
         private val travel: SpotanimType =
-            if (poisoned) fx_spots.dragon_tknife_travel_spec_p else fx_spots.dragon_tknife_travel_spec
+            if (poisoned) fx_spots.dragon_tknife_travel_spec_p
+            else fx_spots.dragon_tknife_travel_spec
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,
             attack: CombatAttack.Ranged,
         ): Boolean {
             val shot = prepare(attack, count = 2) ?: return false
-            anim(if (poisoned) fx_seqs.human_dragon_tknives_spec_poison else fx_seqs.human_dragon_tknives_spec)
+            anim(
+                if (poisoned) fx_seqs.human_dragon_tknives_spec_poison
+                else fx_seqs.human_dragon_tknives_spec
+            )
             val first = fire(shot, target, travel, projanims.doublearrow_one)
             val second = fire(shot, target, travel, projanims.doublearrow_two)
             hitRanged(shot, target, attack, rollRanged(target, attack).damage, first)
-            hitRanged(shot, target, attack, rollRanged(target, attack).damage, second, silent = true)
+            hitRanged(
+                shot,
+                target,
+                attack,
+                rollRanged(target, attack).damage,
+                second,
+                silent = true,
+            )
             return resume(target)
         }
     }
@@ -155,7 +200,11 @@ constructor(
         ): Boolean {
             val shot = prepare(attack) ?: return false
             anim(fx_seqs.weapon_morrigans_throwingaxe_special01)
-            spotanim(fx_spots.morrigans_taxe_spotanim, height = 96, slot = constants.spotanim_slot_combat)
+            spotanim(
+                fx_spots.morrigans_taxe_spotanim,
+                height = 96,
+                slot = constants.spotanim_slot_combat,
+            )
             val proj = fire(shot, target, fx_spots.morrigans_taxe_projanim, projanims.thrown)
             val roll =
                 rollRanged(
@@ -216,12 +265,22 @@ constructor(
         ): Boolean {
             val shot = prepare(attack) ?: return false
             anim(fx_seqs.weapon_morrigans_javelin_special01)
-            spotanim(fx_spots.morrigans_javelin_spotanim, height = 96, slot = constants.spotanim_slot_combat)
+            spotanim(
+                fx_spots.morrigans_javelin_spotanim,
+                height = 96,
+                slot = constants.spotanim_slot_combat,
+            )
             val proj = fire(shot, target, fx_spots.morrigans_javelin_projanim, projanims.thrown)
             val roll = rollRanged(target, attack, accuracy = accuracy)
             hitRanged(shot, target, attack, roll.damage, proj)
             if (roll.landed && target is Player) {
-                dots.bleed(target, player, damage = roll.damage * bleed / 100, chunk = CHUNK, interval = 1)
+                dots.bleed(
+                    target,
+                    player,
+                    damage = roll.damage * bleed / 100,
+                    chunk = CHUNK,
+                    interval = 1,
+                )
             }
             return resume(target)
         }

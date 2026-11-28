@@ -2,7 +2,6 @@ package org.rsmod.content.other.special.attacks
 
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.specials.SpecialAttack
 import org.rsmod.api.testing.GameTestState
@@ -21,7 +20,9 @@ class MeleeSpecialsTest {
             val skipped = mutableListOf<String?>()
             val failures = mutableListOf<String>()
             val weapons = objTypes.values.filter { deps.weapons.getSpecialEnergy(it) != null }
-            check(weapons.size > 200) { "Expected the special attack weapons, found ${weapons.size}." }
+            check(weapons.size > 200) {
+                "Expected the special attack weapons, found ${weapons.size}."
+            }
             for (weapon in weapons) {
                 val special = deps.registry[InvObj(weapon)] as? SpecialAttack.Melee ?: continue
                 val npc = spawnDummy()
@@ -34,7 +35,9 @@ class MeleeSpecialsTest {
                         skipped += weapon.internalName
                     } else if (!deps.energy.isSpecializedRequirement(energy)) {
                         // Unleash spends the whole bar, not just what the weapon needs.
-                        assertTrue(player.energyLeft() <= 1000 - energy) { weapon.internalName ?: "" }
+                        assertTrue(player.energyLeft() <= 1000 - energy) {
+                            weapon.internalName ?: ""
+                        }
                     }
                 } catch (e: Exception) {
                     failures += "${weapon.internalName}: $e"

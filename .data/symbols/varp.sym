@@ -2620,6 +2620,8 @@
 65305	isle_count_gauntlet_hm_150
 65186	isle_pvp_overlay
 65182	isle_toa_attempts_entry
+65183	isle_supplies_boss_kills
+65184	isle_supplies_ration_at
 65181	isle_toa_attempts_normal
 65180	isle_toa_attempts_expert
 65179	isle_toa_deaths_entry
@@ -2677,3 +2679,16 @@
 65127	isle_echo_sol_uniques
 65126	isle_echo_thermy_kills
 65125	isle_echo_thermy_element
+65124	isle_echo_hespori_kills
+65123	isle_echo_hespori_reprisal
+65122	isle_hespori_echo_dead
+65121	isle_echo_hunllef_kills
+65120	isle_echo_hunllef_blessing
+65119	isle_echo_kq_kills
+65118	isle_echo_kq_blowpipe
+65117	isle_echo_kbd_kills
+65116	isle_echo_kbd_khopesh
+65115	isle_echo_kbd_ward
+65114	isle_echo_dk_kills
+65113	isle_echo_dk_amulet
+65112	isle_echo_dk_ring

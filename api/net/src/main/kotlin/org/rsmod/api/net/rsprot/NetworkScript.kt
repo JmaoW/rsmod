@@ -92,7 +92,9 @@ constructor(
             npc.infoProtocol.setFacePathingEntity(npc.faceEntity.entitySlot)
         }
         // The same for the looks an npc was given before it was registered.
-        npc.bodyRecolours?.let { npc.infoProtocol.setBodyRecolours(it) }
+        if (npc.bodyModels != null || npc.bodyRecolours != null) {
+            npc.infoProtocol.setBodyCustomisation(npc.bodyModels, npc.bodyRecolours)
+        }
         npc.nameOverride?.let { npc.infoProtocol.setNameChange(it) }
         if (npc.combatLevelOverride >= 0) {
             npc.infoProtocol.setCombatLevelChange(npc.combatLevelOverride)

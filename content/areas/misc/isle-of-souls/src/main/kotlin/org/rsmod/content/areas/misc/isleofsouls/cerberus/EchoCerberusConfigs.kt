@@ -6,6 +6,7 @@ import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.refs.varp.VarpReferences
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.game.entity.npc.NpcMode
+import org.rsmod.game.type.util.CompactableIntArray
 
 typealias echo_cerberus_varps = EchoCerberusVarps
 
@@ -42,7 +43,7 @@ internal object EchoCerberusVarpBuilder : VarpBuilder() {
 }
 
 /**
- * Cerberus (Echo)'s name, level, hitpoints and colours, set on her types by [EchoCerberusNpcEdits].
+ * Cerberus (Echo)'s name, level, hitpoints and model, set on her types by [EchoCerberusNpcEdits].
  */
 object EchoCerberusLook {
     const val NAME = "Cerberus (Echo)"
@@ -50,59 +51,17 @@ object EchoCerberusLook {
     const val HITPOINTS = 1620
 
     /**
-     * (colour in Cerberus' model, the Echo's colour), as the client's 16-bit HSL (hue 6 bits,
-     * saturation 3, lightness 7). Every colour of the model is listed; found by decoding model
-     * 29270 and checked on a render against the wiki's picture with `tools/echo` (made by
-     * `tools/echo/cerberus_map.py`).
+     * The Echo's own model from Raging Echoes (55567), still in the cache though its npc types are
+     * not: Cerberus' model (29270) in navy, cyan and magenta, rigged the same, so her animations
+     * fit (found with `tools/echo/echo_models.py`).
      */
-    val RECOLOURS: List<Pair<Int, Int>> =
-        listOf(
-            // Black body: dark navy.
-            0 to 43294,
-            4 to 43300,
-            // The dark reds of her heads and back: navy to indigo.
-            904 to 44321,
-            908 to 44323,
-            912 to 44324,
-            916 to 44326,
-            920 to 44328,
-            922 to 44328,
-            924 to 44329,
-            926 to 44330,
-            929 to 44331,
-            931 to 44332,
-            // The bright red streaks on her heads, ears and shoulders: teal to cyan.
-            935 to 34728,
-            939 to 34734,
-            955 to 33724,
-            960 to 33728,
-            // The reds of her legs, top to bottom: dusky purple to magenta.
-            902 to 51614,
-            906 to 51618,
-            957 to 54952,
-            910 to 57132,
-            914 to 59316,
-            918 to 60346,
-            // Her orange and yellow glows (eyes, mouths, the patches on her body): cyan.
-            1981 to 33724,
-            4029 to 33726,
-            5053 to 33728,
-            6069 to 33716,
-            7101 to 33732,
-            8125 to 33736,
-            9149 to 33740,
-            11200 to 33752,
-        )
+    const val MODEL = 55567
 }
 
 /**
  * Turns two unused Cerberus types of the cache into Cerberus (Echo), as she was in Raging Echoes
  * (the wiki's "Cerberus (Echo)", as of the league's end on 22 January 2025). Needs `packCache`.
- * - **Look.** Both use Cerberus' model (29270) with [EchoCerberusLook.RECOLOURS]: her black turns
- *   dark navy, the red of her heads and back indigo, the red of her legs dusky purple down to
- *   magenta feet, and every orange and yellow glow cyan, after the Raging Echoes picture on the
- *   wiki. Her claws share the body's black, so they stay navy (a recolour swaps a colour everywhere
- *   on the model).
+ * - **Look.** Both show the Echo's own model ([EchoCerberusLook.MODEL]).
  * - **The fighter** (`deadman_breach_cerberus`): combat level 477, 1,620 hitpoints, 275 Attack,
  *   Strength, Ranged and Magic, 115 Defence, an attack every 6 ticks. Her defence bonuses (stab 50,
  *   slash 100, crush 25, magic 100) and attack bonuses (magic and ranged 50) are the wiki's; the
@@ -116,7 +75,7 @@ internal object EchoCerberusNpcEdits : NpcEditor() {
     init {
         edit(cerberus_npcs.echo_boss) {
             name = look.NAME
-            recolours(look.RECOLOURS)
+            models = CompactableIntArray(intArrayOf(look.MODEL))
             vislevel = look.COMBAT_LEVEL
             hitpoints = look.HITPOINTS
             attack = 275
@@ -139,7 +98,7 @@ internal object EchoCerberusNpcEdits : NpcEditor() {
         }
         edit(cerberus_npcs.echo_sitting) {
             name = look.NAME
-            recolours(look.RECOLOURS)
+            models = CompactableIntArray(intArrayOf(look.MODEL))
             vislevel = look.COMBAT_LEVEL
             readyAnim = cerberus_seqs.sit.id
             defaultMode = NpcMode.None

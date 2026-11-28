@@ -3,36 +3,41 @@ package org.rsmod.api.weapons
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.type.obj.ObjType
 
+/**
+ * The weapons with attacks of their own, by obj. An obj may have one weapon of each kind (melee,
+ * ranged and magic), for weapons that fight in more than one style (Nature's reprisal).
+ */
 public class WeaponRegistry {
-    private val weapons = hashMapOf<Int, Weapon<*>>()
+    private val melee = hashMapOf<Int, MeleeWeapon>()
+    private val ranged = hashMapOf<Int, RangedWeapon>()
+    private val magic = hashMapOf<Int, MagicWeapon>()
 
-    private operator fun get(obj: InvObj?): Weapon<*>? = weapons[obj?.id]
+    public fun getMelee(obj: InvObj?): MeleeWeapon? = obj?.let { melee[it.id] }
 
-    public fun getMelee(obj: InvObj?): MeleeWeapon? {
-        val weapon = this[obj] ?: return null
-        return weapon as? MeleeWeapon
-    }
+    public fun getRanged(obj: InvObj): RangedWeapon? = ranged[obj.id]
 
-    public fun getRanged(obj: InvObj): RangedWeapon? {
-        val weapon = this[obj] ?: return null
-        return weapon as? RangedWeapon
-    }
-
-    public fun getMagic(obj: InvObj): MagicWeapon? {
-        val weapon = this[obj] ?: return null
-        return weapon as? MagicWeapon
-    }
+    public fun getMagic(obj: InvObj): MagicWeapon? = magic[obj.id]
 
     public fun add(obj: ObjType, weapon: Weapon<*>): Result.Add {
-        if (obj.id in weapons) {
+        val map: MutableMap<Int, Weapon<*>> =
+            @Suppress("UNCHECKED_CAST")
+            when (weapon) {
+                is MeleeWeapon -> melee as MutableMap<Int, Weapon<*>>
+                is RangedWeapon -> ranged as MutableMap<Int, Weapon<*>>
+                is MagicWeapon -> magic as MutableMap<Int, Weapon<*>>
+                else -> error("Unknown kind of weapon: $weapon")
+            }
+        if (obj.id in map) {
             return Result.Add.AlreadyAdded
         }
-        weapons[obj.id] = weapon
+        map[obj.id] = weapon
         return Result.Add.Success
     }
 
     public fun remove(obj: ObjType) {
-        weapons.remove(obj.id)
+        melee.remove(obj.id)
+        ranged.remove(obj.id)
+        magic.remove(obj.id)
     }
 
     public class Result {

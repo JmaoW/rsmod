@@ -28,7 +28,7 @@
 // come from the event settings.
 
 window.ISLE_BOSSES = {
-  updated: "2026-11-25",
+  updated: "2026-11-27",
   intro: [
     "Bosses are fought as a team: most put your team in a private copy of the lair, so you never wait for another team. Kills count for the whole team's tasks.",
     "Drop rates on these pages are the main game's. Drops marked <b>boosted</b> get the league's relic drop boost on top, shown in their own columns."
@@ -152,8 +152,8 @@ window.ISLE_BOSSES = {
         }
       ],
       echo: {
-        name: "Echo Kalphite Queen", tracker: "Kalphite Queen (echo)",
-        text: "A harder queen, reached with the echo orb the normal queen drops. Drops the drygore blowpipe and also rolls the normal queen's table."
+        name: "Kalphite Queen (Echo)", tracker: "Kalphite Queen (echo)",
+        text: "Built, as she was in Raging Echoes. The Kalphite Queen drops the <b>Desert echo orb</b> (1 in 30); carry it and the rope asks which queen you want to face. The Echo has a chamber of her own with no workers, and 561 hitpoints in each form. Her ranged and magic never miss, but the right protection prayer stops them. Her magic (an orb charging at her mouth) is decided when it lands, so you can switch to Protect from Magic while it flies; if it lands on you without that prayer it hits up to 49 and drains 10 Prayer. Crawling, she uses melee (up to 38) and magic while you stand beside her; anywhere else she punishes you with a spine that goes through prayer. Airborne, she uses ranged (up to 35) and magic, and punishes you beyond 7 tiles. A yellow bar under her health bar fills as she fights; when it is full she screeches <i>Bzzzz!</i> and calls lightning. Crawling: five strikes 3 ticks apart, round her (4 tiles out), under her, round her, under her, round her: stand under her, then step out, then back. Airborne: six 3-wide lines from her middle towards you, 3 ticks apart, each aimed as it is cast: keep moving, or stand on the tile in her middle. She drops the <b>Drygore blowpipe</b> (1 in 20, and always on your 40th kill if you have not had one) and also rolls the normal queen's table. Use darts on the blowpipe to load it (any unpoisoned darts, one kind at a time); it needs no Ranged level, fires a dart a shot, and rolls its accuracy twice like Osmumten's fang."
       },
       differences: [
         "No rope needed: the tunnel always shows <i>Climb-down</i>.",
@@ -191,8 +191,8 @@ window.ISLE_BOSSES = {
         }
       ],
       echo: {
-        name: "Echo King Black Dragon", tracker: "King Black Dragon (echo)",
-        text: "A harder dragon, reached with the echo orb the normal one drops. Drops the thunder khopesh and thousand-dragon ward, and also rolls the normal table."
+        name: "King Black Dragon (Echo)", tracker: "King Black Dragon (echo)",
+        text: "Built, as it was in Raging Echoes. The King Black Dragon drops the <b>Wilderness echo orb</b> (1 in 30); carry it and the lever asks which dragon you want to face. The Echo (840 hitpoints) has a lair of its own and never bites: it walks after you until it is within 8 tiles and breathes every 4 ticks, one of five breaths. <b>Dragonfire</b>: a slow fireball at the tile you stand on that bursts in an X (the King Black Dragon's fire: a shield and antifire stop it). <b>Shocking</b>: a cross of electricity on your tile that drains 7 from every stat each tick you stand in it (3 ticks). <b>Icy</b>: freezes you if you are still on the tile. <b>Toxic</b>: envenoms you on the tile and leaves five pools of venom up to 4 tiles away. <b>Corrupting</b>: pink fire that follows you and turns your prayers off. Keep moving off the tile it aims at. At half its hitpoints it becomes immune and calls four black dragons round the lair (melee up close, a long-range breath further off); its own fire and electricity burn them, so lure them into it. Once they are dead it can be hurt again and is enraged: it breathes every 3 ticks, the X of fire is 5x5, the electricity lasts 12 ticks and the venom erupts twice. Drag it to a corner to get away from its pools. It drops the <b>thunder khopesh</b> and the <b>thousand-dragon ward</b> (1 in 25 each, and both on your 50th kill if you have not had them) and also rolls the normal table. The khopesh's hits have a 1 in 5 chance to call a lightning bolt on the 3x3 round the target (up to half your max hit); its special hits twice for up to 150% and calls a bolt of up to 225%. The ward makes you immune to dragonfire (not drakes'), icy breath, poison and venom."
       },
       differences: [
         "Every lair is private and free (no 50,000 coin fee).",
@@ -314,11 +314,11 @@ window.ISLE_BOSSES = {
       differences: [
         "Every lair is private; there is no separate Slayer-only lair.",
         "The Waterbirth Island Dungeon itself is not on the isle, only the kings' lair.",
-        "Not in: the echo kings (amulet and ring of kings), the spectral shield halving the spinolyp drain."
+        "Not in: the spectral shield halving the spinolyp drain."
       ],
       echo: {
-        name: "Echo Dagannoth Kings", tracker: "Dagannoth Kings (echo)",
-        text: "Harder kings, reached with the kingly orb. Drop the amulet and ring of kings."
+        name: "Dagannoth Kings (Echo)", tracker: "Dagannoth Kings (echo)",
+        text: "Built, as they were in Raging Echoes. Each king drops the <b>Fremennik echo orb</b> (1 in 30); carry it and the Kings' ladder asks which kings you want to face. The Echo kings have a lair of their own and share <b>one pool of 1,800 hitpoints</b>: a hit on any of them comes off all three, and they die together. They hit 1.5 times as hard as the normal kings (Rex 39, Prime 75, Supreme 45). All three go for one player (whoever has done the most damage to them) on a <b>5-tick cycle</b>: Prime's magic on the first tick, Supreme's ranged on the second, Rex's melee on the third, then two quiet ticks. Start with Protect from Magic up on Prime's tick and switch to Ranged, then Melee, then back to Magic; move or attack in the quiet ticks. Prime and Rex pray against every style, Supreme does not, so hit Supreme first. Every 250 damage the cave rumbles: the spinolyps throw 10 lobs of poison (one always at your tile, the rest anywhere in the arena; they land the next tick, so step off) and the next king stops praying (Rex, then Prime, then Supreme again) while the last one starts. A pool of poison stays until the kings die, hurts 6-7 a tick and poisons you, so place the lobs where you will not need to stand. At 350 hitpoints they enrage: no more prayers, and the two quiet ticks become poison (15 lobs thrown the tick after Rex's hit, landing the next, one always under you), so finish them fast with the style you hit hardest. Each king drops its normal table to whoever did the most damage to it (hit each king once to get all three drops), and whoever did the most damage to the three also gets a roll for the <b>amulet of the monarchs</b> and the <b>emperor ring</b> (1 in 25 each, and both on your 50th kill if you have not had them): plain stat items, the best neck and ring the league has. The three come back together after the kings' respawn."
       },
       osrs: "Dagannoth Kings"
     },
@@ -691,10 +691,7 @@ window.ISLE_BOSSES = {
         "A Hunllef kill gives crystal shards and two rolls on the reward chest (three in Corrupted, plus the cape the first time). Anything else gives one item from the smaller table, by points.",
         "Tertiary rolls: elite clue, crystal weapon seed, crystal armour seed, enhanced crystal weapon seed and the Youngllef pet."
       ],
-      echo: {
-        name: "Echo Corrupted Hunllef", tracker: "Corrupted Hunllef (echo)",
-        text: "A harder Hunllef that skips the gathering part. Drops the crystal blessing."
-      },
+      echo: { name: "Corrupted Hunllef (Echo)", tracker: "Corrupted Hunllef (echo)", text: "Built, as it was in Raging Echoes. Beating the Corrupted Hunllef can put a <b>Tirannwn echo orb</b> in the chest (1 in 15). Carry it to the Corrupted entrance and you are asked which you want to face; your teammate joins the same run. There is no gathering: you start beside the Hunllef's room with perfected corrupted armour and weapons, a perfected crystal dagger, 14 paddlefish and two Egniol potions. The Echo has 1,100 hitpoints and attacks every 4 ticks, and each attack hits twice. It prays against all three styles at once until the dagger's special breaks it; your next hit then decides which style it prays against. At 75%, 50% and 25% it prays against all three again. Half the time, the last ranged attack before it switches to magic is a striped orb: turn your overhead prayer off before it lands, or take up to 35 and lose your prayers and 25-30 Prayer. Purple tornadoes go round the edge of the room and across its diagonals: one at the start, one more at each of those marks. The chest gives the normal Corrupted loot plus the <b>crystal blessing</b> (1 in 15, and always on your 30th kill if you have not had one). Worn in the ammo slot, the blessing gives your melee attacks the crystal armour bonus the crystal bow gets." },
       differences: [
         "A duo run in one maze (the main game is solo).",
         "Resource nodes {nodes} for the event.",
@@ -736,7 +733,7 @@ window.ISLE_BOSSES = {
       ],
       echo: {
         name: "Sol Heredit (Echo)", tracker: "Sol Heredit (echo)",
-        text: "Built, as he was in Raging Echoes. Beating Sol Heredit puts a <b>Varlamore echo orb</b> in the chest; carry it through the tunnel and you can choose the Echo instead of the Colosseum. That run is his wave alone, with no modifiers and no Glory. He has 1,725 hitpoints and is pale lavender with magenta boots. Molten sand falls from the start, four healing totems (one hit each) come at every phase change and heal him 17 each until killed, and the light crystals walk along their edges to line up with you. His chest has wave 12's loot plus the <b>Sunlight spear</b> (1 in 5, always on your 10th kill if you have not had it) and the <b>Sunlit bracers</b> (1 in 7, always on your 14th)."
+        text: "Built, as he was in Raging Echoes. Beating Sol Heredit puts a <b>Varlamore echo orb</b> in the chest; carry it through the tunnel and you can choose the Echo instead of the Colosseum. That run is his wave alone, with no modifiers and no Glory. He has 1,725 hitpoints and wears the Echo's own lavender and magenta armour from the game files. Molten sand falls from the start, four healing totems (one hit each) come at every phase change and heal him 17 each until killed, and the light crystals walk along their edges to line up with you. His chest has wave 12's loot plus the <b>Sunlight spear</b> (1 in 5, always on your 10th kill if you have not had it) and the <b>Sunlit bracers</b> (1 in 7, always on your 14th)."
       },
       differences: [
         "A duo run (the main game is solo); the duo rules above are the isle's own.",
@@ -831,10 +828,41 @@ window.ISLE_BOSSES = {
       osrs: "Thermonuclear smoke devil"
     },
     {
-      id: "hespori", name: "Hespori", group: "planned", built: false, tracker: ["Hespori"],
-      summary: "Planned. Needs Farming first.",
-      intro: ["Hespori grows from a Farming patch, so it waits for Farming to be built."],
-      echo: { name: "Echo Hespori", tracker: "Hespori (echo)", text: "Drops nature's reprisal (the tangled lizard). Needs Farming and Hespori first." },
+      id: "hespori", name: "Hespori", group: "bosses", tracker: ["Hespori"],
+      summary: "The Farming boss: grow a Hespori seed in your patch in the cave beside the farm, dig at it, and fight it in a cave of your own.",
+      intro: [
+        "The Hespori grows from a <b>Hespori seed</b> in the Hespori patch, which is in a cave beside the isle's farm. On the isle it is fully grown the moment you plant it. Hespori seeds turn up while you farm: about 1 in 25 times you finish harvesting a patch or check a crop's health."
+      ],
+      getThere: [
+        "Use the cave entrance beside the farm, {dir:hespori}. You need <b>65 Farming</b> (boosts count).",
+        "Plant a Hespori seed in the patch (a seed dibber helps), then <i>Harvest</i> it with a spade in your pack to wake it.",
+        "The cave's exit takes you back to the farm."
+      ],
+      team: [
+        "Every player gets a cave of their own, even on a team, because your farm patches are your own.",
+        "When it dies your patch shows the dead plant. <i>Clear</i> it with a spade for <b>12,600 Farming experience</b> and the drops (into your pack, or at your feet if it is full). Kills count when it dies; you can leave and come back to clear it."
+      ],
+      fights: [
+        {
+          id: "hespori", name: "Hespori",
+          text: ["It stays in its patch and attacks every 6 ticks wherever you stand."],
+          attacks: [
+            { name: "Spores", text: "Ranged, two hits of up to 8. Protect from Missiles lets a quarter through (up to 2 each)." },
+            { name: "Wave", text: "Magic, up to 14. Protect from Magic lets a quarter through (up to 3)." },
+            { name: "Entangle", text: "Every 50 ticks: \"Hespori entangles you in some vines!\" You can't move or attack for 10 ticks, then take 40+ damage. Click to move or attack six times to break free first." },
+            { name: "Flower buds", text: "Four buds open at the start, at 66% and at 33% of its hitpoints. While any is open it takes no damage, and a hit that would take it past the next mark stops there. Each bud dies to one hit of anything." }
+          ]
+        }
+      ],
+      loot: [
+        "Clearing the dead Hespori rolls its table: a roll of seeds, a roll of anima seeds, and the bottomless compost bucket. Every clear also gives the <b>Kourend echo orb</b> if you have none in your pack or bank. Tangleroot comes from the Farming pet roll as you clear it."
+      ],
+      echo: { name: "Hespori (Echo)", tracker: "Hespori (echo)", text: "Built, as it was in Raging Echoes. Carry the <b>Kourend echo orb</b> and the cave entrance asks which you want to face; the Echo needs no seed but empties your patch (a planted seed is lost). It rises a few ticks after you arrive, with 900 hitpoints and 14 flowers: a W of five on the north and south sides and four on the east wall. At 75% and 25% all of them open: the north and south ones pray against magic and missiles (kill them with melee), the east ones against melee. At 50% the east ones and four to six others open, all praying against melee. Flowers can be attacked again at once. Its spores hit like the normal one's; its large magic projectile hits up to 52 unless you pray against it as it lands, and it casts none while flowers are open. With its spores it sometimes lobs a slow seed at your quarter of the cave, which bursts for 30+ on anyone still there. Clear the dead Echo with a spade for its drops: the Hespori's table plus <b>Nature's reprisal</b> (1 in 15, and always on your 30th kill if you have not had one), a two-handed weapon that fights with melee, ranged or magic (pick the style like a salamander) from up to 7 tiles away. Charge it with a nature rune and five earth runes a charge (up to 5,000); each attack uses one." },
+      differences: [
+        "The Hespori grows at once, and its seeds come from farming on the isle (in the main game they come from farming contract seed packs).",
+        "The cave is your own copy, entered from beside the isle's farm instead of the Farming Guild.",
+        "The entangle's timing, and several of the Echo's details (where its flowers stand, how often its seed comes), are the isle's guesses where the wiki gives none."
+      ],
       osrs: "Hespori"
     }
   ]

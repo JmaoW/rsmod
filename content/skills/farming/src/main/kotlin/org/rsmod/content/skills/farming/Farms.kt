@@ -279,6 +279,36 @@ constructor(
         }
     }
 
+    /** Whether [player]'s Hespori is fully grown, ready to be woken. */
+    fun hesporiGrown(player: Player): Boolean {
+        val s = state(player, FarmingPatch.Hespori)
+        return s.cropType?.kind == PatchKind.Hespori && s.status == CropStatus.Grown
+    }
+
+    /** Whether [player]'s Hespori lies defeated in its patch, waiting to be cleared. */
+    fun hesporiDefeated(player: Player): Boolean {
+        val s = state(player, FarmingPatch.Hespori)
+        return s.cropType?.kind == PatchKind.Hespori && s.status == CropStatus.Dead
+    }
+
+    /**
+     * [player]'s Hespori was defeated: it lies dead in the patch (the "Clear" picture) until it is
+     * cleared with a spade for its experience and drops. A patch with nothing in it (the Echo is
+     * fought on an emptied patch) gets a dead Hespori too.
+     */
+    fun defeatHespori(player: Player) {
+        val patch = FarmingPatch.Hespori
+        val s = state(player, patch)
+        val crop = FarmingCrops.of(PatchKind.Hespori).first()
+        val base = if (s.cropType?.kind == PatchKind.Hespori) s else planted(crop, 0, 0)
+        set(player, patch, base.copy(status = CropStatus.Dead, plantXpPending = false, nextAt = 0))
+    }
+
+    /** Empties [player]'s Hespori patch (raked clear), losing any seed planted in it. */
+    fun resetHespori(player: Player) {
+        set(player, FarmingPatch.Hespori, PatchState().cleared())
+    }
+
     fun bank(player: Player): Inventory = player.invMap.getOrPut(invTypes[invs.bank])
 
     /** Whether [id] is the base loc of one of the isle's farm pieces. */

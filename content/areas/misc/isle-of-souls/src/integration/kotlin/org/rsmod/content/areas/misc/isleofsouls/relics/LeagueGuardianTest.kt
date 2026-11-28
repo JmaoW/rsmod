@@ -216,6 +216,7 @@ class LeagueGuardianTest {
             horn(1)
             val npc = checkNotNull(guardian.guardianOf(player))
             val coords = npc.coords
+            assertEquals(GuardianNpcs.guardian.id, npc.visType.id, "it starts in its own look")
             horn(4)
             assertTrue(npc === guardian.guardianOf(player), "the same npc, not a new one")
             assertEquals(coords, npc.coords)

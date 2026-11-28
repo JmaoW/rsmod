@@ -9,6 +9,8 @@ object FletchingObjs : ObjReferences() {
     val knife = find("knife")
     val hammer = find("hammer")
     val chisel = find("chisel")
+    val tanzanite_fang = find("blowpipe_fang")
+    val toxic_blowpipe = find("toxic_blowpipe")
     val feather = find("feather")
     val stripy_feather = find("hunting_stripy_bird_feather")
     val red_feather = find("hunting_jungle_feather")

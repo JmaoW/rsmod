@@ -7,6 +7,7 @@ import org.rsmod.api.npc.hit.modifier.NpcHitModifier
 import org.rsmod.api.npc.hit.queueHit
 import org.rsmod.api.player.events.interact.PlayerTEvents
 import org.rsmod.api.player.hit.events.PlayerHitEvents
+import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onApPlayerT
@@ -18,17 +19,17 @@ import org.rsmod.events.EventBus
 import org.rsmod.events.UnboundEvent
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
-// TODO: players hitting players. The isle has no player fighting, so only npcs are rebounded on.
-//
 // Vengeance (for the caster) and Vengeance Other (for a teammate) make the next hit the player
-// takes rebound on whoever dealt it, for 75% of the damage taken (at least 1). A caster can cast
-// either only once every 50 ticks, and the effect ends at logout. The spells themselves take no
-// time. Poison and the like do not rebound; nothing on the isle poisons a player.
+// takes rebound on whoever dealt it, npc or player (PvP zones), for 75% of the damage taken (at
+// least 1). A rebound on a player is a typeless hit, so protection prayers do not touch it. A
+// caster can cast either only once every 50 ticks, and the effect ends at logout. The spells
+// themselves take no time. Poison and the like do not rebound.
 class Vengeance
 @Inject
 constructor(
@@ -36,6 +37,7 @@ constructor(
     private val teams: SpellTeams,
     private val modifier: NpcHitModifier,
     private val eventBus: EventBus,
+    private val players: PlayerList,
 ) : PluginScript() {
     /** The players who will rebound their next hit. */
     private val active = WeakHashMap<Player, Boolean>()
@@ -97,25 +99,42 @@ constructor(
 
     private fun rebound(hit: PlayerHitEvents.Impact) {
         val player = hit.player
-        val source = hit.npcSource ?: return
         if (active[player] != true || hit.damage <= 0) {
+            return
+        }
+        val npc = hit.npcSource
+        val attacker = if (npc == null && hit.hit.isFromPlayer) sourcePlayer(hit) else null
+        if (npc == null && attacker == null) {
             return
         }
         active.remove(player)
         val damage = maxOf(1, hit.damage * REBOUND_PERCENT / PERCENT)
         player.say("Taste vengeance!")
-        source.queueHit(
-            player,
-            delay = 1,
-            type = HitType.Typeless,
-            damage = damage,
-            modifier = modifier,
-        )
-        eventBus.publish(Rebounded(player, source, damage))
+        if (npc != null) {
+            npc.queueHit(
+                player,
+                delay = 1,
+                type = HitType.Typeless,
+                damage = damage,
+                modifier = modifier,
+            )
+            eventBus.publish(Rebounded(player, npc, damage))
+        } else if (attacker != null) {
+            attacker.queueHit(player, delay = 1, type = HitType.Typeless, damage = damage)
+            eventBus.publish(ReboundedOnPlayer(player, attacker, damage))
+        }
     }
+
+    /** The player who dealt [hit], if it came from one other than its target who is still here. */
+    private fun sourcePlayer(hit: PlayerHitEvents.Impact): Player? =
+        hit.hit.resolvePlayerSource(players)?.takeIf { it !== hit.player }
 
     /** Published once [player]'s vengeance has rebounded [damage] on [npc]. */
     class Rebounded(val player: Player, val npc: Npc, val damage: Int) : UnboundEvent
+
+    /** Published once [player]'s vengeance has rebounded [damage] on [attacker], another player. */
+    class ReboundedOnPlayer(val player: Player, val attacker: Player, val damage: Int) :
+        UnboundEvent
 
     /**
      * Published once [caster] has given [target] (who may be the caster) the power of vengeance.

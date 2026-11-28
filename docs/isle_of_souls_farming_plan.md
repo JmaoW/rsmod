@@ -196,7 +196,9 @@ no replant without it, a task) and the updated `DungeonTest`; the full server bo
 - **The leprechaun** only notes produce (no tool storage screen); "Exchange" says so.
 - **Sarah** sells the Wiki's stock plus supercompost and volcanic ash (so ultracompost does not need
   ash the isle cannot mine); she buys at 40% (a guess).
-- **The Hespori**: "Harvest" says the fight is not ready; a spade digs it up to plant again.
+- **The Hespori**: built 2026-11-27 (`isle_of_souls_hespori.md`): "Harvest" with a spade wakes
+  it in the player's own cave, and the dead plant is cleared for the drops. Hespori seeds now
+  come from farming (1 in 25 per finished harvest or health check).
 - **Layout**: the coordinates, the angle of each piece (bin, cactus, celastrus), the cave entrance's
   angle and the npc spots are first guesses for the user to move in game (`IsleFarm.kt`,
   `Dungeon.HESPORI_CAVE`).

@@ -86,11 +86,16 @@ class RspNpcInfo(val rspAvatar: NpcAvatar) : NpcInfoProtocol {
         )
     }
 
-    override fun setBodyRecolours(recolours: List<Int>?) {
-        if (recolours == null) {
+    override fun setBodyCustomisation(models: List<Int>?, recolours: List<Int>?) {
+        if (models == null && recolours == null) {
             rspAvatar.extendedInfo.resetBodyCustomisations()
         } else {
-            rspAvatar.extendedInfo.setBodyCustomisation(emptyList(), recolours, emptyList())
+            // An empty list leaves the type's own models or colours.
+            rspAvatar.extendedInfo.setBodyCustomisation(
+                models.orEmpty(),
+                recolours.orEmpty(),
+                emptyList(),
+            )
         }
     }
 

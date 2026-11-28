@@ -10,7 +10,8 @@ ids, projectile numbers and cocoon coordinates.
 - **No rope**. The cache's chamber entrance is a multi-state loc driven by the varbit `kalphite_chamber_entrance`
   (0 bare tunnel, 1 roped "Climb-down", 2 normal/private). The isle sets it to 1 for everyone, on login and when
   they enter the lair, so the tunnel always shows "Climb-down" and "Look-inside".
-- **The Echo Kalphite Queen is not built** (saved for later, as a pair with this one).
+- **The Kalphite Queen (Echo) is built** (2026-11-27, `isle_of_souls_echo_kalphite_queen.md`): the queen now
+  drops the Desert echo orb (1 in 30), and the rope offers the Echo to a player carrying it.
 - **Kalphite soldiers and guardians poison** (added to the same job, see below). The hive-wall tunnel to
   Dorgesh-Kaan is not wired.
 

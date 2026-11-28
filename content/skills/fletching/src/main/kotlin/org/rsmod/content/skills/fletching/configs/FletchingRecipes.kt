@@ -20,6 +20,9 @@ enum class FletchingMethod(val ticks: Int) {
 
     /** A chisel on a gem. */
     Chisel(2),
+
+    /** A chisel on the tanzanite fang (the wiki gives it 0 ticks; 1 is the queue's least). */
+    Fang(1),
 }
 
 /**
@@ -102,6 +105,7 @@ object FletchingRecipes {
         addCrossbows()
         addAmmo()
         addBoltTips()
+        addToxicBlowpipe()
     }
 
     /** The recipes that [first] and [second] offer when used on each other, in either order. */
@@ -464,6 +468,24 @@ object FletchingRecipes {
                 maxUnits = 1,
                 level = level,
                 xp = xp,
+                anim = null,
+            )
+        )
+    }
+
+    /** A chisel on the tanzanite fang makes the empty toxic blowpipe (78 Fletching, 120 xp). */
+    private fun MutableList<FletchingRecipe>.addToxicBlowpipe() {
+        add(
+            FletchingRecipe(
+                method = FletchingMethod.Fang,
+                trigger = o.chisel to o.tanzanite_fang,
+                tools = listOf(o.chisel),
+                inputs = listOf(FletchingInput(o.tanzanite_fang)),
+                product = o.toxic_blowpipe,
+                output = 1,
+                maxUnits = 1,
+                level = 78,
+                xp = 120.0,
                 anim = null,
             )
         )

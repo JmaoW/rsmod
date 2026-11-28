@@ -29,6 +29,7 @@ import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.entity.npc.NpcMode
+import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.seq.SeqType
@@ -134,6 +135,9 @@ class KalphiteFight(val boss: Npc) {
     var dead = false
 
     var walkDest: CoordGrid? = null
+
+    /** The Echo's own state (its special and its magic in flight); null for the normal queen. */
+    var echo: EchoKalphiteFight? = null
 }
 
 /**
@@ -178,7 +182,7 @@ class KalphiteRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, s
  *   rolled damage; her magic glow bounces from player to player.
  * - Each hit on her has a 1 in [WORKER_ODDS] chance of hatching a worker from a cocoon near her.
  */
-class KalphiteQueen
+open class KalphiteQueen
 @Inject
 constructor(
     instances: TeamInstances,
@@ -187,14 +191,36 @@ constructor(
     interactions: AiPlayerInteractions,
     collision: CollisionFlagMap,
     mapClock: MapClock,
-    private val players: PlayerList,
-    private val random: GameRandom,
-    private val worldRepo: WorldRepository,
-    private val attacks: NpcAttacks,
-    private val objTypes: ObjTypeList,
+    protected val players: PlayerList,
+    protected val random: GameRandom,
+    protected val worldRepo: WorldRepository,
+    protected val attacks: NpcAttacks,
+    protected val objTypes: ObjTypeList,
 ) : WaveDirector<KalphiteRun>(instances, npcRepo, npcTypes, interactions, collision, mapClock) {
     override val instanceType: TeamInstanceType
         get() = KalphiteInstance.type
+
+    /** Her crawling first form: the type she spawns as, and the one her drops are rolled for. */
+    open val crawlingType: NpcType
+        get() = kalphite_npcs.queen
+
+    /** Her airborne second form, shown by transmog. */
+    open val airborneType: NpcType
+        get() = kalphite_npcs.airborne
+
+    /** The shell cracking as the second form comes out. */
+    open val emergeSpotanim: SpotanimType
+        get() = kalphite_spotanims.emerge
+
+    /** Whether hits on her hatch workers from the cocoons. */
+    protected open val hatchesWorkers: Boolean
+        get() = true
+
+    /** She has just been spawned, with [fight] as her fight. */
+    protected open fun onBossSpawned(run: KalphiteRun, fight: KalphiteFight) {}
+
+    /** Her crawling form has fallen and she is splitting open. */
+    protected open fun onMolt(run: KalphiteRun, fight: KalphiteFight) {}
 
     override fun createRun(instance: TeamInstance): KalphiteRun =
         KalphiteRun(instance, mapClock.cycle)
@@ -207,10 +233,11 @@ constructor(
     }
 
     override fun spawnWave(run: KalphiteRun, inside: List<Player>) {
-        val boss = spawn(run, kalphite_npcs.queen, KalphiteArena.queenSpot)
+        val boss = spawn(run, crawlingType, KalphiteArena.queenSpot)
         val fight = KalphiteFight(boss)
         fight.attackAt = mapClock.cycle
         run.fight = fight
+        onBossSpawned(run, fight)
     }
 
     override fun engage(run: KalphiteRun, npc: Npc, target: Player): Boolean {
@@ -240,7 +267,7 @@ constructor(
     // The queen's life ------------------------------------------------------------------------
 
     /** Whether [npc] is showing her airborne form. */
-    fun isAirborne(npc: Npc): Boolean = npc.visType.id == kalphite_npcs.airborne.id
+    fun isAirborne(npc: Npc): Boolean = npc.visType.id == airborneType.id
 
     /**
      * The airborne form has fallen (called by the death script, which then spawns her drops: that
@@ -264,13 +291,15 @@ constructor(
      * else spawns her, but a stray one dies like any npc).
      */
     fun beginMolt(npc: Npc): Boolean {
-        val fight = runOf(npc)?.fight ?: return false
+        val run = runOf(npc) ?: return false
+        val fight = run.fight ?: return false
         if (fight.boss !== npc || fight.dead) {
             return false
         }
         fight.step = KalphiteStep.Molting
         fight.target = null
         fight.walkDest = null
+        onMolt(run, fight)
         return true
     }
 
@@ -284,7 +313,7 @@ constructor(
             return
         }
         // Stat drains stay: it is the same npc, only shown as another type.
-        npc.transmog(npcTypes[kalphite_npcs.airborne], Int.MAX_VALUE)
+        npc.transmog(npcTypes[airborneType], Int.MAX_VALUE)
     }
 
     /** The molt is over: the airborne form has full hitpoints and can be fought. */
@@ -314,7 +343,7 @@ constructor(
         if (attacker != null && fight.target == null && attacker.isValidTarget()) {
             fight.target = attacker
         }
-        if (random.of(WORKER_ODDS) == 0) {
+        if (hatchesWorkers && random.of(WORKER_ODDS) == 0) {
             hatchWorker(run, npc)
         }
     }
@@ -339,7 +368,7 @@ constructor(
 
     // The fight -------------------------------------------------------------------------------
 
-    private fun act(run: KalphiteRun, fight: KalphiteFight, now: Int) {
+    protected open fun act(run: KalphiteRun, fight: KalphiteFight, now: Int) {
         val boss = fight.boss
         if (
             isAirborne(boss) &&
@@ -410,7 +439,7 @@ constructor(
         }
 
     /** Keeps her current target while they can still be fought, otherwise the nearest player. */
-    private fun pickTarget(fight: KalphiteFight, inside: List<Player>): Player {
+    protected fun pickTarget(fight: KalphiteFight, inside: List<Player>): Player {
         val current = fight.target
         if (
             current != null && current in inside && fight.boss.distanceTo(current) <= TARGET_LEASH
@@ -557,7 +586,7 @@ constructor(
     }
 
     /** Takes a step towards [target]: to the nearest spot that puts her 5x5 beside them. */
-    private fun approach(fight: KalphiteFight, target: Player) {
+    protected fun approach(fight: KalphiteFight, target: Player) {
         val boss = fight.boss
         val here = boss.coords
         var best: CoordGrid? = null
@@ -587,7 +616,7 @@ constructor(
     }
 
     /** Whether a 5x5 with its south-west tile on [spot] is on open floor. */
-    private fun standable(spot: CoordGrid): Boolean {
+    protected fun standable(spot: CoordGrid): Boolean {
         for (z in 0 until KalphiteArena.SIZE) {
             for (x in 0 until KalphiteArena.SIZE) {
                 if ((collision[spot.x + x, spot.z + z, spot.level] and WALK_BLOCKED) != 0) {
@@ -598,7 +627,7 @@ constructor(
         return true
     }
 
-    private fun distance(a: CoordGrid, b: CoordGrid): Int =
+    protected fun distance(a: CoordGrid, b: CoordGrid): Int =
         maxOf(kotlin.math.abs(a.x - b.x), kotlin.math.abs(a.z - b.z))
 
     companion object {

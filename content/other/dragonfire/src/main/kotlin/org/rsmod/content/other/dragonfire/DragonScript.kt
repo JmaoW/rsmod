@@ -144,6 +144,7 @@ constructor(
             DragonKind.Metallic -> METALLIC
             DragonKind.Elvarg -> ELVARG
             DragonKind.Drake -> error("Drakes do not use a breath style")
+            DragonKind.EchoBlack -> ECHO_BLACK
             DragonKind.KingBlackDragon ->
                 if (random.of(2) == 0) KING_FIRE else KING_SPECIAL[random.of(KING_SPECIAL.size)]
         }
@@ -198,6 +199,8 @@ constructor(
         private val BRUTAL = BreathStyle(Breath.Chromatic, DragonSeqs.breath, DragonSpotanims.fire)
         private val METALLIC = BreathStyle(Breath.Metallic, DragonSeqs.breath, DragonSpotanims.fire)
         private val ELVARG = BreathStyle(Breath.Elvarg, DragonSeqs.breath, DragonSpotanims.fire)
+        private val ECHO_BLACK =
+            BreathStyle(Breath.Chromatic, DragonSeqs.breath, DragonSpotanims.echo)
 
         const val DRAKE_MAX_HIT = 15
 

@@ -340,9 +340,18 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
                         )
                         true
                     }
-                    else -> type == protectedStyle()
+                    else -> false
                 }
-            return if (blocked) 0 else leaveOne(npc, damage)
+            if (blocked) {
+                return 0
+            }
+            // His protection prayer stops the style it prays against, except the part that
+            // combat mastery passive 6 (prayer penetration) lets through.
+            if (type == protectedStyle()) {
+                val through = source?.let(env.masteries::prayerPenetration) ?: 0
+                return leaveOne(npc, damage * through / 100)
+            }
+            return leaveOne(npc, damage)
         }
         val shadow = shadows.firstOrNull { it?.npc === npc }
         if (shadow != null) {

@@ -46,6 +46,21 @@ internal object IsleOfSoulsTaskStructs : StructBuilder() {
     const val THERMY_KILLS_150_STRUCT = 6274
     const val THERMY_KILLS_300_STRUCT = 6275
 
+    /**
+     * The Hespori and its Echo (the cache's Leagues has no task for either): task ids after the
+     * Thermonuclear smoke devil's 1875, structs after 6275.
+     */
+    const val HESPORI_KILL_TASK = 1876
+    const val HESPORI_BUCKET_TASK = 1877
+    const val HESPORI_TANGLEROOT_TASK = 1878
+    const val HESPORI_ECHO_KILL_TASK = 1879
+    const val HESPORI_REPRISAL_TASK = 1880
+    const val HESPORI_KILL_STRUCT = 6276
+    const val HESPORI_BUCKET_STRUCT = 6277
+    const val HESPORI_TANGLEROOT_STRUCT = 6278
+    const val HESPORI_ECHO_KILL_STRUCT = 6279
+    const val HESPORI_REPRISAL_STRUCT = 6280
+
     private const val DIFFICULTY_ELITE = 4
     private const val DIFFICULTY_HARD = 3
     private const val AREA_KANDARIN = 4
@@ -58,6 +73,8 @@ internal object IsleOfSoulsTaskStructs : StructBuilder() {
     private const val AREA_ASGARNIA = 3
     private const val SKILL_MINING = 13
     private const val CATEGORY_GENERAL = 1
+    private const val AREA_KOUREND = 10
+    private const val SKILL_FARMING = 21
 
     init {
         build("isle_task_enter_mining_guild") {
@@ -90,6 +107,78 @@ internal object IsleOfSoulsTaskStructs : StructBuilder() {
         buildThermyTask(50, THERMY_KILLS_50_TASK, DIFFICULTY_HARD)
         buildThermyTask(150, THERMY_KILLS_150_TASK, DIFFICULTY_HARD)
         buildThermyTask(300, THERMY_KILLS_300_TASK, DIFFICULTY_ELITE)
+        buildHesporiTasks()
+    }
+
+    private fun buildHesporiTasks() {
+        hesporiTask(
+            "kill",
+            HESPORI_KILL_TASK,
+            "Defeat the Hespori",
+            "Defeat the Hespori in its cave",
+            DIFFICULTY_HARD,
+            NO_SKILL,
+            CATEGORY_COMBAT,
+        )
+        hesporiTask(
+            "bucket",
+            HESPORI_BUCKET_TASK,
+            "Obtain a Bottomless Compost Bucket",
+            "Obtain a Bottomless Compost Bucket from the Hespori",
+            DIFFICULTY_HARD,
+            SKILL_FARMING,
+            CATEGORY_GENERAL,
+        )
+        hesporiTask(
+            "tangleroot",
+            HESPORI_TANGLEROOT_TASK,
+            "Obtain the Tangleroot Pet",
+            "Obtain the Tangleroot pet",
+            DIFFICULTY_ELITE,
+            SKILL_FARMING,
+            CATEGORY_GENERAL,
+        )
+        hesporiTask(
+            "echo_kill",
+            HESPORI_ECHO_KILL_TASK,
+            "Defeat the Hespori (Echo)",
+            "Defeat the Hespori (Echo) in its cave",
+            DIFFICULTY_ELITE,
+            NO_SKILL,
+            CATEGORY_COMBAT,
+        )
+        hesporiTask(
+            "reprisal",
+            HESPORI_REPRISAL_TASK,
+            "Obtain Nature's Reprisal",
+            "Obtain Nature's reprisal from the Hespori (Echo)",
+            DIFFICULTY_ELITE,
+            NO_SKILL,
+            CATEGORY_COMBAT,
+        )
+    }
+
+    private fun hesporiTask(
+        key: String,
+        id: Int,
+        name: String,
+        description: String,
+        difficulty: Int,
+        skill: Int,
+        category: Int,
+    ) {
+        build("isle_task_hespori_$key") {
+            paramMap =
+                task(
+                    id = id,
+                    name = name,
+                    description = description,
+                    difficulty = difficulty,
+                    area = AREA_KOUREND,
+                    skill = skill,
+                    category = category,
+                )
+        }
     }
 
     private fun buildThermyTask(count: Int, id: Int, difficulty: Int) {

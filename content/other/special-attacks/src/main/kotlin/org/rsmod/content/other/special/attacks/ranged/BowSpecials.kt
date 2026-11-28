@@ -55,10 +55,22 @@ constructor(
         ): Boolean {
             val shot = prepare(attack, count = 2) ?: return false
             anim(fx_seqs.snapshot)
-            spotanim(fx_spots.sp_attack_glow_arrow_launch, height = 96, slot = constants.spotanim_slot_combat)
-            val first = fire(shot, target, fx_spots.sp_attack_glow_arrow_travel, projanims.doublearrow_one)
-            val second = fire(shot, target, fx_spots.sp_attack_glow_arrow_travel, projanims.doublearrow_two)
-            hitRanged(shot, target, attack, rollRanged(target, attack, accuracy = 0.7).damage, first)
+            spotanim(
+                fx_spots.sp_attack_glow_arrow_launch,
+                height = 96,
+                slot = constants.spotanim_slot_combat,
+            )
+            val first =
+                fire(shot, target, fx_spots.sp_attack_glow_arrow_travel, projanims.doublearrow_one)
+            val second =
+                fire(shot, target, fx_spots.sp_attack_glow_arrow_travel, projanims.doublearrow_two)
+            hitRanged(
+                shot,
+                target,
+                attack,
+                rollRanged(target, attack, accuracy = 0.7).damage,
+                first,
+            )
             hitRanged(
                 shot,
                 target,
@@ -122,7 +134,11 @@ constructor(
         ): Boolean {
             val shot = prepare(attack) ?: return false
             anim(fx_seqs.human_weapon_bow_scorched_01_spec)
-            spotanim(fx_spots.vfx_human_scorching_bow_special_attack_01, height = 96, slot = constants.spotanim_slot_combat)
+            spotanim(
+                fx_spots.vfx_human_scorching_bow_special_attack_01,
+                height = 96,
+                slot = constants.spotanim_slot_combat,
+            )
             val proj = fire(shot, target, fx_spots.vfx_scorching_bow_projectile)
             val roll = rollRanged(target, attack, accuracy = 1.3)
             hitRanged(shot, target, attack, roll.damage, proj)

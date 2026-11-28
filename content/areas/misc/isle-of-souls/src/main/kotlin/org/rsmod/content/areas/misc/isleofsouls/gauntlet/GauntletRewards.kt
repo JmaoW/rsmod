@@ -75,9 +75,15 @@ constructor(
             else -> null
         }
 
-    /** Puts [kind] in the chest for [player]: it is theirs to collect. */
-    fun award(player: Player, mode: GauntletMode, kind: RewardKind) {
-        val code = kind.code + if (mode.corrupted) CORRUPTED_BIT else 0
+    /**
+     * Puts [kind] in the chest for [player]: it is theirs to collect. [echo] marks a Corrupted
+     * Hunllef (Echo) kill, which adds its unique's roll.
+     */
+    fun award(player: Player, mode: GauntletMode, kind: RewardKind, echo: Boolean = false) {
+        val code =
+            kind.code +
+                (if (mode.corrupted) CORRUPTED_BIT else 0) +
+                (if (echo && kind == RewardKind.Completed) ECHO_BIT else 0)
         VarPlayerIntMapSetter.set(player, gauntlet_varps.reward, code)
         VarPlayerIntMapSetter.set(player, gauntlet_varbits.reward_available, 1)
     }
@@ -85,8 +91,45 @@ constructor(
     /** The reward waiting for [player], if any. */
     fun pending(player: Player): Pair<RewardKind, GauntletMode>? {
         val code = player.vars[gauntlet_varps.reward]
-        val kind = RewardKind.of(code and CORRUPTED_BIT.inv()) ?: return null
+        val kind = RewardKind.of(code and (CORRUPTED_BIT or ECHO_BIT).inv()) ?: return null
         return kind to GauntletMode.of(code and CORRUPTED_BIT != 0)
+    }
+
+    /** Whether the reward waiting for [player] is from the Corrupted Hunllef (Echo). */
+    fun pendingEcho(player: Player): Boolean = player.vars[gauntlet_varps.reward] and ECHO_BIT != 0
+
+    /**
+     * The extras of the echo boss pair (cache `leagues_echo_bosses`, wiki): a Corrupted Hunllef
+     * kill has a 1 in 15 Tirannwn echo orb (not for a player who already has one, as it is never
+     * used up); a Corrupted Hunllef (Echo) kill has a 1 in 15 crystal blessing, always on the 30th
+     * kill for a player who has not had one from it. The kill count is the one at the chest, so a
+     * player who leaves the 30th kill's reward until later still gets it.
+     */
+    fun echoExtras(
+        player: Player,
+        kind: RewardKind,
+        mode: GauntletMode,
+        echo: Boolean,
+        ownsOrb: Boolean,
+        pick: (Int) -> Int,
+    ): List<RewardItem> {
+        if (kind != RewardKind.Completed || !mode.corrupted) {
+            return emptyList()
+        }
+        if (!echo) {
+            return if (!ownsOrb && pick(ORB_ODDS) == 0) {
+                listOf(RewardItem(echo_hunllef_objs.orb, 1))
+            } else {
+                emptyList()
+            }
+        }
+        val had = player.vars[echo_hunllef_varps.blessing] != 0
+        val promised = !had && player.vars[echo_hunllef_varps.kills] >= BLESSING_PROMISED_KILL
+        if (!promised && pick(BLESSING_ODDS) != 0) {
+            return emptyList()
+        }
+        VarPlayerIntMapSetter.set(player, echo_hunllef_varps.blessing, 1)
+        return listOf(RewardItem(echo_hunllef_objs.blessing, 1))
     }
 
     /** Shows the chest open (or shut) to match what is waiting. Called at login. */
@@ -187,7 +230,11 @@ constructor(
      * Opens the chest: one free slot is needed, and whatever does not fit goes on the ground.
      * Returns the items given, or `null` if nothing was waiting or there was no room.
      */
-    fun ProtectedAccess.open(ownsCape: Boolean, pick: (Int) -> Int): List<RewardItem>? {
+    fun ProtectedAccess.open(
+        ownsCape: Boolean,
+        ownsOrb: Boolean = false,
+        pick: (Int) -> Int,
+    ): List<RewardItem>? {
         val (kind, mode) =
             pending(player)
                 ?: run {
@@ -198,11 +245,14 @@ constructor(
             mes("You need a free inventory space for whatever you may find in the chest.")
             return null
         }
-        val items = roll(kind, mode, ownsCape, relics.dropMultiplier(player), pick)
+        val echo = pendingEcho(player)
+        val items =
+            roll(kind, mode, ownsCape, relics.dropMultiplier(player), pick) +
+                echoExtras(player, kind, mode, echo, ownsOrb, pick)
         VarPlayerIntMapSetter.set(player, gauntlet_varps.reward, 0)
         VarPlayerIntMapSetter.set(player, gauntlet_varbits.reward_available, 0)
         mes("You open the chest.")
-        if (kind == RewardKind.Completed && mode.corrupted) {
+        if (kind == RewardKind.Completed && mode.corrupted && !echo) {
             pets.unlock(player, PetUnlock.CorruptedGauntlet)
         }
         for (item in items) {
@@ -226,6 +276,14 @@ constructor(
         const val INCOMPLETE_POINTS = 50
 
         private const val CORRUPTED_BIT = 8
+
+        /** Added to the reward code for a Corrupted Hunllef (Echo) kill. */
+        private const val ECHO_BIT = 16
+
+        /** `leagues_echo_bosses`: the orb from the Corrupted Hunllef and the Echo's blessing. */
+        const val ORB_ODDS = 15
+        const val BLESSING_ODDS = 15
+        const val BLESSING_PROMISED_KILL = 30
 
         /** The seeds: the wiki's list of drops that the league's drop-rate relics boost. */
         private val BOOSTED: Set<Int>

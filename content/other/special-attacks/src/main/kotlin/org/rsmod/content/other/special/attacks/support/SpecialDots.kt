@@ -5,6 +5,7 @@ import jakarta.inject.Singleton
 import java.util.WeakHashMap
 import org.rsmod.api.combat.manager.PlayerAttackManager
 import org.rsmod.api.combat.manager.PlayerPoisonEvents
+import org.rsmod.api.combat.manager.PlayerVenomEvents
 import org.rsmod.api.config.refs.hitmark_groups
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.player.stat.hitpoints
@@ -20,13 +21,14 @@ enum class DotKind(val hitmark: HitmarkTypeGroup) {
     Poison(hitmark_groups.poison_damage),
     Burn(hitmark_groups.burn),
     Bleed(hitmark_groups.bleed),
+    Venom(hitmark_groups.venom),
 }
 
 /**
  * Damage over time from special attacks: poison, burn and bleed. Each tick of one is a typeless hit
  * that no prayer or armour reduces, from the player who started it, and it stops when the target
- * dies or goes, the attacker logs out, or the damage runs out. A new dose of a kind replaces the old
- * one only if it has more to deal.
+ * dies or goes, the attacker logs out, or the damage runs out. A new dose of a kind replaces the
+ * old one only if it has more to deal.
  */
 @Singleton
 class SpecialDots
@@ -52,7 +54,8 @@ constructor(
     private val active = WeakHashMap<PathingEntity, MutableMap<DotKind, Dot>>()
 
     /** Whether [target] has a damage over time of [kind] going. */
-    fun has(target: PathingEntity, kind: DotKind): Boolean = active[target]?.containsKey(kind) == true
+    fun has(target: PathingEntity, kind: DotKind): Boolean =
+        active[target]?.containsKey(kind) == true
 
     /** The damage [target] has yet to take from its [kind] damage over time. */
     fun remaining(target: PathingEntity, kind: DotKind): Int =
@@ -75,7 +78,8 @@ constructor(
      * A player is poisoned with their own poison (the orb, antipoison and the rest), exactly as an
      * npc's poison would, whoever [source] is.
      *
-     * @return `false` if the target is immune, protected or already has a poison at least as strong.
+     * @return `false` if the target is immune, protected or already has a poison at least as
+     *   strong.
      */
     fun poison(target: PathingEntity, source: Player, startDamage: Int): Boolean {
         if (target is Player) {
@@ -90,6 +94,37 @@ constructor(
             target,
             Dot(DotKind.Poison, source, POISON_INTERVAL, startDamage * POISON_STEP) {
                 startDamage - it / POISON_STEP
+            },
+        )
+    }
+
+    /**
+     * Envenoms [target] for [source], as the wiki describes venom: it hits every 30 ticks, first
+     * for 6, then 2 more each hit up to 20, until the target dies. Venom replaces poison. An npc
+     * immune to venom but not to poison is poisoned for 6 instead.
+     *
+     * A player is envenomed with their own venom (immunity, antivenom and the rest), exactly as
+     * Zulrah's venom would, whoever [source] is.
+     *
+     * @return `false` if the target is immune or already venomed (a second dose is no worse).
+     */
+    fun venom(target: PathingEntity, source: Player): Boolean {
+        if (target is Player) {
+            val event = PlayerVenomEvents.Apply(source, target)
+            eventBus.publish(event)
+            return event.applied
+        }
+        if (target is Npc && target.visType.param(params.venom_immunity) != 0) {
+            return poison(target, source, VENOM_FIRST)
+        }
+        if (has(target, DotKind.Venom)) {
+            return false
+        }
+        consume(target, DotKind.Poison)
+        return start(
+            target,
+            Dot(DotKind.Venom, source, POISON_INTERVAL, VENOM_HITS) {
+                minOf(VENOM_MAX, VENOM_FIRST + it * VENOM_STEP)
             },
         )
     }
@@ -166,5 +201,12 @@ constructor(
 
         /** Poison hits it takes for the damage to drop by one. */
         const val POISON_STEP = 5
+
+        const val VENOM_FIRST = 6
+        const val VENOM_STEP = 2
+        const val VENOM_MAX = 20
+
+        /** Venom never wears off; this many hits outlasts any fight. */
+        const val VENOM_HITS = 1_000
     }
 }

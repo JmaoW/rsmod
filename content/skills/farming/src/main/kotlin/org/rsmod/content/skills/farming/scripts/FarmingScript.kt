@@ -146,6 +146,7 @@ constructor(
             name == "rake" -> rake(patch)
             name == "inspect" -> inspect(patch)
             name == "guide" -> mes("Use seeds, compost and tools on the patch to farm it.")
+            name == "clear" && patch.kind == PatchKind.Hespori -> clearHespori(patch)
             name == "clear" -> clear(patch, confirm = false)
             name == "cure" -> cure(patch)
             name == "prune" -> prune(patch)
@@ -170,6 +171,10 @@ constructor(
         val name = item.internalName
         when {
             item.id == o.rake.id -> rake(patch)
+            item.id == o.spade.id &&
+                farms.hesporiGrown(player) &&
+                patch.kind == PatchKind.Hespori -> hespori()
+            item.id == o.spade.id && patch.kind == PatchKind.Hespori -> clearHespori(patch)
             item.id == o.spade.id -> clear(patch, confirm = true)
             item.id == o.secateurs.id || item.id == o.magic_secateurs.id -> prune(patch)
             item.id == o.plant_cure.id -> cure(patch)
@@ -545,6 +550,7 @@ constructor(
         }
         resetAnim()
         if (picked > 0) {
+            publish(FarmingEvents.HarvestDone(player, patch, crop, picked))
             farms.rollPet(player, crop)
         }
     }
@@ -676,8 +682,54 @@ constructor(
         }
     }
 
-    private fun ProtectedAccess.hespori() {
-        mes("The Hespori is fully grown, but it is not ready to be fought yet.")
+    /** Digging at the grown Hespori wakes it: whoever runs the fight takes it from there. */
+    private suspend fun ProtectedAccess.hespori() {
+        if (!farms.hesporiGrown(player)) {
+            return
+        }
+        if (!has(o.spade)) {
+            mes("You need a spade to harvest the Hespori.")
+            return
+        }
+        anim(seqs.dig)
+        delay(1)
+        resetAnim()
+        if (!farms.hesporiGrown(player)) {
+            return
+        }
+        val wake = FarmingEvents.HesporiWake(player)
+        publish(wake)
+        if (!wake.woken) {
+            mes("The Hespori is fully grown, but it is not ready to be fought yet.")
+        }
+    }
+
+    /**
+     * Clearing the defeated Hespori with a spade: the patch is emptied, the Wiki's 12,600 Farming
+     * experience is given, and its drops come from whoever ran the fight
+     * ([FarmingEvents.HesporiCleared]). A Hespori that is not dead is dug up as any crop would be.
+     */
+    private suspend fun ProtectedAccess.clearHespori(patch: FarmingPatch) {
+        if (!farms.hesporiDefeated(player)) {
+            clear(patch, confirm = true)
+            return
+        }
+        val crop = farms.state(player, patch).cropType ?: return
+        if (!has(o.spade)) {
+            mes("You need a spade to do that.")
+            return
+        }
+        anim(seqs.dig)
+        delay(CLEAR_TICKS)
+        resetAnim()
+        if (!farms.hesporiDefeated(player)) {
+            return
+        }
+        farms.set(player, patch, farms.state(player, patch).cleared())
+        xp(crop.harvestXp)
+        mes("You dig up the remains of the Hespori and find its seeds.")
+        publish(FarmingEvents.HesporiCleared(player))
+        farms.rollPet(player, crop)
     }
 
     // endregion

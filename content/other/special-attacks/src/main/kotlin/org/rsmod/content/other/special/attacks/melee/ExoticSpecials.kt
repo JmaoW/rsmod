@@ -23,6 +23,7 @@ import org.rsmod.content.other.special.attacks.configs.sobjs
 import org.rsmod.content.other.special.attacks.support.AreaTargets
 import org.rsmod.content.other.special.attacks.support.CombatSkill
 import org.rsmod.content.other.special.attacks.support.DamageGuards
+import org.rsmod.content.other.special.attacks.support.KhopeshLightning
 import org.rsmod.content.other.special.attacks.support.MeleeSpecial
 import org.rsmod.content.other.special.attacks.support.MoonSet
 import org.rsmod.content.other.special.attacks.support.SoulStacks
@@ -34,7 +35,6 @@ import org.rsmod.content.other.special.attacks.support.TargetStatus
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.PathingEntity
 import org.rsmod.game.entity.Player
-import org.rsmod.game.queue.WorldQueueList
 import org.rsmod.game.type.obj.ObjType
 
 /**
@@ -52,7 +52,7 @@ constructor(
     private val buffs: AttackBuffs,
     private val stacks: SoulStacks,
     private val bonuses: WornBonuses,
-    private val worldQueues: WorldQueueList,
+    private val lightning: KhopeshLightning,
 ) : SpecialAttackMap {
     override fun SpecialAttackRepository.register(manager: SpecialAttackManager) {
         registerMelee(sobjs.keris_partisan_corruption, WrathOfAmascut(manager, guards))
@@ -63,7 +63,7 @@ constructor(
         registerMelee(sobjs.br_frostmoon_spear, BreakShackles(manager, status))
         registerMelee(sobjs.dual_macuahuitl, BloodInfusion(manager))
         registerMelee(sobjs.br_dual_macuahuitl, BloodInfusion(manager))
-        registerMelee(sobjs.thunder_khopesh, LingeringLightning(manager, areas, worldQueues))
+        registerMelee(sobjs.thunder_khopesh, LingeringLightning(manager, lightning))
 
         registerInstant(sobjs.noxious_halberd) { virulence() }
         registerInstant(sobjs.soulflame_horn) { entice(manager) }
@@ -125,7 +125,11 @@ constructor(
             return false
         }
         anim(fx_seqs.toa_keris_partisan_special01)
-        spotanim(fx_spots.keris_partisan_special01, height = 96, slot = constants.spotanim_slot_combat)
+        spotanim(
+            fx_spots.keris_partisan_special01,
+            height = 96,
+            slot = constants.spotanim_slot_combat,
+        )
         statSub(stats.prayer, constant = TUMEKENS_LIGHT_PRAYER, percent = 0)
 
         publish(SpecialPlayerEvents.CureSickness(player))
@@ -143,9 +147,12 @@ constructor(
         return true
     }
 
-    /** Double the chance to hit; the damage dealt raises Strength, Attack and Defence by a quarter. */
+    /**
+     * Double the chance to hit; the damage dealt raises Strength, Attack and Defence by a quarter.
+     */
     private class Liquify(manager: SpecialAttackManager) : MeleeSpecial(manager) {
-        private val fx = SpecialFx(fx_seqs.olaf2_brine_sabre_special, fx_spots.olaf2_brine_sabre_special_spot)
+        private val fx =
+            SpecialFx(fx_seqs.olaf2_brine_sabre_special, fx_spots.olaf2_brine_sabre_special_spot)
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,
@@ -170,7 +177,8 @@ constructor(
      */
     private class BreakShackles(manager: SpecialAttackManager, private val status: TargetStatus) :
         MeleeSpecial(manager) {
-        private val fx = SpecialFx(fx_seqs.ice_shatter_special_attack, fx_spots.special_spell_spear_spotanim)
+        private val fx =
+            SpecialFx(fx_seqs.ice_shatter_special_attack, fx_spots.special_spell_spear_spotanim)
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,
@@ -225,16 +233,16 @@ constructor(
     }
 
     /**
-     * Hits the target twice. If either hit lands, lightning strikes where the target stands and
-     * hurts the targets around it.
+     * Lingering Lightning (OSRS Wiki, "Thunder khopesh", Raging Echoes): two quick hits, each with
+     * a 50% higher max hit. If either lands, a lightning bolt is summoned at the target that
+     * strikes for up to 225% of the player's max hit ([KhopeshLightning]: delayed, a 3x3, no
+     * accuracy roll and no experience).
      */
     private class LingeringLightning(
         manager: SpecialAttackManager,
-        private val areas: AreaTargets,
-        private val worldQueues: WorldQueueList,
+        private val lightning: KhopeshLightning,
     ) : MeleeSpecial(manager) {
-        private val fx =
-            SpecialFx(fx_seqs.human_special_khopesh, targetSpot = fx_spots.fx_khopesh_lightning_special)
+        private val fx = SpecialFx(fx_seqs.human_special_khopesh)
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,
@@ -243,31 +251,26 @@ constructor(
             fx.play(this)
             var struck = false
             repeat(2) { index ->
-                val roll = rollMelee(target, attack)
+                val roll = rollMelee(target, attack, damage = HIT_MULTIPLIER)
                 hitMelee(target, attack, roll, delay = 1 + index)
                 struck = struck || roll.accurate
             }
             if (struck) {
-                lightning(target, attack)
+                val maxHit =
+                    manager.calculateMeleeMaxHit(this, target, attack.type, attack.style, 1.0)
+                lightning.summon(
+                    player,
+                    target,
+                    (maxHit * BOLT_MULTIPLIER).toInt(),
+                    fx_spots.fx_khopesh_lightning_special,
+                )
             }
             return resume(target)
         }
 
-        private fun ProtectedAccess.lightning(target: PathingEntity, attack: CombatAttack.Melee) {
-            val strike = target.coords
-            target.spotanim(fx_spots.fx_khopesh_lightning_special_extra, height = 0)
-            val maxHit = manager.calculateMeleeMaxHit(this, target, attack.type, attack.style, 1.0)
-            val victims =
-                with(areas) { around(target, center = strike, radius = 1, limit = MAX_VICTIMS) }
-            for (victim in victims) {
-                val damage = random.of(0..max(0, maxHit / 2))
-                manager.giveCombatXp(this, victim, attack, damage)
-                manager.queueTypelessHit(this, victim, damage, delay = 2)
-            }
-        }
-
         private companion object {
-            const val MAX_VICTIMS = 8
+            const val HIT_MULTIPLIER = 1.5
+            const val BOLT_MULTIPLIER = 2.25
         }
     }
 
@@ -283,7 +286,11 @@ constructor(
             mes("You need to be poisoned or envenomed to use Virulence.")
             return false
         }
-        spotanim(fx_spots.vfx_noxious_halberd_spec, height = 96, slot = constants.spotanim_slot_combat)
+        spotanim(
+            fx_spots.vfx_noxious_halberd_spec,
+            height = 96,
+            slot = constants.spotanim_slot_combat,
+        )
         buffs.give(player, AttackBuff(flatDamage = damage, until = mapClock + VIRULENCE_TICKS))
         return true
     }
@@ -294,7 +301,11 @@ constructor(
      */
     private fun ProtectedAccess.entice(manager: SpecialAttackManager): Boolean {
         anim(fx_seqs.soulflame_horn_blow_01)
-        spotanim(fx_spots.vfx_soulflame_horn_spotanim01, height = 96, slot = constants.spotanim_slot_combat)
+        spotanim(
+            fx_spots.vfx_soulflame_horn_spotanim01,
+            height = 96,
+            slot = constants.spotanim_slot_combat,
+        )
         val buff = AttackBuff(accuracy = 2.0, until = mapClock + ENTICE_TICKS)
         buffs.give(player, buff)
         val spare = manager.specialEnergy(this) - ENTICE_BASE_COST
@@ -344,8 +355,8 @@ constructor(
     }
 
     /**
-     * Strikes everything within three tiles (a 7x7 area), the target included, with damage
-     * that grows 1% for every point of prayer bonus the player wears.
+     * Strikes everything within three tiles (a 7x7 area), the target included, with damage that
+     * grows 1% for every point of prayer bonus the player wears.
      */
     private class SolSlam(
         manager: SpecialAttackManager,
@@ -362,7 +373,8 @@ constructor(
             val damage = 1.0 + max(0, bonuses.prayerBonus(player)) / 100.0
             val everyone = ArrayList<PathingEntity>()
             everyone += target
-            everyone += with(areas) { around(target, center = player.coords, radius = 3, limit = LIMIT) }
+            everyone +=
+                with(areas) { around(target, center = player.coords, radius = 3, limit = LIMIT) }
             for (victim in everyone) {
                 hitMelee(victim, attack, rollMelee(victim, attack, damage = damage))
             }
@@ -451,13 +463,7 @@ constructor(
             )
 
         val RESTORED_STATS =
-            listOf(
-                stats.attack,
-                stats.strength,
-                stats.defence,
-                stats.ranged,
-                stats.magic,
-            )
+            listOf(stats.attack, stats.strength, stats.defence, stats.ranged, stats.magic)
 
         /** Whether the target is not in a fight with anyone. */
         fun PathingEntity.isUnsuspecting(): Boolean =

@@ -76,6 +76,11 @@ enum class Dungeon(
     val props: List<DungeonProp> = emptyList(),
     /** Other objects of the entrance that also lead in (Karuulm's elevator platform). */
     val alsoEnter: List<LocType> = emptyList(),
+    /**
+     * Whether another script takes players in and out (the Hespori cave is a personal instance):
+     * the entrance is still placed, but its door and [exits] get no handlers here.
+     */
+    val selfHandled: Boolean = false,
 ) {
     TAVERLEY(
         key = "taverley",
@@ -439,8 +444,9 @@ enum class Dungeon(
     ),
     /**
      * The Hespori's cave below the Farming Guild, entered from beside the isle's farm. Its patch
-     * belongs to the farming skill (the Hespori grows the moment it is planted); the fight is to
-     * come. Arrival is in front of the cave's way out, south of the patch.
+     * belongs to the farming skill (the Hespori grows the moment it is planted). Each player goes
+     * into a copy of their own (`HesporiScript`, which handles the entrance and the exit), where
+     * the Hespori is fought. Arrival is in front of the cave's way out, south of the patch.
      */
     HESPORI_CAVE(
         key = "hespori",
@@ -453,6 +459,7 @@ enum class Dungeon(
         arrival = CoordGrid(1247, 10081, 0),
         areas = listOf(DungeonArea(1232, 10072, 1262, 10100, level = 0)),
         exits = listOf(DungeonExit(DungeonLocs.hespori_exit, CoordGrid(1242, 10081, 0), false)),
+        selfHandled = true,
     );
 
     companion object {

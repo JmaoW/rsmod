@@ -708,6 +708,12 @@ internal object IsleOfSoulsTaskEnums : EnumBuilder() {
             this[641] = 1229
             this[642] = 1765
             this[643] = 1766
+            // The Hespori and its Echo (the isle's own tasks 1876-1880).
+            this[644] = IsleOfSoulsTaskStructs.HESPORI_KILL_STRUCT
+            this[645] = IsleOfSoulsTaskStructs.HESPORI_BUCKET_STRUCT
+            this[646] = IsleOfSoulsTaskStructs.HESPORI_TANGLEROOT_STRUCT
+            this[647] = IsleOfSoulsTaskStructs.HESPORI_ECHO_KILL_STRUCT
+            this[648] = IsleOfSoulsTaskStructs.HESPORI_REPRISAL_STRUCT
         }
     }
 }

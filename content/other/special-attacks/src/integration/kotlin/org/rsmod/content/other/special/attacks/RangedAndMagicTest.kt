@@ -17,7 +17,6 @@ import org.rsmod.content.other.special.attacks.SpecialAttackHarness.fireRanged
 import org.rsmod.content.other.special.attacks.SpecialAttackHarness.fireStaff
 import org.rsmod.content.other.special.attacks.SpecialAttackHarness.recordHits
 import org.rsmod.content.other.special.attacks.SpecialAttackHarness.runSpecialTest
-import org.rsmod.content.other.special.attacks.SpecialAttackHarness.spawnDummy
 import org.rsmod.content.other.special.attacks.configs.sobjs
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.npc.NpcMode

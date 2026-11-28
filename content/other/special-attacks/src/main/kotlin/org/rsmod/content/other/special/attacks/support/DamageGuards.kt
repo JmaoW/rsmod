@@ -100,8 +100,7 @@ class DamageGuards @Inject constructor() {
     }
 }
 
-class DamageGuardScript @Inject constructor(private val guards: DamageGuards) :
-    PluginScript() {
+class DamageGuardScript @Inject constructor(private val guards: DamageGuards) : PluginScript() {
     override fun ScriptContext.startup() {
         PlayerHitModifiers.register("special_attack_damage_guards", guards.modifier)
         onEvent<NpcHitEvents.ModifyAny> { guards.modifyNpcHit(npc, hit) }

@@ -6,6 +6,7 @@ import org.rsmod.api.config.refs.queues
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.death.NpcDeath
 import org.rsmod.api.npc.access.StandardNpcAccess
+import org.rsmod.api.npc.events.NpcHitEvents
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statSub
@@ -24,6 +25,7 @@ import org.rsmod.content.areas.misc.isleofsouls.instances.EnterResult
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.other.dragonfire.BreathEffect
 import org.rsmod.content.other.dragonfire.DragonBreathLanded
+import org.rsmod.content.other.dragonfire.DragonWard
 import org.rsmod.game.entity.Player
 import org.rsmod.game.loc.LocShape
 import org.rsmod.game.type.loc.LocTypeList
@@ -39,11 +41,15 @@ import org.rsmod.plugin.scripts.ScriptContext
  * The real lair is reached by a ladder and a lever surrounded by spiders, and asks 50,000 coins for
  * a private instance. The isle has the lever on a wall in the Revenant Caves, no fee, and only the
  * private lair: every team has a lair of its own.
+ *
+ * A player carrying the Wilderness echo orb is asked at the lever which to face: the King Black
+ * Dragon, or its Echo ([EchoKingBlackDragon]) in a lair of its own. The orb is not used up.
  */
 class KbdScript
 @Inject
 constructor(
     private val kbd: KingBlackDragon,
+    private val echo: EchoKingBlackDragon,
     private val instances: TeamInstances,
     private val npcDeath: NpcDeath,
     private val locRepo: LocRepository,
@@ -53,6 +59,7 @@ constructor(
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         instances.register(KbdInstance.type)
+        instances.register(EchoKbdInstance.type)
 
         onGameStartup { placeLever() }
 
@@ -63,14 +70,27 @@ constructor(
         onOpLoc5(kbd_locs.entrance) { pull() }
         onOpLoc1(kbd_locs.exit) { leave() }
 
+        // One timer runs both lairs: each director only knows its own.
         onPlayerSoftTimer(kbd_timers.tick) {
-            if (!kbd.tick(player)) {
+            if (!kbd.tick(player) && !echo.tick(player)) {
                 player.clearSoftTimer(kbd_timers.tick)
             }
         }
-        onPlayerLogout { kbd.sweep(except = player) }
+        onPlayerLogout {
+            kbd.sweep(except = player)
+            echo.sweep(except = player)
+        }
 
-        onNpcQueue(kbd_npcs.boss, queues.death) { die() }
+        onNpcQueue(kbd_npcs.boss, queues.death) { die(kbd) }
+        onNpcQueue(echo_kbd_npcs.boss, queues.death) { die(echo) }
+        // The Echo never turns on, or walks towards, a player who hits it: its fight moves it.
+        onNpcQueue(echo_kbd_npcs.boss, queues.com_retaliate_player) {}
+        // Immune while its black dragons live; the hit that halves it stops at half.
+        onEvent<NpcHitEvents.Landing> {
+            if (npc.type.id == echo_kbd_npcs.boss.id) {
+                damage = echo.landing(npc, damage)
+            }
+        }
 
         onEvent<DragonBreathLanded> { applyEffect(player, effect) }
 
@@ -81,7 +101,7 @@ constructor(
             cheat {
                 val id = args.getOrNull(0)?.toIntOrNull()
                 val seq = id?.let { seqTypes[it] }
-                val boss = kbd.runOf(player)?.boss
+                val boss = (kbd.runOf(player) ?: echo.runOf(player))?.boss
                 if (seq == null || boss == null) {
                     player.mes("Stand in the lair: ::kbdanim seqId")
                 } else {
@@ -104,9 +124,26 @@ constructor(
     }
 
     private suspend fun ProtectedAccess.pull() {
+        var director: KingBlackDragon = kbd
+        if (echo_kbd_objs.orb in player.inv) {
+            var chooseEcho = false
+            startDialogue {
+                chooseEcho =
+                    choice2(
+                        "The King Black Dragon.",
+                        false,
+                        "${EchoKbdLook.NAME}.",
+                        true,
+                        title = "The echo orb hums. What will you face?",
+                    )
+            }
+            if (chooseEcho) {
+                director = echo
+            }
+        }
         anim(kbd_seqs.pull)
         delay(2)
-        when (kbd.enter(player)) {
+        when (director.enter(player)) {
             EnterResult.Entered -> {}
             EnterResult.AlreadyInside -> mes("You are already in the lair.")
             EnterResult.NoSpace -> mes("There is no room for another lair right now. Try again.")
@@ -117,13 +154,17 @@ constructor(
     private suspend fun ProtectedAccess.leave() {
         anim(kbd_seqs.pull)
         delay(2)
-        kbd.leave(player)
+        if (echo.runOf(player) != null) {
+            echo.leave(player)
+        } else {
+            kbd.leave(player)
+        }
     }
 
     /** It dies where it stands; the drops fall at the middle of its 5x5. */
-    private suspend fun StandardNpcAccess.die() {
-        kbd.bossDied(npc)
-        val dropAt = kbd.runOf(npc)?.dropAt ?: coords
+    private suspend fun StandardNpcAccess.die(director: KingBlackDragon) {
+        director.bossDied(npc)
+        val dropAt = director.runOf(npc)?.dropAt ?: coords
         npcDeath.deathWithDrops(this, dropAt)
     }
 
@@ -136,8 +177,11 @@ constructor(
             BreathEffect.None -> {}
             BreathEffect.Poison -> poison.poison(player, POISON_DAMAGE)
             BreathEffect.Freeze -> {
-                player.freeze(FREEZE_TICKS)
-                player.mes("You have been frozen!")
+                // The thousand-dragon ward makes its wearer immune to icy breath.
+                if (!DragonWard.isWorn(player)) {
+                    player.freeze(FREEZE_TICKS)
+                    player.mes("You have been frozen!")
+                }
             }
             BreathEffect.Shock -> {
                 for (stat in DRAINED) {

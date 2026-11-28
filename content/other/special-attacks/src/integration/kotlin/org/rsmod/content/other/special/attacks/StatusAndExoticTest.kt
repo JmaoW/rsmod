@@ -104,13 +104,20 @@ class StatusAndExoticTest {
     }
 
     @Test
-    fun GameTestState.`the poison of poisoned weapons follows their name`() = runSpecialTest { deps ->
-        val poison = deps.poison
-        assertEquals(4, poison.poisonOf(org.rsmod.game.inv.InvObj(sobjs.dragon_dagger_p), null))
-        assertEquals(5, poison.poisonOf(org.rsmod.game.inv.InvObj(sobjs.dragon_spear_p_plus), null))
-        assertNull(poison.poisonOf(org.rsmod.game.inv.InvObj(sobjs.dragon_dagger), null))
-        assertEquals(4, poison.poisonOf(org.rsmod.game.inv.InvObj(sobjs.abyssal_tentacle), null))
-    }
+    fun GameTestState.`the poison of poisoned weapons follows their name`() =
+        runSpecialTest { deps ->
+            val poison = deps.poison
+            assertEquals(4, poison.poisonOf(org.rsmod.game.inv.InvObj(sobjs.dragon_dagger_p), null))
+            assertEquals(
+                5,
+                poison.poisonOf(org.rsmod.game.inv.InvObj(sobjs.dragon_spear_p_plus), null),
+            )
+            assertNull(poison.poisonOf(org.rsmod.game.inv.InvObj(sobjs.dragon_dagger), null))
+            assertEquals(
+                4,
+                poison.poisonOf(org.rsmod.game.inv.InvObj(sobjs.abyssal_tentacle), null),
+            )
+        }
 
     @Test
     fun GameTestState.`power of death halves melee damage and only melee`() =

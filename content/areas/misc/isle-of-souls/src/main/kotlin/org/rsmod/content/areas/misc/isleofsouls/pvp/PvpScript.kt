@@ -3,6 +3,7 @@ package org.rsmod.content.areas.misc.isleofsouls.pvp
 import jakarta.inject.Inject
 import java.util.WeakHashMap
 import org.rsmod.api.combat.PvpRules
+import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.death.PlayerDeathEvents
 import org.rsmod.api.player.output.ClientScripts
 import org.rsmod.api.player.output.MiscOutput
@@ -38,6 +39,9 @@ object PvpTimers : TimerReferences() {
  *   [PvpOverlayScripts]. It shows [OVERLAY_LEVEL], whose combat range covers every level.
  * - **Skull:** an attack gives the attacker the [PvpSkull], refreshed by each attack, unless it
  *   answers an attack the target started ([PvpFights]).
+ * - **Skull prevention:** with the client's "PK Skull Prevention" setting on, an attack that would
+ *   skull an unskulled attacker is refused; answering an attack, or attacking while already skulled
+ *   (by an earlier attack or the amulet of avarice), still works.
  * - **Death:** nothing is dropped when a player dies, to a player or not; [PvpSkull] ends with it.
  */
 class PvpScript
@@ -89,8 +93,20 @@ constructor(
         if (team != null && team.id == teams.teamOf(target)?.id) {
             return "You can't attack your own teammates."
         }
+        if (wouldSkull(attacker, target) && attacker.skullPrevention) {
+            return SKULL_PREVENTED_MESSAGE
+        }
         return null
     }
+
+    /**
+     * Whether attacking [target] now would give [attacker] a skull they do not have: not an answer
+     * to [target]'s attack, and no skull icon already showing.
+     */
+    private fun wouldSkull(attacker: Player, target: Player): Boolean =
+        !skull.active(attacker) &&
+            attacker.skullIcon == null &&
+            !fights.isRetaliation(attacker, target)
 
     /** Keeps the Attack option and the skull timer right for [player]. */
     fun tick(player: Player) {
@@ -110,8 +126,15 @@ constructor(
         ClientScripts.combatWildernessTransmit(player, if (show) 1 else 0)
     }
 
+    private val Player.skullPrevention: Boolean
+        get() = vars[varbits.skull_prevent] == 1
+
     companion object {
         /** The level the overlay shows: 126 is the most, and its range then covers every level. */
         const val OVERLAY_LEVEL = 126
+
+        /** Our own wording; the game's exact message for this is not known. */
+        const val SKULL_PREVENTED_MESSAGE =
+            "You can't attack players without being skulled while PK Skull Prevention is on."
     }
 }

@@ -262,7 +262,7 @@ window.ISLE_RELICS = {
         "Its kills and drops are yours. It never attacks players, works alongside an Arceuus thrall, and leaves when you die or log out."
       ],
       use: ["<i>Summon</i> and <i>Dismiss</i> on the horn call and send away the guardian. <i>Toggle-modes</i> switches the area attack off and on, and <i>Change-outfit</i> changes how it looks."],
-      notes: ["The real guardian's look can't be shown in this game version, so it appears as a Kourend royal guard or a white knight."]
+      notes: ["It appears as the hooded guardian from the game's files; Change-outfit switches it to a Kourend royal guard or a white knight."]
     },
     "Last Stand": {
       tracker: "Last Stand (tier 8)",

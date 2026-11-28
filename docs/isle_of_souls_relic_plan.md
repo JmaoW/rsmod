@@ -10,7 +10,9 @@ to keep, change or cut. Source:
 Tier layout and point thresholds match `RelicData.kt` (cache struct data).
 
 How to use this doc: every relic has a **Mini-league change** line. Fill it in as we decide.
-The **Status** line is the current state in rsmod as of 2026-10-05 (from the project notes).
+The **Status** line is the current state in rsmod as of 2026-10-05 (from the project notes),
+with the stale ones brought up to date on 2026-11-27 (the tier 1 and 4 passives, Corner Cutter).
+Still not built on 2026-11-27: Clue Compass, Bank Heist, Fairy's Flight and Pocket Kingdom.
 
 Legend for status: ✅ implemented, 🟡 partly implemented, ❌ not implemented.
 
@@ -41,8 +43,9 @@ The first relic is chosen after the tutorial; later ones unlock at the point thr
 - Items from eligible sources are 2x as common.
 - Run energy never drains while running.
 
-**Passive status:** 🟡 XP multiplier ✅. Drop multiplier, farming ticks, minigame points, run
-drain and clue boxes ❌.
+**Passive status:** 🟡 XP multiplier ✅. Drop multiplier ✅ (`LeagueRelicTracker.dropMultiplier`,
+the event settings' `dropByRelicTier`). No run drain ✅ (2026-10-08, `RunDrainMod`). Farming
+ticks, minigame points and clue boxes not checked on 2026-11-27.
 
 ### Power Miner
 - Grants an Echo pickaxe (non-degradable, no requirements).
@@ -99,7 +102,10 @@ requirement, and no burning ✅. Every fish is auto-cooked (the wiki says 50%, t
 - Double quantities of pyramid tops, hallowed marks, Brimhaven vouchers, and crystal shards from
   the Prifddinas Agility Course.
 
-**Status:** 🟡 Greaves granted; no effects (no agility content). ❌
+**Status:** ✅ Built 2026-10-09 (`relics/LeagueCornerCutter.kt`, see `isle_of_souls_agility_plan.md`):
+running XP from the greaves, every check succeeds, laps count twice with 25% bonus XP, marks of grace
+come with 10,000 coins. Pyramid tops, hallowed marks and shards have no source on the isle; arena
+vouchers are not doubled.
 **Mini-league change:** _TBD_
 
 ### Friendly Forager
@@ -175,7 +181,8 @@ robbery counts every npc of the same target within five tiles of the one clicked
 - Items from eligible sources are 5x as common.
 - Minigame points are boosted 8x.
 
-**Passive status:** ❌
+**Passive status:** 🟡 Drop multiplier ✅ (20x by default, set by the event settings'
+`dropByRelicTier`, replacing tier 1's rather than stacking). Minigame points ❌.
 
 ### Golden God
 - High and Low Alchemy have no rune cost or level requirement.
@@ -349,7 +356,7 @@ with ultracompost. The Hespori is not replanted.
 - Does not work in PvP; works inside The Gauntlet.
 - Horn can be retrieved from The Sage if lost.
 
-**Status:** ✅ Built 2026-11-03 (`LeagueGuardian`): the cache's Guardian horn summons a follower for 30 minutes that hits the player's target every 4 ticks with its weakest style (45,000 accuracy roll, 5-13 damage), with the area attack on ranged/magic (Toggle-modes switches it off). The cache's `league_guardian` npc has no model, so the user chose a female Kourend royal guard to stand in; Change-outfit cycles royal guard (female, male) and white knight. **Guesses:** the area attack reaches npcs within one tile of the target; the guardian hits from where it stands like the Arceuus thralls; Toggle-modes and the outfit are not saved over logout; auto-summon and Echo Cuthbert are not built. Uses the cache's own guardian cast animation, projectiles and summon animation. Check in client.
+**Status:** ✅ Built 2026-11-03 (`LeagueGuardian`): the cache's Guardian horn summons a follower for 30 minutes that hits the player's target every 4 ticks with its weakest style (45,000 accuracy roll, 5-13 damage), with the area attack on ranged/magic (Toggle-modes switches it off). It wears the cache's own `league_guardian` look (a hooded purple robe and mace; switched 2026-11-27, it was first thought to have no model). That type has no name or stand/walk animations, so `GuardianNpcEdits` gives it "Guardian", its own idle (`trailblazer_guardian_01_idle_01`) and the human walk/run (all on the human skeleton); needs packCache. Change-outfit cycles it, royal guard (female, male) and white knight. Melee now always plays its punch (it used to play the target's attack animation). **Guesses:** the area attack reaches npcs within one tile of the target; the guardian hits from where it stands like the Arceuus thralls; Toggle-modes and the outfit are not saved over logout; auto-summon and Echo Cuthbert are not built. Uses the cache's own guardian cast animation, projectiles and summon animation. Check in client.
 **Mini-league change:** _TBD_
 
 ### Last Stand
