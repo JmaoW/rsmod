@@ -1,0 +1,195 @@
+{
+  "version": "1.11.19",
+  "source": "https://raw.githubusercontent.com/runelite/static.runelite.net/cea91b9921a3647683ba8a5c22ec75c752c91b07/bootstrap.json (Windows amd64 artifacts, launch order)",
+  "clientJvmArguments": [
+    "-XX:+DisableAttachMechanism",
+    "-Xmx768m",
+    "-Xss2m",
+    "-XX:CompileThreshold=1500",
+    "-Dsun.java2d.d3d=true",
+    "-Dsun.java2d.opengl=false",
+    "-Drunelite.launcher.version=2.7.4-SNAPSHOT"
+  ],
+  "artifacts": [
+    {
+      "name": "client-1.11.19.jar",
+      "url": "https://repo.runelite.net/net/runelite/client/1.11.19/client-1.11.19.jar",
+      "size": 5208013,
+      "hash": "b23aaeb7f93d9efc9954238f475686d7d664a3227cd9188897921c81bb7ca71b"
+    },
+    {
+      "name": "slf4j-api-1.7.25.jar",
+      "url": "https://repo.runelite.net/org/slf4j/slf4j-api/1.7.25/slf4j-api-1.7.25.jar",
+      "size": 41203,
+      "hash": "18c4a0095d5c1da6b817592e767bb23d29dd2f560ad74df75ff3961dbde25b79"
+    },
+    {
+      "name": "logback-classic-1.2.9.jar",
+      "url": "https://repo.runelite.net/ch/qos/logback/logback-classic/1.2.9/logback-classic-1.2.9.jar",
+      "size": 233855,
+      "hash": "ad745cc243805800d1ebbf5b7deba03b37c95885e6bce71335a73f7d6d0f14ee"
+    },
+    {
+      "name": "logback-core-1.2.9.jar",
+      "url": "https://repo.runelite.net/ch/qos/logback/logback-core/1.2.9/logback-core-1.2.9.jar",
+      "size": 454201,
+      "hash": "4a9ef7ed809b1fbc6992bf87d404087c247e7a9766e25bb84377b58ed5c9eb58"
+    },
+    {
+      "name": "jopt-simple-5.0.1.jar",
+      "url": "https://repo.runelite.net/net/sf/jopt-simple/jopt-simple/5.0.1/jopt-simple-5.0.1.jar",
+      "size": 78826,
+      "hash": "9f0c8d50fa4b79b6ff1502dbec8502179d6b9497cacbe17a13074001aed537ec"
+    },
+    {
+      "name": "guava-23.2-jre.jar",
+      "url": "https://repo.runelite.net/com/google/guava/guava/23.2-jre/guava-23.2-jre.jar",
+      "size": 2649860,
+      "hash": "5be9a7d05ba0ccd74708bc8018ae412255f85843c0b92302e9b9befa6ed52564"
+    },
+    {
+      "name": "guice-4.1.0-no_aop.jar",
+      "url": "https://repo.runelite.net/com/google/inject/guice/4.1.0/guice-4.1.0-no_aop.jar",
+      "size": 428603,
+      "hash": "9264c6931c431e928dc64adc842584d5f57d17b2f3aff29221f2b3fdea673dad"
+    },
+    {
+      "name": "javax.inject-1.jar",
+      "url": "https://repo.runelite.net/javax/inject/javax.inject/1/javax.inject-1.jar",
+      "size": 2497,
+      "hash": "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff"
+    },
+    {
+      "name": "aopalliance-1.0.jar",
+      "url": "https://repo.runelite.net/aopalliance/aopalliance/1.0/aopalliance-1.0.jar",
+      "size": 4467,
+      "hash": "0addec670fedcd3f113c5c8091d783280d23f75e3acb841b61a9cdb079376a08"
+    },
+    {
+      "name": "gson-2.8.5.jar",
+      "url": "https://repo.runelite.net/com/google/code/gson/gson/2.8.5/gson-2.8.5.jar",
+      "size": 241622,
+      "hash": "233a0149fc365c9f6edbd683cfe266b19bdc773be98eabdaf6b3c924b48e7d81"
+    },
+    {
+      "name": "flatlaf-3.2.5-rl4.jar",
+      "url": "https://repo.runelite.net/net/runelite/flatlaf/3.2.5-rl4/flatlaf-3.2.5-rl4.jar",
+      "size": 792432,
+      "hash": "c518fa0427c7f6029b115541c0dbcf633fc89a65467f8472c52bb71fe18b559c"
+    },
+    {
+      "name": "commons-text-1.2.jar",
+      "url": "https://repo.runelite.net/org/apache/commons/commons-text/1.2/commons-text-1.2.jar",
+      "size": 136544,
+      "hash": "d4a57bbc1627da7c391308fd0fe910b83170fb66afd117236a5b111d2db1590b"
+    },
+    {
+      "name": "commons-lang3-3.7.jar",
+      "url": "https://repo.runelite.net/org/apache/commons/commons-lang3/3.7/commons-lang3-3.7.jar",
+      "size": 499634,
+      "hash": "6e8dc31e046508d9953c96534edf0c2e0bfe6f468966b5b842b3f87e43b6a847"
+    },
+    {
+      "name": "jna-5.9.0.jar",
+      "url": "https://repo.runelite.net/net/java/dev/jna/jna/5.9.0/jna-5.9.0.jar",
+      "size": 1729586,
+      "hash": "eafcc780b445434d3c5ae7fa2fb6665de1a7560d537d2c408a8e80cd14d27161"
+    },
+    {
+      "name": "jna-platform-5.9.0.jar",
+      "url": "https://repo.runelite.net/net/java/dev/jna/jna-platform/5.9.0/jna-platform-5.9.0.jar",
+      "size": 1343236,
+      "hash": "1903bc6d87f3ab92023957b91f45a9c8eb3515bad030356ce977201e5141b724"
+    },
+    {
+      "name": "jsr305-3.0.2.jar",
+      "url": "https://repo.runelite.net/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar",
+      "size": 19936,
+      "hash": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7"
+    },
+    {
+      "name": "protobuf-javalite-3.21.12.jar",
+      "url": "https://repo.runelite.net/com/google/protobuf/protobuf-javalite/3.21.12/protobuf-javalite-3.21.12.jar",
+      "size": 703181,
+      "hash": "cf678ab3fbc992f4b4654a86c03557c21904d635202b67688fcb2eca442c2d40"
+    },
+    {
+      "name": "rlawt-1.5.jar",
+      "url": "https://repo.runelite.net/net/runelite/rlawt/1.5/rlawt-1.5.jar",
+      "size": 224334,
+      "hash": "7cbd7be5f54ed884c6c8668c6b76c69a42d2e6bcdc5161d9e5cb5a29ef058831"
+    },
+    {
+      "name": "lwjgl-3.3.2.jar",
+      "url": "https://repo.runelite.net/org/lwjgl/lwjgl/3.3.2/lwjgl-3.3.2.jar",
+      "size": 786196,
+      "hash": "f8016606e74f3cafd63eae07b1331f903f999c9f40726c838399a144c3809217"
+    },
+    {
+      "name": "lwjgl-3.3.2-natives-windows.jar",
+      "url": "https://repo.runelite.net/org/lwjgl/lwjgl/3.3.2/lwjgl-3.3.2-natives-windows.jar",
+      "size": 164993,
+      "hash": "ebc65354b64a33659cc642446dc15c6d62a4bd0ae15c9a6a4a3adbcd71f1f690"
+    },
+    {
+      "name": "lwjgl-opengl-3.3.2.jar",
+      "url": "https://repo.runelite.net/org/lwjgl/lwjgl-opengl/3.3.2/lwjgl-opengl-3.3.2.jar",
+      "size": 928871,
+      "hash": "0ebaaf92d306c946ce9d3db25496b9068b7aab782b15966be2544b6a24838038"
+    },
+    {
+      "name": "lwjgl-opengl-3.3.2-natives-windows.jar",
+      "url": "https://repo.runelite.net/org/lwjgl/lwjgl-opengl/3.3.2/lwjgl-opengl-3.3.2-natives-windows.jar",
+      "size": 101530,
+      "hash": "0275a42f91c6bc5f08bdc1f7c7e263058cc99dbed7c710a025e4ad175e9a0edd"
+    },
+    {
+      "name": "lwjgl-opencl-3.3.2.jar",
+      "url": "https://repo.runelite.net/org/lwjgl/lwjgl-opencl/3.3.2/lwjgl-opencl-3.3.2.jar",
+      "size": 238152,
+      "hash": "da0392abcea5121f5edd9042012600584ac628f4a18fcf5c1bce60f3f9f6a33a"
+    },
+    {
+      "name": "injected-client-1.11.19.jar",
+      "url": "https://repo.runelite.net/net/runelite/injected-client/1.11.19/injected-client-1.11.19.jar",
+      "size": 3877868,
+      "hash": "08ff91ff077a42e01bcf28951b21a64d2760fcdb6f618db8890d3a234c1179ca"
+    },
+    {
+      "name": "json-20090211.jar",
+      "url": "https://repo.runelite.net/org/json/json/20090211/json-20090211.jar",
+      "size": 45944,
+      "hash": "055be110a570f9cda3eba8d70a006ff46c77a048bc67868524879211c48b330a"
+    },
+    {
+      "name": "http-api-1.2.21.jar",
+      "url": "https://repo.runelite.net/net/runelite/arn/http-api/1.2.21/http-api-1.2.21.jar",
+      "size": 42859,
+      "hash": "cc3cc5e3c1aab5b99dbc2d4d3c85ad16a09feb3d2eb8e5f54bc77b81dea5bb86"
+    },
+    {
+      "name": "okhttp-3.14.9.jar",
+      "url": "https://repo.runelite.net/com/squareup/okhttp3/okhttp/3.14.9/okhttp-3.14.9.jar",
+      "size": 430488,
+      "hash": "2570fab55515cbf881d7a4ceef49fc515490bc027057e666776a2832465aeca0"
+    },
+    {
+      "name": "okio-1.17.2.jar",
+      "url": "https://repo.runelite.net/com/squareup/okio/okio/1.17.2/okio-1.17.2.jar",
+      "size": 91980,
+      "hash": "f80ce42d2ffac47ad4c47e1d6f980d604d247ceb1a886705cf4581ab0c9fe2b8"
+    },
+    {
+      "name": "discord-1.4.jar",
+      "url": "https://repo.runelite.net/net/runelite/discord/1.4/discord-1.4.jar",
+      "size": 681590,
+      "hash": "6409723fd13496386dfb1335a9794dc0919db6132522f2b7486d6734fc5df6e5"
+    },
+    {
+      "name": "runelite-api-1.11.19-runtime.jar",
+      "url": "https://repo.runelite.net/net/runelite/runelite-api/1.11.19/runelite-api-1.11.19-runtime.jar",
+      "size": 266154,
+      "hash": "b3b17176fcf4776999b07dbfe85a2da7fb45b5148e7126cfa04f44d6f6872c81"
+    }
+  ]
+}
