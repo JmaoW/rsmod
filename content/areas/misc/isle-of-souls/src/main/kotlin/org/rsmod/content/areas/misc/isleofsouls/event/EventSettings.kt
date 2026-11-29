@@ -365,11 +365,14 @@ class EventSettings(
                     whole("minCombatLevel", atLeast = 0, path = path) ?: default.minCombatLevel,
                 minDamageShare = chance("minDamageShare", default.minDamageShare),
                 potionChance = chance("potionChance", default.potionChance),
-                hitpointsPerFish =
-                    number("hitpointsPerFish", above = 0.0, path = path)
-                        ?: default.hitpointsPerFish,
-                hitpointsPerKit =
-                    number("hitpointsPerKit", above = 0.0, path = path) ?: default.hitpointsPerKit,
+                foodBelow = whole("foodBelow", atLeast = 0, path = path) ?: default.foodBelow,
+                potionsBelow =
+                    whole("potionsBelow", atLeast = 0, path = path) ?: default.potionsBelow,
+                hitpointsPerStockpile =
+                    number("hitpointsPerStockpile", above = 0.0, path = path)
+                        ?: default.hitpointsPerStockpile,
+                stockpileCount =
+                    whole("stockpileCount", atLeast = 1, path = path) ?: default.stockpileCount,
                 wranglerFoodMultiplier =
                     number("wranglerFoodMultiplier", above = 0.0, path = path)
                         ?: default.wranglerFoodMultiplier,

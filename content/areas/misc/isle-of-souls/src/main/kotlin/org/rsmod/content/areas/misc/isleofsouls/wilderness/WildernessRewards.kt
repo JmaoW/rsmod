@@ -146,7 +146,7 @@ constructor(
             }
             // These drops skip `NpcDeath`, so the loot tracker must be told about them here.
             npcDeath.sendLootTracker(player, npc, kept)
-            eventBus.publish(NpcDropEvents.Rolled(npc, player, kept))
+            eventBus.publish(NpcDropEvents.Rolled(npc, player, kept, at))
         }
     }
 

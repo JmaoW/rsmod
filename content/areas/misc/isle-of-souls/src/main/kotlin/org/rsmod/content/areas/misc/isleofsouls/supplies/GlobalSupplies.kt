@@ -22,6 +22,7 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.queue.WorldQueueList
 import org.rsmod.game.type.obj.ObjTypeList
+import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -38,17 +39,19 @@ import org.rsmod.plugin.scripts.ScriptContext
  * - **Sustain layer** (unnoted). Each roll is 1-3 cooked food (by combat level: lobster or
  *   swordfish, monkfish or shark, shark or karambwan at 200+) and a 25% chance of a prayer potion
  *   or super restore. A kill rolls hitpoints / 150 times: capped at once (so a chance below 150
- *   hitpoints) and at twice for a boss.
- * - **Stockpile layer** (noted), with the same chance as one roll: hitpoints / 125 raw fish and
- *   hitpoints / 500 potion kits (a grimy herb and its secondary: prayer, super restore or Saradomin
- *   brew). Fish and kits step down to ones the player can cook or make. Animal Wrangler gets the
- *   fish cooked, 1.5 times as many and whatever their Cooking level; Friendly Forager gets
- *   unfinished potions in place of the grimy herbs.
+ *   hitpoints) and at twice for a boss. It only tops a player up: no food while they carry 3 or
+ *   more pieces of food, no potion while they carry 2 or more prayer potions and super restores.
+ * - **Stockpile layer** (noted), rare: a chance of hitpoints / 25,000 per kill. It is always 50 raw
+ *   fish of one kind and 50 of one potion kit (a grimy herb and its secondary: prayer, super
+ *   restore or Saradomin brew). Fish and kits step down to ones the player can cook or make. Animal
+ *   Wrangler gets the fish cooked, 1.5 times as many and whatever their Cooking level; Friendly
+ *   Forager gets unfinished potions in place of the grimy herbs.
  * - **Bosses** ([GlobalSupplyTables.bosses]) add their bonus potions and count towards a supply
  *   crate every 10 boss kills (any bosses).
  *
- * The drops land under the player they are for, visible only to them at first, and join that kill
- * in the loot tracker. The relics' drop boost never applies, and nothing is announced.
+ * The sustain drops land under the player they are for and the stockpile on the tile of the kill's
+ * own loot, both visible only to that player at first, and join that kill in the loot tracker. The
+ * relics' drop boost never applies, and nothing is announced.
  */
 class GlobalSupplies
 @Inject
@@ -64,18 +67,21 @@ constructor(
     private val mapClock: MapClock,
 ) : PluginScript() {
     /** A death being handed out: who earned a roll and who has had theirs. */
-    private class Death(val cycle: Int, val qualified: List<Player>) {
+    private class Death(val cycle: Int, val qualified: List<Player>, val dropAt: CoordGrid?) {
         val done = HashSet<Player>()
     }
 
     private val deaths = HashMap<Npc, Death>()
 
     override fun ScriptContext.startup() {
-        onEvent<NpcDropEvents.Rolled> { onRolled(npc, hero, drops) }
+        onEvent<NpcDropEvents.Rolled> { onRolled(npc, hero, drops, dropAt) }
     }
 
-    /** [hero] got [drops] from [npc]'s table (once per player the kill's loot went to). */
-    fun onRolled(npc: Npc, hero: Player, drops: List<DropResult>) {
+    /**
+     * [hero] got [drops] from [npc]'s table (once per player the kill's loot went to), put on
+     * [dropAt] (`null` when handed straight to them).
+     */
+    fun onRolled(npc: Npc, hero: Player, drops: List<DropResult>, dropAt: CoordGrid? = null) {
         val settings = EventSettings.current.supplies
         if (!settings.enabled) {
             return
@@ -86,7 +92,7 @@ constructor(
         }
         val heroes = npc.heroPoints.toMutableList().filter { it.points > 0 }
         if (heroes.isEmpty()) {
-            give(hero, npc, target, settings, sameKill = drops.isNotEmpty())
+            give(hero, npc, target, settings, dropAt, sameKill = drops.isNotEmpty())
             return
         }
 
@@ -98,7 +104,7 @@ constructor(
                 heroes
                     .filter { it.points >= need }
                     .mapNotNull { hero -> players.firstOrNull { it.uuid == hero.uuid } }
-            val created = Death(cycle, qualified)
+            val created = Death(cycle, qualified, dropAt)
             deaths[npc] = created
             death = created
             // Whoever earned a roll but was not given loot of the kill (most kills give it to the
@@ -106,7 +112,8 @@ constructor(
             worldQueues.add(1) {
                 for (player in created.qualified) {
                     if (created.done.add(player)) {
-                        give(player, npc, target, EventSettings.current.supplies, sameKill = false)
+                        val settingsNow = EventSettings.current.supplies
+                        give(player, npc, target, settingsNow, created.dropAt, sameKill = false)
                     }
                 }
                 if (deaths[npc] === created) {
@@ -115,7 +122,7 @@ constructor(
             }
         }
         if (hero in death.qualified && death.done.add(hero)) {
-            give(hero, npc, target, settings, sameKill = drops.isNotEmpty())
+            give(hero, npc, target, settings, death.dropAt, sameKill = drops.isNotEmpty())
         }
     }
 
@@ -135,6 +142,7 @@ constructor(
         npc: Npc,
         target: SupplyTarget,
         settings: SupplySettings,
+        dropAt: CoordGrid?,
         sameKill: Boolean,
     ) {
         if (exclusions.isExcluded(player)) {
@@ -146,8 +154,11 @@ constructor(
                 herbloreLevel = player.herbloreLvl,
                 wrangler = relics.isChosen(player, RelicItem.AnimalWrangler),
                 forager = relics.isChosen(player, RelicItem.FriendlyForager),
+                foodCarried = foodCarried(player),
+                potionsCarried = potionsCarried(player),
             )
-        val drops = roller.roll(target, recipient, settings).toMutableList()
+        val roll = roller.roll(target, recipient, settings)
+        val drops = roll.sustain.toMutableList()
         if (target.boss != null && settings.crateEvery > 0) {
             val kills = player.vars[supply_varps.boss_kills] + 1
             VarPlayerIntMapSetter.set(player, supply_varps.boss_kills, kills)
@@ -158,13 +169,32 @@ constructor(
                 player.mes("You find a supply crate among the loot.")
             }
         }
-        if (drops.isEmpty()) {
+        if (drops.isEmpty() && roll.stockpile.isEmpty()) {
             return
         }
         val duration = player.lootDropDuration ?: constants.lootdrop_duration
         for (drop in drops) {
             objRepo.add(drop.obj, player.coords, duration, player, count = drop.count)
         }
-        npcDeath.sendLootTracker(player, npc, drops, sameKill)
+        // The stockpile joins the kill's own loot (under the player if it was handed over).
+        val lootTile = dropAt ?: player.coords
+        for (drop in roll.stockpile) {
+            objRepo.add(drop.obj, lootTile, duration, player, count = drop.count)
+        }
+        npcDeath.sendLootTracker(player, npc, drops + roll.stockpile, sameKill)
+    }
+
+    /** The pieces of food in [player]'s pack: unnoted items whose first option is "Eat". */
+    private fun foodCarried(player: Player): Int =
+        player.inv.objs.sumOf { obj ->
+            if (obj == null) return@sumOf 0
+            val type = objTypes[obj]
+            if (type.certtemplate <= 0 && type.iop.getOrNull(0) == "Eat") obj.count else 0
+        }
+
+    /** The prayer potions and super restores in [player]'s pack, of any dose. */
+    private fun potionsCarried(player: Player): Int {
+        val doses = GlobalSupplyTables.sustainPotionDoses.map { it.id }.toSet()
+        return player.inv.objs.sumOf { obj -> if (obj != null && obj.id in doses) obj.count else 0 }
     }
 }

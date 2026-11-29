@@ -66,6 +66,14 @@ object SupplyObjs : ObjReferences() {
     val super_combat = find("4dose2combat")
     val super_strength = find("4dose2strength")
     val ranging_potion = find("4doserangerspotion")
+
+    // The lower doses, counted with the four-dose ones when the sustain layer checks a pack.
+    val prayer_potion3 = find("3doseprayerrestore")
+    val prayer_potion2 = find("2doseprayerrestore")
+    val prayer_potion1 = find("1doseprayerrestore")
+    val super_restore3 = find("3dose2restore")
+    val super_restore2 = find("2dose2restore")
+    val super_restore1 = find("1dose2restore")
 }
 
 object SupplyNpcs : NpcReferences() {

@@ -27,6 +27,7 @@ import org.rsmod.content.areas.misc.isleofsouls.supplies.SupplyObjs as o
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.skills.cooking.scripts.Cooking
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.inv.InvObj
 import org.rsmod.game.queue.WorldQueueList
 import org.rsmod.game.type.inv.InvTypeList
 import org.rsmod.game.type.npc.UnpackedNpcType
@@ -69,6 +70,24 @@ class GlobalSuppliesTest {
         override fun randomDouble(): Double = 0.999
     }
 
+    /** Every chance hits, but every pick takes the last entry. */
+    private object LastPicks : GameRandom {
+        override fun of(maxExclusive: Int): Int = maxExclusive - 1
+
+        override fun of(minInclusive: Int, maxInclusive: Int): Int = maxInclusive
+
+        override fun randomDouble(): Double = 0.0
+    }
+
+    /** Picks take the first entry and every chance draws [draw]. */
+    private class Fixed(val draw: Double) : GameRandom {
+        override fun of(maxExclusive: Int): Int = 0
+
+        override fun of(minInclusive: Int, maxInclusive: Int): Int = minInclusive
+
+        override fun randomDouble(): Double = draw
+    }
+
     private val settings = SupplySettings()
 
     private val vorkath = GlobalSupplyTables.boss("Vorkath")
@@ -79,9 +98,15 @@ class GlobalSuppliesTest {
         recipient: SupplyRecipient = SupplyRecipient(cookingLevel = 99, herbloreLevel = 99),
         settings: SupplySettings = this@GlobalSuppliesTest.settings,
     ): Map<Int, Int> =
-        GlobalSupplyRoller(random, objTypes).roll(target, recipient, settings).associate {
+        GlobalSupplyRoller(random, objTypes).roll(target, recipient, settings).all.associate {
             it.obj.id to it.count
         }
+
+    /** Settings with the stockpile on every kill (a chance of hitpoints / 1, capped at 1). */
+    private val alwaysStockpile = """{ "supplies": { "hitpointsPerStockpile": 1 } }"""
+
+    /** Settings with no stockpile on any kill a test makes. */
+    private val neverStockpile = """{ "supplies": { "hitpointsPerStockpile": 1e12 } }"""
 
     private fun GameTestScope.noted(obj: ObjType): Int = objTypes.cert(objTypes[obj]).id
 
@@ -123,11 +148,61 @@ class GlobalSuppliesTest {
             // Sustain: one roll of 1 monkfish (low pick) and a prayer potion (the 25% hit).
             assertEquals(1, drops[o.monkfish.id])
             assertEquals(1, drops[o.prayer_potion.id])
-            // Stockpile: 150 / 125 = 1.2 -> 2 noted raw monkfish; 150 / 500 -> 1 prayer kit.
-            assertEquals(2, drops[noted(o.raw_monkfish)])
-            assertEquals(1, drops[noted(o.grimy_ranarr)])
-            assertEquals(1, drops[noted(o.snape_grass)])
+            // Stockpile (the low random hits its 150 / 25,000): 50 of each item, always.
+            assertEquals(50, drops[noted(o.raw_monkfish)])
+            assertEquals(50, drops[noted(o.grimy_ranarr)])
+            assertEquals(50, drops[noted(o.snape_grass)])
             assertEquals(5, drops.size, "nothing else: $drops")
+        }
+
+    @Test
+    fun GameTestState.`the stockpile chance is hitpoints over 25,000`() = runSuppliesTest {
+        assertEquals(0.006, GlobalSupplyRoller.stockpileChance(150, settings), 1e-9)
+        assertEquals(0.03, GlobalSupplyRoller.stockpileChance(750, settings), 1e-9)
+        assertEquals(1.0, GlobalSupplyRoller.stockpileChance(30_000, settings))
+        val demon = SupplyTarget(hitpoints = 150, combatLevel = 124, boss = null)
+        val hit = roll(Fixed(0.0059), demon)
+        assertEquals(50, hit[noted(o.raw_monkfish)], "a draw under 0.6% hits: $hit")
+        val miss = roll(Fixed(0.0061), demon)
+        assertNull(miss[noted(o.raw_monkfish)], "a draw over 0.6% misses: $miss")
+        assertEquals(1, miss[o.monkfish.id], "the sustain roll still comes")
+    }
+
+    @Test
+    fun GameTestState.`the sustain layer only gives food and potions to a player low on them`() =
+        runSuppliesTest {
+            val demon = SupplyTarget(hitpoints = 150, combatLevel = 124, boss = null)
+            fun carrying(food: Int, potions: Int) =
+                roll(
+                    Low,
+                    demon,
+                    SupplyRecipient(
+                        cookingLevel = 99,
+                        herbloreLevel = 99,
+                        foodCarried = food,
+                        potionsCarried = potions,
+                    ),
+                )
+
+            val stocked = carrying(food = 3, potions = 2)
+            assertNull(stocked[o.monkfish.id], "3 food is enough")
+            assertNull(stocked[o.prayer_potion.id], "2 potions are enough")
+            assertEquals(50, stocked[noted(o.raw_monkfish)], "the stockpile is never held back")
+
+            val low = carrying(food = 2, potions = 1)
+            assertEquals(1, low[o.monkfish.id])
+            assertEquals(1, low[o.prayer_potion.id])
+
+            val boss = SupplyTarget(hitpoints = 750, combatLevel = 732, boss = vorkath)
+            val bonuses =
+                roll(Low, boss, SupplyRecipient(99, 99, foodCarried = 28, potionsCarried = 28))
+            assertNull(bonuses[o.shark.id])
+            assertEquals(1, bonuses[o.anti_venom.id], "a boss's bonus potions still come")
+
+            val off = SupplySettings(foodBelow = 0, potionsBelow = 0)
+            val none = roll(Low, demon, settings = off)
+            assertNull(none[o.monkfish.id])
+            assertNull(none[o.prayer_potion.id])
         }
 
     @Test
@@ -139,7 +214,7 @@ class GlobalSuppliesTest {
         // The low random hits it: lobster tier for combat 50-99.
         val drops = roll(Low, SupplyTarget(hitpoints = 60, combatLevel = 70, boss = null))
         assertEquals(1, drops[o.lobster.id])
-        assertEquals(1, drops[noted(o.raw_lobster)])
+        assertEquals(50, drops[noted(o.raw_lobster)])
     }
 
     @Test
@@ -149,8 +224,8 @@ class GlobalSuppliesTest {
             val low = roll(Low, target)
             assertEquals(2, low[o.shark.id], "two rolls of one shark")
             assertEquals(2, low[o.prayer_potion.id])
-            assertEquals(6, low[noted(o.raw_shark)], "750 / 125 raw fish")
-            assertEquals(2, low[noted(o.grimy_ranarr)], "1.5 kits, the half hit")
+            assertEquals(50, low[noted(o.raw_shark)])
+            assertEquals(50, low[noted(o.grimy_ranarr)])
             assertEquals(1, low[o.extended_super_antifire.id])
             assertEquals(1, low[o.anti_venom.id])
 
@@ -158,10 +233,16 @@ class GlobalSuppliesTest {
             assertEquals(6, high[o.karambwan.id], "two rolls of three (last pick)")
             assertNull(high[o.prayer_potion.id])
             assertNull(high[o.super_restore.id])
-            assertEquals(6, high[noted(o.raw_manta_ray)])
-            assertEquals(1, high[noted(o.grimy_toadflax)], "1.5 kits, the half missed: a brew")
-            assertEquals(1, high[noted(o.crushed_nest)])
+            assertTrue(
+                GlobalSupplyTables.fish.none { high.containsKey(noted(it.raw)) },
+                "the 3% stockpile missed: $high",
+            )
             assertNull(high[o.extended_super_antifire.id])
+
+            val last = roll(LastPicks, target)
+            assertEquals(50, last[noted(o.raw_manta_ray)])
+            assertEquals(50, last[noted(o.grimy_toadflax)], "the last kit: a brew")
+            assertEquals(50, last[noted(o.crushed_nest)])
         }
 
     @Test
@@ -170,14 +251,15 @@ class GlobalSuppliesTest {
             val target = SupplyTarget(hitpoints = 750, combatLevel = 732, boss = vorkath)
             val low = roll(Low, target, SupplyRecipient(cookingLevel = 50, herbloreLevel = 99))
             assertNull(low[noted(o.raw_shark)])
-            assertEquals(6, low[noted(o.raw_swordfish)], "shark (80) steps to swordfish (45)")
+            assertEquals(50, low[noted(o.raw_swordfish)], "shark (80) steps to swordfish (45)")
 
-            val high = roll(High, target, SupplyRecipient(cookingLevel = 99, herbloreLevel = 40))
+            val high =
+                roll(LastPicks, target, SupplyRecipient(cookingLevel = 99, herbloreLevel = 40))
             assertNull(high[noted(o.grimy_toadflax)])
-            assertEquals(1, high[noted(o.grimy_ranarr)], "brew (81) steps to prayer (38)")
+            assertEquals(50, high[noted(o.grimy_ranarr)], "brew (81) steps to prayer (38)")
 
-            val none = roll(High, target, SupplyRecipient(cookingLevel = 1, herbloreLevel = 2))
-            assertEquals(6, none[noted(o.raw_shrimps)], "shrimps at Cooking 1")
+            val none = roll(LastPicks, target, SupplyRecipient(cookingLevel = 1, herbloreLevel = 2))
+            assertEquals(50, none[noted(o.raw_shrimps)], "shrimps at Cooking 1")
             assertTrue(
                 GlobalSupplyTables.kits.none { none.containsKey(noted(it.grimy)) },
                 "no kit below Herblore 3",
@@ -198,11 +280,11 @@ class GlobalSuppliesTest {
                 )
             val drops = roll(Low, target, relics)
             val cooked = Cooking.recipe(o.raw_shark)!!.cooked
-            assertEquals(9, drops[noted(cooked)], "6 x 1.5, cooked whatever the level")
+            assertEquals(75, drops[noted(cooked)], "50 x 1.5, cooked whatever the level")
             assertNull(drops[noted(o.raw_shark)])
-            assertEquals(2, drops[noted(o.ranarr_unf)])
+            assertEquals(50, drops[noted(o.ranarr_unf)])
             assertNull(drops[noted(o.grimy_ranarr)])
-            assertEquals(2, drops[noted(o.snape_grass)], "the secondaries still come")
+            assertEquals(50, drops[noted(o.snape_grass)], "the secondaries still come")
         }
 
     @Test
@@ -274,6 +356,80 @@ class GlobalSuppliesTest {
         }
 
     @Test
+    fun GameTestState.`the stockpile lands on the tile of the kill's own loot`() =
+        runSuppliesTest { deps ->
+            EventSettings.current = EventSettings.parse(alwaysStockpile)
+            val at = CoordGrid(0, 50, 50, 10, 10)
+            player.placeAt(at)
+            player.clearInv()
+            val lootTile = at.translateZ(2)
+            val demon = spawnNpc(lootTile, typeNamed("Abyssal demon"))
+            demon.heroPoints(player, 150)
+            deps.supplies.onRolled(demon, player, listOf(DropResult(objs.bones, 1)), lootTile)
+            val loot = groundAt(lootTile)
+            val fish = GlobalSupplyTables.fish.map { noted(it.raw) }
+            assertTrue(fish.any { loot[it] == 50 }, "50 noted fish with the loot: $loot")
+            val under = groundAt(player.coords)
+            assertTrue(fish.none { it in under }, "no stockpile under the player: $under")
+            assertTrue(under.isNotEmpty(), "the sustain food is still under the player")
+        }
+
+    @Test
+    fun GameTestState.`a helper's stockpile goes to the loot tile too`() = runSuppliesTest { deps ->
+        EventSettings.current = EventSettings.parse(alwaysStockpile)
+        val at = CoordGrid(0, 50, 50, 10, 10)
+        player.placeAt(at)
+        val helper = registerPlayer(at.translateX(3)).apply { observerUUID = uuid }
+        val lootTile = at.translateZ(2)
+        val demon = spawnNpc(lootTile, typeNamed("Abyssal demon"))
+        demon.heroPoints(player, 100)
+        demon.heroPoints(helper, 50)
+        deps.supplies.onRolled(demon, player, listOf(DropResult(objs.bones, 1)), lootTile)
+        advance(ticks = 2)
+        val fish = GlobalSupplyTables.fish.map { noted(it.raw) }
+        val forHelper =
+            objRepo.findAll(lootTile).toList().filter { it.type in fish && it.count == 50 }
+        assertEquals(2, forHelper.size, "one stockpile each on the loot tile: $forHelper")
+        assertTrue(fish.none { it in groundAt(helper.coords) })
+    }
+
+    @Test
+    fun GameTestState.`the script counts the food and potions in the pack`() =
+        runSuppliesTest { deps ->
+            EventSettings.current =
+                EventSettings.parse(
+                    """{ "supplies": { "potionChance": 1, "hitpointsPerStockpile": 1e12 } }"""
+                )
+            val at = CoordGrid(0, 50, 50, 10, 10)
+            player.placeAt(at)
+            player.clearInv()
+            player.inv[0] = InvObj(o.shark)
+            player.inv[1] = InvObj(o.lobster)
+            player.inv[2] = InvObj(o.karambwan)
+            player.inv[3] = InvObj(o.prayer_potion3)
+            player.inv[4] = InvObj(o.super_restore1)
+            // Noted food is not food to eat.
+            player.inv[5] = InvObj(objTypes.cert(objTypes[o.shark]), 10)
+            val demon = spawnNpc(at.translateZ(2), typeNamed("Abyssal demon"))
+            demon.heroPoints(player, 150)
+            deps.supplies.onRolled(demon, player, emptyList())
+            assertTrue(groundAt(player.coords).isEmpty(), "3 food and 2 potions are enough")
+
+            player.inv[2] = null
+            player.inv[4] = null
+            val again = spawnNpc(at.translateZ(2), typeNamed("Abyssal demon"))
+            again.heroPoints(player, 150)
+            deps.supplies.onRolled(again, player, emptyList())
+            val ground = groundAt(player.coords)
+            val food = GlobalSupplyTables.sustainFood(again.type.vislevel).map { it.obj.id }
+            assertTrue(food.any { it in ground }, "2 food is too few: $ground")
+            assertTrue(
+                GlobalSupplyTables.sustainPotions.any { it.id in ground },
+                "1 potion is too few: $ground",
+            )
+        }
+
+    @Test
     fun GameTestState.`turning the table off stops it`() = runSuppliesTest { deps ->
         EventSettings.current = EventSettings.parse("""{ "supplies": { "enabled": false } }""")
         val at = CoordGrid(0, 50, 50, 10, 10)
@@ -289,6 +445,7 @@ class GlobalSuppliesTest {
     fun GameTestState.`the tenth boss kill brings a supply crate`() = runSuppliesTest { deps ->
         val at = CoordGrid(0, 50, 50, 10, 10)
         player.placeAt(at)
+        EventSettings.current = EventSettings.parse(neverStockpile)
         VarPlayerIntMapSetter.set(player, supply_varps.boss_kills, 8)
         // A stand-in with no damage record (as Hespori's loot is rolled) goes to the hero.
         val first = Npc(typeNamed("Vorkath"), at)
@@ -311,7 +468,8 @@ class GlobalSuppliesTest {
         player.setCurrentLevel(stats.cooking, 1)
         val wrangler = RelicItem.AnimalWrangler
         VarPlayerIntMapSetter.set(player, RelicVarBits.selection[wrangler.tier], wrangler.option)
-        // Vorkath always rolls the stockpile (750 hitpoints), so his fish always come.
+        EventSettings.current = EventSettings.parse(alwaysStockpile)
+        // No loot tile (a stand-in kill): the stockpile lands under the player.
         deps.supplies.onRolled(Npc(typeNamed("Vorkath"), at), player, emptyList())
         val ground = groundAt(player.coords)
         assertFalse(GlobalSupplyTables.fish.any { ground.containsKey(noted(it.raw)) }, "$ground")
@@ -386,7 +544,26 @@ class GlobalSuppliesTest {
         assertEquals(0, read.supplies.crateEvery)
         assertEquals(30, read.supplies.rationMinutes)
         assertEquals(150.0, read.supplies.hitpointsPerRoll)
+        assertEquals(3, read.supplies.foodBelow)
+        assertEquals(2, read.supplies.potionsBelow)
+        assertEquals(25_000.0, read.supplies.hitpointsPerStockpile)
+        assertEquals(50, read.supplies.stockpileCount)
         assertEquals(listOf("supplies.typo"), read.unknownKeys)
+        val tuned =
+            EventSettings.parse(
+                """{ "supplies": { "foodBelow": 5, "potionsBelow": 0,
+                     "hitpointsPerStockpile": 10000, "stockpileCount": 25 } }"""
+            )
+        assertEquals(5, tuned.supplies.foodBelow)
+        assertEquals(0, tuned.supplies.potionsBelow)
+        assertEquals(10_000.0, tuned.supplies.hitpointsPerStockpile)
+        assertEquals(25, tuned.supplies.stockpileCount)
+        assertThrows(IllegalArgumentException::class.java) {
+            EventSettings.parse("""{ "supplies": { "stockpileCount": 0 } }""")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            EventSettings.parse("""{ "supplies": { "hitpointsPerStockpile": 0 } }""")
+        }
         assertThrows(IllegalArgumentException::class.java) {
             EventSettings.parse("""{ "supplies": { "potionChance": 2 } }""")
         }

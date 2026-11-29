@@ -4,6 +4,7 @@ import org.rsmod.events.UnboundEvent
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.type.obj.ObjType
+import org.rsmod.map.CoordGrid
 
 public class NpcDropEvents {
     /**
@@ -61,7 +62,15 @@ public class NpcDropEvents {
         public val drops: MutableList<DropResult>,
     ) : UnboundEvent
 
-    /** Published after a monster's drop table was rolled, with what it dropped for [hero]. */
-    public data class Rolled(val npc: Npc, val hero: Player, val drops: List<DropResult>) :
-        UnboundEvent
+    /**
+     * Published after a monster's drop table was rolled, with what it dropped for [hero]. [dropAt]
+     * is the tile the drops were put on, or `null` if they were not put on the ground (handed
+     * straight to the player).
+     */
+    public data class Rolled(
+        val npc: Npc,
+        val hero: Player,
+        val drops: List<DropResult>,
+        val dropAt: CoordGrid? = null,
+    ) : UnboundEvent
 }

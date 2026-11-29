@@ -57,7 +57,7 @@ constructor(
             }
             // These drops skip `NpcDeath`, so the loot tracker must be told about them here.
             npcDeath.sendLootTracker(player, boss, drops)
-            eventBus.publish(NpcDropEvents.Rolled(boss, player, drops))
+            eventBus.publish(NpcDropEvents.Rolled(boss, player, drops, at))
         }
     }
 }

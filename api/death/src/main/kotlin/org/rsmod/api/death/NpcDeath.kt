@@ -91,7 +91,7 @@ constructor(
             objRepo.add(drop.obj, dropCoords, duration, hero, count = drop.count)
         }
         sendLootTracker(hero, this, drops)
-        eventBus.publish(NpcDropEvents.Rolled(this, hero, drops))
+        eventBus.publish(NpcDropEvents.Rolled(this, hero, drops, dropCoords))
     }
 
     /**

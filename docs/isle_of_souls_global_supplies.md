@@ -35,11 +35,42 @@ Code: `content/areas/misc/isle-of-souls/.../supplies/`. Tests: `GlobalSuppliesTe
 - **Rolls per kill:** hitpoints ÷ 150. Ordinary monsters are capped at 1 roll, so a monster with
   fewer than 150 hitpoints has that fraction as its chance. Bosses are capped at **2** rolls. A
   fraction counts as the chance of one more roll.
+- **Only to top a player up** (changed 2026-11-28): no food while the player's pack holds **3 or
+  more** pieces of food (unnoted items whose first option is "Eat"), and no potion while it holds
+  **2 or more** prayer potions and super restores together (any dose). The boss bonus potions below
+  are not held back.
 
 ## Layer B: stockpile (noted)
 
-- It comes with the same chance as one roll (hitpoints ÷ 150, capped at 100%).
-- **Raw fish:** hitpoints ÷ 125.
+Reworked 2026-11-28: rare, and always **50 of each item**.
+
+- **Chance per kill: hitpoints ÷ 25,000**, so 1 in (25,000 ÷ hitpoints), capped at 100%. Because the
+  chance grows with hitpoints, it works out at about one stockpile per **25,000 damage** dealt,
+  whatever is being fought. At roughly 10,000 damage an hour of real fighting that is one every two
+  to three hours, or three to four in the event. Each qualified player (10% of the damage) rolls
+  their own.
+
+  | Monster | Hitpoints | Chance |
+  |---|---|---|
+  | Fire giant | 111 | 1 in 225 |
+  | Gargoyle, Dust devil, Nechryael | 105 | 1 in 238 |
+  | Abyssal demon | 150 | 1 in 167 |
+  | Black demon | 157 | 1 in 159 |
+  | Black dragon | 190 | 1 in 132 |
+  | King Black Dragon | 240 | 1 in 104 |
+  | General Graardor, Kree'arra | 255 | 1 in 98 |
+  | Rune dragon | 330 | 1 in 76 |
+  | Zulrah | 500 | 1 in 50 |
+  | Cerberus | 600 | 1 in 42 |
+  | Vorkath | 750 | 1 in 33 |
+  | Echo Dagannoth Kings (pool) | 1,800 | 1 in 14 |
+
+  Hitpoints are the wiki's; the server uses each npc type's own.
+- **What it gives:** **50 noted raw fish** of one kind and **50 of one potion kit** (50 noted grimy
+  herbs and 50 noted secondaries).
+- **Where:** on the tile of the kill's **own loot** (`NpcDropEvents.Rolled.dropAt`). Kills whose loot
+  is handed straight over (Hespori) put it under the player instead.
+- **Raw fish:**
 
   | Combat | Fish |
   |---|---|
@@ -49,12 +80,12 @@ Code: `content/areas/misc/isle-of-souls/.../supplies/`. Tests: `GlobalSuppliesTe
 
   The fish **steps down** to the best one the player can cook: manta 91, anglerfish 84, shark 80,
   monkfish 62, swordfish 45, lobster 40, tuna 30, salmon 25, trout 15, shrimps 1.
-- **Potion kits:** hitpoints ÷ 500. A kit is a grimy herb and its secondary: prayer (40%), super
-  restore (35%) or Saradomin brew (25%). Kits **step down** by Herblore level: brew 81, super restore
+- **Potion kit:** a grimy herb and its secondary: prayer (40%), super restore (35%) or Saradomin
+  brew (25%). Kits **step down** by Herblore level: brew 81, super restore
   63, prayer 38, restore 22, strength 12, attack 3. Below level 3 there is no kit. Vials are not in
   the kits; the general store now sells vials of water (1,000, restocking every tick) and vial packs.
-- **Animal Wrangler:** the fish arrive **cooked**, **1.5×** as many, and at any Cooking level (as the
-  relic's auto-cook works).
+- **Animal Wrangler:** the fish arrive **cooked**, **1.5×** as many (75), and at any Cooking level (as
+  the relic's auto-cook works). `wranglerFoodMultiplier: 1` makes it a flat 50.
 - **Friendly Forager:** the herbs arrive as **unfinished potions**. With the relic's 90% secondary
   save and 4-dose potions, the same kits go a good deal further.
 
@@ -108,8 +139,9 @@ among the loot."
 
 ## Drops, tracker, boosts
 
-- Supplies land **under the player they are for** (always reachable, also for Zulrah), visible to them
-  first, like any drop.
+- The sustain layer, boss bonuses and the crate land **under the player they are for** (always
+  reachable, also for Zulrah). The stockpile lands **on the kill's loot tile**. Both are visible to
+  that player first, like any drop.
 - They join that kill in the **loot tracker**: `NpcDeath.sendLootTracker(..., sameKill = true)` reuses
   the kill id that was just sent. Players who earned a roll but were not given loot get theirs one
   tick later, as a kill of their own.
@@ -121,15 +153,17 @@ among the loot."
 "supplies": {
   "enabled": true,
   "hitpointsPerRoll": 150, "bossRolls": 2, "minCombatLevel": 50, "minDamageShare": 0.1,
-  "potionChance": 0.25,
-  "hitpointsPerFish": 125, "hitpointsPerKit": 500, "wranglerFoodMultiplier": 1.5,
+  "potionChance": 0.25, "foodBelow": 3, "potionsBelow": 2,
+  "hitpointsPerStockpile": 25000, "stockpileCount": 50, "wranglerFoodMultiplier": 1.5,
   "bonusMultiplier": 1.0,
   "crateEvery": 10,
   "rationMinutes": 60
 }
 ```
 
-`crateEvery: 0` turns the crate off. The startup log line "Event settings: ..." prints them.
+`crateEvery: 0` turns the crate off. `foodBelow: 0` / `potionsBelow: 0` turn the sustain food /
+potions off. `hitpointsPerStockpile` sets the stockpile's rarity (10,000 makes it 2.5 times as
+common). The startup log line "Event settings: ..." prints them.
 
 ## Needs `packCache`
 

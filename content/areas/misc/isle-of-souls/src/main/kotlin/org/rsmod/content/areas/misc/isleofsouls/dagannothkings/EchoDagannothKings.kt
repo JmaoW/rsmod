@@ -685,7 +685,7 @@ constructor(
         }
         // The tracker shows them under the king that died first.
         npcDeath.sendLootTracker(hero, died, drops)
-        eventBus.publish(NpcDropEvents.Rolled(source, hero, drops))
+        eventBus.publish(NpcDropEvents.Rolled(source, hero, drops, dropAt))
     }
 
     /** The player who did the most damage to the three, if they are still about. */

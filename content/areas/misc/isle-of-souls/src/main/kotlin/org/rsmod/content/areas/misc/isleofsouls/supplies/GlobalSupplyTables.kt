@@ -50,6 +50,19 @@ object GlobalSupplyTables {
     /** The sustain layer's potions, picked evenly when the potion chance hits. */
     val sustainPotions: List<ObjType> = listOf(o.prayer_potion, o.super_restore)
 
+    /** Every dose of the sustain potions: what counts as a carried potion. */
+    val sustainPotionDoses: List<ObjType> =
+        listOf(
+            o.prayer_potion,
+            o.prayer_potion3,
+            o.prayer_potion2,
+            o.prayer_potion1,
+            o.super_restore,
+            o.super_restore3,
+            o.super_restore2,
+            o.super_restore1,
+        )
+
     /** Every raw fish of the stockpile, from the highest Cooking level down. */
     val fish: List<SupplyFish> =
         listOf(

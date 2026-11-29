@@ -12,17 +12,28 @@ import org.rsmod.game.type.obj.ObjTypeList
 /** A kill the global supplies are rolled for. [boss] is `null` for an ordinary monster. */
 class SupplyTarget(val hitpoints: Int, val combatLevel: Int, val boss: SupplyBoss?)
 
-/** What the roll needs to know about the player it is for. */
+/**
+ * What the roll needs to know about the player it is for. [foodCarried] is the food in their pack,
+ * [potionsCarried] the prayer potions and super restores in it (any dose).
+ */
 class SupplyRecipient(
     val cookingLevel: Int,
     val herbloreLevel: Int,
     val wrangler: Boolean = false,
     val forager: Boolean = false,
+    val foodCarried: Int = 0,
+    val potionsCarried: Int = 0,
 )
+
+/** One player's supplies for a kill: the sustain layer and boss extras, and the stockpile. */
+class SupplyRoll(val sustain: List<DropResult>, val stockpile: List<DropResult>) {
+    val all: List<DropResult>
+        get() = sustain + stockpile
+}
 
 /**
  * Rolls the global supplies table for one player and one kill (see [GlobalSupplies] for the rules).
- * The result lists each item once; the stockpile's items are already noted.
+ * Each list names an item once; the stockpile's items are already noted.
  */
 class GlobalSupplyRoller
 @Inject
@@ -31,69 +42,71 @@ constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
         target: SupplyTarget,
         recipient: SupplyRecipient,
         settings: SupplySettings,
-    ): List<DropResult> {
+    ): SupplyRoll {
         if (target.hitpoints <= 0) {
-            return emptyList()
+            return EMPTY
         }
         if (target.boss == null && target.combatLevel < settings.minCombatLevel) {
-            return emptyList()
+            return EMPTY
         }
-        val drops = LinkedHashMap<ObjType, Int>()
-        fun add(obj: ObjType, count: Int) {
-            if (count > 0) {
-                drops[obj] = (drops[obj] ?: 0) + count
-            }
-        }
-
+        val sustain = Drops()
+        // Food and potions only top a player up: none while they still carry enough.
+        val wantsFood = recipient.foodCarried < settings.foodBelow
+        val wantsPotion = recipient.potionsCarried < settings.potionsBelow
         val perRoll = target.hitpoints / settings.hitpointsPerRoll
         val cap = if (target.boss != null) settings.bossRolls.toDouble() else 1.0
         repeat(chanceCount(min(perRoll, cap))) {
-            add(pick(GlobalSupplyTables.sustainFood(target.combatLevel)), random.of(1, 3))
+            val food = pick(GlobalSupplyTables.sustainFood(target.combatLevel))
+            val count = random.of(1, 3)
+            if (wantsFood) {
+                sustain.add(food, count)
+            }
             if (random.randomDouble() < settings.potionChance) {
                 val potions = GlobalSupplyTables.sustainPotions
-                add(potions[random.of(potions.size)], 1)
+                val potion = potions[random.of(potions.size)]
+                if (wantsPotion) {
+                    sustain.add(potion, 1)
+                }
             }
-        }
-
-        if (random.randomDouble() < min(perRoll, 1.0)) {
-            stockpile(target, recipient, settings, ::add)
         }
 
         target.boss?.bonuses?.forEach { bonus ->
             if (random.randomDouble() < min(1.0, bonus.chance * settings.bonusMultiplier)) {
-                add(bonus.obj, 1)
+                sustain.add(bonus.obj, 1)
             }
         }
-        return drops.map { (obj, count) -> DropResult(obj, count) }
+
+        val stockpile = Drops()
+        if (random.randomDouble() < stockpileChance(target.hitpoints, settings)) {
+            stockpile(target, recipient, settings, stockpile)
+        }
+        return SupplyRoll(sustain.list(), stockpile.list())
     }
 
+    /**
+     * Gives the stockpile: [SupplySettings.stockpileCount] noted raw fish of one kind and as many
+     * of one potion kit's herb and secondary.
+     */
     private fun stockpile(
         target: SupplyTarget,
         recipient: SupplyRecipient,
         settings: SupplySettings,
-        add: (ObjType, Int) -> Unit,
+        drops: Drops,
     ) {
-        val fishFactor = if (recipient.wrangler) settings.wranglerFoodMultiplier else 1.0
-        val fish = chanceCount(target.hitpoints / settings.hitpointsPerFish * fishFactor)
-        if (fish > 0) {
-            val picked = pick(GlobalSupplyTables.stockpileFish(target.combatLevel))
+        val count = settings.stockpileCount
+        val picked = pick(GlobalSupplyTables.stockpileFish(target.combatLevel))
+        if (recipient.wrangler) {
             // Animal Wrangler cooks fish whatever the player's level, so their fish come cooked.
-            val obj =
-                if (recipient.wrangler) {
-                    Cooking.recipe(picked)?.cooked ?: picked
-                } else {
-                    cookable(picked, recipient.cookingLevel)
-                }
-            add(noted(obj), fish)
+            val cooked = Cooking.recipe(picked)?.cooked ?: picked
+            drops.add(noted(cooked), (count * settings.wranglerFoodMultiplier).toInt())
+        } else {
+            drops.add(noted(cookable(picked, recipient.cookingLevel)), count)
         }
 
-        val kits = chanceCount(target.hitpoints / settings.hitpointsPerKit)
-        repeat(kits) {
-            val kit = makeable(pickKit(), recipient.herbloreLevel) ?: return@repeat
-            val herb = if (recipient.forager) kit.unfinished else kit.grimy
-            add(noted(herb), 1)
-            add(noted(kit.secondary), 1)
-        }
+        val kit = makeable(pickKit(), recipient.herbloreLevel) ?: return
+        val herb = if (recipient.forager) kit.unfinished else kit.grimy
+        drops.add(noted(herb), count)
+        drops.add(noted(kit.secondary), count)
     }
 
     /** [raw], or the best fish below it that [level] can cook. */
@@ -144,4 +157,28 @@ constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
     }
 
     private fun noted(obj: ObjType): ObjType = objTypes.cert(objTypes[obj])
+
+    /** Drops that add up when the same item is given twice. */
+    private class Drops {
+        private val counts = LinkedHashMap<ObjType, Int>()
+
+        fun add(obj: ObjType, count: Int) {
+            if (count > 0) {
+                counts[obj] = (counts[obj] ?: 0) + count
+            }
+        }
+
+        fun list(): List<DropResult> = counts.map { (obj, count) -> DropResult(obj, count) }
+    }
+
+    companion object {
+        private val EMPTY = SupplyRoll(emptyList(), emptyList())
+
+        /**
+         * The chance of the stockpile for a kill of a monster with [hitpoints]: hitpoints divided
+         * by [SupplySettings.hitpointsPerStockpile], at most 1.
+         */
+        fun stockpileChance(hitpoints: Int, settings: SupplySettings): Double =
+            min(1.0, hitpoints / settings.hitpointsPerStockpile)
+    }
 }

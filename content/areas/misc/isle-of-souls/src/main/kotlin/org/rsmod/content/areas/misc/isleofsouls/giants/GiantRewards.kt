@@ -52,7 +52,7 @@ constructor(
         }
         // These drops skip `NpcDeath`, so the loot tracker must be told about them here.
         npcDeath.sendLootTracker(player, source, drops)
-        eventBus.publish(NpcDropEvents.Rolled(source, player, drops))
+        eventBus.publish(NpcDropEvents.Rolled(source, player, drops, at))
     }
 
     /** Adds the noted uncut diamonds that come with a stack of noted uncut rubies. */
