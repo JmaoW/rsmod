@@ -6,7 +6,10 @@ import com.fasterxml.jackson.databind.ObjectMapper
 internal val teamJson = ObjectMapper()
 
 /** A league team. [members] are login names, always trimmed and lowercase. */
-class Team internal constructor(val id: Int, val name: String) {
+class Team internal constructor(val id: Int, name: String) {
+    var name: String = name
+        internal set
+
     private val memberSet = LinkedHashSet<String>()
 
     val members: Set<String>
@@ -49,6 +52,26 @@ class TeamRoster {
         require(id !in byId) { "Team $id already exists." }
         val team = Team(id, name.trim().ifEmpty { "Team $id" })
         byId[id] = team
+        return team
+    }
+
+    /** Gives team [id] a new name. A blank [name] falls back to `Team <id>`. */
+    fun rename(id: Int, name: String): Team {
+        val team = requireNotNull(byId[id]) { "There is no team $id." }
+        team.name = name.trim().ifEmpty { "Team $id" }
+        return team
+    }
+
+    /**
+     * Removes team [id] and takes its members off it (their roster display names are forgotten, as
+     * with [remove]). Returns the removed team, whose [Team.members] still lists who was on it.
+     */
+    fun delete(id: Int): Team {
+        val team = requireNotNull(byId.remove(id)) { "There is no team $id." }
+        for (member in team.members) {
+            teamByMember.remove(member)
+            displayNames.remove(member)
+        }
         return team
     }
 

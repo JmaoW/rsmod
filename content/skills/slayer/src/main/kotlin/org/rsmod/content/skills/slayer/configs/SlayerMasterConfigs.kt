@@ -37,6 +37,7 @@ object SlayerObjs : ObjReferences() {
     val broad_arrows = find("slayer_broad_arrows")
     val bag_of_salt = find("slayer_bag_of_salt")
     val rock_hammer = find("slayer_rock_hammer")
+    val granite_hammer = find("granite_hammer")
     val facemask = find("slayer_facemask")
     val earmuffs = find("slayer_earmuffs")
     val nose_peg = find("slayer_nosepeg")

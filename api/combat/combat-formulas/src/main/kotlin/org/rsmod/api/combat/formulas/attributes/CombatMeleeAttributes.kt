@@ -29,6 +29,8 @@ public enum class CombatMeleeAttributes {
     InquisitorWeapon,
     OsmumtensFang,
     Dharoks,
+    /** Dharok's set with the gloves of the damned: the set effect is doubled. */
+    DharoksDamned,
     Gadderhammer,
     GadderhammerProc,
     KerisProc,

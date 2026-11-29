@@ -393,6 +393,14 @@ Kalphite Queen and Dagannoth Kings (new fights on the old bosses), then King Bla
 Corrupted Hunllef (the most new mechanics). Grotesque Guardians needs its normal boss first. Each
 echo is added to `EchoBosses.all` for the unique-echo tasks.
 
+**Built 2026-11-28: the Grotesque Guardians and their Echo** (`isle_of_souls_grotesque_guardians.md`),
+the last echo. Raulyn in the Slayer Tower Basement takes players into the sealed Slayer Tower (stairs,
+chains, monsters; the ladder down is the way back); a brittle key from gargoyles unlocks the roof for
+good; 75 Slayer, no task; a team roof with the Cloister Bell, a cutscene and Quick-start; the full
+four-phase fight with rock hammer finishes; the Echo with its own models, Dawn (Echo), Definitely Not
+Dusk and walls of fire; the gloves of the damned doubling the three Barrows set effects the isle has.
+Needs packCache and a client check.
+
 **Reference (section 11):** tsps has plugins for King Black Dragon, Kalphite Queen, the Gauntlet
 (with Hunllef) and the Colosseum (with Sol Heredit), each with a wiki-sourced doc that marks which
 values are guesses. It has nothing for Cerberus, Dagannoth Kings, Grotesque Guardians or the

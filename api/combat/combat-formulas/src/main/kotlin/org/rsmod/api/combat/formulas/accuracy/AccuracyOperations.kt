@@ -10,6 +10,7 @@ import org.rsmod.api.combat.formulas.scale
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.player.front
+import org.rsmod.api.player.hands
 import org.rsmod.api.player.hat
 import org.rsmod.api.player.legs
 import org.rsmod.api.player.righthand
@@ -126,7 +127,9 @@ public object AccuracyOperations {
     }
 
     internal fun defensiveArmourBonus(player: Player): Double {
-        if (!player.front.isType(objs.amulet_of_the_damned_full)) {
+        // The gloves of the damned count as the amulet and double its effect (Raging Echoes).
+        val gloves = player.hands.isType(objs.gloves_of_the_damned)
+        if (!gloves && !player.front.isType(objs.amulet_of_the_damned_full)) {
             return 1.0
         }
 
@@ -140,7 +143,7 @@ public object AccuracyOperations {
         val maxHitpoints = player.baseHitpointsLvl
         val missingPercent = (maxHitpoints - currHitpoints).toDouble() / maxHitpoints
 
-        return 1.0 + missingPercent
+        return 1.0 + if (gloves) missingPercent * 2 else missingPercent
     }
 
     internal fun defensiveStyleBonus(attackStyle: AttackStyle?): Int =

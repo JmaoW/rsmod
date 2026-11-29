@@ -533,13 +533,12 @@ window.ISLE_BOSSES = {
     },
     {
       id: "toa", name: "Tombs of Amascut", group: "raids", tracker: ["Tombs of Amascut"],
-      pvp: "soulWarsArena",
       summary: "The full raid for your party: four paths, the Wardens, invocations and loot points.",
       intro: [
         "The Tombs of Amascut in a copy of its own for your party: all four paths (Het, Apmeken, Crondis, Scabaras) with their bosses, the Wardens, the invocations and raid level, supplies and the vault."
       ],
       getThere: [
-        "The pyramid door stands in the Soul Wars arena, east of the Gauntlet's portal. Reach the arena through the blue or red portal in the lobby's waiting areas. The door takes you to the raid lobby; its exit brings you back.",
+        "The secret entrance is a hole in the sand of the south-east beach, just west of the agility arena hut. Climb down to reach the raid lobby; its exit brings you back.",
         "Form a party at the obelisk (up to 8 players, not only your league team), set the invocations, and go in together."
       ],
       team: [
@@ -788,10 +787,55 @@ window.ISLE_BOSSES = {
       osrs: "Cerberus"
     },
     {
-      id: "grotesque_guardians", name: "Grotesque Guardians", group: "planned", built: false, tracker: ["Grotesque Guardians"],
-      summary: "Planned. Needed first for the Grotesque Guardians echo boss.",
-      intro: ["Dusk and Dawn on the roof of the Slayer Tower are planned but not built yet."],
-      echo: { name: "Echo Grotesque Guardians", tracker: "Grotesque Guardians (echo)", text: "Drops the gloves of the damned. Needs the normal Guardians first." },
+      id: "grotesque_guardians", name: "Grotesque Guardians", group: "bosses", tracker: ["Grotesque Guardians"],
+      summary: "Dusk and Dawn on the roof of the Slayer Tower: four phases, a rock hammer to finish them.",
+      intro: [
+        "The full Grotesque Guardians fight on a roof of your own. You need 75 Slayer, a brittle key once, and a rock hammer (or a granite hammer) to finish each of them. Bring melee for Dusk and ranged or magic for Dawn."
+      ],
+      getThere: [
+        "Go down into the Slayer Tower Basement (entrance {dir:slayer}) and talk to <b>Raulyn</b>, the ghost in the middle of it. He takes you up into the Slayer Tower, just inside its front doors. The tower is not part of the isle: its doors stay shut, and the ladder down beside the entrance is the way back to the basement and the isle.",
+        "Climb to the top floor: the staircases, or the spiked chains (61 Agility up to the first floor, 71 to the top). The tower's monsters are all there (crawling hands, banshees, infernal mages, bloodvelds, aberrant spectres, gargoyles, nechryael, abyssal demons).",
+        "The roof entrance on the top floor is locked until you use a <b>brittle key</b> on it, once. Gargoyles drop the key (1 in 150, no Slayer task needed) until you have unlocked the roof. With 75 Slayer (boosts count), <i>Go-through</i> takes your team to the roof. The Roof Exit on its south side takes you back to the top floor."
+      ],
+      team: [
+        "Your team gets its own roof. Ring the <b>Cloister Bell</b> on its north side to wake the Guardians (a short cutscene; after 5 kills the bell also has <i>Quick-start</i>). No Slayer task is needed.",
+        "The player who did the most damage to Dusk gets the drops. Ring the bell again for the next pair.",
+        "Kills count for the whole team."
+      ],
+      fights: [
+        {
+          id: "grotesque_guardians", name: "Dusk and Dawn",
+          text: [
+            "<b>Phase 1</b>: Dusk hides behind his wing and nothing hurts him; attack Dawn with ranged or magic (melee cannot reach her). At 55% she flies off (she never drops below half).",
+            "<b>Phase 2</b>: Dusk fights in the open and only melee hurts him. Do not stand under him. Rocks fall from above where their shadows show.",
+            "<b>Lightning</b>: at 55% Dusk flies west and Dawn comes back east. Circles of lightning come down for a few seconds, one under each of you: stay out of them. Neither can be hurt.",
+            "<b>Phase 3</b>: Dusk behind his wing again; Dawn as in phase 1, plus energy spheres that heal her 90 each unless you absorb them first. Below 10 hitpoints, finish her with the rock hammer.",
+            "<b>Phase 4</b>: Dusk takes her essence and grows. He mixes melee and Dawn's stones, tramples whoever stands under him, and drags players into a prison of flames: get out (or onto the missing flame) within 5 ticks. Finish him with the rock hammer below 10 hitpoints."
+          ],
+          attacks: [
+            { name: "Dusk's swipe", text: "Up to 15 (26 in phase 4). Protect from Melee only takes 80% off." },
+            { name: "Dawn's stones", text: "Two stones of up to 9. Protect from Missiles." },
+            { name: "Dawn's kick", text: "Up to 15 when you stand next to her. Protect from Melee." },
+            { name: "Stone ball", text: "Lands round you: anyone within a tile is encased (stunned) and hit for up to 15." },
+            { name: "Trample", text: "30-40 if you stand under Dusk in phases 2 and 4." },
+            { name: "Blast", text: "Dusk glows, then blasts everyone next to him for 25-33, knocks them back and stuns them. Step away when he glows." },
+            { name: "Rockfall", text: "Up to 22 and a stun within a tile of where a rock lands." },
+            { name: "Lightning", text: "5-10 every tick within a tile of a circle." },
+            { name: "Dusk's stones (phase 4)", text: "The first hits for 15 if it lands, the second for less; Protect from Missiles halves them." },
+            { name: "Prison of flames", text: "Up to 65 if you are still in the cell after 5 ticks, and it heals Dusk. He cannot be hurt during the first one." }
+          ]
+        }
+      ],
+      echo: {
+        name: "Grotesque Guardians (Echo)", tracker: "Grotesque Guardians (echo)",
+        text: "Built, as it was in Raging Echoes. The Guardians drop the <b>Morytania echo orb</b> (1 in 30); carry it and the roof entrance asks which you want to face. The Echo has a roof of its own; ring the bell and <b>Dusk (Echo)</b> (1,080 hitpoints) wakes at once in the middle of the roof, and stays there. Every style hurts him and no rock hammer is needed. Next to him he breathes a cone of flames on your side (25-32, no prayer helps, so step aside ahead of it); further away he fires two orbs of 21 (10 each through Protect from Missiles). Do not stand under him. At 90% <b>Dawn (Echo)</b> wakes (450 hitpoints, no melee): three stone blasts on single tiles round you every 12 ticks that freeze you and hit up to 12 (1 if you pray Missiles). At 60% <b>Definitely Not Dusk</b> wakes (450 hitpoints): three rocks round you every 12 ticks that stun you for 12 ticks and hit 10-17. You can kill them or ignore them: killing Dusk ends the fight. At 30% Dusk slams you against the bell and charges; from then on a wall of fire rises round him through your tile every 4 ticks and burns for over 20 a tick, so keep moving round him the same way, and the other two attack every 6 ticks. It drops the <b>gloves of the damned</b> (1 in 25, and on your 50th kill if you have not had them) and also rolls the normal table. The gloves have Barrows gloves' stats and double Dharok's set effect, and count as a doubled amulet of the damned for Torag's and Ahrim's sets."
+      },
+      differences: [
+        "The tower is reached through Raulyn in the basement and cannot be left by its doors. Its outside shortcuts (the ivy and the east window) are out of reach, and the windows that lead outside refuse.",
+        "No Slayer task is needed for the key or the fight (as in Raging Echoes); 75 Slayer still is.",
+        "The magical chest beside the roof entrance is empty: nothing is lost on death on the isle.",
+        "How often the stone ball, the blast, the rocks, the spheres and the prison come, the lightning's length and the prison's flames are guesses: the wiki gives the damage, not the timings."
+      ],
       osrs: "Grotesque Guardians"
     },
     {

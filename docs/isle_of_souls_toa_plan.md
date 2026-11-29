@@ -174,9 +174,11 @@ content yet): form a party, enter, choose paths, die, clear paths, take the Ward
   a player weighted by their share of the points. Items are found by display name, as the drop tables
   do. `toa.uniqueMultiplier` in the event file multiplies the unique chance.
 - **Event file:** `"toa": { "pathsRequired": 1-4, "uniqueMultiplier": x }`.
-- **The entrance** is the pyramid's small stair door (`toa_entrance_open`, "Enter", 2x2) set in the
-  clearing east of the Gauntlet's portal at (2129, 2891), facing south; the exit puts a player at
-  (2129, 2889). The real Necropolis door uses the same loc, so it works there too.
+- **The entrance** is Enakhra's temple's secret entrance (`enakh_secret_boulder_open`, loc 11050,
+  "Climb-down", 1x1) set in the sand of the south-east beach at (2266, 2792), west of the arena hut
+  (moved there 2026-11-28; it was the pyramid stair door east of the Gauntlet's portal); the exit
+  puts a player at (2266, 2791). The pyramid stair door (`toa_entrance_open`) still leads in too, for
+  the real Necropolis door.
 - **Tasks** 1186-1189 (complete 1/25/50/100, Normal and Expert only) and the equip tasks 1228, 1230,
   1231, 1232, 1233, 1236 are in the league list. Task 1426 (Combat Achievements) stays out.
 - **Death:** items are kept (this server has no item loss). In a puzzle, boss or Wardens room a dead

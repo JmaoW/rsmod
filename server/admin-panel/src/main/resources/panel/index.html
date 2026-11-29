@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isle of Souls admin</title>
+  <link rel="stylesheet" href="panel.css">
+  <script src="panel.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Isle of Souls <span>admin</span></div>
+    <div class="top-state" id="top-state"></div>
+    <button class="link" id="sign-out" hidden>Sign out</button>
+  </header>
+
+  <main id="gate" class="gate" hidden>
+    <section class="card narrow">
+      <h1 id="gate-title">Sign in</h1>
+      <p id="gate-help" class="muted"></p>
+      <form id="gate-form" class="stack gate-form">
+        <label id="code-row" hidden>Setup code
+          <input id="gate-code" autocomplete="off" spellcheck="false">
+        </label>
+        <label>Password
+          <input id="gate-password" type="password" autocomplete="current-password">
+        </label>
+        <label id="confirm-row" hidden>Password again
+          <input id="gate-password2" type="password" autocomplete="new-password">
+        </label>
+        <button class="primary" type="submit" id="gate-submit">Sign in</button>
+        <p class="error" id="gate-error"></p>
+      </form>
+    </section>
+  </main>
+
+  <div id="app" class="app" hidden>
+    <nav class="tabs" id="tabs">
+      <button data-tab="server" class="active">Server</button>
+      <button data-tab="teams">Teams</button>
+      <button data-tab="players">Players</button>
+      <button data-tab="accounts">Accounts</button>
+      <button data-tab="settings">Settings</button>
+      <button data-tab="backups">Backups</button>
+      <button data-tab="audit">Audit log</button>
+    </nav>
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- Server -->
+    <section class="tab" id="tab-server">
+      <div class="warnings" id="warnings"></div>
+      <div class="grid two">
+        <div class="card">
+          <h2>Server</h2>
+          <dl class="facts" id="facts"></dl>
+          <div class="buttons" id="server-buttons">
+            <button class="primary" id="btn-start">Start</button>
+            <button id="btn-build">Build</button>
+            <button class="danger" id="btn-kill" hidden>Kill process</button>
+            <button id="btn-cancel" hidden>Cancel countdown</button>
+          </div>
+          <form class="inline" id="stop-form">
+            <select id="stop-delay">
+              <option value="0">now</option>
+              <option value="60">in 1 minute</option>
+              <option value="120">in 2 minutes</option>
+              <option value="300" selected>in 5 minutes</option>
+              <option value="600">in 10 minutes</option>
+            </select>
+            <input id="stop-message" placeholder="Message to players (optional)">
+            <button type="button" id="btn-restart">Restart</button>
+            <button type="button" class="danger-soft" id="btn-stop">Stop</button>
+          </form>
+          <p class="muted small">Stop and restart always save everyone. Players see the in-game
+            countdown and a broadcast.</p>
+        </div>
+        <div class="card">
+          <h2>Broadcast</h2>
+          <form class="inline" id="broadcast-form">
+            <input id="broadcast-text" placeholder="Message to everyone online" maxlength="200">
+            <button type="submit">Send</button>
+          </form>
+          <h2>Panel options</h2>
+          <form id="options-form" class="stack">
+            <label class="check"><input type="checkbox" id="opt-autorestart"> Restart the server by
+              itself if it stops on its own (up to 3 times in 10 minutes)</label>
+            <label>Backup every (minutes, 0 = off) <input type="number" id="opt-interval" min="0" max="1440"></label>
+            <label>Keep automatic backups <input type="number" id="opt-keep" min="1" max="10000"></label>
+            <button type="submit">Save options</button>
+          </form>
+          <details class="small">
+            <summary>Change the panel password</summary>
+            <form id="password-form" class="stack">
+              <label>Current <input type="password" id="pw-old" autocomplete="current-password"></label>
+              <label>New <input type="password" id="pw-new" autocomplete="new-password"></label>
+              <button type="submit">Change</button>
+            </form>
+          </details>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-between">
+          <h2>Console</h2>
+          <div class="inline">
+            <label class="check small"><input type="checkbox" id="log-errors"> Errors and warnings only</label>
+            <input id="log-filter" placeholder="Filter">
+            <label class="check small"><input type="checkbox" id="log-follow" checked> Follow</label>
+          </div>
+        </div>
+        <pre class="console" id="console"></pre>
+        <p class="muted small" id="log-file"></p>
+      </div>
+      <div class="card" id="build-card" hidden>
+        <h2>Build output</h2>
+        <pre class="console short" id="build-console"></pre>
+      </div>
+    </section>
+
+    <!-- Teams -->
+    <section class="tab" id="tab-teams" hidden>
+      <div class="card">
+        <div class="row-between">
+          <h2>Teams</h2>
+          <div class="inline">
+            <span class="pill" id="freeze-state"></span>
+            <button id="btn-freeze">Freeze standings</button>
+            <button id="btn-unfreeze">Unfreeze</button>
+          </div>
+        </div>
+        <p class="muted small" id="teams-mode"></p>
+        <div id="teams"></div>
+        <form class="inline" id="team-create">
+          <input type="number" id="team-new-id" placeholder="Id" min="1" class="short">
+          <input id="team-new-name" placeholder="New team name">
+          <button type="submit">Create team</button>
+        </form>
+      </div>
+      <div class="card" id="unassigned-card" hidden>
+        <h2>Online without a team</h2>
+        <div id="unassigned"></div>
+      </div>
+      <div class="card">
+        <h2>Reset every team</h2>
+        <p class="muted small">Clears all shared tasks, points and counters (a backup is taken first)
+          and lifts a standings freeze.</p>
+        <button class="danger" id="btn-reset-all">Reset all progress</button>
+      </div>
+    </section>
+
+    <!-- Players -->
+    <section class="tab" id="tab-players" hidden>
+      <div class="card">
+        <h2>Players online</h2>
+        <p class="muted small" id="players-note"></p>
+        <table class="table" id="players-table"></table>
+      </div>
+    </section>
+
+    <!-- Accounts -->
+    <section class="tab" id="tab-accounts" hidden>
+      <div class="card">
+        <h2>Accounts</h2>
+        <p class="muted small">Mod levels change at once for players online. In a dev-mode realm every
+          account is made owner at login. A new game password is checked from the next login.</p>
+        <input id="account-filter" placeholder="Filter accounts">
+        <table class="table" id="accounts-table"></table>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="tab" id="tab-settings" hidden>
+      <nav class="subtabs" id="subtabs">
+        <button data-sub="event" class="active">Event settings</button>
+        <button data-sub="realm">Realm</button>
+        <button data-sub="announcements">Announcements</button>
+        <button data-sub="servertoml">server.toml</button>
+      </nav>
+
+      <div class="sub" id="sub-event">
+        <div class="card">
+          <div class="row-between">
+            <h2>event-settings.json</h2>
+            <label class="check small"><input type="checkbox" id="event-raw"> Edit the raw file</label>
+          </div>
+          <p class="muted small">Empty fields use the default shown. Saving checks the file with the
+            server's own parsers, takes a backup and applies it to the running server.</p>
+          <div id="event-form"></div>
+          <textarea id="event-text" class="code" spellcheck="false" hidden></textarea>
+          <div class="buttons">
+            <button id="event-preview">Preview changes</button>
+            <button class="primary" id="event-save">Save</button>
+          </div>
+          <div id="event-result"></div>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-realm" hidden>
+        <div class="card">
+          <div class="row-between">
+            <h2>Realm</h2>
+            <select id="realm-pick"></select>
+          </div>
+          <p class="muted small" id="realm-note"></p>
+          <form id="realm-form" class="stack"></form>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-announcements" hidden>
+        <div class="card">
+          <h2>announcements.json</h2>
+          <p class="muted small">Which tasks, levels, deaths and drops are announced to everyone.</p>
+          <textarea id="ann-text" class="code" spellcheck="false"></textarea>
+          <div class="buttons"><button class="primary" id="ann-save">Save</button></div>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-servertoml" hidden>
+        <div class="card">
+          <h2>server.toml</h2>
+          <p class="muted small">Which realm and world the server runs. Both take effect at the next
+            restart. Characters are kept per realm.</p>
+          <form id="toml-form" class="stack">
+            <label>Realm <select id="toml-realm"></select></label>
+            <label>World <input type="number" id="toml-world" min="1" max="2047"></label>
+            <button type="submit" class="primary">Save</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Backups -->
+    <section class="tab" id="tab-backups" hidden>
+      <div class="card">
+        <h2>Backups</h2>
+        <p class="muted small">game.db, the league files and server.toml. Taken before every restart,
+          reset, settings or account change, and on the timer while the server runs.</p>
+        <form class="inline" id="backup-form">
+          <input id="backup-label" placeholder="Label (optional)">
+          <button type="submit">Back up now</button>
+        </form>
+        <table class="table" id="backups-table"></table>
+      </div>
+    </section>
+
+    <!-- Audit -->
+    <section class="tab" id="tab-audit" hidden>
+      <div class="card">
+        <h2>Audit log</h2>
+        <table class="table" id="audit-table"></table>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

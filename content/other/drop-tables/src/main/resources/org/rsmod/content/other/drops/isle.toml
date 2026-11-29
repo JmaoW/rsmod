@@ -390,3 +390,29 @@ npcs = ["clancup_dagcave_ranged_boss"]
 source = "Echo Dagannoth Kings"
 npcs = ["dagannoth_water_creature_echo_invis"]
 attach = true
+
+# The Grotesque Guardians' black tourmaline core. The generated boosted.toml names it "Guardian
+# boots" (the league page's name for what it makes), which is none of their drops.
+[[boost]]
+source = "Grotesque Guardians"
+item = "Black tourmaline core"
+
+# The Grotesque Guardians' Morytania echo orb, which leads to the Grotesque Guardians (Echo). 1 in 30
+# is the cache's rate (leagues_echo_bosses). Not boosted. Only the type Dusk dies as (his empowered
+# last form) has it. The Echo's npcs share the Guardians' types but never roll their tables: the
+# Echo rolls the table below instead.
+[[monster]]
+source = "Grotesque Guardians (echo orb)"
+npcs = ["gargboss_dusk_phase4"]
+tertiary = [
+  { item = "Morytania echo orb", chance = "1/30" },
+]
+
+# The Grotesque Guardians (Echo): osrs.toml's "Echo Grotesque Guardians" table (the Guardians' drops
+# plus the gloves of the damned at 1 in 25), rolled once a kill by EchoGuardianRewards for whoever did
+# the most damage to Dusk (Echo). The Echo's npcs share the Guardians' types, so the table is held by
+# the unused waking-statue Dawn. The 50th kill's gloves are EchoPromiseScript.
+[[monster]]
+source = "Echo Grotesque Guardians"
+npcs = ["gargboss_dawn_spawn"]
+attach = true

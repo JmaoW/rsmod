@@ -122,8 +122,10 @@ FIGHTS = {
                 labels=["Head", "Left claw", "Right claw"], tables=[],
                 cox_base={"olm_head": "olm_head", "olm_hand_left": "olm_left_claw", "olm_hand_right": "olm_right_claw"}),
     "cerberus": dict(npcs=["cerberus_attacking"], tables=[("Cerberus", "Cerberus", None)]),
-    # Not built yet: stats only, so the planned page has something to show.
-    "grotesque_guardians": dict(npcs=["name:Dusk", "name:Dawn"], tables=[]),
+    # Dusk's last form is the one that dies and drops; Dawn's phase types fight but drop nothing.
+    "grotesque_guardians": dict(npcs=["gargboss_dawn_phase1", "gargboss_dusk_phase2_attacking", "gargboss_dusk_phase4"],
+                                labels=["Dawn", "Dusk", "Dusk (empowered)"],
+                                tables=[("Dusk", "Grotesque Guardians", None)]),
     "thermonuclear_smoke_devil": dict(npcs=["smoke_devil_boss"],
                                       tables=[("Thermonuclear smoke devil", "Thermonuclear smoke devil", None)]),
     "hespori": dict(npcs=["hespori"], tables=[("Hespori", "Hespori", None)]),
@@ -146,7 +148,7 @@ def isle_entrances():
     out["vorkath"] = ("Torfinn's boat", *coord(kt("vorkath", "Vorkath.kt"), "coords"))
     out["dk"] = ("Ladder down", *coord(kt("dagannothkings", "DagannothKings.kt"), "coords"))
     out["kbd"] = ("Lever", *coord(kt("kingblackdragon", "KingBlackDragon.kt"), "coords"))
-    out["toa"] = ("Pyramid door", *coord(kt("toa", "ToaLobbyScript.kt"), "ENTRANCE"))
+    out["toa"] = ("Secret entrance", *coord(kt("toa", "ToaLobbyScript.kt"), "ENTRANCE"))
     out["gauntlet"] = ("Portal", *coord(kt("gauntlet", "GauntletScript.kt"), "PORTAL"))
     out["tob"] = ("Theatre of Blood portal", *coord(kt("tob", "TobLayout.kt"), "PORTAL"))
     out["cox"] = ("Mount Quidamortem portal", *coord(kt("cox", "CoxScript.kt"), "ISLE_PORTAL"))
@@ -164,6 +166,8 @@ def isle_entrances():
     out["cerberus"] = ("Cave in the hellhound area", 2873, 9847, 0)  # CerberusRoom.taverleyFront, Taverley Dungeon
     out["thermy"] = ("Crevice", 2379, 9452, 0)  # ThermyArena.exit, the dungeon's side of the boss crevice
     out["hespori"] = ("Cave entrance beside the farm", 2211, 2959, 0)  # Dungeon.HESPORI_CAVE.entrance
+    out["raulyn"] = ("Raulyn, in the Slayer Tower Basement", 3424, 9952, 3)  # the basement's ghost
+    out["roof"] = ("Roof entrance, Slayer Tower top floor", 3427, 3541, 2)  # SlayerTower.roofFront
     return out
 
 
@@ -196,7 +200,8 @@ PAGES = {
     "colosseum": dict(fights=["sol"], clog=["Fortis Colosseum"],
                       tasks=[1655, 1662, 1664, 1665, 1666, 1667, 1668, 1669, 1670, 1671, 1672, 1683, 1684], entrances=["colosseum"]),
     "cerberus": dict(fights=["cerberus"], clog=["Cerberus"], tasks=[807, 1392, 1393, 1394, 799, 767, 1872], entrances=["cerberus"]),
-    "grotesque_guardians": dict(fights=["grotesque_guardians"], clog=["Grotesque Guardians"], tasks=[], entrances=[]),
+    "grotesque_guardians": dict(fights=["grotesque_guardians"], clog=["Grotesque Guardians"], tasks=[949, 950, 951, 934],
+                                entrances=["raulyn", "roof"]),
     "thermonuclear_smoke_devil": dict(fights=["thermonuclear_smoke_devil"], clog=["Thermonuclear Smoke Devil"],
                                       tasks=[719, 1873, 1874, 1875, 723], entrances=["thermy"]),
     "hespori": dict(fights=["hespori"], clog=["Hespori"], tasks=[1876, 1877, 1878, 1879, 1880],
@@ -514,7 +519,6 @@ def waves(kind, settings):
 REACH_OVERRIDES = {
     # The Soul Wars arena is reached through the blue and red portals of the lobby's waiting areas,
     # which the flood fill does not follow.
-    "toa": ("arena", "Soul Wars arena", "through the waiting-area portals"),
     "gauntlet": ("arena", "Soul Wars arena", "through the waiting-area portals"),
     # tools/dungeons/collision.py makes corner wall pieces (loc shapes 1 and 3) block two whole sides,
     # where the game blocks only the corner, which seals the sewer passage to the bars.

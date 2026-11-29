@@ -108,10 +108,17 @@ class EventSettings(
         /** How many relic tiers there are; the threshold list must have one entry for each. */
         const val RELIC_TIERS = 8
 
-        private val OTHER_KEYS = setOf("fightCaveMode", "infernoMode", "respawnSpeed")
+        private val OTHER_KEYS =
+            setOf("fightCaveMode", "infernoMode", "respawnSpeed", "godWarsCrossingItems")
 
         /** What content reads. Replaced at startup by [EventSettingsScript]. */
         @Volatile var current: EventSettings = EventSettings()
+
+        /**
+         * The settings file as last applied, at startup or by a live reload
+         * ([EventSettingsReloader]), which lists what a reload changed against it.
+         */
+        @Volatile var appliedTree: JsonNode? = null
 
         /** Reads the settings file from [dir]. A missing file means the defaults. */
         fun load(dir: Path = LeagueFiles.DATA_DIR): EventSettings {

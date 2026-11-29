@@ -9,6 +9,7 @@ import org.rsmod.api.config.refs.categories
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.player.front
+import org.rsmod.api.player.hands
 import org.rsmod.api.player.hat
 import org.rsmod.api.player.legs
 import org.rsmod.api.player.quiver
@@ -181,6 +182,9 @@ public class CombatMeleeAttributeCollector @Inject constructor(private val objTy
 
         if (EquipmentChecks.isDharokSet(helm, top, legs, weapon)) {
             attributes += CombatMeleeAttributes.Dharoks
+            if (player.hands.isType(objs.gloves_of_the_damned)) {
+                attributes += CombatMeleeAttributes.DharoksDamned
+            }
         }
 
         if (amulet.isAnyType(objs.berserker_necklace, objs.berserker_necklace_or)) {

@@ -35,7 +35,7 @@ import java.util.zip.ZipOutputStream;
  *
  * <ol>
  *   <li>takes the pinned RuneLite jars (hash-checked against {@code runelite/runelite-*.json});
- *   <li>patches the injected client with our RSA modulus and the client so it accepts a
+ *   <li>patches the injected client with our RSA modulus and no codebase host check, and the client so it accepts a
  *       non-Jagex jav_config host, uses our home folder and shows our title;
  *   <li>adds the plugin jars and the jav_config template;
  *   <li>writes {@code bootstrap.json} and signs it.
@@ -281,9 +281,20 @@ public final class IsleBuild {
         return found;
     }
 
-    /** Swaps the one long hex Utf8 constant (the login RSA modulus) for ours. */
+    /**
+     * Swaps the one long hex Utf8 constant (the login RSA modulus) for ours, and lifts the
+     * gamepack's own codebase host check.
+     *
+     * <p>The gamepack refuses to start ("error_game_invalidhost") unless the jav_config codebase
+     * host is jagex.com, runescape.com, a subdomain of either, ends in {@code 127.0.0.1} or is a
+     * {@code 192.168.1.x} address. That is why every local test passed and a public IP or
+     * hostname fails. The only use of the {@code "127.0.0.1"} constant in rev 233 is
+     * {@code host.endsWith("127.0.0.1")} in those checks (five obfuscated copies in one class),
+     * so blanking it makes the test true for every host.
+     */
     private static byte[] patchInjectedClient(byte[] jar, String modulus) throws IOException {
         int[] total = {0};
+        int[] hostChecks = {0};
         byte[] result = rewriteJar(jar, (name, data) -> {
             if (!name.endsWith(".class")) {
                 return data;
@@ -293,10 +304,18 @@ public final class IsleBuild {
             if (r.changed() > 0) {
                 System.out.println("  modulus patched in " + name);
             }
-            return r.bytes();
+            ClassPatch.Result h = ClassPatch.rewriteUtf8(r.bytes(), s -> s.equals("127.0.0.1") ? "" : s);
+            hostChecks[0] += h.changed();
+            if (h.changed() > 0) {
+                System.out.println("  codebase host check lifted in " + name);
+            }
+            return h.bytes();
         });
         if (total[0] != 1) {
             throw new IllegalStateException("Expected exactly one RSA modulus constant in the injected client, found " + total[0]);
+        }
+        if (hostChecks[0] != 1) {
+            throw new IllegalStateException("Expected exactly one \"127.0.0.1\" constant (the codebase host check) in the injected client, found " + hostChecks[0]);
         }
         return result;
     }

@@ -557,6 +557,59 @@ enum class Dungeon(
                     agility = 88,
                     climb = true,
                 ),
+                // The Slayer Tower's staircases: the ground floor to the first (its foot faces
+                // west), and the first to the top floor (its foot faces east). Each end is its
+                // own object.
+                DungeonLink(
+                    DungeonLocs.tower_stairs_1,
+                    CoordGrid(3434, 3537, 0),
+                    CoordGrid(3433, 3537, 1),
+                ),
+                DungeonLink(
+                    DungeonLocs.tower_stairs_1_top,
+                    CoordGrid(3434, 3537, 1),
+                    CoordGrid(3433, 3537, 0),
+                ),
+                DungeonLink(
+                    DungeonLocs.tower_stairs_2,
+                    CoordGrid(3413, 3540, 1),
+                    CoordGrid(3417, 3540, 2),
+                ),
+                DungeonLink(
+                    DungeonLocs.tower_stairs_2_top,
+                    CoordGrid(3415, 3540, 2),
+                    CoordGrid(3417, 3540, 1),
+                ),
+                // Its spiked chains (wiki): 61 Agility between the ground and first floors, 71
+                // between the first and top floors, either way.
+                DungeonLink(
+                    DungeonLocs.tower_chain_bottom,
+                    CoordGrid(3422, 3550, 0),
+                    CoordGrid(3423, 3550, 1),
+                    agility = 61,
+                    climb = true,
+                ),
+                DungeonLink(
+                    DungeonLocs.tower_chain_top,
+                    CoordGrid(3422, 3550, 1),
+                    CoordGrid(3423, 3550, 0),
+                    agility = 61,
+                    climb = true,
+                ),
+                DungeonLink(
+                    DungeonLocs.tower_chain_bottom,
+                    CoordGrid(3447, 3576, 1),
+                    CoordGrid(3448, 3576, 2),
+                    agility = 71,
+                    climb = true,
+                ),
+                DungeonLink(
+                    DungeonLocs.tower_chain_top,
+                    CoordGrid(3447, 3576, 2),
+                    CoordGrid(3448, 3576, 1),
+                    agility = 71,
+                    climb = true,
+                ),
             )
     }
 }

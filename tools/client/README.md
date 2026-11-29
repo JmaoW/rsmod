@@ -77,6 +77,11 @@ entries are referenced by index, not offset.
 
 - **Injected client:** the login RSA modulus becomes the one in `.data/client.key`. That's the one long hex
   constant, and the build fails unless exactly one is found.
+- **Injected client, host check:** the gamepack refuses to start (`error_game_invalidhost`) unless the
+  jav_config codebase is a Jagex host, ends in `127.0.0.1` or is `192.168.1.x`. So a client built for a
+  public IP or a DuckDNS name fails, while local tests pass. The `"127.0.0.1"` constant, used only in
+  `host.endsWith("127.0.0.1")`, is blanked so every host passes. The build fails unless exactly one is
+  found.
 - **Client:**
   - `ClientLoader`'s `.jagex.com` jav_config host check is blanked (the same thing RSProx does);
   - `RuneLite`'s `.runelite` home folder becomes `homeDir`;

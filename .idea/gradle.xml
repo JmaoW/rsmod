@@ -139,6 +139,7 @@
             <option value="$PROJECT_DIR$/content/interfaces/world-map" />
             <option value="$PROJECT_DIR$/content/other" />
             <option value="$PROJECT_DIR$/content/other/bolt-effects" />
+            <option value="$PROJECT_DIR$/content/other/clue-scrolls" />
             <option value="$PROJECT_DIR$/content/other/commands" />
             <option value="$PROJECT_DIR$/content/other/dragonfire" />
             <option value="$PROJECT_DIR$/content/other/drop-tables" />
@@ -153,6 +154,7 @@
             <option value="$PROJECT_DIR$/content/skills/agility" />
             <option value="$PROJECT_DIR$/content/skills/cooking" />
             <option value="$PROJECT_DIR$/content/skills/crafting" />
+            <option value="$PROJECT_DIR$/content/skills/farming" />
             <option value="$PROJECT_DIR$/content/skills/firemaking" />
             <option value="$PROJECT_DIR$/content/skills/fishing" />
             <option value="$PROJECT_DIR$/content/skills/fletching" />
@@ -184,6 +186,7 @@
             <option value="$PROJECT_DIR$/engine/utils-bits" />
             <option value="$PROJECT_DIR$/engine/utils-sorting" />
             <option value="$PROJECT_DIR$/server" />
+            <option value="$PROJECT_DIR$/server/admin-panel" />
             <option value="$PROJECT_DIR$/server/app" />
             <option value="$PROJECT_DIR$/server/install" />
             <option value="$PROJECT_DIR$/server/logging" />

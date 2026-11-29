@@ -13,6 +13,10 @@ import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.EchoDkLook
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.echo_dk_npcs
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.echo_dk_objs
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.echo_dk_varps
+import org.rsmod.content.areas.misc.isleofsouls.grotesque.EchoGuardianLook
+import org.rsmod.content.areas.misc.isleofsouls.grotesque.guardian_npcs
+import org.rsmod.content.areas.misc.isleofsouls.grotesque.guardian_objs
+import org.rsmod.content.areas.misc.isleofsouls.grotesque.guardian_varps
 import org.rsmod.content.areas.misc.isleofsouls.hespori.EchoHesporiLook
 import org.rsmod.content.areas.misc.isleofsouls.hespori.hespori_npcs
 import org.rsmod.content.areas.misc.isleofsouls.hespori.hespori_objs
@@ -127,7 +131,31 @@ object EchoPromises {
             more = listOf({ echo_dk_objs.ring } to { echo_dk_varps.ring }),
         )
 
-    val ALL = listOf(CERBERUS, THERMY, HESPORI, KALPHITE_QUEEN, KING_BLACK_DRAGON, DAGANNOTH_KINGS)
+    /**
+     * The Grotesque Guardians (Echo): their npcs share the Guardians' types, so [EchoPromise.npc]
+     * is the unused statue npc that holds the Echo's table, which `EchoGuardianRewards` rolls for
+     * the player who did the most damage to Dusk (Echo); it counts the kill too ([countKill]).
+     */
+    val GROTESQUE_GUARDIANS =
+        EchoPromise(
+            name = EchoGuardianLook.NAME,
+            npc = { guardian_npcs.dawn_spawn },
+            kills = { guardian_varps.echo_kills },
+            had = { guardian_varps.echo_gloves },
+            unique = { guardian_objs.damned_gloves },
+            promisedKill = 50,
+        )
+
+    val ALL =
+        listOf(
+            CERBERUS,
+            THERMY,
+            HESPORI,
+            KALPHITE_QUEEN,
+            KING_BLACK_DRAGON,
+            DAGANNOTH_KINGS,
+            GROTESQUE_GUARDIANS,
+        )
 
     fun of(npcId: Int): EchoPromise? = ALL.firstOrNull { it.npc().id == npcId }
 

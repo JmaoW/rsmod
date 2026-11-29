@@ -1,13 +1,17 @@
 package org.rsmod.content.areas.misc.isleofsouls.event
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.github.michaelbull.logging.InlineLogger
 import jakarta.inject.Inject
+import java.nio.file.Files
 import org.rsmod.api.drops.NpcDropEvents
 import org.rsmod.api.game.process.player.AutosaveSettings
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onPlayerInit
+import org.rsmod.content.areas.misc.isleofsouls.fightcaves.FightCaveSettings
 import org.rsmod.content.areas.misc.isleofsouls.gauntlet.GauntletNode
 import org.rsmod.content.areas.misc.isleofsouls.revenant.ether_objs
+import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.skills.farming.FarmingSettings
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -24,6 +28,7 @@ class EventSettingsScript @Inject constructor(private val autosave: AutosaveSett
 
     override fun ScriptContext.startup() {
         apply(EventSettings.load())
+        EventSettings.appliedTree = readTree()
 
         // Revenants drop the wiki's amount of ether; the event multiplies it.
         onEvent<NpcDropEvents.Modify> {
@@ -37,16 +42,20 @@ class EventSettingsScript @Inject constructor(private val autosave: AutosaveSett
 
     /** Makes [settings] the event's settings and pushes the ones that live elsewhere. */
     fun apply(settings: EventSettings) {
-        EventSettings.current = settings
-        GauntletNode.NODES_DEPLETE = settings.gauntletNodesDeplete
-        FarmingSettings.growthMultiplier = settings.farmingGrowthMultiplier
-        autosave.interval = settings.autosaveIntervalTicks
-        autosave.requestDelay = settings.autosaveRequestDelayTicks
+        push(settings, autosave)
         for (key in settings.unknownKeys) {
             logger.warn { "event-settings.json: unknown setting \"$key\" (a typo?); it is ignored" }
         }
         logger.info { "Event settings: ${summary(settings)}" }
     }
+
+    private fun readTree(): JsonNode? =
+        try {
+            val file = LeagueFiles.DATA_DIR.resolve(FightCaveSettings.FILE)
+            if (Files.exists(file)) EventSettingsKeys.parseTree(Files.readString(file)) else null
+        } catch (_: Exception) {
+            null
+        }
 
     private fun summary(settings: EventSettings): String =
         "base XP rate ${settings.baseXpRate ?: "unchanged"}, " +
@@ -58,4 +67,18 @@ class EventSettingsScript @Inject constructor(private val autosave: AutosaveSett
             "autosave ${settings.autosaveIntervalTicks}/${settings.autosaveRequestDelayTicks}, " +
             "pvp ${settings.pvp}, " +
             "supplies ${settings.supplies}"
+
+    companion object {
+        /**
+         * Makes [settings] the event's settings and pushes the values kept outside
+         * [EventSettings.current]. Used at startup and by a live reload.
+         */
+        fun push(settings: EventSettings, autosave: AutosaveSettings) {
+            EventSettings.current = settings
+            GauntletNode.NODES_DEPLETE = settings.gauntletNodesDeplete
+            FarmingSettings.growthMultiplier = settings.farmingGrowthMultiplier
+            autosave.interval = settings.autosaveIntervalTicks
+            autosave.requestDelay = settings.autosaveRequestDelayTicks
+        }
+    }
 }

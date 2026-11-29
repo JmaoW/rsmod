@@ -225,6 +225,11 @@ internal object LeagueTaskList {
             // is
             // written out so tools/wiki can read it.
             LeagueTask(1872, LeagueTier.Elite, "Defeat Cerberus Before She Summons Souls"),
+            // The Grotesque Guardians (LeagueKillTasks, LeagueGuardianTasks).
+            LeagueTask(949, LeagueTier.Hard, "Defeat the Grotesque Guardians"),
+            LeagueTask(950, LeagueTier.Hard, "Defeat the Grotesque Guardians 50 Times"),
+            LeagueTask(951, LeagueTier.Hard, "Defeat the Grotesque Guardians 150 Times"),
+            LeagueTask(934, LeagueTier.Medium, "Equip a Granite Hammer or Granite Ring"),
             // Echo bosses (LeagueEchoTasks).
             LeagueTask(1790, LeagueTier.Hard, "Kill 1 unique Echo Boss"),
             LeagueTask(1791, LeagueTier.Hard, "Kill 2 unique Echo Bosses"),

@@ -65,6 +65,7 @@ constructor(
         // Every room is loaded at the same scene offset as in the real game (see
         // `ToaPacking.sceneAnchor`).
         anchors.register { player -> raids.sceneAnchor(player.coords) }
+        onOpLoc1(toa_locs.isle_entry) { telejump(ToaLobby.ENTRANCE) }
         onOpLoc1(toa_locs.pyramid_entry) { telejump(ToaLobby.ENTRANCE) }
 
         onOpLoc1(toa_locs.grouping_board) { board.openList(player) }
@@ -112,15 +113,15 @@ constructor(
     }
 
     /**
-     * The real way into the lobby is the door of a pyramid too big for the isle, so the pyramid's
-     * small entry (a 2x2 stair door) is set into the clearing east of the Gauntlet's portal.
+     * The real way into the lobby is the door of a pyramid too big for the isle, so a desert secret
+     * entrance (Enakhra's temple's sand hole, 1x1) is set into the sand of the south-east beach.
      */
     private fun placeEntrance() {
         locRepo.add(
             ToaIsle.ENTRANCE,
-            locTypes[toa_locs.pyramid_entry],
+            locTypes[toa_locs.isle_entry],
             duration = Int.MAX_VALUE,
-            angle = LocAngle.South,
+            angle = LocAngle.East,
             shape = LocShape.CentrepieceStraight,
         )
     }
@@ -252,9 +253,9 @@ constructor(
 
 /** Where the isle meets the lobby. */
 object ToaIsle {
-    /** The pyramid's entry, in the clearing of the Gauntlet's portal (it covers 2x2 tiles). */
-    val ENTRANCE = CoordGrid(2129, 2891, 0)
+    /** The secret entrance, on the sand of the south-east beach, west of the arena hut. */
+    val ENTRANCE = CoordGrid(2295, 2785, 0)
 
-    /** Where leaving the lobby puts a player: in front of the entry. */
-    val exit = CoordGrid(2129, 2889, 0)
+    /** Where leaving the lobby puts a player: beside the entrance, on its south side. */
+    val exit = CoordGrid(2294, 2785, 0)
 }

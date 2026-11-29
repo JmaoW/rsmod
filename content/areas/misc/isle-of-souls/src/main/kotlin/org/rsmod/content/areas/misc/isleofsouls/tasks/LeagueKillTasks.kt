@@ -84,6 +84,8 @@ class LeagueKillTasks @Inject constructor(private val tracker: LeagueTaskTracker
                 1874 to league_progress.kill_thermy_150,
                 1875 to league_progress.kill_thermy_300,
                 1683 to league_progress.kill_sol_heredit_5,
+                950 to league_progress.kill_gg_50,
+                951 to league_progress.kill_gg_150,
                 1684 to league_progress.kill_sol_heredit_10,
             )
 
@@ -171,6 +173,10 @@ class LeagueKillTasks @Inject constructor(private val tracker: LeagueTaskTracker
                 KillTask(1873, "thermonuclear smoke devil", 50),
                 KillTask(1874, "thermonuclear smoke devil", 150),
                 KillTask(1875, "thermonuclear smoke devil", 300),
+                // The Grotesque Guardians count as one kill, Dusk's (wiki).
+                KillTask(949, "dusk"),
+                KillTask(950, "dusk", 50),
+                KillTask(951, "dusk", 150),
                 KillTask(1683, "sol heredit", 5),
                 KillTask(1684, "sol heredit", 10),
                 KillTask(1580, "bunny", 5),

@@ -714,6 +714,13 @@ internal object IsleOfSoulsTaskEnums : EnumBuilder() {
             this[646] = IsleOfSoulsTaskStructs.HESPORI_TANGLEROOT_STRUCT
             this[647] = IsleOfSoulsTaskStructs.HESPORI_ECHO_KILL_STRUCT
             this[648] = IsleOfSoulsTaskStructs.HESPORI_REPRISAL_STRUCT
+            // The Grotesque Guardians: "Defeat the Grotesque Guardians" (1, 50, 150 times; tasks
+            // 949-951, structs 2462, 5198, 5199) and "Equip a Granite Hammer or Granite Ring"
+            // (task 934, struct 2443).
+            this[649] = 2462
+            this[650] = 5198
+            this[651] = 5199
+            this[652] = 2443
         }
     }
 }

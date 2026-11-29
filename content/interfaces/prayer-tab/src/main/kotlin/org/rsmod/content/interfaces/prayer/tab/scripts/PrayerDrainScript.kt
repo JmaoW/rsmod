@@ -12,6 +12,7 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.prayerLvl
 import org.rsmod.api.player.stat.statSub
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.script.advanced.onWearposChange
 import org.rsmod.api.script.onPlayerLogin
@@ -38,9 +39,16 @@ constructor(private val repo: PrayerRepository, private val bonuses: WornBonuses
     private fun Player.drainPrayer() {
         val enabledPrayers = vars[varbits.enabled_prayers]
         if (enabledPrayers == 0) {
-            // We favor explicitness and enforce prayer drain timer to be manually cleared instead
-            // of implicitly doing so when all prayers are disabled.
-            throw IllegalStateException("Prayer drain timer should have been manually cleared.")
+            // Upstream threw here, wanting every caller to clear the drain timer itself. The league
+            // has many boss attacks (Vasa, Olm, Akkha, the Wardens, Sol Heredit, prayer-disabling
+            // specials, ...) that switch protection prayers off by writing their varbits directly;
+            // when that switches off the last prayer the timer is left running. Stop it here.
+            drainCounter = 0
+            if (vars[varbits.quickprayer_active] != 0) {
+                VarPlayerIntMapSetter.set(this, varbits.quickprayer_active, 0)
+            }
+            clearSoftTimer(timers.prayer_drain)
+            return
         }
 
         if (prayerLvl == 0) {

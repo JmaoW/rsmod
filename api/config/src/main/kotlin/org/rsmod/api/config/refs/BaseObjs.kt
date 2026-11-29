@@ -1116,6 +1116,12 @@ object BaseObjs : ObjReferences() {
 
     val amulet_of_the_damned_full = find("damned_amulet")
 
+    /**
+     * Raging Echoes' gloves of the damned: they count as an amulet of the damned for Barrows
+     * equipment and double the set effects (the Grotesque Guardians (Echo)'s unique).
+     */
+    val gloves_of_the_damned = find("damned_gloves")
+
     val efaritays_aid = find("vampyre_ring")
 
     val woodcutting_icon = find("tree_icon_dummy", 2122627481130992920)

@@ -90,6 +90,7 @@ class ToaCacheTest {
                     toa_locs.nexus_wardens.id,
                     toa_locs.vault_chest_mine.id,
                     toa_locs.pyramid_entry.id,
+                    toa_locs.isle_entry.id,
                 )
                 .forEach { assertTrue(it != 0) }
             assertEquals(8, toa_varbits.member_orbs.size)

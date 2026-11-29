@@ -96,6 +96,15 @@ object DungeonLocs : LocReferences() {
     val karuulm_stairs_top = find("karuulm_wall_stairs_top")
     val karuulm_pipe = find("karuulm_dungeon_shortcut_pipe_active")
 
+    // The Slayer Tower (reached from the basement by Raulyn, see `grotesque/SlayerTower`): its
+    // staircases between the three floors and the two spiked chains (61 and 71 Agility).
+    val tower_stairs_1 = find("slayer_stairs_lv1")
+    val tower_stairs_1_top = find("slayer_stairs_lv1_top")
+    val tower_stairs_2 = find("slayer_stairs_lv2")
+    val tower_stairs_2_top = find("slayer_stairs_lv2_top")
+    val tower_chain_bottom = find("slayertower_sc_chainbottom")
+    val tower_chain_top = find("slayertower_sc_chaintop")
+
     // The Hespori's cave below the Farming Guild: the guild's way in, and the cave's way out.
     val hespori_entrance = find("kebos_farming_guild_hespori_entrance")
     val hespori_exit = find("hespori_cave_exit")

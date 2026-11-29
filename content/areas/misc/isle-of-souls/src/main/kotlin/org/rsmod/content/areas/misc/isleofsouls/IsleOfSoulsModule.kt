@@ -23,6 +23,8 @@ import org.rsmod.content.areas.misc.isleofsouls.gauntlet.Gauntlet
 import org.rsmod.content.areas.misc.isleofsouls.gauntlet.GauntletWeapons
 import org.rsmod.content.areas.misc.isleofsouls.giants.Bryophyta
 import org.rsmod.content.areas.misc.isleofsouls.giants.Obor
+import org.rsmod.content.areas.misc.isleofsouls.grotesque.EchoGrotesqueGuardians
+import org.rsmod.content.areas.misc.isleofsouls.grotesque.GrotesqueGuardians
 import org.rsmod.content.areas.misc.isleofsouls.hespori.HesporiFights
 import org.rsmod.content.areas.misc.isleofsouls.hespori.NaturesReprisalWeapons
 import org.rsmod.content.areas.misc.isleofsouls.inferno.Inferno
@@ -95,6 +97,8 @@ class IsleOfSoulsModule : PluginModule() {
         bindInstance<Vorkath>()
         bindInstance<KingBlackDragon>()
         bindInstance<EchoKingBlackDragon>()
+        bindInstance<GrotesqueGuardians>()
+        bindInstance<EchoGrotesqueGuardians>()
         bindInstance<Cerberus>()
         bindInstance<EchoCerberus>()
         bindInstance<Thermy>()

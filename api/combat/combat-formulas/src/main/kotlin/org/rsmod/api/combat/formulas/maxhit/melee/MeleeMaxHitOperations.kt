@@ -187,7 +187,9 @@ public object MeleeMaxHitOperations {
         }
 
         if (MeleeAttr.Dharoks in meleeAttributes) {
-            val multiplier = (maxHp - currHp) * maxHp
+            // The gloves of the damned double the set effect (Raging Echoes).
+            val potency = if (MeleeAttr.DharoksDamned in meleeAttributes) 2 else 1
+            val multiplier = (maxHp - currHp) * maxHp * potency
             modified += scale(modified, multiplier, divisor = 10_000)
         }
 

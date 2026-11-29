@@ -159,8 +159,11 @@ internal object ToaVarpBuilder : VarpBuilder() {
 }
 
 object ToaLocs : LocReferences() {
-    /** The pyramid's small stair door ("Enter"), which the isle's entrance is made from. */
+    /** The pyramid's small stair door ("Enter"), as it stands in the real Necropolis. */
     val pyramid_entry = find("toa_entrance_open")
+
+    /** Enakhra's temple's secret entrance ("Climb-down", 1x1): the isle's way into the lobby. */
+    val isle_entry = find("enakh_secret_boulder_open")
 
     /**
      * The lobby: obelisk ("Inspect"), invocation board ("Read"), the way into the tombs and out.

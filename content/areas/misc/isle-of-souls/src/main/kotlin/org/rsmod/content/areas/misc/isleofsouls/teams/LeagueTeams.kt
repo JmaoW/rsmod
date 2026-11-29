@@ -149,6 +149,29 @@ class LeagueTeams(private val players: PlayerList, private val clock: () -> Long
         return Assignment(previous = null, saved = saveRoster()).also { changed() }
     }
 
+    /** Renames team [id]. Throws [IllegalArgumentException] if there is no such team. */
+    fun renameTeam(id: Int, name: String): Assignment {
+        requireRosterUnchanged()
+        roster.rename(id, name)
+        return Assignment(previous = null, saved = saveRoster()).also { changed() }
+    }
+
+    /**
+     * Deletes team [id]: its members are left without a team and its shared progress is cleared
+     * (after a backup), so a new team given the same id starts from nothing. Returns the deleted
+     * team, whose [Team.members] lists who was on it.
+     */
+    fun deleteTeam(id: Int): Pair<Team, Assignment> {
+        requireRosterUnchanged()
+        val team = roster.delete(id)
+        if (id in progress.teamIds) {
+            backupProgress()
+            progress.clear(id)
+            saveProgress()
+        }
+        return team to Assignment(previous = team, saved = saveRoster()).also { changed() }
+    }
+
     /**
      * Moves [username] onto team [teamId], leaving any team they were on. A non-blank [displayName]
      * is written to the roster for them; otherwise any existing one is kept.

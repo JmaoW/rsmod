@@ -6,6 +6,8 @@ import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statBase
+import org.rsmod.api.repo.obj.ObjRepository
+import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpHeldU
@@ -46,6 +48,9 @@ object ToaItemObjs : ObjReferences() {
     val rune_pouch = find("bh_rune_pouch")
     val divine_rune_pouch = find("divine_rune_pouch")
     val needle = find("needle")
+    val rune_cache = find("toa_rune_cache")
+    val death_rune = find("deathrune")
+    val blood_rune = find("bloodrune")
 }
 
 object ToaItemSeqs : SeqReferences() {
@@ -60,7 +65,7 @@ object ToaItemSeqs : SeqReferences() {
  * cursed phalanx on Osmumten's fang; the three jewels on the keris partisan; the Thread of Elidinis
  * on a rune pouch (75 Crafting and a needle). Each upgrade that can be undone has its Dismantle.
  */
-class ToaItemsScript @Inject constructor() : PluginScript() {
+class ToaItemsScript @Inject constructor(private val objRepo: ObjRepository) : PluginScript() {
     private class Fortify(
         val piece: ObjType,
         val fortified: ObjType,
@@ -116,6 +121,32 @@ class ToaItemsScript @Inject constructor() : PluginScript() {
         }
 
         onOpHeldU(ToaItemObjs.thread, ToaItemObjs.rune_pouch) { threadPouch() }
+        onOpHeld1(ToaItemObjs.rune_cache) { openRuneCache() }
+    }
+
+    /**
+     * Wiki (Cache of runes): one roll gives death, blood or soul runes in equal chance; 3 in 5 of
+     * 500-1,000, 3 in 10 of 1,000-1,500 and 1 in 10 of exactly 3,000. Raid level has no part.
+     */
+    private fun ProtectedAccess.openRuneCache() {
+        if (ToaItemObjs.rune_cache !in inv) {
+            return
+        }
+        val rune =
+            when (random.of(3)) {
+                0 -> ToaItemObjs.death_rune
+                1 -> ToaItemObjs.blood_rune
+                else -> ToaItemObjs.soul_rune
+            }
+        val count =
+            when (random.of(10)) {
+                in 0..5 -> 500 + random.of(501)
+                in 6..8 -> 1000 + random.of(501)
+                else -> 3000
+            }
+        invDel(inv, ToaItemObjs.rune_cache, 1)
+        invAddOrDrop(objRepo, rune, count)
+        mes("You open the cache and find ${"%,d".format(count)} ${objName(rune).lowercase()}s.")
     }
 
     private suspend fun ProtectedAccess.confirm(question: String): Boolean {

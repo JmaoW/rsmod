@@ -14261,17 +14261,6 @@ window.ISLE_BOSSES_GEN = {
   "grotesque_guardians": {
    "stats": [
     {
-     "name": "Dusk",
-     "level": 248,
-     "size": 4,
-     "hitpoints": 450,
-     "attack": 200,
-     "strength": 140,
-     "defence": 100,
-     "ranged": 140,
-     "magic": 140
-    },
-    {
      "name": "Dawn",
      "level": 228,
      "size": 4,
@@ -14280,11 +14269,507 @@ window.ISLE_BOSSES_GEN = {
      "strength": 140,
      "defence": 100,
      "ranged": 140,
-     "magic": 100
+     "magic": 100,
+     "label": "Dawn"
+    },
+    {
+     "name": "Dusk",
+     "level": 248,
+     "size": 4,
+     "hitpoints": 450,
+     "attack": 200,
+     "strength": 140,
+     "defence": 100,
+     "ranged": 140,
+     "magic": 140,
+     "label": "Dusk"
+    },
+    {
+     "name": "Dusk",
+     "level": 328,
+     "size": 6,
+     "hitpoints": 450,
+     "attack": 300,
+     "strength": 250,
+     "defence": 150,
+     "ranged": 250,
+     "magic": 250,
+     "label": "Dusk (empowered)"
     }
    ],
-   "uniques": [],
-   "tables": []
+   "uniques": [
+    {
+     "item": "Granite gloves",
+     "boosted": true,
+     "base": "1/274",
+     "from": [
+      "Dusk"
+     ],
+     "t1": "1/56",
+     "t4": "1/15.4"
+    },
+    {
+     "item": "Granite ring",
+     "boosted": true,
+     "base": "1/274",
+     "from": [
+      "Dusk"
+     ],
+     "t1": "1/56",
+     "t4": "1/15.4"
+    },
+    {
+     "item": "Granite hammer",
+     "boosted": true,
+     "base": "1/411",
+     "from": [
+      "Dusk"
+     ],
+     "t1": "1/84",
+     "t4": "1/23"
+    },
+    {
+     "item": "Black tourmaline core",
+     "boosted": true,
+     "base": "1/548",
+     "from": [
+      "Dusk"
+     ],
+     "t1": "1/112",
+     "t4": "1/31"
+    },
+    {
+     "item": "Noon",
+     "boosted": false,
+     "base": "1/3,000",
+     "from": [
+      "Dusk"
+     ]
+    },
+    {
+     "item": "Jar of Stone",
+     "boosted": false,
+     "base": "1/5,000",
+     "from": [
+      "Dusk"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "label": "Dusk",
+     "rolls": 2,
+     "always": [
+      {
+       "item": "Granite dust",
+       "qty": "50-100",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": true
+      }
+     ],
+     "main": [
+      {
+       "item": "Granite maul",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/274"
+      },
+      {
+       "item": "Granite gloves",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": true,
+       "unique": true,
+       "text": "1/547",
+       "t1": "1/112",
+       "t4": "1/30"
+      },
+      {
+       "item": "Granite ring",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": true,
+       "unique": true,
+       "text": "1/547",
+       "t1": "1/112",
+       "t4": "1/30"
+      },
+      {
+       "item": "Granite hammer",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": true,
+       "unique": true,
+       "text": "1/821",
+       "t1": "1/168",
+       "t4": "1/46"
+      },
+      {
+       "item": "Black tourmaline core",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": true,
+       "unique": true,
+       "text": "1/1,095",
+       "t1": "1/224",
+       "t4": "1/61"
+      },
+      {
+       "item": "Rune pickaxe",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/26"
+      },
+      {
+       "item": "Rune full helm",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/31"
+      },
+      {
+       "item": "Rune platelegs",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/31"
+      },
+      {
+       "item": "Rune 2h sword",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/39"
+      },
+      {
+       "item": "Rune battleaxe",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/52"
+      },
+      {
+       "item": "Dragon longsword",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/155"
+      },
+      {
+       "item": "Adamant boots",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/155"
+      },
+      {
+       "item": "Dragon med helm",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/155"
+      },
+      {
+       "item": "Mushroom potato",
+       "qty": "4-6",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/15.5"
+      },
+      {
+       "item": "Saradomin brew(4)",
+       "qty": "2",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/19.4"
+      },
+      {
+       "item": "Magic potion(2)",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/26"
+      },
+      {
+       "item": "Ranging potion(2)",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/26"
+      },
+      {
+       "item": "Super combat potion(2)",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/26"
+      },
+      {
+       "item": "Prayer potion(4)",
+       "qty": "1-2",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/39"
+      },
+      {
+       "item": "Gold ore",
+       "qty": "40-50",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/22"
+      },
+      {
+       "item": "Adamantite bar",
+       "qty": "25-40",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/26"
+      },
+      {
+       "item": "Gold bar",
+       "qty": "35-50",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/26"
+      },
+      {
+       "item": "Mithril bar",
+       "qty": "35-45",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/26"
+      },
+      {
+       "item": "Coal",
+       "qty": "180-250",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/31"
+      },
+      {
+       "item": "Runite ore",
+       "qty": "3-6",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/39"
+      },
+      {
+       "item": "Runite bar",
+       "qty": "3-5",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/52"
+      },
+      {
+       "item": "Raw shark",
+       "qty": "20",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/104"
+      },
+      {
+       "item": "Shark lure",
+       "qty": "40",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/104"
+      },
+      {
+       "item": "Raw sea turtle",
+       "qty": "20",
+       "noted": true,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/155"
+      },
+      {
+       "item": "Coins",
+       "qty": "10000-20000",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/15.5"
+      },
+      {
+       "item": "Chaos rune",
+       "qty": "100-150",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/19.4"
+      },
+      {
+       "item": "Coins",
+       "qty": "25000",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/31"
+      },
+      {
+       "item": "Crystal key",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/31"
+      },
+      {
+       "item": "Death rune",
+       "qty": "90-130",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/31"
+      },
+      {
+       "item": "Dragon dart tip",
+       "qty": "15-25",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/31"
+      },
+      {
+       "item": "Diamond bolt tips",
+       "qty": "100-150",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/52"
+      },
+      {
+       "item": "Dragonstone bolt tips",
+       "qty": "20-40",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/78"
+      },
+      {
+       "item": "Onyx bolt tips",
+       "qty": "10-15",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/78"
+      },
+      {
+       "item": "Dragon arrowtips",
+       "qty": "50-150",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/155"
+      },
+      {
+       "item": "Soul rune",
+       "qty": "20-40",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/155"
+      }
+     ],
+     "tertiary": [
+      {
+       "item": "Clue scroll (elite)",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": false,
+       "text": "1/230"
+      },
+      {
+       "item": "Noon",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": true,
+       "text": "1/3000"
+      },
+      {
+       "item": "Jar of Stone",
+       "qty": "1",
+       "noted": false,
+       "table": false,
+       "boosted": false,
+       "unique": true,
+       "text": "1/5000"
+      }
+     ]
+    }
+   ]
   },
   "thermonuclear_smoke_devil": {
    "stats": [
@@ -16480,13 +16965,13 @@ window.ISLE_BOSSES_GEN = {
    ],
    "entrances": [
     {
-     "label": "Pyramid door",
-     "x": 2129,
-     "z": 2891,
+     "label": "Secret entrance",
+     "x": 2295,
+     "z": 2785,
      "level": 0,
-     "area": "arena",
-     "areaTitle": "Soul Wars arena",
-     "dir": null
+     "area": "isle",
+     "areaTitle": "Isle of Souls",
+     "dir": "about 110 tiles south-east of the lobby"
     }
    ]
   },
@@ -17213,18 +17698,70 @@ window.ISLE_BOSSES_GEN = {
       "Granite dust"
      ],
      "fromDrops": [
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
      ]
     }
    ],
-   "tasks": [],
-   "entrances": [],
+   "tasks": [
+    {
+     "id": 949,
+     "tier": "Hard",
+     "points": 80,
+     "name": "Defeat the Grotesque Guardians",
+     "desc": "Defeat the Grotesque Guardians at the Slayer Tower",
+     "live": true
+    },
+    {
+     "id": 950,
+     "tier": "Hard",
+     "points": 80,
+     "name": "Defeat the Grotesque Guardians 50 Times",
+     "desc": "Defeat the Grotesque Guardians at the Slayer Tower 50 times",
+     "live": true
+    },
+    {
+     "id": 951,
+     "tier": "Hard",
+     "points": 80,
+     "name": "Defeat the Grotesque Guardians 150 Times",
+     "desc": "Defeat the Grotesque Guardians at the Slayer Tower 150 times",
+     "live": true
+    },
+    {
+     "id": 934,
+     "tier": "Medium",
+     "points": 30,
+     "name": "Equip a Granite Hammer or Granite Ring",
+     "desc": "Equip either a Granite Hammer or a Granite Ring",
+     "live": true
+    }
+   ],
+   "entrances": [
+    {
+     "label": "Raulyn, in the Slayer Tower Basement",
+     "x": 3424,
+     "z": 9952,
+     "level": 3,
+     "area": "slayer",
+     "areaTitle": "Slayer Tower Basement",
+     "dir": null
+    },
+    {
+     "label": "Roof entrance, Slayer Tower top floor",
+     "x": 3427,
+     "z": 3541,
+     "level": 2,
+     "area": null,
+     "areaTitle": null,
+     "dir": null
+    }
+   ],
    "echo": {
     "label": "Echo",
     "rolls": 1,

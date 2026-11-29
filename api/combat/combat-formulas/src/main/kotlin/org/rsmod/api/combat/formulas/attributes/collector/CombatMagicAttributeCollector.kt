@@ -67,11 +67,13 @@ public class CombatMagicAttributeCollector @Inject constructor(private val objTy
         val weapon = player.righthand
         val amulet = player.front
 
+        // The gloves of the damned count as the amulet and double its chance (Raging Echoes).
+        val damnedGloves = player.hands.isType(objs.gloves_of_the_damned)
         val hasImprovedAhrimPassive =
             EquipmentChecks.isAhrimSet(helm, body, legs, weapon) &&
-                amulet.isType(objs.amulet_of_the_damned_full)
+                (damnedGloves || amulet.isType(objs.amulet_of_the_damned_full))
 
-        if (hasImprovedAhrimPassive && random.randomBoolean(4)) {
+        if (hasImprovedAhrimPassive && random.randomBoolean(if (damnedGloves) 2 else 4)) {
             attributes += CombatSpellAttributes.AhrimPassive
         }
 

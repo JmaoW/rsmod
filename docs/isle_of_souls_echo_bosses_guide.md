@@ -1,6 +1,7 @@
 # Echo bosses: how to build one
 
-Everything learned building the first eight echo bosses (Cerberus, Sol Heredit, Thermonuclear smoke
+Everything learned building all nine echo bosses (the Grotesque Guardians last, 2026-11-28, see
+`isle_of_souls_grotesque_guardians.md`; before them Cerberus, Sol Heredit, Thermonuclear smoke
 devil, 2026-11-26/27, Hespori with its normal fight, Corrupted Hunllef, Kalphite Queen and King
 Black Dragon, 2026-11-27, Dagannoth Kings, 2026-11-28), written so
 each remaining echo can be built in its own session. Read this first, then the doc of the echo closest to yours:
@@ -267,20 +268,20 @@ frame base, so the normal animations drive it (not yet seen in a client).
 ### Tasks
 - Add the echo to `EchoBosses.all` in `tasks/LeagueEchoTasks.kt` with the **next bit** (0 Cerberus,
   1 Sol, 2 Thermy, 3 Hespori, 4 Corrupted Hunllef, 5 Kalphite Queen, 6 King Black Dragon, 7
-  Dagannoth Kings, so 8 is next) and its npc type, or `null` if it shares the normal type (then
+  Dagannoth Kings, 8 Grotesque Guardians, so 9 is next) and its npc type, or `null` if it shares the normal type (then
   publish `EchoBossKilled`). That completes "Kill 1/2/3 unique Echo Bosses" (1790-1792), counts
   "Kill 25/75 Echo Bosses" (1796/1797) and the mastery tasks 7-9.
 - Name the echo `<Boss> (Echo)`: `LeagueKillTasks` and the collection log match monsters by name, so
   this keeps the normal boss's kill tasks and kill count clean.
 - Raging Echoes' own echo tasks in `docs/raging_echoes_tasks.json` (search the name): add any that fit
   to `LeagueTaskList` **and** the task enum (`IsleOfSoulsTaskEnums`: values are **struct ids**, not
-  task ids; next free key after 648). New task structs of the isle's own go in
+  task ids; next free key after 652). New task structs of the isle's own go in
   `IsleOfSoulsTaskStructs` (next task id 1881, struct 6281).
 
 ### Symbols
 - New varps go in `.data/symbols/varp.sym` (CRLF lines) and a `VarpBuilder`
   (`build("name") { permanent = true }` for per-player saved data). The echoes use 65115-65133.
-  **Next free: 65111 downwards** (65112-65114 are the Dagannoth Kings (Echo)'s) (check with `awk -F'\t' '$1>=65100' varp.sym`).
+  **Next free: 65107 downwards** (65108-65111 are the Grotesque Guardians', 65112-65114 the Dagannoth Kings (Echo)'s) (check with `awk -F'\t' '$1>=65100' varp.sym`).
 - Integration tests cannot see `internal` classes: keep looks/constants in a public object
   (`EchoXLook`) and the editor `internal`.
 - In an editor object, vals used by `init` must be declared **above** it (or packCache throws an
@@ -325,6 +326,13 @@ frame base, so the normal animations drive it (not yet seen in a client).
   old first, or a fresh one acts twice on its first tick.
 - Finish with `spotlessApply` on the isle module only (check `find ... -mmin -3` that it touched only
   your files), `spotlessCheck`, and compile the integration sources.
+- An echo with **no spare type that shares the normal boss's types** (the Grotesque Guardians):
+  its deaths must not publish `NpcDeathEvents.Killed` (`deathNoDrops`), or the normal boss's kill
+  count, kill tasks and collection log move; roll its table from an unused holder npc instead
+  (`EchoGuardianRewards`, like `EchoDkRewards`), and exempt it from rules matched by name
+  (`SlayerFinishing.exempt`).
+- `placeMapLoc` at a tile where `locDel` removed a map loc counts as removed: put the second loc
+  elsewhere. Npc hitpoints regenerate during long tests: assert a small range, not an exact number.
 - Bash heredocs containing an apostrophe break in this shell: write patch scripts with the Write
   tool and run them; edit CRLF files with byte-safe scripts (`newline=''`).
 
@@ -341,13 +349,13 @@ For each echo:
 - Tell the user: they must run `packCache` themselves (server stopped) and check the look in the
   client.
 
-## 7. The one left
+## 7. All built
 
-| Echo | Normal boss | Notes |
-|------|-------------|-------|
-| **Grotesque Guardians** | **not built** | Build the normal Guardians first (Slayer Tower roof, brittle key, 75 Slayer). A type per phase, no spares. `leagues_5_gargboss_*` effects, loc `echo_gargboss_fire`. |
+The last, the **Grotesque Guardians** and their Echo, were built 2026-11-28 with the Slayer Tower
+(`isle_of_souls_grotesque_guardians.md`): the normal fight first, then the Echo as per-npc models on
+the normal types (no spares), rewards from a holder npc.
 
-Done since: **Hespori** (2026-11-27, `isle_of_souls_hespori.md`), normal fight and Echo together;
+Done before it: **Hespori** (2026-11-27, `isle_of_souls_hespori.md`), normal fight and Echo together;
 **Corrupted Hunllef** (2026-11-27, `isle_of_souls_echo_hunllef.md`); **Kalphite Queen** (2026-11-27,
 `isle_of_souls_echo_kalphite_queen.md`); **King Black Dragon** (2026-11-27, `isle_of_souls_echo_kbd.md`);
 **Dagannoth Kings** (2026-11-28, `isle_of_souls_echo_dagannoth_kings.md`).

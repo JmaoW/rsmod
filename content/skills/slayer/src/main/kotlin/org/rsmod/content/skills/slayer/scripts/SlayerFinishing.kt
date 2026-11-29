@@ -33,6 +33,8 @@ class Finishing(
     val consumed: Set<ObjType>,
     val autoBit: Int?,
     val weakMessage: String,
+    /** Finishers that work by themselves when carried or worn, perk or not (the granite hammer). */
+    val alwaysAuto: List<ObjType> = emptyList(),
 )
 
 /**
@@ -71,7 +73,7 @@ constructor(
     /** Keeps [npc] above zero until it is finished, or finishes it for a player with the perk. */
     private fun cap(npc: Npc, type: HitType, source: Player?, event: NpcHitEvents.ModifyAny) {
         val rule = ruleFor(npc) ?: return
-        if (npc.uid.packed in finishing) {
+        if (exempt(npc) || npc.uid.packed in finishing) {
             return
         }
         val hit = event.hit
@@ -89,6 +91,9 @@ constructor(
     }
 
     private fun autoFinish(player: Player, rule: Finishing): Boolean {
+        if (rule.alwaysAuto.any { player.inv.contains(it) || player.worn.contains(it) }) {
+            return true
+        }
         val bit = rule.autoBit ?: return false
         if (!engine.isUnlocked(player, bit)) {
             return false
@@ -102,6 +107,10 @@ constructor(
 
     /** [player] used [item] on [npc]. */
     fun ProtectedAccess.use(npc: Npc, item: ObjType, rule: Finishing) {
+        if (exempt(npc)) {
+            mes("Nothing interesting happens.")
+            return
+        }
         if (npc.hitpoints > rule.threshold) {
             if (item in rule.consumed) {
                 invDel(player.inv, item, 1)
@@ -132,15 +141,27 @@ constructor(
         /** Monsters being finished at this moment: their hit may take them to zero. */
         private val finishing = HashSet<Int>()
 
+        /**
+         * Npcs a rule's name matches that die like any other (the isle's Echo Grotesque Guardians,
+         * which share Dusk's and Dawn's types). Set by the content that owns them.
+         */
+        var exempt: (Npc) -> Boolean = { false }
+
         val RULES: List<Finishing> =
             listOf(
                 Finishing(
                     names = setOf("gargoyle", "marble gargoyle"),
                     threshold = 8,
-                    finishers = listOf(SlayerObjs.rock_hammer, SlayerObjs.rock_thrownhammer),
+                    finishers =
+                        listOf(
+                            SlayerObjs.rock_hammer,
+                            SlayerObjs.rock_thrownhammer,
+                            SlayerObjs.granite_hammer,
+                        ),
                     consumed = setOf(SlayerObjs.rock_thrownhammer),
                     autoBit = 0,
                     weakMessage = "The gargoyle isn't weak enough to be smashed yet.",
+                    alwaysAuto = listOf(SlayerObjs.granite_hammer),
                 ),
                 Finishing(
                     names = setOf("rockslug", "giant rockslug"),
@@ -157,6 +178,21 @@ constructor(
                     consumed = setOf(SlayerObjs.ice_cooler),
                     autoBit = 2,
                     weakMessage = "The lizard isn't weak enough for the ice to finish it yet.",
+                ),
+                // The Grotesque Guardians (wiki): below 10 hitpoints, a rock hammer finishes them.
+                Finishing(
+                    names = setOf("dusk", "dawn"),
+                    threshold = 9,
+                    finishers =
+                        listOf(
+                            SlayerObjs.rock_hammer,
+                            SlayerObjs.rock_thrownhammer,
+                            SlayerObjs.granite_hammer,
+                        ),
+                    consumed = setOf(SlayerObjs.rock_thrownhammer),
+                    autoBit = 0,
+                    weakMessage = "The guardian isn't weak enough to be smashed yet.",
+                    alwaysAuto = listOf(SlayerObjs.granite_hammer),
                 ),
             )
     }

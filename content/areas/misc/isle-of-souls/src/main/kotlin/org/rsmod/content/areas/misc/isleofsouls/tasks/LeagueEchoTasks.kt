@@ -37,6 +37,7 @@ object EchoBosses {
     const val KALPHITE_QUEEN = "kalphite_queen"
     const val KING_BLACK_DRAGON = "king_black_dragon"
     const val DAGANNOTH_KINGS = "dagannoth_kings"
+    const val GROTESQUE_GUARDIANS = "grotesque_guardians"
 
     val all: List<EchoBoss> =
         listOf(
@@ -50,6 +51,9 @@ object EchoBosses {
             EchoBoss(KING_BLACK_DRAGON, 6, echo_kbd_npcs.boss),
             // Three npcs, one kill: the lair publishes it once for the top damage.
             EchoBoss(DAGANNOTH_KINGS, 7, null),
+            // Shares the Guardians' types: the roof publishes the kill for Dusk (Echo)'s top
+            // damage.
+            EchoBoss(GROTESQUE_GUARDIANS, 8, null),
         )
 
     fun of(npcId: Int): EchoBoss? = all.firstOrNull { it.npc?.id == npcId }
