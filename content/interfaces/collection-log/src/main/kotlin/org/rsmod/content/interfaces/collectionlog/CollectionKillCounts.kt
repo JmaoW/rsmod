@@ -25,6 +25,13 @@ class CollectionKillCounts {
     fun get(player: Player, counter: VarpType): Int = player.vars[counter]
 
     /**
+     * [player]'s kill count of [npcName] (any letter case), the counter [addKill] adds to. `0` for
+     * a name with no counter. A name with more than one counter gives the highest.
+     */
+    fun killsOf(player: Player, npcName: String): Int =
+        CollectionKillSources.countersFor(npcName).maxOfOrNull { player.vars[it] } ?: 0
+
+    /**
      * Adds one to every counter that [npcName] (any letter case) is a kill of, such as Zulrah
      * kills. Returns whether any counter matched.
      */

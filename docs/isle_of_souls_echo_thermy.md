@@ -12,8 +12,7 @@ drop-tables module's `OsrsDropDataTest`. Model: found with `tools/echo/echo_mode
 
 ## The way in
 
-- The Thermonuclear smoke devil drops the **Kandarin echo orb** (1 in 50, the cache's rate; not
-  boosted).
+- The Thermonuclear smoke devil drops the **Kandarin echo orb** (1 in 10 and always by the 10th kill to a player who has none (the event's rate, 2026-11-29; the cache's is 1 in 50); not boosted.
 - A player carrying it who uses the crevice (93 Slayer, as for the boss) is asked "What will you
   face?": the Thermonuclear smoke devil, or its Echo. The orb is not used up.
 - The Echo has a **lair of its own** per team (`thermonuclear_smoke_devil_echo`), the same room with

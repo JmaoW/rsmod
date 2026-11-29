@@ -12,7 +12,8 @@ drop-tables module's `OsrsDropDataTest`.
 - The crystal boots, the smouldering stone tools, the league tasks, the Hellpuppy and the Key Master
   are all in.
 - Echo Cerberus is left for later, with the other echo bosses. *(Built 2026-11-26: see
-  `isle_of_souls_echo_cerberus.md`. Cerberus now drops the Asgarnia echo orb, 1 in 50, and a winch
+  `isle_of_souls_echo_cerberus.md`. Cerberus now drops the Asgarnia echo orb, 1 in 10 (always by
+  the 10th kill), and a winch
   asks a player carrying it which Cerberus to face.)*
 
 ## The way in

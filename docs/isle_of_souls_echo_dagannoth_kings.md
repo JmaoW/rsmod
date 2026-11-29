@@ -25,9 +25,9 @@ fight and `echoSpinolyps`), `DkScript.kt` and `DkAttacks.echoKing`), `tasks/Echo
 
 ## The way in
 
-- Each of the three kings drops the **Fremennik echo orb** (`kingly_echoing_orb`, 1 in 30: the
-  cache's rate, and the Raging Echoes wiki's for Rex and Prime; Supreme given the same; not
-  boosted). Only the normal types have it, so the Echo kings (which inherit their tables) do not.
+- Each of the three kings drops the **Fremennik echo orb** (`kingly_echoing_orb`, 1 in 10 and
+  always by a player's 10th kill of that king if they have none: the event's rate, 2026-11-29; the
+  cache's and the Raging Echoes wiki's are 1 in 30; not boosted). Only the normal types have it, so the Echo kings (which inherit their tables) do not.
 - A player carrying it who climbs down the Kings' ladder on the isle ("Standard" or "Slayer") is
   asked "What will you face?": the Dagannoth Kings, or the Dagannoth Kings (Echo). The orb is not
   used up.

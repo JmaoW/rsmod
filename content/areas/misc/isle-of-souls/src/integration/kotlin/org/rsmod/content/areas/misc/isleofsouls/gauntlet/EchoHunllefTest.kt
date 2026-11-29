@@ -363,6 +363,11 @@ class EchoHunllefTest {
                 listOf(echo_hunllef_objs.orb.id),
                 objs(rewards.echoExtras(alice, done, hm, echo = false, ownsOrb = false) { 0 }),
             )
+            // Guaranteed (the event's rule): an unlucky roll still gives it.
+            assertEquals(
+                listOf(echo_hunllef_objs.orb.id),
+                objs(rewards.echoExtras(alice, done, hm, echo = false, ownsOrb = false) { 1 }),
+            )
             assertTrue(rewards.echoExtras(alice, done, hm, false, ownsOrb = true) { 0 }.isEmpty())
             assertTrue(
                 rewards.echoExtras(alice, done, GauntletMode.Regular, false, false) { 0 }.isEmpty()

@@ -120,8 +120,8 @@ them to a tile beside their target) and attacks for them.
 
 Drops: osrs.toml's "Grotesque Guardians" table (granite dust, two rolls, Noon 1/3000, jar of stone
 1/5000, elite clue 1/230), attached by the importer to every Guardian type; only Dusk's death
-rolls it (`deathWithDrops`), Dawn's never does. `isle.toml` adds the **Morytania echo orb** 1 in 30
-on Dusk's last type, and boosts the black tourmaline core (the generated `boosted.toml` names it
+rolls it (`deathWithDrops`), Dawn's never does. `isle.toml` adds the **Morytania echo orb** 1 in 10
+(always by the 10th kill, `EchoOrbPromiseScript`) on Dusk's last type, and boosts the black tourmaline core (the generated `boosted.toml` names it
 "Guardian boots"). Kill tasks and the collection log count Dusk by name.
 
 ## The items

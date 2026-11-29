@@ -102,6 +102,14 @@ echo pictures side by side with Pillow, and look at them with the Read tool.
 | (done) Thermy | `explosive_echoing_orb` | 50 | `devils_element` 25 | 93 Slayer |
 | (done) Sol Heredit | `solar_echoing_orb` | 1 (guaranteed) | `weapon_of_sol`, `sunlight_cuffs` | - |
 
+**The event's orb rates differ from the cache (2026-11-29):** every normal boss with an orb in
+`isle.toml` (Cerberus, Thermy, Kalphite Queen, King Black Dragon, each Dagannoth King, Grotesque
+Guardians) drops it at **1 in 10**, and `EchoOrbPromiseScript` (`tasks/EchoOrbPromises.kt`) gives
+one on the **10th kill** and every kill after it to a player with none in their pack or bank (the
+kill count is the collection log's, per king for the Dagannoth Kings). The Corrupted Hunllef's
+Tirannwn orb is **guaranteed** in every Corrupted chest; Sol and Hespori were already guaranteed.
+All three skip a player who already has one.
+
 - **There are no echo npc types** (the cache stops at npc 14792; the wiki's echo ids are 15000+),
   **but their models are still there** (section 3).
   Leftover echo parts that do exist: npcs `dagannoth_water_creature_echo` (14140, +`_invis`),
@@ -254,9 +262,10 @@ frame base, so the normal animations drive it (not yet seen in a client).
   `Drygore blowpipe (empty)`, `Gloves of the Damned` vs `Gloves of the damned`.
 - **The orb on the normal boss**, in `isle.toml`: a monster with its own `source` (not the boss's
   name, which would overwrite the source draft the echo inherits from), `npcs = ["<normal awake
-  type>"]`, `tertiary = [{ item = "<Region> echo orb", chance = "1/N" }]`, not boosted. Only the
-  normal type, so the echo (which inherits) never drops it. Chest bosses put the orb in the chest
-  (Sol: every win, unless one is in the pack).
+  type>"]`, `tertiary = [{ item = "<Region> echo orb", chance = "1/10" }]` (the event's rate),
+  not boosted. Only the normal type, so the echo (which inherits) never drops it. Add the type to
+  `EchoOrbPromises.ALL` for the 10th-kill promise. Chest bosses put the orb in the chest (Sol,
+  Hunllef: every win, unless one is in the pack or bank).
 - **The promised unique:** add an `EchoPromise` to `tasks/EchoPromises.kt` (name, echo type, kill
   count varp, "had it" varp, unique, promised kill): `EchoPromiseScript` counts the hero's kills,
   tells the kill count, guarantees the unique on the promised kill (`NpcDropEvents.Modify.guaranteed`)

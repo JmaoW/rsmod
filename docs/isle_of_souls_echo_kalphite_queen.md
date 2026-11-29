@@ -20,8 +20,7 @@ found with `tools/echo/echo_models.py`.
 
 ## The way in
 
-- The Kalphite Queen drops the **Desert echo orb** (`queenly_echoing_orb`, 1 in 30, the cache's
-  rate; not boosted). Only her type has it, so the Echo (who inherits her table) does not.
+- The Kalphite Queen drops the **Desert echo orb** (`queenly_echoing_orb`, 1 in 10 and always by the 10th kill to a player who has none (the event's rate, 2026-11-29; the cache's is 1 in 30); not boosted. Only her type has it, so the Echo (who inherits her table) does not.
 - A player carrying it who climbs down the rope is asked "What will you face?": the Kalphite Queen,
   or her Echo. The orb is not used up.
 - The Echo has a **chamber of her own** per team (`kalphite_queen_echo`), the same room. One timer

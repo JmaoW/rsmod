@@ -30,7 +30,7 @@ typealias echo_hunllef_objs = EchoHunllefObjs
 typealias echo_hunllef_varps = EchoHunllefVarps
 
 object EchoHunllefObjs : ObjReferences() {
-    /** The Tirannwn echo orb: the Corrupted chest's 1 in 15. */
+    /** The Tirannwn echo orb: in every Corrupted chest, for a player who has none. */
     val orb = find("bestial_echoing_orb")
 
     /** The Echo's unique, 1 in 15 and always on the 30th kill. */

@@ -23,8 +23,8 @@ crystal blessing in `api/combat/combat-formulas` (melee attributes, accuracy, ma
 
 ## The way in
 
-- Beating the Corrupted Hunllef puts a **Tirannwn echo orb** in the chest 1 in 15 (the cache's
-  `leagues_echo_bosses` rate). Not for a player who already has one in their pack or bank (it is
+- Beating the Corrupted Hunllef puts a **Tirannwn echo orb** in every Corrupted chest (the
+  event's rule, 2026-11-29; the cache's `leagues_echo_bosses` rate is 1 in 15). Not for a player who already has one in their pack or bank (it is
   never used up).
 - Echo orbs are the one thing a player may carry into the Gauntlet. They stay in the pack through
   any run and are never taken on the way out.

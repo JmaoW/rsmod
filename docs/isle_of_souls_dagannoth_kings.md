@@ -95,7 +95,7 @@ supreme` (varp.sym 65176-65174). Left out: Trade with Bardur (1551), the combat 
 ## The Echo kings
 
 Built 2026-11-28 (`docs/isle_of_souls_echo_dagannoth_kings.md`): each king now drops the Fremennik
-echo orb (1 in 30), which offers the Dagannoth Kings (Echo) at the ladder, in a lair of their own.
+echo orb (1 in 10, always by the 10th kill of that king), which offers the Dagannoth Kings (Echo) at the ladder, in a lair of their own.
 
 ## Not built
 

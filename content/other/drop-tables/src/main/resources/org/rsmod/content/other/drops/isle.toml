@@ -276,14 +276,15 @@ item = "Pegasian crystal"
 source = "Cerberus"
 item = "Eternal crystal"
 
-# Cerberus' Asgarnia echo orb, which leads to Cerberus (Echo). 1 in 50 is the rate in the cache's
-# own echo boss table (leagues_echo_bosses, the Cerberus row). Not boosted by the drop relics.
+# Cerberus' Asgarnia echo orb, which leads to Cerberus (Echo). 1 in 10 is the event's rate (the
+# cache's echo boss table, leagues_echo_bosses, has 1 in 50); EchoOrbPromiseScript gives one on
+# the 10th kill to a player who has none. Not boosted by the drop relics.
 # Only the awake Cerberus has it, so Cerberus (Echo), who inherits Cerberus' table below, does not.
 [[monster]]
 source = "Cerberus (echo orb)"
 npcs = ["cerberus_attacking"]
 tertiary = [
-  { item = "Asgarnia echo orb", chance = "1/50" },
+  { item = "Asgarnia echo orb", chance = "1/10" },
 ]
 
 # Cerberus (Echo): osrs.toml's "Echo Cerberus" table (Cerberus' drops plus the dogsword at 1 in 25),
@@ -293,13 +294,14 @@ source = "Echo Cerberus"
 npcs = ["deadman_breach_cerberus"]
 attach = true
 
-# The Thermonuclear smoke devil's Kandarin echo orb, which leads to its Echo. 1 in 50 is the cache's
-# rate (leagues_echo_bosses). Not boosted. Only the boss itself has it, not its Echo.
+# The Thermonuclear smoke devil's Kandarin echo orb, which leads to its Echo. 1 in 10 is the event's
+# rate (the cache's is 1 in 50), with one promised on the 10th kill (EchoOrbPromiseScript). Not
+# boosted. Only the boss itself has it, not its Echo.
 [[monster]]
 source = "Thermonuclear smoke devil (echo orb)"
 npcs = ["smoke_devil_boss"]
 tertiary = [
-  { item = "Kandarin echo orb", chance = "1/50" },
+  { item = "Kandarin echo orb", chance = "1/10" },
 ]
 
 # The Thermonuclear smoke devil (Echo): osrs.toml's "Echo Thermonuclear smoke devil" table (the
@@ -319,14 +321,14 @@ source = "Echo Hespori"
 npcs = ["tobquest_hespori"]
 attach = true
 
-# The Kalphite Queen's Desert echo orb, which leads to the Kalphite Queen (Echo). 1 in 30 is the
-# cache's rate (leagues_echo_bosses). Not boosted. Only the Kalphite Queen's type has it, not the
-# Echo's (who inherits her table below).
+# The Kalphite Queen's Desert echo orb, which leads to the Kalphite Queen (Echo). 1 in 10 is the
+# event's rate (the cache's is 1 in 30), with one promised on the 10th kill (EchoOrbPromiseScript).
+# Not boosted. Only the Kalphite Queen's type has it, not the Echo's (who inherits her table below).
 [[monster]]
 source = "Kalphite Queen (echo orb)"
 npcs = ["kalphite_queen"]
 tertiary = [
-  { item = "Desert echo orb", chance = "1/30" },
+  { item = "Desert echo orb", chance = "1/10" },
 ]
 
 # The Kalphite Queen (Echo): osrs.toml's "Echo Kalphite Queen" table (the Kalphite Queen's drops
@@ -337,14 +339,15 @@ source = "Echo Kalphite Queen"
 npcs = ["clancup_kalphite_queen"]
 attach = true
 
-# The King Black Dragon's Wilderness echo orb, which leads to the King Black Dragon (Echo). 1 in 30
-# is the cache's rate (leagues_echo_bosses). Not boosted. Only the King Black Dragon's type has it,
+# The King Black Dragon's Wilderness echo orb, which leads to the King Black Dragon (Echo). 1 in 10
+# is the event's rate (the cache's is 1 in 30), with one promised on the 10th kill
+# (EchoOrbPromiseScript). Not boosted. Only the King Black Dragon's type has it,
 # not the Echo's (which inherits its table below).
 [[monster]]
 source = "King Black Dragon (echo orb)"
 npcs = ["king_dragon"]
 tertiary = [
-  { item = "Wilderness echo orb", chance = "1/30" },
+  { item = "Wilderness echo orb", chance = "1/10" },
 ]
 
 # The King Black Dragon (Echo): osrs.toml's "Echo King Black Dragon" table (the King Black Dragon's
@@ -355,14 +358,15 @@ source = "Echo King Black Dragon"
 npcs = ["clancup_king_dragon"]
 attach = true
 
-# The Dagannoth Kings' Fremennik echo orb, which leads to the Dagannoth Kings (Echo). 1 in 30 is the
-# cache's rate (leagues_echo_bosses) and the Raging Echoes wiki's for each king. Not boosted. Only
+# The Dagannoth Kings' Fremennik echo orb, which leads to the Dagannoth Kings (Echo). 1 in 10 for
+# each king is the event's rate (the cache's and the Raging Echoes wiki's are 1 in 30), with one
+# promised on a player's 10th kill of each king (EchoOrbPromiseScript). Not boosted. Only
 # the normal kings have it, not the Echo kings (which inherit their tables below).
 [[monster]]
 source = "Dagannoth Kings (echo orb)"
 npcs = ["dagcave_melee_boss", "dagcave_magic_boss", "dagcave_ranged_boss"]
 tertiary = [
-  { item = "Fremennik echo orb", chance = "1/30" },
+  { item = "Fremennik echo orb", chance = "1/10" },
 ]
 
 # The Dagannoth Kings (Echo): each Echo king (a spare Clan Cup king) drops its normal king's table,
@@ -397,15 +401,16 @@ attach = true
 source = "Grotesque Guardians"
 item = "Black tourmaline core"
 
-# The Grotesque Guardians' Morytania echo orb, which leads to the Grotesque Guardians (Echo). 1 in 30
-# is the cache's rate (leagues_echo_bosses). Not boosted. Only the type Dusk dies as (his empowered
+# The Grotesque Guardians' Morytania echo orb, which leads to the Grotesque Guardians (Echo). 1 in 10
+# is the event's rate (the cache's is 1 in 30), with one promised on the 10th kill
+# (EchoOrbPromiseScript). Not boosted. Only the type Dusk dies as (his empowered
 # last form) has it. The Echo's npcs share the Guardians' types but never roll their tables: the
 # Echo rolls the table below instead.
 [[monster]]
 source = "Grotesque Guardians (echo orb)"
 npcs = ["gargboss_dusk_phase4"]
 tertiary = [
-  { item = "Morytania echo orb", chance = "1/30" },
+  { item = "Morytania echo orb", chance = "1/10" },
 ]
 
 # The Grotesque Guardians (Echo): osrs.toml's "Echo Grotesque Guardians" table (the Guardians' drops

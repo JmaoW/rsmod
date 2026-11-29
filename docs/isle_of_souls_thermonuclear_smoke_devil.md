@@ -1,7 +1,7 @@
 # Thermonuclear smoke devil
 
 Built 2026-11-26. The normal boss only. The Echo version was built 2026-11-27: see
-`isle_of_souls_echo_thermy.md` (the boss now drops the Kandarin echo orb, 1 in 50, and the crevice asks
+`isle_of_souls_echo_thermy.md` (the boss now drops the Kandarin echo orb, 1 in 10 and always by the 10th kill, and the crevice asks
 a player carrying it which to face).
 
 Code: `content/areas/misc/isle-of-souls/.../smokedevil/` (`ThermyConfigs.kt`, `Thermy.kt`,

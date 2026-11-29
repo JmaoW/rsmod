@@ -1,7 +1,7 @@
 # King Black Dragon
 
 Built 2026-10-22. The normal King Black Dragon. Its Echo was built 2026-11-27
-(`isle_of_souls_echo_kbd.md`): the King Black Dragon now drops the Wilderness echo orb (1 in 30),
+(`isle_of_souls_echo_kbd.md`): the King Black Dragon now drops the Wilderness echo orb (1 in 10, always by the 10th kill),
 and the lever offers the Echo to a player who carries it.
 
 Code: `content/areas/misc/isle-of-souls/.../kingblackdragon/` (`KbdConfigs.kt`, `KingBlackDragon.kt`,

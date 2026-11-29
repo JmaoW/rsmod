@@ -100,10 +100,11 @@ constructor(
 
     /**
      * The extras of the echo boss pair (cache `leagues_echo_bosses`, wiki): a Corrupted Hunllef
-     * kill has a 1 in 15 Tirannwn echo orb (not for a player who already has one, as it is never
-     * used up); a Corrupted Hunllef (Echo) kill has a 1 in 15 crystal blessing, always on the 30th
-     * kill for a player who has not had one from it. The kill count is the one at the chest, so a
-     * player who leaves the 30th kill's reward until later still gets it.
+     * kill always gives the Tirannwn echo orb (the event's rule; the cache's rate is 1 in 15), but
+     * not to a player who already has one, as it is never used up; a Corrupted Hunllef (Echo) kill
+     * has a 1 in 15 crystal blessing, always on the 30th kill for a player who has not had one from
+     * it. The kill count is the one at the chest, so a player who leaves the 30th kill's reward
+     * until later still gets it.
      */
     fun echoExtras(
         player: Player,
@@ -117,7 +118,7 @@ constructor(
             return emptyList()
         }
         if (!echo) {
-            return if (!ownsOrb && pick(ORB_ODDS) == 0) {
+            return if (!ownsOrb) {
                 listOf(RewardItem(echo_hunllef_objs.orb, 1))
             } else {
                 emptyList()
@@ -280,8 +281,7 @@ constructor(
         /** Added to the reward code for a Corrupted Hunllef (Echo) kill. */
         private const val ECHO_BIT = 16
 
-        /** `leagues_echo_bosses`: the orb from the Corrupted Hunllef and the Echo's blessing. */
-        const val ORB_ODDS = 15
+        /** `leagues_echo_bosses`: the Echo's blessing. */
         const val BLESSING_ODDS = 15
         const val BLESSING_PROMISED_KILL = 30
 

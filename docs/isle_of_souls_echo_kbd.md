@@ -23,8 +23,7 @@ the passive and the special) and its Lingering Lightning; `WeaponAttackManager.q
 
 ## The way in
 
-- The King Black Dragon drops the **Wilderness echo orb** (`draconic_echoing_orb`, 1 in 30, the
-  cache's rate; not boosted). Only its type has it, so the Echo (which inherits its table) does not.
+- The King Black Dragon drops the **Wilderness echo orb** (`draconic_echoing_orb`, 1 in 10 and always by the 10th kill to a player who has none (the event's rate, 2026-11-29; the cache's is 1 in 30); not boosted. Only its type has it, so the Echo (which inherits its table) does not.
 - A player carrying it who pulls the lever in the Revenant Caves is asked "What will you face?": the
   King Black Dragon, or its Echo. The orb is not used up.
 - The Echo has a **lair of its own** per team (`king_black_dragon_echo`), the same lair. One timer

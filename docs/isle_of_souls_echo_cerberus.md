@@ -12,7 +12,7 @@ and two cases in the drop-tables module's `OsrsDropDataTest`.
 
 ## The way in
 
-- Cerberus drops the **Asgarnia echo orb** (1 in 50, the cache's rate; not boosted by the relics).
+- Cerberus drops the **Asgarnia echo orb** (1 in 10 and always by the 10th kill to a player who has none (the event's rate, 2026-11-29; the cache's is 1 in 50; `EchoOrbPromiseScript`); not boosted by the relics.
 - A player carrying the orb who turns a winch (91 Slayer, as for Cerberus) is asked "Which Cerberus
   will you face?": Cerberus, or Cerberus (Echo). The orb is not used up.
 - The Echo has a **lair of her own** per team (`cerberus_echo` team instance), the same copy of the
