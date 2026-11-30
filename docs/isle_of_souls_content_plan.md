@@ -294,8 +294,9 @@ is built. See `docs/isle_of_souls_echo_hunllef.md`.
 echo boss, in a chamber of her own down the same rope (the queen drops the Desert echo orb, 1 in
 30). Both forms on the Clan Cup copies, recoloured; magic decided as it lands, a piercing spine for
 standing off, a charge bar and lightning specials (round/under her crawling, aimed lines airborne),
-no workers. Drops the Drygore blowpipe, which now loads darts and rolls its accuracy twice. See
-`docs/isle_of_souls_echo_kalphite_queen.md`.
+no workers. Drops the Drygore blowpipe, which now loads darts and rolls its accuracy twice. On
+2026-11-30 her timings, magic spacing, movement, special and molt were corrected from two Raging
+Echoes recordings (via tsps). See `docs/isle_of_souls_echo_kalphite_queen.md`.
 
 **King Black Dragon (Echo) (built 2026-11-27, needs packCache and a real-client check):** the
 seventh echo boss, in a lair of its own through the same lever (the King Black Dragon drops the

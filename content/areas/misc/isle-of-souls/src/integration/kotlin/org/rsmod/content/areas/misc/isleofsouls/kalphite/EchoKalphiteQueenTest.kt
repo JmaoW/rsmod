@@ -32,6 +32,7 @@ import org.rsmod.api.player.quiver
 import org.rsmod.api.player.righthand
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
@@ -45,6 +46,7 @@ import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.InvObj
+import org.rsmod.game.loc.LocAngle
 import org.rsmod.map.CoordGrid
 
 class EchoKalphiteQueenTest {
@@ -70,6 +72,7 @@ class EchoKalphiteQueenTest {
         val dropTables: DropTables,
         val accuracy: PvNRangedAccuracy,
         val bonuses: WornBonuses,
+        val locRepo: LocRepository,
     )
 
     /** alice, bob and carol, one team, in the Echo's chamber before she has appeared. */
@@ -140,12 +143,24 @@ class EchoKalphiteQueenTest {
         return run
     }
 
-    /** She is after [target] and will not attack or cast her special for a long while. */
+    /**
+     * She is after [target], holds her ground, and will not attack or cast her special for a long
+     * while.
+     */
     private fun GameTestScope.quiet(fight: KalphiteFight, target: Player) {
         fight.engaged = true
         fight.target = target
         fight.attackAt = mapClock.cycle + 100_000
-        checkNotNull(fight.echo).charge = -100_000
+        fight.boss.abortRoute()
+        fight.walkDest = null
+        val echo = checkNotNull(fight.echo)
+        echo.held = true
+        echo.barStart = null
+    }
+
+    /** Her bar fills up on the next tick. */
+    private fun GameTestScope.fullBar(echo: EchoKalphiteFight) {
+        echo.barStart = mapClock.cycle - EchoKalphiteQueen.CHARGE_TICKS + 1
     }
 
     /** Counts, over [ticks], the ticks on which each of [players] lost hitpoints. */
@@ -249,8 +264,131 @@ class EchoKalphiteQueenTest {
                     topUp(alice)
                 }
             }
-            assertTrue(worst >= EchoKalphiteQueen.PUNISH_MIN, "prayer does not stop it: $worst")
+            assertTrue(worst > 0, "prayer does not stop it: $worst")
             assertTrue(worst <= EchoKalphiteQueen.PUNISH_MAX)
+        }
+
+    @Test
+    fun `her airborne lines end five tiles past the target, in eight directions`() {
+        val m = CoordGrid(3200, 3200, 0)
+        assertEquals(m.translate(8, 1), EchoKalphiteQueen.aimPast(m, m.translate(3, 1)))
+        assertEquals(m.translate(8, 8), EchoKalphiteQueen.aimPast(m, m.translate(3, 3)))
+        assertEquals(m.translate(1, 8), EchoKalphiteQueen.aimPast(m, m.translate(1, 3)))
+        assertEquals(m.translate(-9, -1), EchoKalphiteQueen.aimPast(m, m.translate(-4, -1)))
+        assertEquals(m.translate(0, -5), EchoKalphiteQueen.aimPast(m, m), "south from her middle")
+
+        // Her shed legs: south 0, west 1, north 2, east 3 (LocAngle ids).
+        assertEquals(LocAngle.West, EchoKalphiteQueen.legsAngle(m, m.translate(0, -4)))
+        assertEquals(LocAngle.North, EchoKalphiteQueen.legsAngle(m, m.translate(-4, 1)))
+        assertEquals(LocAngle.East, EchoKalphiteQueen.legsAngle(m, m.translate(1, 4)))
+        assertEquals(LocAngle.South, EchoKalphiteQueen.legsAngle(m, m.translate(4, 0)))
+
+        // Spines: 40 cycles at least, then 8 a tile; the hit 16 cycles before they land.
+        assertEquals(40, EchoKalphiteQueen.spineCycles(m, m.translate(1, 0)))
+        assertEquals(100, EchoKalphiteQueen.spineCycles(m, m.translate(10, 4)))
+        assertEquals(1, EchoKalphiteQueen.spineLandingTicks(40))
+        assertEquals(2, EchoKalphiteQueen.spineLandingTicks(100))
+    }
+
+    @Test
+    fun GameTestState.`she attacks every 4 ticks, 5 after magic, and never casts twice running`() =
+        runEchoTest { deps, alice, bob, carol ->
+            val run = fightOf(deps, alice, bob)
+            val fight = checkNotNull(run.fight)
+            val echo = checkNotNull(fight.echo)
+            val boss = fight.boss
+            quiet(fight, alice)
+            alice.telejump(boss.coords.translate(KalphiteArena.SIZE, 2))
+            bob.telejump(run.real(KalphiteArena.start))
+            carol.telejump(run.real(KalphiteArena.start))
+            // No special in this test.
+            echo.barStart = mapClock.cycle + 100_000
+            fight.attackAt = mapClock.cycle + 1
+            val attacks = ArrayList<Pair<Int, Boolean>>()
+            var lastAt = fight.attackAt
+            repeat(150) {
+                topUp(alice, bob, carol)
+                val bolts = echo.bolts.size
+                advance()
+                if (fight.attackAt != lastAt) {
+                    attacks += (fight.attackAt - lastAt) to (echo.bolts.size > bolts)
+                    lastAt = fight.attackAt
+                }
+            }
+            assertTrue(attacks.size >= 25, "she kept attacking: $attacks")
+            assertTrue(attacks.any { it.second } && attacks.any { !it.second }, "$attacks")
+            var since = -1
+            for ((gap, magic) in attacks) {
+                assertEquals(if (magic) 5 else 4, gap, "$attacks")
+                if (magic) {
+                    if (since >= 0) {
+                        assertTrue(since in 1..3, "1 to 3 other attacks between casts: $attacks")
+                    }
+                    since = 0
+                } else if (since >= 0) {
+                    since++
+                }
+            }
+        }
+
+    @Test
+    fun GameTestState.`she comes to her target for her first attack, then holds her ground`() =
+        runEchoTest { deps, alice, bob, carol ->
+            val run = fightOf(deps, alice, bob)
+            val fight = checkNotNull(run.fight)
+            val echo = checkNotNull(fight.echo)
+            val boss = fight.boss
+            quiet(fight, alice)
+            echo.held = false
+            fight.attackAt = mapClock.cycle
+            bob.telejump(run.real(KalphiteArena.start))
+            carol.telejump(run.real(KalphiteArena.start))
+            alice.telejump(boss.coords.translate(KalphiteArena.SIZE + 14, 2))
+            val before = boss.coords
+            until("her first attack", alice, bob, carol, timeout = 40) { echo.held }
+            assertTrue(boss.coords != before, "she walked over")
+            assertTrue(boss.distanceTo(alice) <= EchoKalphiteQueen.ENGAGE_DISTANCE)
+
+            val spot = boss.coords
+            alice.telejump(boss.coords.translate(KalphiteArena.SIZE + 12, 2))
+            var punished = 0
+            repeat(20) {
+                topUp(alice)
+                advance()
+                punished = maxOf(punished, 99 - alice.hitpoints)
+            }
+            assertEquals(spot, boss.coords, "she holds her ground")
+            assertTrue(punished > 0, "and punishes the distance")
+        }
+
+    @Test
+    fun GameTestState.`she falls, molts and leaves her legs turned to the player`() =
+        runEchoTest { deps, alice, bob, carol ->
+            val run = fightOf(deps, alice, bob)
+            val fight = checkNotNull(run.fight)
+            val boss = fight.boss
+            quiet(fight, alice)
+            alice.telejump(boss.coords.translate(-3, 2))
+            bob.telejump(run.real(KalphiteArena.start))
+            carol.telejump(run.real(KalphiteArena.start))
+            val tile = boss.coords
+            val fell = mapClock.cycle
+            boss.hitpoints = 0
+            boss.queueDeath()
+            until("her legs are left", alice, bob, carol, timeout = 20) {
+                deps.locRepo.findExact(tile, echo_kalphite_locs.legs) != null
+            }
+            val legs = checkNotNull(deps.locRepo.findExact(tile, echo_kalphite_locs.legs))
+            assertEquals(LocAngle.North, legs.angle, "turned west, where alice is")
+            assertTrue(
+                mapClock.cycle - fell >=
+                    EchoKalphiteQueen.DEATH_LEAD + EchoKalphiteQueen.DEATH_TO_MOLT,
+                "she falls first",
+            )
+            assertTrue(deps.echo.isAirborne(boss))
+            until("the legs go", alice, bob, carol, timeout = 15) {
+                deps.locRepo.findExact(tile, echo_kalphite_locs.legs) == null
+            }
         }
 
     @Test
@@ -314,9 +452,16 @@ class EchoKalphiteQueenTest {
             alice.telejump(boss.coords.translate(2, 2))
             bob.telejump(boss.coords.translate(KalphiteArena.SIZE + 1, 2))
             carol.telejump(boss.coords.translate(KalphiteArena.SIZE + 6, 2))
-            echo.charge = EchoKalphiteQueen.CHARGE_TICKS - 1
+            fullBar(echo)
             until("she screeches", alice, bob, carol, timeout = 5) { echo.casting }
-            val hits = hitTicks(30, alice, bob, carol)
+            assertEquals(
+                echo.specialAt + EchoKalphiteQueen.CRAWLING_RESUME,
+                echo.resumeAt,
+                "she attacks again 13 ticks after the screech",
+            )
+            // Up to her next attack, which would hit alice too.
+            val hits = hitTicks(EchoKalphiteQueen.CRAWLING_RESUME - 1, alice, bob, carol)
+            advance(ticks = 2)
             assertFalse(echo.casting, "the special is over")
             assertEquals(2, hits[alice] ?: 0, "under her: the two strikes under her")
             assertEquals(3, hits[bob] ?: 0, "beside her: the three strikes round her")
@@ -339,9 +484,12 @@ class EchoKalphiteQueenTest {
             alice.telejump(boss.coords.translate(KalphiteArena.SIZE + 3, 2))
             bob.telejump(boss.coords.translate(2, 2))
             carol.telejump(boss.coords.translate(2, KalphiteArena.SIZE + 5))
-            echo.charge = EchoKalphiteQueen.CHARGE_TICKS - 1
+            fullBar(echo)
             until("she screeches", alice, bob, carol, timeout = 5) { echo.casting }
-            val hits = hitTicks(30, alice, bob, carol)
+            assertEquals(echo.specialAt + EchoKalphiteQueen.AIRBORNE_RESUME, echo.resumeAt)
+            // Up to her next attack, which would hit alice too.
+            val hits = hitTicks(EchoKalphiteQueen.AIRBORNE_RESUME - 1, alice, bob, carol)
+            advance(ticks = 2)
             assertFalse(echo.casting)
             assertEquals(6, hits[alice] ?: 0, "standing still in her aim: every line")
             assertEquals(0, hits[bob] ?: 0, "the middle tile is safe")

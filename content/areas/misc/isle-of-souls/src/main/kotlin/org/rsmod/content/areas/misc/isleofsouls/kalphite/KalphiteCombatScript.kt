@@ -60,9 +60,17 @@ constructor(
         walk(coords)
         noneMode()
         arriveDelay()
+        // The Echo falls first and only then splits open (the recordings).
+        val fall = queen.crawlingDeathSeq
+        if (fall != null) {
+            delay(queen.crawlingDeathLead)
+            anim(fall)
+            delay(queen.crawlingDeathTicks)
+        }
         // The emerge animation is the airborne model's, so she is shown as that form first (tsps
         // does the same); showing it only after the delay left her stuck in the first form.
         queen.showAirborne(npc)
+        queen.emerging(npc)
         anim(kalphite_seqs.emerge)
         spotanim(queen.emergeSpotanim)
         delay(KalphiteQueen.MOLT_TICKS)
@@ -86,7 +94,11 @@ constructor(
         hideAllOps()
         arriveDelay()
         anim(kalphite_seqs.airborne_death)
-        delay(seqTypes[kalphite_seqs.airborne_death].tickDuration.takeIf { it > 0 } ?: DEATH_TICKS)
+        delay(
+            queen.dropDelayTicks
+                ?: seqTypes[kalphite_seqs.airborne_death].tickDuration.takeIf { it > 0 }
+                ?: DEATH_TICKS
+        )
         npcDeath.spawnDrops(this, dropAt)
         npcRepo.del(npc, Int.MAX_VALUE)
     }

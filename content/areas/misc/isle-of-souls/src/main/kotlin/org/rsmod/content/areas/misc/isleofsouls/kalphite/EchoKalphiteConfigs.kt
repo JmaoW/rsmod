@@ -3,8 +3,10 @@ package org.rsmod.content.areas.misc.isleofsouls.kalphite
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.editors.npc.NpcEditor
+import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
+import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.api.type.refs.varp.VarpReferences
 import org.rsmod.api.type.script.dsl.NpcPluginBuilder
@@ -15,6 +17,10 @@ import org.rsmod.game.type.util.CompactableIntArray
 typealias echo_kalphite_npcs = EchoKalphiteNpcs
 
 typealias echo_kalphite_spotanims = EchoKalphiteSpotanims
+
+typealias echo_kalphite_seqs = EchoKalphiteSeqs
+
+typealias echo_kalphite_locs = EchoKalphiteLocs
 
 typealias echo_kalphite_objs = EchoKalphiteObjs
 
@@ -48,13 +54,44 @@ object EchoKalphiteNpcs : NpcReferences() {
 }
 
 /**
+ * The Echo's animations, as the Raging Echoes recordings show them (rsprox 227/95 and 227/96, read
+ * in tsps `docs/echo-kalphite-queen.md`). Her melee jaws, spine and piercing spine are the normal
+ * queen's ([kalphite_seqs]).
+ */
+object EchoKalphiteSeqs : SeqReferences() {
+    /** Her second melee animation, half as common as the jaws. */
+    val claws = find("kalphite_attack_claws")
+
+    /** Her magic cast, crawling and airborne. */
+    val crawling_magic = find("kalphite_lightning")
+    val airborne_magic = find("kalphite_queen_lightning")
+
+    /** Each cast of her special, crawling and airborne. */
+    val crawling_special = find("kalphite_lightning_dupe")
+    val airborne_special = find("kalphite_queen_ranged_attack_dupe")
+
+    /** The crawling form falling, before the molt. */
+    val crawling_death = find("kalphite_update_queen_death")
+}
+
+/**
  * The Echo's effects, as the cache keeps them from Raging Echoes: a cyan cast glow, a lightning
  * projectile, spines, and the lightning of her special (named after the Hallowed Sepulchre statues'
  * strike).
  */
 object EchoKalphiteSpotanims : SpotanimReferences() {
-    /** The orb charging round her mouth as she casts. */
-    val magic_cast = find("echo_kalphite_queen_glow")
+    /** The glow on her crawling form as she casts her magic or a strike of her special. */
+    val crawling_glow = find("echo_kalphite_glow")
+
+    /** The glow on her airborne form as she casts her magic (the normal queen's). */
+    val airborne_magic_glow = find("kalphite_queen_glow")
+
+    /** The glow on her airborne form as she casts a line of her special. */
+    val airborne_special_glow = find("echo_kalphite_queen_glow")
+
+    /** The shadow on each tile of an airborne line, two ticks before it is struck. */
+    val line_shadow = find("gargboss_debris_shadow_60_small")
+
     val magic_travel = find("echo_kalphite_glow_travel")
     val magic_impact = find("echo_kalphite_glow_impact")
 
@@ -69,6 +106,11 @@ object EchoKalphiteSpotanims : SpotanimReferences() {
 
     /** The shell cracking as the second form comes out. */
     val emerge = find("kalphite_update_flying_queen_emerge_echo_spotanim")
+}
+
+object EchoKalphiteLocs : LocReferences() {
+    /** The crawling form's shed legs, left on her tile for a few ticks of the molt. */
+    val legs = find("kalphite_update_queen_emerging_legs_echo")
 }
 
 object EchoKalphiteObjs : ObjReferences() {

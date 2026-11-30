@@ -75,6 +75,20 @@ Done: Cerberus (Echo) 14841206, Sol Heredit (Echo) 14841219, Thermonuclear smoke
 King Black Dragon (Echo) 14841220. "Promised kill" = the wiki's "players will always receive X on their Nth kill if they
 haven't received one yet".
 
+### Recordings of the real fights (via tsps, 2026-11-30)
+tsps (`C:\Users\Jamie\Documents\GitHub\tsps`) builds the **Leagues VI** Echoes, but several of its
+fights were measured from public **Leagues V (Raging Echoes, rev 227)** RSProx recordings, which
+beat the wiki on timings. Its docs give the measured numbers, and its boss data json the values:
+- Kalphite Queen: rsprox 227/95 and 227/96 (40 kills): `docs/echo-kalphite-queen.md`,
+  `server/plugins/bosses/data/kalphite-queen.json` `echo`. **Ported to ours 2026-11-30.**
+- Dagannoth Kings: rsprox 89 and 86 (155 kills with private captures): the "Echo Dagannoth Kings"
+  section of `docs/dagannoth-kings.md` ("Recorded difference" is the Leagues V enraged poison).
+- Grotesque Guardians: rsprox 1754 (Leagues V, 158 Echo kills) exists but tsps built the Leagues VI
+  fight from other captures; only its loot was checked against 1754.
+- Corrupted Hunllef: mostly Leagues VI (rsprox 1158); `docs/echo-corrupted-hunllef.md`
+  "Recorded differences" lists Leagues V facts (inversion 71%, 19-33; orange tornadoes 17-26).
+Read each value's league before using it: tsps follows the Leagues VI wiki where the leagues differ.
+
 ### The picture
 Many `<Boss> (Echo).png` files were **overwritten in April 2026** with the Demonic Pacts look. The
 Raging Echoes look is either:

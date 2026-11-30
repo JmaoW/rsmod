@@ -222,6 +222,30 @@ constructor(
     /** Her crawling form has fallen and she is splitting open. */
     protected open fun onMolt(run: KalphiteRun, fight: KalphiteFight) {}
 
+    /** She is coming out of her shell as the airborne form (the molt's animation starts now). */
+    protected open fun onEmerge(run: KalphiteRun, fight: KalphiteFight) {}
+
+    /**
+     * The crawling form's death animation, played [crawlingDeathLead] ticks after she falls and
+     * [crawlingDeathTicks] ticks before the molt; `null` for none (she molts at once).
+     */
+    open val crawlingDeathSeq: SeqType?
+        get() = null
+
+    open val crawlingDeathLead: Int
+        get() = 0
+
+    open val crawlingDeathTicks: Int
+        get() = 0
+
+    /** Ticks from the end of the molt to the airborne form's first attack. */
+    protected open val moltRecoverTicks: Int
+        get() = MOLT_RECOVER_TICKS
+
+    /** Ticks from the airborne form's death animation to her drops; `null` for its length. */
+    open val dropDelayTicks: Int?
+        get() = null
+
     override fun createRun(instance: TeamInstance): KalphiteRun =
         KalphiteRun(instance, mapClock.cycle)
 
@@ -316,6 +340,16 @@ constructor(
         npc.transmog(npcTypes[airborneType], Int.MAX_VALUE)
     }
 
+    /** The molt's animation is starting on [npc]: she comes out as the airborne form. */
+    fun emerging(npc: Npc) {
+        val run = runOf(npc) ?: return
+        val fight = run.fight ?: return
+        if (fight.boss !== npc) {
+            return
+        }
+        onEmerge(run, fight)
+    }
+
     /** The molt is over: the airborne form has full hitpoints and can be fought. */
     fun endMolt(npc: Npc) {
         val fight = runOf(npc)?.fight ?: return
@@ -326,7 +360,7 @@ constructor(
         npc.hitpoints = npc.baseHitpointsLvl
         fight.airborneSince = mapClock.cycle
         fight.step = KalphiteStep.Fighting
-        fight.attackAt = mapClock.cycle + MOLT_RECOVER_TICKS
+        fight.attackAt = mapClock.cycle + moltRecoverTicks
     }
 
     /**
