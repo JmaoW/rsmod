@@ -313,7 +313,8 @@ echo boss, in a lair of its own down the same ladder (each king drops the Fremen
 one player, attacking on a 5-tick cycle (Prime, Supreme, Rex, two quiet ticks); Prime and Rex pray
 against everything until each 250 damage moves the prayers on and the spinolyps lob poison; enraged
 at 350 with poison every cycle (pools stay until the kill; max hits 1.5 times the kings'). Each king drops its own table, and one roll for the amulet of the
-monarchs and the emperor ring (both always on the 50th kill) goes to the top damage. See
+monarchs and the emperor ring (both always on the 50th kill) goes to the top damage. On 2026-11-30 its timings, prayer changes,
+volleys, enraged poison and respawn were corrected from Raging Echoes recordings (via tsps). See
 `docs/isle_of_souls_echo_dagannoth_kings.md`.
 
 The nine echo bosses from the

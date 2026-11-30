@@ -60,11 +60,14 @@ object EchoDkNpcs : NpcReferences() {
      */
     val spinolyp = find("dagannoth_water_creature_echo")
 
+    /** A spinolyp under the water, shown until it first spits (then it becomes [spinolyp]). */
+    val submerged = find("dagannoth_water_creature_echo_invis")
+
     /**
      * Holds the Echo kings' own table (the two uniques, `isle.toml`), rolled once a kill for the
      * player who did the most damage to the three, as the Scurrius non-MVP table is held by an
-     * unused npc. The Echo's suspicious water, which the lair never shows (its spinolyps never
-     * dive).
+     * unused npc. The Echo's suspicious water: the same type as [submerged], whose spinolyps can
+     * never be attacked or die, so the table is never rolled for them.
      */
     val uniques = find("dagannoth_water_creature_echo_invis")
 }
@@ -85,16 +88,25 @@ object EchoDkLocs : LocReferences() {
 
 /** The Echo kings' effects, all still in the cache from Raging Echoes. */
 object EchoDkSpotanims : SpotanimReferences() {
-    /** Prime's magic, an echo Water Wave. */
+    /** Prime's magic, an echo Water Wave: a whirlpool where it hits, a fizzle where it misses. */
     val prime_travel = find("echo_waterwave_travel")
-    val prime_impact = find("waterwave_impact")
+    val prime_hit = find("echo_dagannoth_whirlpool")
+    val prime_miss = find("echo_failedspell_impact")
 
-    /** Supreme's spine. */
+    /** Supreme's spine, and the fizzle where it misses (nothing shows where it hits). */
     val supreme_travel = find("echo_dagannoth_spine_spotanim_travel")
+    val supreme_miss = find("failedspell_impact")
 
-    /** The spinolyps' poison in flight and where it lands. */
+    /** The spinolyps' poison in flight, the shadow marking where it will fall, and its landing. */
     val poison_travel = find("echo_dagboss_poison_proj")
+    val poison_shadow = find("gargboss_debris_shadow_90_small")
     val poison_splash = find("echo_dagboss_poison_splash")
+
+    /** A submerged spinolyp coming up to spit. */
+    val surface = find("watersplash")
+
+    /** The prayer passing from one king to another when the prayers move on. */
+    val prayer_sphere = find("gargboss_healing_sphere_large")
 }
 
 object EchoDkProjAnims : ProjAnimReferences() {
@@ -248,6 +260,10 @@ internal object EchoDkNpcEdits : NpcEditor() {
             }
         }
         edit(echo_dk_npcs.spinolyp) {
+            defaultMode = NpcMode.None
+            wanderRange = 0
+        }
+        edit(echo_dk_npcs.submerged) {
             defaultMode = NpcMode.None
             wanderRange = 0
         }

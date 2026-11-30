@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import org.rsmod.api.combat.mastery.CombatMasteryEffects
 import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.params
+import org.rsmod.api.config.refs.projanims
 import org.rsmod.api.death.NpcDeath
 import org.rsmod.api.drops.DropRoller
 import org.rsmod.api.drops.DropTables
@@ -12,6 +13,7 @@ import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.npc.queueDeath
 import org.rsmod.api.player.hit.queueImpactHit
 import org.rsmod.api.player.isValidTarget
+import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.random.GameRandom
@@ -51,9 +53,13 @@ class EchoDkSpine(val tile: CoordGrid, val thrownAt: Int, val landsAt: Int)
  * One kill of the Echo kings, kept on its [DkRun.echo] from the moment they appear until the next
  * three appear. [pool] is their shared hitpoints.
  */
-class EchoDkFight(val spawnedAt: Int, val cycleStart: Int) {
+class EchoDkFight(val spawnedAt: Int, val cycleStart: Int, val rexFreeAt: Int) {
 
     var pool = EchoDkLook.HITPOINTS
+
+    /** The damage dealt to the three so far. */
+    val dealt: Int
+        get() = EchoDkLook.HITPOINTS - pool
 
     /** `false` once the pool is empty: the three are dying, or dead and waiting to come back. */
     var alive = true
@@ -61,8 +67,23 @@ class EchoDkFight(val spawnedAt: Int, val cycleStart: Int) {
     /** When the next three appear, once all three are dead. */
     var respawnAt = Int.MAX_VALUE
 
-    /** The pool at or below which the cave next rumbles. */
-    var nextRumble = EchoDkLook.HITPOINTS - EchoDagannothKings.RUMBLE_EVERY
+    /** [dealt] when the prayers last moved on: the next change counts from there. */
+    var dealtAtRotation = 0
+
+    /** 250 have been dealt since the last change: the prayers move on at Prime's next tick. */
+    var rotationDue = false
+
+    /** How many volleys the spinolyps have thrown (the first is bigger). */
+    var volleys = 0
+
+    /** The tick of the volley that follows a change of prayers. */
+    var volleyAt = Int.MAX_VALUE
+
+    /** Enraged, the tick of the next volley. */
+    var nextEnragedVolley = Int.MAX_VALUE
+
+    /** The tick the camera shake of a change of prayers stops. */
+    var cameraResetAt = Int.MAX_VALUE
 
     /** The king that does not pray (wiki: Supreme first, then Rex, then Prime, round again). */
     var unprotected: DkKing? = DkKing.Supreme
@@ -78,8 +99,9 @@ class EchoDkFight(val spawnedAt: Int, val cycleStart: Int) {
     /** Where the uniques fall: the middle of the king that took the last of the pool. */
     var killedAt: CoordGrid? = null
 
-    /** How many times the cave has rumbled (for the tests). */
+    /** How many times the prayers have moved on (the cave rumbling), and the tick of the last. */
     var rumbles = 0
+    var rumbledAt = -1
 
     /** The tick each king last attacked (for the tests and the debug of the cycle). */
     val lastAttack = HashMap<DkKing, Int>()
@@ -93,31 +115,39 @@ class EchoDkFight(val spawnedAt: Int, val cycleStart: Int) {
 }
 
 /**
- * The Dagannoth Kings (Echo), the Fremennik echo boss of Raging Echoes (OSRS Wiki, "Dagannoth Kings
- * (Echo)", the page as it stood when the league ended). Players carrying the Fremennik echo orb
- * choose them at the Kings' ladder; they have a lair of their own, the same lair as the kings'.
+ * The Dagannoth Kings (Echo), the Fremennik echo boss of Raging Echoes. Players carrying the
+ * Fremennik echo orb choose them at the Kings' ladder; they have a lair of their own, the same lair
+ * as the kings'. The fight follows the Raging Echoes recordings (rsprox 89 and 86 and private
+ * captures, 155 kills, read from tsps `docs/dagannoth-kings.md`, "Echo Dagannoth Kings", and the
+ * `echo` block of its `dagannoth-kings.json`), and the wiki's "Dagannoth Kings (Echo)" page as the
+ * league ended where they are silent:
  * - The three share one pool of [EchoDkLook.HITPOINTS] hitpoints (every hit on any of them comes
  *   off the pool: [landing]), and die together when it is empty.
  * - They are all aggressive at once and all go for the same player ([EchoDkFight.target], the
  *   user's call for a team: the player who has done the most damage to them, or the nearest).
- * - They attack on a [CYCLE]-tick cycle: Prime (magic) on its first tick, Supreme (ranged) on the
- *   second, Rex (melee) on the third, then two quiet ticks, so a player can pray against all three.
- *   A king that cannot reach its target on its tick (Rex still walking) waits for its tick of the
- *   next cycle.
- * - Prime and Rex pray against every style; Supreme does not. Every [RUMBLE_EVERY] damage the cave
- *   rumbles ([rumble]): the spinolyps lob [RUMBLE_LOBS] lobs of poison, one at each player and the
- *   rest at random across the lair, and the next king stops praying (Rex, then Prime, then Supreme,
- *   and round again) while the one that was not praying starts.
- * - At [ENRAGE_AT] hitpoints they enrage: all three stop praying, and every cycle the spinolyps lob
- *   poison on its fourth tick (the one after Rex's attack), which lands on its fifth.
- * - Every lob lands as a pool of poison that stays until the three die: whoever stands in one takes
- *   [POOL_DAMAGE] each tick and is poisoned (starting at [POISON_DAMAGE]). Every volley puts one
- *   pool under each player.
+ * - They attack on a [CYCLE]-tick cycle from [FIRST_ATTACK_DELAY] ticks after they appear: Prime
+ *   (magic) on its first tick, Supreme (ranged) on the second, Rex (melee) on the third, then two
+ *   quiet ticks. A king that cannot reach its target on its tick (Rex still walking) waits for its
+ *   tick of the next cycle. Rex stands for [REX_WAIT] ticks before he walks up (at once when they
+ *   come back). The protection prayer that counts is the one up on each king's attack tick
+ *   ([DkAttacks.echoKing]).
+ * - Prime and Rex pray against every style; Supreme does not. Once [RUMBLE_EVERY] damage has been
+ *   dealt since the prayers last moved, they move on at Prime's next tick ([rumble]), at most
+ *   [MAX_ROTATIONS] times: the king who was open prays again and passes the prayer off to the next
+ *   (Rex, then Prime, then Supreme, and round again), the cave shakes, and a tick later the
+ *   spinolyps spit a volley of poison ([volley]): one glob at each player's tile, the rest at
+ *   random floor tiles, [FIRST_VOLLEY] globs the first time and [LATER_VOLLEY] after.
+ * - At [ENRAGE_AT] hitpoints they enrage: all three stop praying; the spinolyps spit the tick after
+ *   and then every cycle on Supreme's tick.
+ * - A glob lands [LOB_FLIGHT] ticks after it is spat, as a pool of poison that stays until the pool
+ *   of hitpoints runs out: whoever stands in one takes [POOL_DAMAGE] each tick and is poisoned
+ *   (starting at [POISON_DAMAGE]).
  *
  * When they die each king drops its own table to whoever did the most damage to it (a king nobody
  * hit drops nothing, the wiki's rule), and the whole kill's uniques, kill count and echo tasks go
- * to whoever did the most damage to the three ([EchoDkRewards]). The next three come back after the
- * kings' [DkKing.RESPAWN_TICKS] (scaled by the event's respawn speed), for whoever is still there.
+ * to whoever did the most damage to the three ([EchoDkRewards]). The next three come back
+ * [RESPAWN_TICKS] ticks after the kill (scaled by the event's respawn speed), for whoever is still
+ * there.
  */
 class EchoDagannothKings
 @Inject
@@ -159,9 +189,13 @@ constructor(
     }
 
     override fun spawnWave(run: DkRun, inside: List<Player>) {
-        spawnKings(run)
-        for (spot in DkSpinolyps.spots) {
-            run.echoSpinolyps += spawn(run, echo_dk_npcs.spinolyp, spot.coords)
+        spawnKings(run, respawned = false)
+        // Recorded: thirteen spinolyps round the edge of the room, some under the water.
+        for (home in SPINOLYP_HOMES) {
+            val type =
+                if (random.of(100) < SUBMERGED_PERCENT) echo_dk_npcs.submerged
+                else echo_dk_npcs.spinolyp
+            run.echoSpinolyps += spawn(run, type, home)
         }
     }
 
@@ -171,10 +205,16 @@ constructor(
         // The old poison first, so that a lob landing now does its first tick only once.
         tickPools(run, fight)
         landSpines(run, fight, now)
+        if (now >= fight.cameraResetAt) {
+            fight.cameraResetAt = Int.MAX_VALUE
+            for (player in instances.playersIn(run.instance)) {
+                Camera.camReset(player)
+            }
+        }
 
         if (!fight.alive) {
             if (now >= fight.respawnAt) {
-                spawnKings(run)
+                spawnKings(run, respawned = true)
             }
             return
         }
@@ -189,11 +229,32 @@ constructor(
         fight.target = target
         for (slot in run.kings.values) {
             val npc = slot.npc ?: continue
+            if (slot.king == DkKing.Rex && now < fight.rexFreeAt) {
+                continue
+            }
             aim(npc, slot.king, target)
         }
-        if (fight.enraged && now >= fight.cycleStart && offset(fight, now) == POISON_TICK) {
-            volley(run, fight, inside, ENRAGED_LOBS)
+        val started = now >= fight.cycleStart
+        if (started && fight.rotationDue && offset(fight, now) == turnOf(DkKing.Prime)) {
+            rumble(run, fight)
         }
+        if (now >= fight.volleyAt) {
+            fight.volleyAt = Int.MAX_VALUE
+            volley(run, fight, inside)
+        }
+        if (fight.enraged && now >= fight.nextEnragedVolley) {
+            volley(run, fight, inside)
+            fight.nextEnragedVolley = nextTurn(fight, DkKing.Supreme, now)
+        }
+    }
+
+    /** The first tick after [now] that is [king]'s tick of the cycle. */
+    private fun nextTurn(fight: EchoDkFight, king: DkKing, now: Int): Int {
+        var tick = maxOf(now + 1, fight.cycleStart)
+        while (offset(fight, tick) != turnOf(king)) {
+            tick++
+        }
+        return tick
     }
 
     override fun onRunEnded(run: DkRun) {
@@ -203,10 +264,16 @@ constructor(
 
     // The three kings -------------------------------------------------------------------------
 
-    private fun spawnKings(run: DkRun) {
+    /** The three appear; back after a kill ([respawned]), Rex walks up at once. */
+    private fun spawnKings(run: DkRun, respawned: Boolean) {
         val now = mapClock.cycle
         run.echo?.let(::clearGround)
-        val fight = EchoDkFight(spawnedAt = now, cycleStart = now + FIRST_ATTACK_DELAY)
+        val fight =
+            EchoDkFight(
+                spawnedAt = now,
+                cycleStart = now + FIRST_ATTACK_DELAY,
+                rexFreeAt = if (respawned) now else now + REX_WAIT,
+            )
         run.echo = fight
         for (slot in run.kings.values) {
             val echo = EchoDkKing.of(slot.king)
@@ -318,8 +385,9 @@ constructor(
 
     /**
      * What a hit of [damage] landing on the king [npc] really does: it comes off the shared pool,
-     * which every king's hitpoints follow. The cave rumbles each [RUMBLE_EVERY] of it, they enrage
-     * at [ENRAGE_AT], and when the pool is empty all three die.
+     * which every king's hitpoints follow. [RUMBLE_EVERY] of it since the last change of prayers
+     * makes the next one due, they enrage at [ENRAGE_AT], and when the pool is empty all three die
+     * and the poison goes.
      */
     fun landing(npc: Npc, damage: Int): Int {
         val run = runOf(npc) ?: return damage
@@ -342,6 +410,8 @@ constructor(
         if (fight.pool <= 0) {
             fight.alive = false
             fight.killedAt = npc.coords.translate(DkKing.SIZE / 2, DkKing.SIZE / 2)
+            // Recorded: the poison clears on the killing tick.
+            clearGround(fight)
             for (slot in run.kings.values) {
                 val other = slot.npc ?: continue
                 if (other !== npc) {
@@ -352,44 +422,88 @@ constructor(
         }
         if (!fight.enraged && fight.pool <= ENRAGE_AT) {
             enrage(run, fight)
-        } else {
-            while (!fight.enraged && fight.pool <= fight.nextRumble) {
-                fight.nextRumble -= RUMBLE_EVERY
-                rumble(run, fight)
-            }
+        } else if (
+            !fight.enraged &&
+                fight.rumbles < MAX_ROTATIONS &&
+                fight.dealt - fight.dealtAtRotation >= RUMBLE_EVERY
+        ) {
+            fight.rotationDue = true
         }
         return dealt
     }
 
     /**
-     * Every [RUMBLE_EVERY] damage: the spinolyps lob poison across the lair, one lob at each
-     * player, and the kings swap prayers.
+     * The prayers move on (on Prime's tick, once [RUMBLE_EVERY] has been dealt since the last
+     * change): the king who was open prays again and passes the prayer off to the next, the cave
+     * shakes, and the spinolyps spit a volley the tick after. Damage past the [RUMBLE_EVERY] does
+     * not count towards the next change.
      */
     fun rumble(run: DkRun, fight: EchoDkFight) {
+        fight.rotationDue = false
+        fight.dealtAtRotation = fight.dealt
         fight.rumbles++
-        fight.unprotected = nextUnprotected(fight.unprotected)
+        fight.rumbledAt = mapClock.cycle
+        val from = fight.unprotected
+        val to = nextUnprotected(from)
+        fight.unprotected = to
         showPrayers(run, fight)
-        val inside = instances.playersIn(run.instance).filter { it.isValidTarget() }
-        for (player in inside) {
+        if (from != null) {
+            passPrayer(run, from, listOf(to))
+        }
+        shake(run, fight)
+        for (player in instances.playersIn(run.instance).filter { it.isValidTarget() }) {
             player.mes(RUMBLE_MESSAGE)
         }
-        volley(run, fight, inside, RUMBLE_LOBS)
+        fight.volleyAt = mapClock.cycle + VOLLEY_AFTER_ROTATION
     }
 
     /**
-     * At [ENRAGE_AT]: all three stop praying, and poison is lobbed every cycle on its fourth tick,
-     * landing on its fifth.
+     * At [ENRAGE_AT]: all three stop praying (the open king takes the other two's prayers off), and
+     * the spinolyps spit the tick after and then every cycle on Supreme's tick.
      */
     fun enrage(run: DkRun, fight: EchoDkFight) {
         if (fight.enraged) {
             return
         }
+        val open = fight.unprotected ?: DkKing.Supreme
+        val praying = DkKing.entries.filter { fight.isProtected(it) }
         fight.enraged = true
+        fight.rotationDue = false
         showPrayers(run, fight)
+        passPrayer(run, open, praying)
+        shake(run, fight)
         run.kings[DkKing.Rex]?.npc?.say(ENRAGE_SHOUT)
         for (player in instances.playersIn(run.instance)) {
             player.mes(ENRAGE_MESSAGE)
         }
+        fight.nextEnragedVolley = mapClock.cycle + 1
+    }
+
+    /** The prayer passing between kings: a sphere from [from] to each of [to]. */
+    private fun passPrayer(run: DkRun, from: DkKing, to: List<DkKing>) {
+        val source = run.kings[from]?.npc ?: return
+        for (king in to) {
+            val target = run.kings[king]?.npc ?: continue
+            val proj =
+                ProjAnim.fromBoundsToNpc(
+                        source.bounds(),
+                        target,
+                        echo_dk_spotanims.prayer_sphere.id,
+                        projAnimTypes[projanims.magic_spell],
+                    )
+                    .copy(startTime = 0, endTime = SPHERE_CLIENT_CYCLES)
+            worldRepo.projAnim(proj)
+        }
+    }
+
+    /** Recorded: the camera shakes 2-5 on each of three axes, and stops the tick after. */
+    private fun shake(run: DkRun, fight: EchoDkFight) {
+        for (player in instances.playersIn(run.instance)) {
+            for (axis in 0 until SHAKE_AXES) {
+                Camera.camShake(player, axis, random.of(SHAKE_AMOUNT), 0, 0)
+            }
+        }
+        fight.cameraResetAt = mapClock.cycle + 1
     }
 
     private fun showPrayers(run: DkRun, fight: EchoDkFight) {
@@ -425,16 +539,27 @@ constructor(
 
     // The poison --------------------------------------------------------------------------------
 
+    /** How many globs the next volley has (recorded): more the first time. */
+    private fun volleySize(fight: EchoDkFight): Int =
+        random.of(if (fight.volleys == 0) FIRST_VOLLEY else LATER_VOLLEY)
+
     /**
-     * The spinolyps lob [total] lobs of poison, each from a spinolyp picked at random: one at the
+     * The spinolyps spit [total] globs of poison, each from a spinolyp picked at random: one at the
      * tile each of [inside] stands on (always, even past [total]), the rest at different random
-     * floor tiles of the lair's main area.
+     * floor tiles of the lair's main area. A shadow marks each tile until the glob lands
+     * [LOB_FLIGHT] ticks later; a spinolyp under the water comes up to spit.
      */
-    fun volley(run: DkRun, fight: EchoDkFight, inside: List<Player>, total: Int) {
+    fun volley(
+        run: DkRun,
+        fight: EchoDkFight,
+        inside: List<Player>,
+        total: Int = volleySize(fight),
+    ) {
         val spinolyps = run.echoSpinolyps.filter { it.isSlotAssigned }
         if (spinolyps.isEmpty()) {
             return
         }
+        fight.volleys++
         val tiles = LinkedHashSet<CoordGrid>()
         inside.mapTo(tiles) { it.coords }
         var tries = 0
@@ -444,6 +569,11 @@ constructor(
         val now = mapClock.cycle
         for (tile in tiles) {
             val spinolyp = spinolyps[random.of(spinolyps.size)]
+            if (spinolyp.visType.id == echo_dk_npcs.submerged.id) {
+                spinolyp.transmog(npcTypes[echo_dk_npcs.spinolyp], Int.MAX_VALUE)
+                worldRepo.spotanimMap(echo_dk_spotanims.surface, spinolyp.coords, delay = 3)
+            }
+            spinolyp.faceSquare(tile)
             spinolyp.anim(dk_seqs.spinolyp_attack)
             val proj =
                 ProjAnim.fromBoundsToCoord(
@@ -454,6 +584,7 @@ constructor(
                     )
                     .copy(startTime = 0, endTime = LOB_CLIENT_CYCLES)
             worldRepo.projAnim(proj)
+            worldRepo.spotanimMap(echo_dk_spotanims.poison_shadow, tile)
             fight.spines += EchoDkSpine(tile, now, now + LOB_FLIGHT)
         }
     }
@@ -554,7 +685,7 @@ constructor(
         slot.npc = null
         if (fight != null && run.kings.values.all { it.npc == null }) {
             clearGround(fight)
-            fight.respawnAt = mapClock.cycle + npcRepo.respawnSpeed.scale(DkKing.RESPAWN_TICKS)
+            fight.respawnAt = mapClock.cycle + npcRepo.respawnSpeed.scale(RESPAWN_TICKS)
             fight.target = null
         }
         return dropAt
@@ -567,28 +698,59 @@ constructor(
          */
         const val CYCLE = 5
 
-        /** Ticks from their appearing to the first cycle (a guess). */
+        /** Recorded: Prime's first cast comes 4 ticks after they appear. */
         const val FIRST_ATTACK_DELAY = 4
 
-        /** Wiki: every 250 damage the cave rumbles; at 350 hitpoints they enrage. */
-        const val RUMBLE_EVERY = 250
-        const val ENRAGE_AT = 350
-
-        /** Enraged, the poison is lobbed on this tick of the cycle: the one after Rex's attack. */
-        const val POISON_TICK = 3
-
-        /** Every lob lands the tick after it is thrown (enraged, on the cycle's fifth tick). */
-        const val LOB_FLIGHT = 1
-
-        /** The lob's flight on screen, in client cycles (30 to a tick). */
-        private const val LOB_CLIENT_CYCLES = 30
+        /** Recorded: Rex stands this long after they first appear, then walks up. */
+        const val REX_WAIT = 5
 
         /**
-         * How many lobs a rumble and an enraged cycle throw (the user's numbers): one at each
-         * player, the rest at random tiles.
+         * Recorded: the prayers move on once 250 have been dealt since the last change, at most 6
+         * times (4-6 before the enrage); at 350 hitpoints they enrage.
          */
-        const val RUMBLE_LOBS = 10
-        const val ENRAGED_LOBS = 15
+        const val RUMBLE_EVERY = 250
+        const val MAX_ROTATIONS = 6
+        const val ENRAGE_AT = 350
+
+        /** Recorded: the volley comes the tick after the prayers move on. */
+        const val VOLLEY_AFTER_ROTATION = 1
+
+        /** Recorded: a glob lands 4 ticks after it is spat, 110 client cycles on screen. */
+        const val LOB_FLIGHT = 4
+        private const val LOB_CLIENT_CYCLES = 110
+
+        /** Recorded: globs a volley, the first time and after (one is always at the player). */
+        val FIRST_VOLLEY = 12..28
+        val LATER_VOLLEY = 4..26
+
+        /** Recorded: thirteen spinolyps round the room's edge (ordinary map coordinates). */
+        val SPINOLYP_HOMES =
+            listOf(
+                CoordGrid(2897, 4441, 0),
+                CoordGrid(2899, 4438, 0),
+                CoordGrid(2901, 4436, 0),
+                CoordGrid(2918, 4433, 0),
+                CoordGrid(2925, 4436, 0),
+                CoordGrid(2930, 4453, 0),
+                CoordGrid(2926, 4459, 0),
+                CoordGrid(2919, 4463, 0),
+                CoordGrid(2916, 4464, 0),
+                CoordGrid(2912, 4465, 0),
+                CoordGrid(2908, 4464, 0),
+                CoordGrid(2904, 4463, 0),
+                CoordGrid(2901, 4461, 0),
+            )
+
+        /** Some of them start under the water (tsps's 30%; live's share was not counted). */
+        const val SUBMERGED_PERCENT = 30
+
+        /** Recorded: the kings come back 50 ticks after a kill while a player stays. */
+        const val RESPAWN_TICKS = 50
+
+        /** Recorded: the prayer sphere's flight, and the camera shake on three axes. */
+        private const val SPHERE_CLIENT_CYCLES = 30
+        private const val SHAKE_AXES = 3
+        private val SHAKE_AMOUNT = 2..5
 
         /** Wiki: 6-7 a tick, and poison starting at 2. */
         val POOL_DAMAGE = 6..7

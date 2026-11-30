@@ -16,6 +16,7 @@ import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.death.plugin.NpcDeathScript
 import org.rsmod.api.drops.DropStack
 import org.rsmod.api.drops.DropTable
@@ -72,6 +73,7 @@ class EchoDagannothKingsTest {
         val hitModifier: NpcHitModifier,
         val locRepo: LocRepository,
         val script: DkScript,
+        val attacks: DkAttacks,
     )
 
     /** alice and bob, one team, in the Echo kings' lair before they have appeared. */
@@ -191,7 +193,7 @@ class EchoDagannothKingsTest {
     // The lair --------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`the Echo lair is its own, with three Echo kings and 25 spinolyps`() =
+    fun GameTestState.`the Echo lair is its own, with three Echo kings and 13 spinolyps`() =
         runEchoTest { deps, alice, bob ->
             val run = echoRun(deps, alice, bob)
             assertEquals(EchoDkInstance.type, run.instance.type)
@@ -201,8 +203,9 @@ class EchoDagannothKingsTest {
                 assertEquals(echo.type.id, npc.type.id)
                 assertEquals(EchoDkLook.HITPOINTS, npc.hitpoints)
             }
-            assertEquals(25, run.echoSpinolyps.size)
-            assertTrue(run.echoSpinolyps.all { it.type.id == echo_dk_npcs.spinolyp.id })
+            assertEquals(EchoDagannothKings.SPINOLYP_HOMES.size, run.echoSpinolyps.size)
+            val types = setOf(echo_dk_npcs.spinolyp.id, echo_dk_npcs.submerged.id)
+            assertTrue(run.echoSpinolyps.all { it.type.id in types }, "seen or under the water")
             assertTrue(run.spinolyps.all { it.npc == null }, "no attackable spinolyps")
             assertTrue(deps.echo.leave(alice))
             assertEquals(DkArena.exit, alice.coords)
@@ -243,27 +246,97 @@ class EchoDagannothKingsTest {
         }
 
     @Test
-    fun GameTestState.`every 250 damage the cave rumbles, poison falls and the prayers move on`() =
+    fun GameTestState
+        .`250 dealt since the last change moves the prayers on at Prime's tick, then poison`() =
         runEchoTest { deps, alice, bob ->
             val run = echoRun(deps, alice, bob)
             val fight = run.fight()
-            deps.hit(run.king(DkKing.Supreme), alice, 260)
-            advance(ticks = 2)
-            assertEquals(1, fight.rumbles)
+            fun offset(tick: Int) = Math.floorMod(tick - fight.cycleStart, EchoDagannothKings.CYCLE)
+            // 400 at once: one change, and the 150 past the 250 does not count towards the next.
+            deps.hit(run.king(DkKing.Supreme), alice, 400)
+            until("the prayers move on", alice, bob, timeout = 10) { fight.rumbles == 1 }
+            assertEquals(0, offset(fight.rumbledAt), "on Prime's tick")
             assertEquals(DkKing.Rex, fight.unprotected, "Rex stops praying next")
             assertFalse(deps.echo.isProtected(run.king(DkKing.Rex)))
             assertTrue(deps.echo.isProtected(run.king(DkKing.Supreme)))
-            // The lobs land a tick after they are thrown.
+            // A tick later the volley, landing 4 ticks after that.
+            until("the poison lands", alice, bob, timeout = 10) { fight.pools.isNotEmpty() }
             assertTrue(fight.pools.size >= 2, "one at each player and more about: ${fight.pools}")
-            assertTrue(alice.coords in fight.pools, "one under alice")
 
-            deps.hit(run.king(DkKing.Rex), alice, 250)
-            advance(ticks = 2)
-            assertEquals(2, fight.rumbles)
-            assertEquals(DkKing.Prime, fight.unprotected, "then Prime")
+            deps.hit(run.king(DkKing.Rex), alice, 100)
+            repeat(10) {
+                topUp(alice, bob)
+                advance()
+            }
+            assertEquals(1, fight.rumbles, "only 100 since the change")
+            deps.hit(run.king(DkKing.Rex), alice, 150)
+            until("then Prime", alice, bob, timeout = 10) { fight.rumbles == 2 }
+            assertEquals(DkKing.Prime, fight.unprotected)
             deps.hit(run.king(DkKing.Prime), alice, 250)
-            advance(ticks = 2)
-            assertEquals(DkKing.Supreme, fight.unprotected, "then Supreme again")
+            until("then Supreme again", alice, bob, timeout = 10) { fight.rumbles == 3 }
+            assertEquals(DkKing.Supreme, fight.unprotected)
+        }
+
+    @Test
+    fun GameTestState.`the prayer that counts is the one up on the king's attack tick`() =
+        runEchoTest { deps, alice, bob ->
+            val run = echoRun(deps, alice, bob)
+            val fight = run.fight()
+            // The kings stay on bob, far away; alice is attacked only here. Bob prays against
+            // Prime, so that Prime's and Supreme's hits landing together never kill him.
+            fight.target = bob
+            bob.telejump(run.real(DkArena.start))
+            bob.setVarBit(varbits.protect_from_magic, 1)
+            alice.telejump(run.king(DkKing.Prime).coords.translate(-6, 0))
+            val prime = run.king(DkKing.Prime)
+
+            // Prayed on the attack tick, dropped before it lands: blocked.
+            var lost = 0
+            repeat(10) {
+                topUp(alice, bob)
+                alice.setVarBit(varbits.protect_from_magic, 1)
+                deps.attacks.echoKing(prime, DkKing.Prime, alice)
+                alice.setVarBit(varbits.protect_from_magic, 0)
+                repeat(5) {
+                    advance()
+                    lost += 99 - alice.hitpoints
+                    topUp(alice, bob)
+                }
+            }
+            assertEquals(0, lost, "the prayer was up on Prime's tick")
+            assertEquals(bob, fight.target, "still on bob")
+
+            // Raised only after the attack tick: too late.
+            repeat(10) {
+                topUp(alice, bob)
+                alice.setVarBit(varbits.protect_from_magic, 0)
+                deps.attacks.echoKing(prime, DkKing.Prime, alice)
+                alice.setVarBit(varbits.protect_from_magic, 1)
+                repeat(5) {
+                    advance()
+                    lost += 99 - alice.hitpoints
+                    topUp(alice, bob)
+                }
+            }
+            alice.setVarBit(varbits.protect_from_magic, 0)
+            assertTrue(lost > 0, "raised as it flew, it did not help")
+        }
+
+    @Test
+    fun GameTestState.`Rex stands for his first ticks, then walks up`() =
+        runEchoTest { deps, alice, bob ->
+            val run = checkNotNull(deps.echo.runOf(alice))
+            until("they appear", alice, bob, timeout = 30) {
+                run.echo != null && run.kings.values.all { it.npc != null }
+            }
+            val fight = run.fight()
+            val rex = run.king(DkKing.Rex)
+            val home = rex.coords
+            until("his wait is over", alice, bob, timeout = 10) {
+                mapClock.cycle >= fight.rexFreeAt
+            }
+            assertEquals(home, rex.coords, "he stood")
+            until("he walks", alice, bob, timeout = 10) { rex.coords != home }
         }
 
     @Test
@@ -287,16 +360,17 @@ class EchoDagannothKingsTest {
         }
 
     @Test
-    fun GameTestState.`at 350 they enrage, and poison is thrown on tick 4 and lands on tick 5`() =
+    fun GameTestState
+        .`at 350 they enrage, spit the tick after, then every cycle on Supreme's tick`() =
         runEchoTest { deps, alice, bob ->
             val run = echoRun(deps, alice, bob)
             val fight = run.fight()
             deps.hit(run.king(DkKing.Supreme), alice, EchoDkLook.HITPOINTS - 340)
-            advance(ticks = 2)
-            assertTrue(fight.enraged)
+            until("they enrage", alice, bob, timeout = 5) { fight.enraged }
             for (king in DkKing.entries) {
                 assertFalse(deps.echo.isProtected(run.king(king)), "$king stopped praying")
             }
+            val first = fight.nextEnragedVolley
             val cycle = EchoDagannothKings.CYCLE
             fun offset(tick: Int) = Math.floorMod(tick - fight.cycleStart, cycle)
             val seen = ArrayList<EchoDkSpine>()
@@ -305,10 +379,16 @@ class EchoDagannothKingsTest {
                 advance()
                 seen += fight.spines.filter { it !in seen }
             }
-            val enraged = seen.filter { it.thrownAt > fight.cycleStart + cycle }
-            assertTrue(enraged.isNotEmpty(), "poison fell")
-            assertEquals(setOf(3), enraged.map { offset(it.thrownAt) }.toSet(), "thrown on tick 4")
-            assertEquals(setOf(4), enraged.map { offset(it.landsAt) }.toSet(), "landed on tick 5")
+            val thrown = seen.map { it.thrownAt }.toSortedSet()
+            assertEquals(first, thrown.first(), "the first volley the tick after the enrage")
+            val later = thrown.filter { it > first }
+            assertTrue(later.size >= 2, "a volley every cycle: $thrown")
+            assertEquals(
+                setOf(EchoDagannothKings.turnOf(DkKing.Supreme)),
+                later.map(::offset).toSet(),
+                "on Supreme's tick",
+            )
+            assertTrue(seen.all { it.landsAt - it.thrownAt == EchoDagannothKings.LOB_FLIGHT })
         }
 
     @Test
@@ -318,18 +398,21 @@ class EchoDagannothKingsTest {
             val run = echoRun(deps, alice, bob)
             val fight = run.fight()
             val inside = listOf(alice, bob)
-            deps.echo.volley(run, fight, inside, total = EchoDagannothKings.RUMBLE_LOBS)
+            deps.echo.volley(run, fight, inside, total = 10)
             val tiles = fight.spines.map { it.tile }
-            assertEquals(EchoDagannothKings.RUMBLE_LOBS, tiles.toSet().size, "ten tiles: $tiles")
+            assertEquals(10, tiles.toSet().size, "ten tiles: $tiles")
             assertTrue(alice.coords in tiles && bob.coords in tiles, "one under each player")
             assertTrue(tiles.all { run.instance.contains(it) })
             fight.spines.clear()
-            deps.echo.volley(run, fight, inside, total = EchoDagannothKings.ENRAGED_LOBS)
-            assertEquals(EchoDagannothKings.ENRAGED_LOBS, fight.spines.map { it.tile }.toSet().size)
+            // The first volley of a fight has 12-28 globs (recorded); this is the second.
+            deps.echo.volley(run, fight, inside)
+            assertTrue(fight.spines.size in 2..EchoDagannothKings.LATER_VOLLEY.last)
             fight.spines.removeAll { it.tile != alice.coords }
             val aliceTile = alice.coords
             alice.telejump(run.real(DkArena.start).translate(0, 3))
             bob.telejump(run.real(DkArena.start).translate(0, -3))
+            advance(ticks = EchoDagannothKings.LOB_FLIGHT - 1)
+            assertFalse(aliceTile in fight.pools, "still in the air")
             advance(ticks = 2)
             assertTrue(aliceTile in fight.pools, "it landed")
             repeat(200) {
@@ -426,7 +509,7 @@ class EchoDagannothKingsTest {
             assertEquals(0, bob.vars[echo_dk_varps.kills])
             assertTrue(deps.tracker.isComplete(alice, 1790), "an echo boss killed")
 
-            val respawn = deps.npcs.respawnSpeed.scale(DkKing.RESPAWN_TICKS)
+            val respawn = deps.npcs.respawnSpeed.scale(EchoDagannothKings.RESPAWN_TICKS)
             until("they are back", alice, bob, timeout = respawn + 20) {
                 run.kings.values.all { it.npc != null }
             }
