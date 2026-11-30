@@ -65,10 +65,10 @@ constructor(
     }
 
     /**
-     * [npc], the Echo of [king], attacks [primary]: the same attacks as the king's, at 1.5 times
-     * its max hit (the user's call; the wiki's were Rex 48+, Prime "at least 49", Supreme 26), with
-     * the Echo's graphics. Prime and Supreme keep their splash round the target (a guess: the wiki
-     * says the kings "retain the same stats").
+     * [npc], the Echo of [king], attacks [primary]: the same attacks as the king's, at tsps's max
+     * hits (the user's call, 2026-11-30; the wiki's are Rex 48+, Prime "at least 49", Supreme 26),
+     * with the Echo's graphics. Prime and Supreme keep their splash round the target (a guess: the
+     * wiki says the kings "retain the same stats").
      */
     fun echoKing(npc: Npc, king: DkKing, primary: Player): List<Player> {
         val radius =
@@ -227,10 +227,14 @@ constructor(
                 maxHit = SUPREME_MAX,
             )
 
-        /** The Echo kings hit 1.5 times as hard as the kings (the user's call). */
-        const val ECHO_REX_MAX = REX_MAX * 3 / 2
-        const val ECHO_PRIME_MAX = PRIME_MAX * 3 / 2
-        const val ECHO_SUPREME_MAX = SUPREME_MAX * 3 / 2
+        /**
+         * The Echo kings' max hits as tsps has them (the user's call, 2026-11-30): Supreme's is the
+         * wiki Echo profile's 26; the wiki gives Rex only "48+" and Prime "49+", so tsps keeps the
+         * normal kings' (Rex 26, Prime 50).
+         */
+        const val ECHO_REX_MAX = REX_MAX
+        const val ECHO_PRIME_MAX = PRIME_MAX
+        const val ECHO_SUPREME_MAX = 26
 
         /**
          * The Echo kings' attacks: typeless, so the prayer is judged on the attack tick by

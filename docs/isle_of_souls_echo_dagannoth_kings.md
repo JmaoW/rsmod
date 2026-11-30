@@ -78,8 +78,8 @@ Stats are the wiki's: 1,800 hitpoints each (the shared pool), combat 454 (Rex, P
 (Supreme); Rex 400 Attack and Strength, 255 Defence and Ranged; Prime 255 Attack, Strength and
 Defence, 400 Magic; Supreme 255 Attack, Defence and Magic, 128 Strength, 550 Ranged. Defences: Rex
 255 melee and ranged, 10 magic; Prime 255 melee and magic, 10 ranged; Supreme 10 melee, 255 magic,
-550 ranged. All immune to venom. Max hits are the normal kings' times 1.5 (the user's call,
-2026-11-28): Rex 39, Prime 75, Supreme 45.
+550 ranged. All immune to venom. Max hits are tsps's (the user's call, 2026-11-30): Supreme 26, the wiki Echo profile's;
+Rex 26 and Prime 50, the normal kings' (the wiki gives only "48+" and "49+").
 
 - **One pool**: every hit on any king comes off the 1,800 shared hitpoints, and every king's
   health bar follows it. When it is empty all three die.
