@@ -14,6 +14,9 @@ import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.death.PlayerDeathEvents
+import org.rsmod.api.drops.DropStack
+import org.rsmod.api.drops.DropTable
+import org.rsmod.api.drops.DropTables
 import org.rsmod.api.hit.plugin.NpcHitScript
 import org.rsmod.api.hit.plugin.PlayerHitScript
 import org.rsmod.api.inv.HeldOpScript
@@ -28,6 +31,7 @@ import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PoisonTimers
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PoisonVars
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.SicknessScript
+import org.rsmod.content.areas.misc.isleofsouls.event.EventSettings
 import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueProgressVarps
@@ -72,6 +76,7 @@ class ZulrahRunTest {
         val tracker: LeagueTaskTracker,
         val hitModifier: StandardNpcHitModifier,
         val locRepo: LocRepository,
+        val dropTables: DropTables,
     )
 
     /** alice and bob, one team, in a Zulrah that follows rotation [rotation] (0-3). */
@@ -91,6 +96,7 @@ class ZulrahRunTest {
             WeaponAttackStylesScript::class,
             InstanceTargetScope::class,
             HeldOpScript::class,
+            ZulrahScaleMod::class,
         ) { deps ->
             val alice = player
             alice.username = "alice"
@@ -737,22 +743,38 @@ class ZulrahRunTest {
     @Test
     fun GameTestState.`the league gives ten times the scales from a kill`() =
         runZulrahTest { deps, alice, bob ->
-            val run = fightOf(deps, alice, bob)
-            val fight = checkNotNull(run.fight)
-            until("she is up", alice, bob, timeout = 40) { fight.step == ZulrahStep.Acting }
-            fight.stillFor(100_000, mapClock.cycle)
-            val standing = alice.coords
-            alice.observerUUID = 1L
-            fight.zulrah.heroPoints(alice, 5)
-            fight.zulrah.hitpoints = 0
-            fight.zulrah.queueDeath()
-            until("she is dead", alice, bob, timeout = 40) { fight.dead }
-            advance(ticks = 20)
-            val scales = objTypes[zulrah_objs.scales].id
-            val dropped = objRepo.findAll(standing).filter { it.type == scales }.sumOf { it.count }
-            // The table gives 100-299 scales, so the league's tenfold count is at least 1000 and
-            // always a multiple of ten.
-            assertTrue(dropped >= 1000 && dropped % 10 == 0, "scales dropped: $dropped")
+            // The harness loads no drop data files, so she gets the scales part of her real table.
+            val scalesOnly =
+                DropTable(
+                    "test",
+                    always = listOf(DropStack(objTypes[zulrah_objs.scales], 100, 299)),
+                )
+            val forms = listOf(zulrah_npcs.green, zulrah_npcs.red, zulrah_npcs.blue)
+            deps.dropTables.replaceAll(forms.associate { it.id to scalesOnly })
+            val settings = EventSettings.current
+            EventSettings.current = EventSettings(zulrahScaleMultiplier = 10.0)
+            try {
+                val run = fightOf(deps, alice, bob)
+                val fight = checkNotNull(run.fight)
+                until("she is up", alice, bob, timeout = 40) { fight.step == ZulrahStep.Acting }
+                fight.stillFor(100_000, mapClock.cycle)
+                val standing = alice.coords
+                alice.observerUUID = 1L
+                fight.zulrah.heroPoints(alice, 5)
+                fight.zulrah.hitpoints = 0
+                fight.zulrah.queueDeath()
+                until("she is dead", alice, bob, timeout = 40) { fight.dead }
+                advance(ticks = 20)
+                val scales = objTypes[zulrah_objs.scales].id
+                val dropped =
+                    objRepo.findAll(standing).filter { it.type == scales }.sumOf { it.count }
+                // The table gives 100-299 scales, so the league's tenfold count is at least 1000
+                // and
+                // always a multiple of ten.
+                assertTrue(dropped in 1000..2990 && dropped % 10 == 0, "scales dropped: $dropped")
+            } finally {
+                EventSettings.current = settings
+            }
         }
 
     @Test

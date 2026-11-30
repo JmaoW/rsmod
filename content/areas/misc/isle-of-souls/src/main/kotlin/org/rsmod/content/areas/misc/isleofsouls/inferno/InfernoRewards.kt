@@ -3,6 +3,7 @@ package org.rsmod.content.areas.misc.isleofsouls.inferno
 import jakarta.inject.Inject
 import org.rsmod.api.invtx.invAddOrDrop
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat
@@ -75,6 +76,7 @@ constructor(
             give(player, inferno_objs.infernal_cape, 1)
             give(player, cave_objs.tokkul, TOKKUL_REWARD)
             petRoll(player)
+            countZukKill(player)
             player.mes("Congratulations! You have defeated TzKal-Zuk and completed the Inferno.")
             completions.completed(player, countRun)
             player.strongQueue(inferno_queues.win, 1)
@@ -99,6 +101,16 @@ constructor(
         }
         pets.award(player, pets.pet("jal_nib_rek"))
         return true
+    }
+
+    /**
+     * Counts the kill in the saved [inferno_vars.zuk_kills] and in the cache's count, which gives
+     * TzHaar-Ket-Keh his "Exchange" option (the login sync is [InfernoUnlock.syncClient]).
+     */
+    private fun countZukKill(player: Player) {
+        val kills = player.vars[inferno_vars.zuk_kills] + 1
+        VarPlayerIntMapSetter.set(player, inferno_vars.zuk_kills, kills)
+        VarPlayerIntMapSetter.set(player, inferno_vars.total_zuk_kills, kills)
     }
 
     private fun give(player: Player, obj: ObjType, count: Int) {

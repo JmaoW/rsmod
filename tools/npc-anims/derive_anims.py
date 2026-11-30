@@ -187,6 +187,13 @@ def derive_sole_attack(base, seq_ids):
 # small dog seq and has no `dog_update_hellhound_attack`, so the name rule would give it the small
 # dog bite and the human block and death. The big-dog set below (heavier 19 frame lunge, made for
 # the hellhound models) is the closest the cache has. Chosen by hand, not read from the cache.
+# Families with no death seq of their own, by ready seq: the death of a close relative on the same
+# skeleton, used only when nothing else was found. Small dogs (wild dogs, guard dogs, foxes) have
+# ready/attack seqs but no death, so they died like a player.
+DEATH_FALLBACKS = {
+    "dog_update_small_dog_ready": "dog_update_medium_dog_death",
+}
+
 FAMILY_OVERRIDES = {
     "dog_update_hellhound_walk": {
         "attack_anim": "dog_update_hellhound_godwars_attack",
@@ -396,6 +403,11 @@ def main():
             if not picks and key == "attack_anim":
                 picks = (derive_sole_attack(seq_names.get(n["ready"]), seq_ids)[:1]
                          + derive_sole_attack(seq_names.get(n["walk"]), seq_ids)[:1])
+            if not picks and key == "death_anim":
+                fallback = DEATH_FALLBACKS.get(seq_names.get(n["ready"]))
+                if fallback:
+                    rows[key].append((name, fallback))
+                continue
             if not picks and key == "defend_anim":
                 still = still_when_hit(seq_names, skeletons, n["ready"])
                 if still:

@@ -13,6 +13,7 @@ import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackTypesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.combat.weapon.types.AttackTypes
+import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.death.plugin.NpcDeathScript
 import org.rsmod.api.drops.DropStack
@@ -549,5 +550,26 @@ class GrotesqueGuardiansTest {
             alice.opLoc1(open)
             advance(ticks = 4)
             assertNotNull(deps.guardians.runOf(alice), "75 Slayer")
+        }
+
+    @Test
+    fun GameTestState.`a teammate with no orb can join the team's Echo on the roof`() =
+        runGuardianTest(enter = false) { deps, alice, bob ->
+            val openAt = CoordGrid(3426, 3547, 2)
+            allocZoneCollision(openAt)
+            val open = placeMapLoc(openAt, guardian_locs.roof_entrance_unlocked)
+            deps.echo.enter(alice)
+            assertFalse(guardian_objs.orb in bob.inv)
+            VarPlayerIntMapSetter.set(bob, guardian_varbits.roof_unlocked, 1)
+            bob.setBaseLevel(stats.slayer, 75)
+            bob.stats[stats.slayer] = 75
+            bob.placeAt(CoordGrid(3427, 3546, 2))
+            bob.opLoc1(open)
+            advance(ticks = 3)
+            bob.resumePauseButton(components.chatmenu_pbutton, 2)
+            advance(ticks = 10)
+            val run = checkNotNull(deps.echo.runOf(bob)) { "bob is in the Echo's roof" }
+            assertTrue(run === deps.echo.runOf(alice), "the same roof as alice")
+            assertNull(deps.guardians.runOf(bob))
         }
 }

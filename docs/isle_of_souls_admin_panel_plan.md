@@ -70,6 +70,7 @@ fails, keep the old settings and report why; then `apply()`) makes all of these 
 | `supplies` | next kill / ration |
 | `toa`, `tob`, `cox` (party caps, paths, unique multipliers) | next party / raid / loot roll |
 | `gauntletNodesDeplete` | next node gathered (pushed by `apply()`) |
+| `gauntletShardMultiplier` | next reward chest opened |
 | `farmingGrowthMultiplier` | next growth stage (pushed by `apply()`); stages already scheduled keep their time |
 | `autosave` (intervalTicks, requestDelayTicks) | next tick (pushed by `apply()`) |
 | `announcements.json` | live today via `::announcereload` (`LeagueAnnouncer.reload()`) |

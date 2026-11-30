@@ -53,6 +53,8 @@ class InfernoRunTest {
             deps.teams.assign("alice", 1)
             deps.teams.assign("bob", 1)
             deps.inferno.waveLoader = { InfernoWaves.parse(TEST_WAVES, "test waves") }
+            // The script reads the event's own settings file at startup; the tests expect Full.
+            deps.inferno.settings = InfernoSettings(InfernoMode.Full)
             body(deps, Cast(alice, bob, carol))
         }
 

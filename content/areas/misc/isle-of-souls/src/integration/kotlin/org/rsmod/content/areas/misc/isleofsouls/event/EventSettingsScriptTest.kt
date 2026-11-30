@@ -125,6 +125,7 @@ class EventSettingsScriptTest {
             eventBus.publish(modify)
             assertEquals(3.0, modify.countMultipliers[ether_objs.ether])
             assertEquals(30, modify.countOf(DropResult(ether_objs.ether, 10)))
+            assertEquals(30, modify.countOf(DropResult(objTypes[ether_objs.ether], 10)))
         }
 
     @Test
@@ -138,6 +139,10 @@ class EventSettingsScriptTest {
                 eventBus.publish(modify)
                 assertEquals(4.0, modify.countMultipliers[zulrah_objs.scales])
                 assertEquals(400, modify.countOf(DropResult(zulrah_objs.scales, 100)))
+                // The drop tables hold the cache's own (unpacked) type of an item, not the
+                // reference.
+                val unpacked = objTypes[zulrah_objs.scales]
+                assertEquals(400, modify.countOf(DropResult(unpacked, 100)))
 
                 val other = spawnNpc(CoordGrid(0, 52, 50, 0, 0), goblin)
                 val unchanged = NpcDropEvents.Modify(other, player)

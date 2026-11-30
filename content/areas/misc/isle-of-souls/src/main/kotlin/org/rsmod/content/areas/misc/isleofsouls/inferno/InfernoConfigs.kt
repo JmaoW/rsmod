@@ -71,8 +71,14 @@ object InfernoNpcs : NpcReferences() {
 }
 
 object InfernoLocs : LocReferences() {
-    /** A hole in the lobby plaza with a "Jump-in" option. */
+    /**
+     * The "Jump-in" hole: what the Mor Ul Rek pit (a 6x6 multiloc) shows once the player has given
+     * up a fire cape (see [InfernoVarBits.sacrificed_firecape]).
+     */
     val entrance = find("inferno_entrance_op")
+
+    /** The pit itself as the map has it, at [InfernoArena.pit]: a 6x6 multiloc, see [entrance]. */
+    val pit = find("inferno_entrance")
 
     /** The way out at the south end of the arena ("Exit" and "Quick-exit"). */
     val exit = find("inferno_exit")
@@ -109,6 +115,13 @@ object InfernoVarBits : VarBitReferences() {
 
     /** `1` hides the roof of Zuk's prison (the multiloc shows no roof for a value above 0). */
     val prison_roof_hidden = find("inferno_prisonroof_hidden")
+
+    /**
+     * What the Inferno pit in Mor Ul Rek shows: the cache's multiloc is the option-less hole for
+     * `0` and `1`, and the "Jump-in" hole for anything higher. Not saved: set from
+     * [InfernoVars.unlocked] at login.
+     */
+    val sacrificed_firecape = find("inferno_sacrificed_firecape")
 }
 
 /**
@@ -237,12 +250,22 @@ object InfernoQueues : QueueReferences() {
 object InfernoVars : VarpReferences() {
     /** `1` once the player has given up a fire cape: the Inferno is theirs for good. */
     val unlocked = find("isle_inferno_unlocked")
+
+    /** How many times the player has been inside when TzKal-Zuk died. */
+    val zuk_kills = find("isle_inferno_zuk_kills")
+
+    /**
+     * The cache's Zuk kill count, which only the client reads: TzHaar-Ket-Keh shows his "Exchange"
+     * option once it is above `0`. Not saved: set from [zuk_kills] at login and on a win.
+     */
+    val total_zuk_kills = find("total_zuk_kills")
 }
 
 /** Server-only Inferno variables. Saved with the player. */
 internal object InfernoVarpBuilder : VarpBuilder() {
     init {
         build("isle_inferno_unlocked") {}
+        build("isle_inferno_zuk_kills") {}
     }
 }
 

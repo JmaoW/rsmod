@@ -1,6 +1,7 @@
 package org.rsmod.content.areas.misc.isleofsouls.gauntlet
 
 import jakarta.inject.Inject
+import kotlin.math.roundToInt
 import org.rsmod.api.invtx.invAddOrDrop
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -247,9 +248,11 @@ constructor(
             return null
         }
         val echo = pendingEcho(player)
+        val shardMultiplier = EventSettings.current.gauntletShardMultiplier
         val items =
-            roll(kind, mode, ownsCape, relics.dropMultiplier(player), pick) +
-                echoExtras(player, kind, mode, echo, ownsOrb, pick)
+            (roll(kind, mode, ownsCape, relics.dropMultiplier(player), pick) +
+                    echoExtras(player, kind, mode, echo, ownsOrb, pick))
+                .map { withShards(it, shardMultiplier) }
         VarPlayerIntMapSetter.set(player, gauntlet_varps.reward, 0)
         VarPlayerIntMapSetter.set(player, gauntlet_varbits.reward_available, 0)
         mes("You open the chest.")
@@ -275,6 +278,17 @@ constructor(
     companion object {
         /** Points a run needs for the incomplete table (wiki). */
         const val INCOMPLETE_POINTS = 50
+
+        /**
+         * [item] with its count times [multiplier] if it is the chest's crystal shards (the
+         * `gauntletShardMultiplier` event setting), else as it is.
+         */
+        fun withShards(item: RewardItem, multiplier: Double): RewardItem {
+            if (item.obj.id != GauntletRewardObjs.prif_crystal_shard.id || multiplier == 1.0) {
+                return item
+            }
+            return RewardItem(item.obj, (item.count * multiplier).roundToInt().coerceAtLeast(1))
+        }
 
         private const val CORRUPTED_BIT = 8
 

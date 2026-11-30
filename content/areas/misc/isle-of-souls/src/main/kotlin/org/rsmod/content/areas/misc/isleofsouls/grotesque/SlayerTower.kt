@@ -129,8 +129,17 @@ constructor(private val guardians: GrotesqueGuardians, private val echo: EchoGro
             return
         }
         var director: GrotesqueGuardians = guardians
-        if (guardian_objs.orb in player.inv) {
+        val hasOrb = guardian_objs.orb in player.inv
+        // A teammate already in the Echo's lair opened it for the whole team: no orb needed.
+        val teamInEcho = echo.teamInside(player)
+        if (hasOrb || teamInEcho) {
             var chooseEcho = false
+            val title =
+                if (hasOrb) {
+                    "The echo orb hums. What will you face?"
+                } else {
+                    "Your team is facing the Echo. What will you face?"
+                }
             startDialogue {
                 chooseEcho =
                     choice2(
@@ -138,7 +147,7 @@ constructor(private val guardians: GrotesqueGuardians, private val echo: EchoGro
                         false,
                         "${EchoGuardianLook.NAME}.",
                         true,
-                        title = "The echo orb hums. What will you face?",
+                        title = title,
                     )
             }
             if (chooseEcho) {

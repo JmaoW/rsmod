@@ -98,7 +98,10 @@ object HesporiCave {
         )
 }
 
-/** The cave as a kind of instance: one copy per player. Registered by `HesporiScript`. */
+/**
+ * The cave as a kind of team instance: one copy per team, like the other bosses' lairs. Each player
+ * in it sees their own farm's Hespori patch. Registered by `HesporiScript`.
+ */
 object HesporiInstance {
     const val NAME = "hespori_cave"
 
@@ -109,7 +112,6 @@ object HesporiInstance {
             template = HesporiCave.template,
             entry = HesporiCave.start,
             exit = exit,
-            personal = true,
         )
 }
 

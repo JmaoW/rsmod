@@ -137,6 +137,18 @@ class HesporiTest {
         }
     }
 
+    /** bob, on alice's team, 70 Farming, not yet in the cave. */
+    private fun GameTestScope.teammate(deps: Deps): Player {
+        val bob = registerPlayer(CoordGrid(3200, 3200, 0))
+        bob.username = "bob"
+        bob.uuid = 702L
+        bob.observerUUID = 702L
+        deps.teams.assign("bob", 1)
+        bob.stats[stats.farming] = 70
+        topUp(bob)
+        return bob
+    }
+
     private fun growHespori(deps: Deps, player: Player) {
         val crop = FarmingCrops.of(org.rsmod.content.skills.farming.configs.PatchKind.Hespori)
         deps.farms.set(player, FarmingPatch.Hespori, deps.farms.planted(crop.first(), 0, 0))
@@ -206,16 +218,20 @@ class HesporiTest {
     // The cave ---------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`each player gets a cave of their own, even on a team`() =
+    fun GameTestState.`a team shares one cave, and another team gets its own`() =
         runHesporiTest { deps, alice ->
-            val bob = registerPlayer(CoordGrid(3200, 3200, 0))
-            bob.username = "bob"
-            deps.teams.assign("bob", 1)
+            val bob = teammate(deps)
+            val carol = registerPlayer(CoordGrid(3200, 3200, 0))
+            carol.username = "carol"
+            deps.teams.createTeam(2, "Beta")
+            deps.teams.assign("carol", 2)
             deps.fights.enterCave(alice, echo = false)
             deps.fights.enterCave(bob, echo = false)
+            deps.fights.enterCave(carol, echo = false)
             val a = checkNotNull(deps.fights.runOf(alice))
-            val b = checkNotNull(deps.fights.runOf(bob))
-            assertNotEquals(a.instance.region.southWest, b.instance.region.southWest)
+            assertTrue(deps.fights.runOf(bob) === a, "bob is in alice's cave")
+            val c = checkNotNull(deps.fights.runOf(carol))
+            assertNotEquals(a.instance.region.southWest, c.instance.region.southWest)
             assertEquals(4, a.flowers.size)
             assertTrue(a.flowers.all { !it.open })
             assertTrue(deps.fights.leave(alice))
@@ -327,6 +343,34 @@ class HesporiTest {
             assertTrue(xp >= 12_600.0, "the farming experience: $xp")
         }
 
+    @Test
+    fun GameTestState.`a teammate who helped gets the kill count and a roll of their own`() =
+        runHesporiTest { deps, alice ->
+            val bob = teammate(deps)
+            growHespori(deps, bob)
+            val (run, boss) = wake(deps, alice)
+            deps.fights.enterCave(bob, echo = false)
+            assertTrue(deps.fights.runOf(bob) === run)
+            assertTrue(run.owner === alice, "alice woke it, so it is hers")
+            val table = DropTable("test", always = listOf(DropStack(objTypes[objs.bones], 1, 1)))
+            deps.dropTables.replaceAll(mapOf(hespori_npcs.boss.id to table))
+            // bob did the most damage: the kill and the dead plant are still alice's.
+            boss.heroPoints(bob, 50)
+            boss.heroPoints(alice, 5)
+            boss.hitpoints = 0
+            boss.queueDeath()
+            until("it is dead", alice) { deps.farms.hesporiDefeated(alice) && run.boss == null }
+            assertFalse(deps.farms.hesporiDefeated(bob), "bob's own patch is left alone")
+            assertTrue(
+                deps.farms.state(bob, FarmingPatch.Hespori).cropType != null,
+                "bob's seed still grows",
+            )
+            assertEquals(1, bob.inv.count(objs.bones), "bob's roll, straight away")
+            assertEquals(1, bob.inv.count(hespori_objs.orb), "and the orb")
+            assertEquals(0, alice.inv.count(objs.bones), "alice's waits for the clearing")
+            assertTrue(deps.tracker.isComplete(alice, LeagueHesporiTasks.TASK_KILL))
+        }
+
     // The Echo ---------------------------------------------------------------------------------
 
     /** alice (with the orb) enters for the Echo; returns the run once it has risen. */
@@ -344,6 +388,32 @@ class HesporiTest {
         advance(ticks = HesporiFights.RISE_TICKS + 1)
         return run to checkNotNull(run.boss)
     }
+
+    @Test
+    fun GameTestState.`a teammate with no orb joins the Echo and shares its kill`() =
+        runHesporiTest { deps, alice ->
+            val bob = teammate(deps)
+            growHespori(deps, bob)
+            val (run, boss) = echo(deps, alice)
+            assertFalse(hespori_objs.orb in bob.inv)
+            deps.fights.enterCave(bob, echo = false)
+            assertTrue(deps.fights.runOf(bob) === run, "bob is in the Echo's cave")
+            assertTrue(run.owner === alice)
+            assertTrue(
+                deps.farms.state(bob, FarmingPatch.Hespori).cropType != null,
+                "bob's patch is not emptied",
+            )
+            val table = DropTable("test", always = listOf(DropStack(objTypes[objs.bones], 1, 1)))
+            deps.dropTables.replaceAll(mapOf(hespori_npcs.echo_boss.id to table))
+            boss.heroPoints(alice, 5)
+            boss.hitpoints = 0
+            boss.queueDeath()
+            until("it is dead", alice) { deps.farms.hesporiDefeated(alice) && run.boss == null }
+            assertEquals(1, alice.vars[hespori_varps.echo_kills])
+            assertEquals(1, bob.vars[hespori_varps.echo_kills], "bob's echo kill count")
+            assertEquals(1, bob.inv.count(objs.bones), "bob's roll")
+            assertEquals(0, bob.vars[hespori_varps.echo_dead], "nothing for bob to clear")
+        }
 
     @Test
     fun GameTestState.`the Echo has 14 flowers, which open at 75 percent with their prayers`() =

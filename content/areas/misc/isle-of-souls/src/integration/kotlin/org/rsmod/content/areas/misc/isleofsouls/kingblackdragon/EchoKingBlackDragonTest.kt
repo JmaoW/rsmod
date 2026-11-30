@@ -12,6 +12,7 @@ import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackTypesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.combat.weapon.types.AttackTypes
+import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varbits
@@ -46,6 +47,7 @@ import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.inv.InvObj
+import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.queue.WorldQueueList
 import org.rsmod.map.CoordGrid
 
@@ -77,6 +79,7 @@ class EchoKingBlackDragonTest {
         val venom: PlayerVenom,
         val dragonfire: Dragonfire,
         val lightning: KhopeshLightning,
+        val script: KbdScript,
     )
 
     /** alice and bob, one team, in the Echo's lair before it has appeared. */
@@ -222,6 +225,40 @@ class EchoKingBlackDragonTest {
             assertEquals(EchoKbdLook.HITPOINTS, boss.hitpoints)
             assertTrue(deps.echo.leave(alice))
             assertEquals(KbdArena.exit, alice.coords)
+        }
+
+    @Test
+    fun GameTestState.`a teammate with no orb can join the team's Echo at the lever`() =
+        runEchoTest(enter = false) { deps, alice, bob ->
+            allocZoneCollision(KbdLever.coords)
+            deps.script.placeLever()
+            val info =
+                checkNotNull(
+                    findLocs(KbdLever.coords).firstOrNull {
+                        it.coords == KbdLever.coords && it.id == kbd_locs.entrance.id
+                    }
+                )
+            val lever = BoundLocInfo(info, locTypes[kbd_locs.entrance])
+
+            // With nobody in the Echo's lair, no orb means the normal lair, no question asked.
+            bob.placeAt(KbdLever.front)
+            bob.opLoc1(lever)
+            advance(ticks = 8)
+            assertTrue(deps.kbd.runOf(bob) != null, "bob is in the normal lair")
+            deps.kbd.leave(bob)
+            advance(ticks = 2)
+
+            // alice starts the Echo; bob, still without an orb, is offered it and joins her.
+            assertFalse(echo_kbd_objs.orb in bob.inv)
+            deps.echo.enter(alice)
+            bob.placeAt(KbdLever.front)
+            bob.opLoc1(lever)
+            advance(ticks = 3)
+            bob.resumePauseButton(components.chatmenu_pbutton, 2)
+            advance(ticks = 5)
+            val run = checkNotNull(deps.echo.runOf(bob)) { "bob is in the Echo's lair" }
+            assertTrue(run === deps.echo.runOf(alice), "the same lair as alice")
+            assertNull(deps.kbd.runOf(bob))
         }
 
     @Test

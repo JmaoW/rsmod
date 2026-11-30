@@ -52,27 +52,33 @@ window.ISLE_BOSSES_GEN = {
    "uniques": [
     {
      "item": "Tanzanite fang",
-     "boosted": false,
+     "boosted": true,
      "base": "1/514",
      "from": [
       "Zulrah"
-     ]
+     ],
+     "t1": "1/105",
+     "t4": "1/28"
     },
     {
      "item": "Magic fang",
-     "boosted": false,
+     "boosted": true,
      "base": "1/514",
      "from": [
       "Zulrah"
-     ]
+     ],
+     "t1": "1/105",
+     "t4": "1/28"
     },
     {
      "item": "Serpentine visage",
-     "boosted": false,
+     "boosted": true,
      "base": "1/514",
      "from": [
       "Zulrah"
-     ]
+     ],
+     "t1": "1/105",
+     "t4": "1/28"
     },
     {
      "item": "Uncut onyx",
@@ -81,8 +87,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Zulrah"
      ],
-     "t1": "1/103",
-     "t4": "1/26"
+     "t1": "1/105",
+     "t4": "1/28"
     },
     {
      "item": "Tanzanite mutagen",
@@ -153,27 +159,33 @@ window.ISLE_BOSSES_GEN = {
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/1,028"
+       "text": "1/1,028",
+       "t1": "1/209",
+       "t4": "1/55"
       },
       {
        "item": "Magic fang",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/1,028"
+       "text": "1/1,028",
+       "t1": "1/209",
+       "t4": "1/55"
       },
       {
        "item": "Serpentine visage",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/1,028"
+       "text": "1/1,028",
+       "t1": "1/209",
+       "t4": "1/55"
       },
       {
        "item": "Uncut onyx",
@@ -183,8 +195,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/1,028",
-       "t1": "1/206",
-       "t4": "1/52"
+       "t1": "1/209",
+       "t4": "1/55"
       },
       {
        "item": "Flax",
@@ -646,11 +658,13 @@ window.ISLE_BOSSES_GEN = {
     },
     {
      "item": "Draconic visage",
-     "boosted": false,
+     "boosted": true,
      "base": "1/5,000",
      "from": [
       "Vorkath"
-     ]
+     ],
+     "t1": "1/1,000",
+     "t4": "1/250"
     },
     {
      "item": "Skeletal visage",
@@ -1235,9 +1249,11 @@ window.ISLE_BOSSES_GEN = {
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/5000"
+       "text": "1/5000",
+       "t1": "1/1,000",
+       "t4": "1/250"
       },
       {
        "item": "Skeletal visage",
@@ -4771,8 +4787,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Dagannoth Rex"
      ],
-     "t1": "1/28",
-     "t4": "1/9.2"
+     "t1": "1/29",
+     "t4": "1/10.2"
+    },
+    {
+     "item": "Ring of life",
+     "boosted": true,
+     "base": "1/128",
+     "from": [
+      "Dagannoth Rex"
+     ],
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Berserker ring",
@@ -4781,8 +4807,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Dagannoth Rex"
      ],
-     "t1": "1/28",
-     "t4": "1/9.2"
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Warrior ring",
@@ -4791,8 +4817,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Dagannoth Rex"
      ],
-     "t1": "1/28",
-     "t4": "1/9.2"
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Pet Dagannoth Rex",
@@ -4897,8 +4923,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/128",
-       "t1": "1/28",
-       "t4": "1/9.2"
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Rune axe",
@@ -4941,9 +4967,11 @@ window.ISLE_BOSSES_GEN = {
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
-       "unique": false,
-       "text": "1/128"
+       "boosted": true,
+       "unique": true,
+       "text": "1/128",
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Rock-shell plate",
@@ -4971,8 +4999,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/128",
-       "t1": "1/28",
-       "t4": "1/9.2"
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Warrior ring",
@@ -4982,8 +5010,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/128",
-       "t1": "1/28",
-       "t4": "1/9.2"
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Antifire potion(2)",
@@ -5310,11 +5338,13 @@ window.ISLE_BOSSES_GEN = {
    "uniques": [
     {
      "item": "Mud battlestaff",
-     "boosted": false,
+     "boosted": true,
      "base": "1/128",
      "from": [
       "Dagannoth Prime"
-     ]
+     ],
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Dragon axe",
@@ -5323,8 +5353,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Dagannoth Prime"
      ],
-     "t1": "1/27",
-     "t4": "1/8.3"
+     "t1": "1/29",
+     "t4": "1/10.2"
+    },
+    {
+     "item": "Farseer helm",
+     "boosted": true,
+     "base": "1/128",
+     "from": [
+      "Dagannoth Prime"
+     ],
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Seers ring",
@@ -5333,8 +5373,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Dagannoth Prime"
      ],
-     "t1": "1/27",
-     "t4": "1/8.3"
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Pet Dagannoth Prime",
@@ -5436,9 +5476,11 @@ window.ISLE_BOSSES_GEN = {
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/128"
+       "text": "1/128",
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Dragon axe",
@@ -5448,17 +5490,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/128",
-       "t1": "1/27",
-       "t4": "1/8.3"
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Farseer helm",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
-       "unique": false,
-       "text": "1/128"
+       "boosted": true,
+       "unique": true,
+       "text": "1/128",
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Skeletal top",
@@ -5486,8 +5530,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/128",
-       "t1": "1/27",
-       "t4": "1/8.3"
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Air rune",
@@ -5922,11 +5966,13 @@ window.ISLE_BOSSES_GEN = {
    "uniques": [
     {
      "item": "Seercull",
-     "boosted": false,
+     "boosted": true,
      "base": "1/128",
      "from": [
       "Dagannoth Supreme"
-     ]
+     ],
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Dragon axe",
@@ -5935,8 +5981,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Dagannoth Supreme"
      ],
-     "t1": "1/27",
-     "t4": "1/8.3"
+     "t1": "1/29",
+     "t4": "1/10.2"
+    },
+    {
+     "item": "Archer helm",
+     "boosted": true,
+     "base": "1/128",
+     "from": [
+      "Dagannoth Supreme"
+     ],
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Archers ring",
@@ -5945,8 +6001,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Dagannoth Supreme"
      ],
-     "t1": "1/27",
-     "t4": "1/8.3"
+     "t1": "1/29",
+     "t4": "1/10.2"
     },
     {
      "item": "Pet Dagannoth Supreme",
@@ -6066,9 +6122,11 @@ window.ISLE_BOSSES_GEN = {
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/128"
+       "text": "1/128",
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Dragon axe",
@@ -6078,17 +6136,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/128",
-       "t1": "1/27",
-       "t4": "1/8.3"
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Archer helm",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
-       "unique": false,
-       "text": "1/128"
+       "boosted": true,
+       "unique": true,
+       "text": "1/128",
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Spined body",
@@ -6116,8 +6176,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/128",
-       "t1": "1/27",
-       "t4": "1/8.3"
+       "t1": "1/29",
+       "t4": "1/10.2"
       },
       {
        "item": "Steel arrow",
@@ -6554,11 +6614,13 @@ window.ISLE_BOSSES_GEN = {
    "uniques": [
     {
      "item": "Claws of Callisto",
-     "boosted": false,
+     "boosted": true,
      "base": "1/199",
      "from": [
       "Callisto"
-     ]
+     ],
+     "t1": "1/43",
+     "t4": "1/13.3"
     },
     {
      "item": "Dragon 2h sword",
@@ -6567,8 +6629,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Callisto"
      ],
-     "t1": "1/54",
-     "t4": "1/15.4"
+     "t1": "1/56",
+     "t4": "1/17.3"
     },
     {
      "item": "Dragon pickaxe",
@@ -6577,16 +6639,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Callisto"
      ],
-     "t1": "1/54",
-     "t4": "1/15.4"
+     "t1": "1/56",
+     "t4": "1/17.3"
     },
     {
      "item": "Voidwaker hilt",
-     "boosted": false,
+     "boosted": true,
      "base": "1/366",
      "from": [
       "Callisto"
-     ]
+     ],
+     "t1": "1/78",
+     "t4": "1/24"
     },
     {
      "item": "Tyrannical ring",
@@ -6595,8 +6659,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Callisto"
      ],
-     "t1": "1/108",
-     "t4": "1/31"
+     "t1": "1/111",
+     "t4": "1/35"
     },
     {
      "item": "Callisto cub",
@@ -6635,9 +6699,11 @@ window.ISLE_BOSSES_GEN = {
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/199"
+       "text": "1/199",
+       "t1": "1/43",
+       "t4": "1/13.3"
       },
       {
        "item": "Dragon 2h sword",
@@ -6647,8 +6713,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/261",
-       "t1": "1/54",
-       "t4": "1/15.4"
+       "t1": "1/56",
+       "t4": "1/17.3"
       },
       {
        "item": "Dragon pickaxe",
@@ -6658,17 +6724,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/261",
-       "t1": "1/54",
-       "t4": "1/15.4"
+       "t1": "1/56",
+       "t4": "1/17.3"
       },
       {
        "item": "Voidwaker hilt",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/366"
+       "text": "1/366",
+       "t1": "1/78",
+       "t4": "1/24"
       },
       {
        "item": "Tyrannical ring",
@@ -6678,8 +6746,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/521",
-       "t1": "1/108",
-       "t4": "1/31"
+       "t1": "1/111",
+       "t4": "1/35"
       },
       {
        "item": "Mystic earth staff",
@@ -7105,8 +7173,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Artio"
      ],
-     "t1": "1/98",
-     "t4": "1/26"
+     "t1": "1/99",
+     "t4": "1/27"
     },
     {
      "item": "Dragon pickaxe",
@@ -7115,16 +7183,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Artio"
      ],
-     "t1": "1/98",
-     "t4": "1/26"
+     "t1": "1/99",
+     "t4": "1/27"
     },
     {
      "item": "Claws of Callisto",
-     "boosted": false,
+     "boosted": true,
      "base": "1/830",
      "from": [
       "Artio"
-     ]
+     ],
+     "t1": "1/171",
+     "t4": "1/47"
     },
     {
      "item": "Tyrannical ring",
@@ -7133,16 +7203,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Artio"
      ],
-     "t1": "1/196",
-     "t4": "1/53"
+     "t1": "1/198",
+     "t4": "1/55"
     },
     {
      "item": "Voidwaker hilt",
-     "boosted": false,
+     "boosted": true,
      "base": "1/1,225",
      "from": [
       "Artio"
-     ]
+     ],
+     "t1": "1/252",
+     "t4": "1/70"
     },
     {
      "item": "Callisto cub",
@@ -7176,8 +7248,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/481",
-       "t1": "1/98",
-       "t4": "1/26"
+       "t1": "1/99",
+       "t4": "1/27"
       },
       {
        "item": "Dragon pickaxe",
@@ -7187,17 +7259,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/481",
-       "t1": "1/98",
-       "t4": "1/26"
+       "t1": "1/99",
+       "t4": "1/27"
       },
       {
        "item": "Claws of Callisto",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/830"
+       "text": "1/830",
+       "t1": "1/171",
+       "t4": "1/47"
       },
       {
        "item": "Tyrannical ring",
@@ -7207,17 +7281,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/962",
-       "t1": "1/196",
-       "t4": "1/53"
+       "t1": "1/198",
+       "t4": "1/55"
       },
       {
        "item": "Voidwaker hilt",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/1,225"
+       "text": "1/1,225",
+       "t1": "1/252",
+       "t4": "1/70"
       },
       {
        "item": "Dark crab",
@@ -7584,11 +7660,13 @@ window.ISLE_BOSSES_GEN = {
    "uniques": [
     {
      "item": "Fangs of Venenatis",
-     "boosted": false,
+     "boosted": true,
      "base": "1/199",
      "from": [
       "Venenatis"
-     ]
+     ],
+     "t1": "1/43",
+     "t4": "1/13.3"
     },
     {
      "item": "Dragon 2h sword",
@@ -7597,8 +7675,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Venenatis"
      ],
-     "t1": "1/54",
-     "t4": "1/15.4"
+     "t1": "1/56",
+     "t4": "1/17.3"
     },
     {
      "item": "Dragon pickaxe",
@@ -7607,16 +7685,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Venenatis"
      ],
-     "t1": "1/54",
-     "t4": "1/15.4"
+     "t1": "1/56",
+     "t4": "1/17.3"
     },
     {
      "item": "Voidwaker gem",
-     "boosted": false,
+     "boosted": true,
      "base": "1/366",
      "from": [
       "Venenatis"
-     ]
+     ],
+     "t1": "1/78",
+     "t4": "1/24"
     },
     {
      "item": "Treasonous ring",
@@ -7625,8 +7705,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Venenatis"
      ],
-     "t1": "1/108",
-     "t4": "1/31"
+     "t1": "1/111",
+     "t4": "1/35"
     },
     {
      "item": "Venenatis spiderling",
@@ -7665,9 +7745,11 @@ window.ISLE_BOSSES_GEN = {
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/199"
+       "text": "1/199",
+       "t1": "1/43",
+       "t4": "1/13.3"
       },
       {
        "item": "Dragon 2h sword",
@@ -7677,8 +7759,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/261",
-       "t1": "1/54",
-       "t4": "1/15.4"
+       "t1": "1/56",
+       "t4": "1/17.3"
       },
       {
        "item": "Dragon pickaxe",
@@ -7688,17 +7770,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/261",
-       "t1": "1/54",
-       "t4": "1/15.4"
+       "t1": "1/56",
+       "t4": "1/17.3"
       },
       {
        "item": "Voidwaker gem",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/366"
+       "text": "1/366",
+       "t1": "1/78",
+       "t4": "1/24"
       },
       {
        "item": "Treasonous ring",
@@ -7708,8 +7792,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/521",
-       "t1": "1/108",
-       "t4": "1/31"
+       "t1": "1/111",
+       "t4": "1/35"
       },
       {
        "item": "Mystic air staff",
@@ -8135,8 +8219,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Spindel"
      ],
-     "t1": "1/114",
-     "t4": "1/30"
+     "t1": "1/115",
+     "t4": "1/31"
     },
     {
      "item": "Dragon pickaxe",
@@ -8145,16 +8229,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Spindel"
      ],
-     "t1": "1/114",
-     "t4": "1/30"
+     "t1": "1/115",
+     "t4": "1/31"
     },
     {
      "item": "Fangs of Venenatis",
-     "boosted": false,
+     "boosted": true,
      "base": "1/967",
      "from": [
       "Spindel"
-     ]
+     ],
+     "t1": "1/198",
+     "t4": "1/54"
     },
     {
      "item": "Treasonous ring",
@@ -8163,16 +8249,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Spindel"
      ],
-     "t1": "1/228",
-     "t4": "1/61"
+     "t1": "1/230",
+     "t4": "1/63"
     },
     {
      "item": "Voidwaker gem",
-     "boosted": false,
+     "boosted": true,
      "base": "1/1,428",
      "from": [
       "Spindel"
-     ]
+     ],
+     "t1": "1/293",
+     "t4": "1/80"
     },
     {
      "item": "Venenatis spiderling",
@@ -8206,8 +8294,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/560",
-       "t1": "1/114",
-       "t4": "1/30"
+       "t1": "1/115",
+       "t4": "1/31"
       },
       {
        "item": "Dragon pickaxe",
@@ -8217,17 +8305,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/560",
-       "t1": "1/114",
-       "t4": "1/30"
+       "t1": "1/115",
+       "t4": "1/31"
       },
       {
        "item": "Fangs of Venenatis",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/967"
+       "text": "1/967",
+       "t1": "1/198",
+       "t4": "1/54"
       },
       {
        "item": "Treasonous ring",
@@ -8237,17 +8327,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/1,121",
-       "t1": "1/228",
-       "t4": "1/61"
+       "t1": "1/230",
+       "t4": "1/63"
       },
       {
        "item": "Voidwaker gem",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/1,428"
+       "text": "1/1,428",
+       "t1": "1/293",
+       "t4": "1/80"
       },
       {
        "item": "Dark crab",
@@ -8596,11 +8688,13 @@ window.ISLE_BOSSES_GEN = {
    "uniques": [
     {
      "item": "Skull of Vet'ion",
-     "boosted": false,
+     "boosted": true,
      "base": "1/199",
      "from": [
       "Vet'ion"
-     ]
+     ],
+     "t1": "1/43",
+     "t4": "1/13.3"
     },
     {
      "item": "Dragon 2h sword",
@@ -8609,8 +8703,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Vet'ion"
      ],
-     "t1": "1/54",
-     "t4": "1/15.4"
+     "t1": "1/56",
+     "t4": "1/17.3"
     },
     {
      "item": "Dragon pickaxe",
@@ -8619,16 +8713,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Vet'ion"
      ],
-     "t1": "1/54",
-     "t4": "1/15.4"
+     "t1": "1/56",
+     "t4": "1/17.3"
     },
     {
      "item": "Voidwaker blade",
-     "boosted": false,
+     "boosted": true,
      "base": "1/366",
      "from": [
       "Vet'ion"
-     ]
+     ],
+     "t1": "1/78",
+     "t4": "1/24"
     },
     {
      "item": "Ring of the gods",
@@ -8637,8 +8733,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Vet'ion"
      ],
-     "t1": "1/108",
-     "t4": "1/31"
+     "t1": "1/111",
+     "t4": "1/35"
     },
     {
      "item": "Vet'ion Jr.",
@@ -8677,9 +8773,11 @@ window.ISLE_BOSSES_GEN = {
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/199"
+       "text": "1/199",
+       "t1": "1/43",
+       "t4": "1/13.3"
       },
       {
        "item": "Dragon 2h sword",
@@ -8689,8 +8787,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/261",
-       "t1": "1/54",
-       "t4": "1/15.4"
+       "t1": "1/56",
+       "t4": "1/17.3"
       },
       {
        "item": "Dragon pickaxe",
@@ -8700,17 +8798,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/261",
-       "t1": "1/54",
-       "t4": "1/15.4"
+       "t1": "1/56",
+       "t4": "1/17.3"
       },
       {
        "item": "Voidwaker blade",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/366"
+       "text": "1/366",
+       "t1": "1/78",
+       "t4": "1/24"
       },
       {
        "item": "Ring of the gods",
@@ -8720,8 +8820,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/521",
-       "t1": "1/108",
-       "t4": "1/31"
+       "t1": "1/111",
+       "t4": "1/35"
       },
       {
        "item": "Mystic fire staff",
@@ -9156,8 +9256,8 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Calvar'ion"
      ],
-     "t1": "1/98",
-     "t4": "1/26"
+     "t1": "1/99",
+     "t4": "1/27"
     },
     {
      "item": "Dragon pickaxe",
@@ -9166,16 +9266,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Calvar'ion"
      ],
-     "t1": "1/98",
-     "t4": "1/26"
+     "t1": "1/99",
+     "t4": "1/27"
     },
     {
      "item": "Skull of Vet'ion",
-     "boosted": false,
+     "boosted": true,
      "base": "1/830",
      "from": [
       "Calvar'ion"
-     ]
+     ],
+     "t1": "1/171",
+     "t4": "1/47"
     },
     {
      "item": "Ring of the gods",
@@ -9184,16 +9286,18 @@ window.ISLE_BOSSES_GEN = {
      "from": [
       "Calvar'ion"
      ],
-     "t1": "1/196",
-     "t4": "1/53"
+     "t1": "1/198",
+     "t4": "1/55"
     },
     {
      "item": "Voidwaker blade",
-     "boosted": false,
+     "boosted": true,
      "base": "1/1,225",
      "from": [
       "Calvar'ion"
-     ]
+     ],
+     "t1": "1/252",
+     "t4": "1/70"
     },
     {
      "item": "Vet'ion Jr.",
@@ -9227,8 +9331,8 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/481",
-       "t1": "1/98",
-       "t4": "1/26"
+       "t1": "1/99",
+       "t4": "1/27"
       },
       {
        "item": "Dragon pickaxe",
@@ -9238,17 +9342,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/481",
-       "t1": "1/98",
-       "t4": "1/26"
+       "t1": "1/99",
+       "t4": "1/27"
       },
       {
        "item": "Skull of Vet'ion",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/830"
+       "text": "1/830",
+       "t1": "1/171",
+       "t4": "1/47"
       },
       {
        "item": "Ring of the gods",
@@ -9258,17 +9364,19 @@ window.ISLE_BOSSES_GEN = {
        "boosted": true,
        "unique": true,
        "text": "1/962",
-       "t1": "1/196",
-       "t4": "1/53"
+       "t1": "1/198",
+       "t4": "1/55"
       },
       {
        "item": "Voidwaker blade",
        "qty": "1",
        "noted": false,
        "table": false,
-       "boosted": false,
+       "boosted": true,
        "unique": true,
-       "text": "1/1,225"
+       "text": "1/1,225",
+       "t1": "1/252",
+       "t4": "1/70"
       },
       {
        "item": "Dark crab",
@@ -18126,6 +18234,11 @@ window.ISLE_BOSSES_GEN = {
    "x": 2162,
    "z": 2805,
    "dir": "about 70 tiles south-west of the lobby"
+  },
+  "spinning_wheel": {
+   "x": 2170,
+   "z": 2982,
+   "dir": "about 140 tiles north of the lobby"
   },
   "furnace": {
    "x": 2218,

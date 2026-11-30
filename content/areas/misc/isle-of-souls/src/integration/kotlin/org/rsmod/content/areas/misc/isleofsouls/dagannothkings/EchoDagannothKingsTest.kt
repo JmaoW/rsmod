@@ -12,6 +12,7 @@ import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackTypesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.combat.weapon.types.AttackTypes
+import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.stats
@@ -41,6 +42,7 @@ import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitType
+import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.map.CoordGrid
 
 class EchoDagannothKingsTest {
@@ -69,6 +71,7 @@ class EchoDagannothKingsTest {
         val npcs: NpcRepository,
         val hitModifier: NpcHitModifier,
         val locRepo: LocRepository,
+        val script: DkScript,
     )
 
     /** alice and bob, one team, in the Echo kings' lair before they have appeared. */
@@ -457,5 +460,28 @@ class EchoDagannothKingsTest {
             assertTrue(echo_dk_objs.ring.id in dropped, "the ring: $dropped")
             assertEquals(1, alice.vars[echo_dk_varps.amulet])
             assertEquals(1, alice.vars[echo_dk_varps.ring])
+        }
+
+    @Test
+    fun GameTestState.`a teammate with no orb can join the team's Echo at the ladder`() =
+        runEchoTest(enter = false) { deps, alice, bob ->
+            allocZoneCollision(DkLadder.coords)
+            deps.script.placeLadder()
+            val info =
+                checkNotNull(
+                    findLocs(DkLadder.coords).firstOrNull {
+                        it.coords == DkLadder.coords && it.id == dk_locs.entrance.id
+                    }
+                )
+            deps.echo.enter(alice)
+            assertFalse(echo_dk_objs.orb in bob.inv)
+            bob.placeAt(DkLadder.front)
+            bob.opLoc1(BoundLocInfo(info, locTypes[dk_locs.entrance]))
+            advance(ticks = 3)
+            bob.resumePauseButton(components.chatmenu_pbutton, 2)
+            advance(ticks = 10)
+            val run = checkNotNull(deps.echo.runOf(bob)) { "bob is in the Echo's lair" }
+            assertTrue(run === deps.echo.runOf(alice), "the same lair as alice")
+            assertNull(deps.dks.runOf(bob))
         }
 }

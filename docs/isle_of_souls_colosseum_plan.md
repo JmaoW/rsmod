@@ -193,6 +193,21 @@ Not checked in a client yet. Tests: 3 new unit tests (`SolMovement`), 3 new inte
 orbs; the Manticore charging on sight and holding its orbs behind a wall; two Manticores taking
 turns), and the sky javelin test now checks nothing happens before it lands.
 
+### Playtest fixes (2026-11-29)
+
+- **Manticore orb order** is picked once when the Manticore appears (`ColosseumMonsterState.orbOrder`)
+  and kept for its whole life; before, every charge picked again. Mantimayhem III still allows any
+  order, picked once.
+- **Orb stack** follows the throwing order: the first orb to be thrown shows lowest (height 290),
+  then 380, then 470 (`ColosseumEnemies.ORB_HEIGHTS`). Before, each kind had its own height. The
+  user said the bottom orb fires first. Each projectile still leaves from where its orb showed.
+- **Orb prayer check** moved one tick later: the protection prayer is judged a tick after the orb is
+  thrown (`ORB_PRAYER_CHECK`), when it has finished leaving the Manticore, and Mantimayhem II's
+  venom follows that check. The projectile, its flight and the damage roll are unchanged.
+- **Bees!** swarms no longer block npcs: `blockWalk = BlockWalk.None` on top of the existing
+  `PassThru` (they already walked through npcs, but still stamped the npc-blocking flag under
+  themselves). Needs `packCache`.
+
 ### For you to do
 
 1. Stop the server and run `./gradlew packCache`, then restart. It packs the npc edits (modes,

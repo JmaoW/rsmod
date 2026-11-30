@@ -18,6 +18,7 @@ import org.rsmod.api.type.refs.varbit.VarBitReferences
 import org.rsmod.api.type.refs.varp.VarpReferences
 import org.rsmod.api.type.script.dsl.NpcPluginBuilder
 import org.rsmod.game.entity.npc.NpcMode
+import org.rsmod.game.movement.BlockWalk
 import org.rsmod.game.movement.MoveRestrict
 import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.seq.SeqType
@@ -454,7 +455,8 @@ internal object ColosseumNpcEdits : NpcEditor() {
         edit(colosseum_npcs.minotaur, null)
         edit(colosseum_npcs.minotaur_routefind, null)
         edit(colosseum_npcs.sol, null) { heroCount = HERO_SLOTS }
-        edit(colosseum_npcs.bees, null, passThru = true)
+        // The swarm flies: it walks through npcs and npcs walk through it.
+        edit(colosseum_npcs.bees, null, passThru = true) { blockWalk = BlockWalk.None }
         edit(colosseum_npcs.solar_flare, null, passThru = true)
         edit(colosseum_npcs.crystal, null, passThru = true)
         edit(colosseum_npcs.totem, null) { moveRestrict = MoveRestrict.NoMove }

@@ -84,7 +84,7 @@ class HesporiFight(val echo: Boolean, val readyAt: Int) {
     val seeds = ArrayList<HesporiSeed>()
 }
 
-/** One player's cave. It lives as long as they are in it. */
+/** One team's cave. It lives as long as someone is in it. */
 class HesporiRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, startClock) {
     /** Whether this cave was entered to face the Echo. */
     var echo = false
@@ -100,7 +100,10 @@ class HesporiRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, st
     /** The patch, taken away while the Hespori stands on it. */
     var hiddenPatch: LocInfo? = null
 
-    /** The player whose cave it is (it is personal, so they are the only one in it). */
+    /**
+     * The player whose Hespori it is: the one who woke theirs, or who brought the orb for the Echo.
+     * Its dead plant is on their patch, and they clear it for the drops; `null` until then.
+     */
     var owner: Player? = null
 
     override fun allNpcs(): List<Npc> =
@@ -117,10 +120,10 @@ class HesporiRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, st
  * Runs each player's Hespori cave (OSRS Wiki, "Hespori" and its strategy page; the Echo from
  * "Hespori (Echo)" and its strategy page as they stood when Raging Echoes ended).
  *
- * The cave is a copy of the Farming Guild's, one per player. Their patch there is their farm's
- * Hespori patch (the farming skill grows it the moment it is planted). Digging at the grown Hespori
- * wakes it ([wake]); it rises out of the patch and fights from where it stands, aimed every tick
- * from [retargetExtras], never by the engine:
+ * The cave is a copy of the Farming Guild's, one per team. Each player in it sees their own farm's
+ * Hespori patch there (the farming skill grows it the moment it is planted). Digging at a grown
+ * Hespori wakes it ([wake]) for the whole team; it rises out of the patch and fights from where it
+ * stands, aimed every tick from [retargetExtras], never by the engine:
  * - **Attacks**, every [ATTACK_RATE] ticks at the player: spores hitting twice (ranged, up to
  *   [RANGED_MAX] each) or a green wave (magic, up to [MAGIC_MAX]). The right protection prayer lets
  *   a quarter through ([PRAYED_PERCENT]; wiki: 8 becomes 2, 14 becomes 3).
@@ -131,11 +134,13 @@ class HesporiRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, st
  * - **Its flowers**: the four buds open at the start, at 66% and at 33% of its hitpoints. While any
  *   is open it takes no damage (a hit that would carry it past the next mark stops there and opens
  *   them). Each dies in one hit, and closes again.
- * - When it dies its patch shows the dead plant, which the player clears with a spade for the
- *   12,600 Farming experience and the drops ([HesporiRewards]).
+ * - When it dies its owner's patch shows the dead plant, which they clear with a spade for the
+ *   12,600 Farming experience and the drops ([HesporiRewards]). Every teammate who was in the cave
+ *   with them gets the kill count and a roll of their own at once ([helpersOf]).
  *
- * **The Echo** (chosen at the entrance with the Kourend echo orb; it needs no seed, empties the
- * patch, and comes up a few ticks after the player arrives) has 900 hitpoints and 14 flowers:
+ * **The Echo** (chosen at the entrance with the Kourend echo orb when the team has no cave going;
+ * it needs no seed, empties the orb carrier's patch, and comes up a few ticks after they arrive;
+ * teammates who follow join it without an orb) has 900 hitpoints and 14 flowers:
  * - its spores hit like the normal one's; its magic is a large projectile of up to [ECHO_MAGIC_MAX]
  *   that the right prayer stops completely if it is on as it lands;
  * - with its spores it sometimes ([SEED_CHANCE]) lobs a slow seed at the quarter of the cave the
@@ -180,7 +185,10 @@ constructor(
     /** Whether the cave about to be made is for the Echo (see [enterCave]). */
     private var entering = false
 
-    /** Puts [player] into their own cave, to face the Echo if [echo]. */
+    /**
+     * Puts [player] into their team's cave. A new cave is for the Echo if [echo]; a player joining
+     * a cave takes whatever it is.
+     */
     fun enterCave(player: Player, echo: Boolean) =
         try {
             entering = echo
@@ -202,16 +210,19 @@ constructor(
     override fun startPlayer(player: Player) {
         player.softTimer(hespori_timers.tick, 1)
         val run = runOf(player) ?: return
-        run.owner = player
         if (run.flowers.isEmpty()) {
             plantFlowers(run)
         }
-        if (run.echo) {
-            // The Echo grows from an empty patch: a seed in it is lost (wiki).
+        if (run.echo && run.owner == null) {
+            // The one who brought the orb: the Echo grows from their emptied patch, and a seed in
+            // it is lost (wiki).
+            run.owner = player
             farms.resetHespori(player)
             VarPlayerIntMapSetter.set(player, hespori_varps.echo_dead, 0)
             hidePatch(run)
             player.mes(ECHO_ENTER_MESSAGE)
+        } else if (run.echo) {
+            player.mes(ECHO_JOIN_MESSAGE)
         }
     }
 
@@ -235,13 +246,15 @@ constructor(
     // Waking and dying ---------------------------------------------------------------------------
 
     /**
-     * [player] dug at their grown Hespori: it wakes, if they are in their cave and nothing is up.
+     * [player] dug at their grown Hespori: it wakes, if they are in their team's cave and nothing
+     * is up. It is theirs: its dead plant will be on their patch.
      */
     fun wake(player: Player): Boolean {
         val run = runOf(player) ?: return false
         if (run.echo || (run.boss != null && !run.dead)) {
             return false
         }
+        run.owner = player
         run.nextWaveAt = mapClock.cycle
         run.state = WaveState.WaitingForNextWave
         return true
@@ -675,8 +688,21 @@ constructor(
     /** Whether the player whose cave holds [npc] is [player]. */
     fun ownsCave(npc: Npc, player: Player): Boolean = runOf(npc)?.owner === player
 
+    /**
+     * Everyone in the cave of the Hespori [npc] but its owner: the teammates who helped, who get
+     * the kill count and a roll of their own as it dies (call before it is removed).
+     */
+    fun helpersOf(npc: Npc): List<Player> {
+        val run = runOf(npc) ?: return emptyList()
+        return instances.playersIn(run.instance).filter { it !== run.owner }
+    }
+
     /** The player who gets [npc]'s kill. */
-    fun heroOf(npc: Npc): Player? = npc.findHero(players) ?: runOf(npc)?.owner
+    /**
+     * Who the kill of the Hespori [npc] is credited to: its owner, who gets its drops, else the
+     * player who did the most damage.
+     */
+    fun heroOf(npc: Npc): Player? = runOf(npc)?.owner ?: npc.findHero(players)
 
     /** The npc type of a cave's Hespori (for the drop roll when it is cleared). */
     fun bossType(echo: Boolean): NpcType = if (echo) hespori_npcs.echo_boss else hespori_npcs.boss
@@ -756,6 +782,8 @@ constructor(
         const val RISE_MESSAGE = "The Hespori awakens!"
         const val ECHO_ENTER_MESSAGE =
             "The echo orb hums as you enter. Something stirs beneath the empty patch."
+        const val ECHO_JOIN_MESSAGE =
+            "Your team is facing the Echo here. Something stirs beneath the empty patch."
         const val ECHO_RISE_MESSAGE = "The Hespori (Echo) bursts out of the ground!"
         const val ENTANGLE_MESSAGE = "Hespori entangles you in some vines!"
         const val LOOSEN_MESSAGE = "You feel the vines loosen slightly as you try to move."

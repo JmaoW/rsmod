@@ -55,7 +55,9 @@ constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
         val wantsPotion = recipient.potionsCarried < settings.potionsBelow
         val perRoll = target.hitpoints / settings.hitpointsPerRoll
         val cap = if (target.boss != null) settings.bossRolls.toDouble() else 1.0
-        repeat(chanceCount(min(perRoll, cap))) {
+        // Tier A can be turned off on its own; the boss extras below are not part of it.
+        val sustainRolls = if (settings.sustainEnabled) chanceCount(min(perRoll, cap)) else 0
+        repeat(sustainRolls) {
             val food = pick(GlobalSupplyTables.sustainFood(target.combatLevel))
             val count = random.of(1, 3)
             if (wantsFood) {
@@ -77,15 +79,19 @@ constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
         }
 
         val stockpile = Drops()
-        if (random.randomDouble() < stockpileChance(target.hitpoints, settings)) {
+        if (
+            settings.stockpileEnabled &&
+                random.randomDouble() < stockpileChance(target.hitpoints, settings)
+        ) {
             stockpile(target, recipient, settings, stockpile)
         }
         return SupplyRoll(sustain.list(), stockpile.list())
     }
 
     /**
-     * Gives the stockpile: [SupplySettings.stockpileCount] noted raw fish of one kind and as many
-     * of one potion kit's herb and secondary.
+     * Gives the stockpile: half the time [SupplySettings.stockpileCount] noted raw fish of one
+     * kind, otherwise as many of one potion kit's herb and secondary. A player whose Herblore makes
+     * no kit gets the fish.
      */
     private fun stockpile(
         target: SupplyTarget,
@@ -94,6 +100,15 @@ constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
         drops: Drops,
     ) {
         val count = settings.stockpileCount
+        if (random.of(2) == 1) {
+            val kit = makeable(pickKit(), recipient.herbloreLevel)
+            if (kit != null) {
+                val herb = if (recipient.forager) kit.unfinished else kit.grimy
+                drops.add(noted(herb), count)
+                drops.add(noted(kit.secondary), count)
+                return
+            }
+        }
         val picked = pick(GlobalSupplyTables.stockpileFish(target.combatLevel))
         if (recipient.wrangler) {
             // Animal Wrangler cooks fish whatever the player's level, so their fish come cooked.
@@ -102,11 +117,6 @@ constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
         } else {
             drops.add(noted(cookable(picked, recipient.cookingLevel)), count)
         }
-
-        val kit = makeable(pickKit(), recipient.herbloreLevel) ?: return
-        val herb = if (recipient.forager) kit.unfinished else kit.grimy
-        drops.add(noted(herb), count)
-        drops.add(noted(kit.secondary), count)
     }
 
     /** [raw], or the best fish below it that [level] can cook. */

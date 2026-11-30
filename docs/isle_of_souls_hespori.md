@@ -7,8 +7,15 @@ echo pattern and `isle_of_souls_farming_plan.md` for the patch.
 
 ## User decisions (2026-11-27)
 
-1. **The cave is a personal instance.** Every player gets their own copy of the Hespori cave, even
-   on a team, because the farm's patches are per player (`TeamInstanceType.personal`).
+1. **The cave is a team instance** (changed 2026-11-29; it was personal before). A team shares one
+   copy of the cave, like the other bosses' lairs. Each player in it still sees their own farm's
+   patch. A Hespori belongs to whoever woke it (dug at their grown plant) or, for the Echo, whoever
+   brought the orb (`HesporiRun.owner`): its dead plant goes on their patch and they clear it for
+   the drops. Every other teammate in the cave at the kill gets their own kill count (collection
+   log, and the Echo's) and their own roll of the table straight into the pack
+   (`HesporiRewards.giveShare`); their patches are left alone. The kill's tasks are the owner's,
+   so a team counts it once. The orb only offers the Echo when the team has no cave going; a
+   teammate who follows joins whatever is there, the Echo included, with no orb.
 2. **Hespori seeds come from farming:** a roll of 1 in 25 (`HesporiSeeds.CHANCE`, a first guess)
    each time a player finishes harvesting a patch or checks a crop's health. Seeds are meant to come
    in steadily while training Farming. An Overgrown auto-harvest rolls too (into the bank).

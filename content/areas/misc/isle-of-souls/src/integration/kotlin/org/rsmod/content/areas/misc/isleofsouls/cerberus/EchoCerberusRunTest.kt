@@ -13,6 +13,7 @@ import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackTypesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.combat.weapon.types.AttackTypes
+import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.drops.DropStack
@@ -38,6 +39,8 @@ import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.loc.LocAngle
+import org.rsmod.game.loc.LocShape
 import org.rsmod.game.type.seq.SeqTypeList
 import org.rsmod.map.CoordGrid
 
@@ -237,17 +240,18 @@ class EchoCerberusRunTest {
             until("the pool reaches alice", alice, bob, timeout = 20) { goal in run.lava }
             assertTrue(run.spreads.isEmpty(), "done spreading")
             assertEquals(line.toSet(), run.lava.keys, "every tile of the line is lava")
-            // Count the burns that land over 4 ticks: one a tick (each lands a tick after it is
-            // dealt, so one from before may land too).
+            // One burn is dealt a tick, but the tick it lands on depends on which teammate's
+            // timer drives the run that tick (player order is shuffled): two can land together
+            // and the next tick none. So count over a longer stretch and allow one either way.
             var burnt = 0
-            repeat(4) {
+            repeat(BURN_TICKS) {
                 topUp(alice)
                 advance()
                 burnt += 99 - alice.hitpoints
             }
             val damage = CerberusAttacks.ECHO_LAVA_DAMAGE
             assertEquals(0, burnt % damage, "burns of $damage: $burnt")
-            assertTrue(burnt / damage in 4..5, "a burn a tick: $burnt")
+            assertTrue(burnt / damage in BURN_TICKS - 1..BURN_TICKS + 1, "a burn a tick: $burnt")
             repeat(20) {
                 topUp(alice, bob)
                 advance()
@@ -396,5 +400,34 @@ class EchoCerberusRunTest {
         /** "Kill 1 unique Echo Boss" and "Kill 2 unique Echo Bosses". */
         const val UNIQUE_1 = 1790
         const val UNIQUE_2 = 1791
+
+        /** How long the lava test counts burns for. */
+        const val BURN_TICKS = 10
     }
+
+    @Test
+    fun GameTestState.`a teammate with no orb can join the team's Echo at the winch`() =
+        runEchoTest(enter = false) { deps, alice, bob ->
+            val coords = CerberusRoom.winches.first()
+            allocZoneCollision(coords)
+            val winch =
+                placeMapLoc(
+                    coords,
+                    cerberus_locs.winch,
+                    LocShape.CentrepieceStraight,
+                    LocAngle.East,
+                )
+            deps.echo.enter(alice)
+            assertFalse(cerberus_objs.echo_orb in bob.inv)
+            bob.placeAt(coords.translate(0, -1))
+            bob.setBaseLevel(stats.slayer, 91)
+            bob.stats[stats.slayer] = 91
+            bob.opLoc1(winch)
+            advance(ticks = 3)
+            bob.resumePauseButton(components.chatmenu_pbutton, 2)
+            advance(ticks = 10)
+            val run = checkNotNull(deps.echo.runOf(bob)) { "bob is in the Echo's lair" }
+            assertTrue(run === deps.echo.runOf(alice), "the same lair as alice")
+            assertNull(deps.cerberus.runOf(bob))
+        }
 }

@@ -1,13 +1,16 @@
 package org.rsmod.content.areas.misc.isleofsouls.gauntlet
 
 import jakarta.inject.Inject
+import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.components
+import org.rsmod.api.config.refs.varps
 import org.rsmod.api.drops.DropResult
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.events.interact.HeldEquipEvents
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.runClientScript
+import org.rsmod.api.player.stat.statRestoreAll
 import org.rsmod.api.player.ui.ifCloseOverlay
 import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
@@ -35,6 +38,7 @@ import org.rsmod.game.region.zone.RegionZoneCopy
 import org.rsmod.game.type.loc.UnpackedLocType
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.Wearpos
+import org.rsmod.game.type.stat.StatTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.map.zone.ZoneKey
 import org.rsmod.routefinder.collision.CollisionFlagMap
@@ -98,6 +102,7 @@ constructor(
     private val rewards: GauntletRewards,
     private val scoreboard: GauntletScoreboard,
     private val tracker: LeagueTaskTracker,
+    private val statTypes: StatTypeList,
 ) {
     private val runs = LinkedHashMap<String, GauntletRun>()
 
@@ -504,6 +509,10 @@ constructor(
         VarPlayerIntMapSetter.set(player, gauntlet_varbits.boss_started, 0)
         player.ifCloseOverlay(gauntlet_interfaces.overlay, eventBus)
 
+        // The maze's boosts, drains and damage stay behind; dying restores them on respawn.
+        if (reason != GauntletExit.Died) {
+            refresh(player)
+        }
         when (reason) {
             GauntletExit.Exit,
             GauntletExit.Escape,
@@ -674,6 +683,13 @@ constructor(
         player.rebuildAppearance()
     }
 
+    /** Every stat back to its level (hitpoints and prayer too), full special and run energy. */
+    private fun refresh(player: Player) {
+        player.statRestoreAll(statTypes.values)
+        VarPlayerIntMapSetter.set(player, varps.sa_energy, FULL_SPECIAL)
+        player.runEnergy = constants.run_max_energy
+    }
+
     private fun moveTo(player: Player, dest: CoordGrid) {
         PathingEntityCommon.telejump(player, collision, dest)
         zoneActivity.flag(ZoneKey.from(dest))
@@ -775,6 +791,9 @@ constructor(
          * of its death (four and three ticks, see [GauntletHunllefScript]) to play out first.
          */
         const val COMPLETE_DELAY = 10
+
+        /** A full special attack bar (`sa_energy` counts tenths of a percent). */
+        const val FULL_SPECIAL = 1000
 
         /** The overlay counts down by itself; it is told the time left now and then. */
         const val TIMER_RESYNC = 50

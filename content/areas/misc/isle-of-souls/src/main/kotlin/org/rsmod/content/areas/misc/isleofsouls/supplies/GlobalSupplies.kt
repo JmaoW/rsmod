@@ -36,16 +36,18 @@ import org.rsmod.plugin.scripts.ScriptContext
  * - **Who.** Every player who did at least 10% of the monster's hitpoints in damage gets a roll of
  *   their own. A kill rolled from a stand-in npc with no damage record (Hespori, the Echo kings)
  *   rolls for the player the kill's loot went to.
- * - **Sustain layer** (unnoted). Each roll is 1-3 cooked food (by combat level: lobster or
- *   swordfish, monkfish or shark, shark or karambwan at 200+) and a 25% chance of a prayer potion
- *   or super restore. A kill rolls hitpoints / 150 times: capped at once (so a chance below 150
- *   hitpoints) and at twice for a boss. It only tops a player up: no food while they carry 3 or
- *   more pieces of food, no potion while they carry 2 or more prayer potions and super restores.
- * - **Stockpile layer** (noted), rare: a chance of hitpoints / 25,000 per kill. It is always 50 raw
- *   fish of one kind and 50 of one potion kit (a grimy herb and its secondary: prayer, super
- *   restore or Saradomin brew). Fish and kits step down to ones the player can cook or make. Animal
- *   Wrangler gets the fish cooked, 1.5 times as many and whatever their Cooking level; Friendly
- *   Forager gets unfinished potions in place of the grimy herbs.
+ * - **Sustain layer** (tier A, unnoted; off unless `sustainEnabled`). Each roll is 1-3 cooked food
+ *   (by combat level: lobster or swordfish, monkfish or shark, shark or karambwan at 200+) and a
+ *   25% chance of a prayer potion or super restore. A kill rolls hitpoints / 150 times: capped at
+ *   once (so a chance below 150 hitpoints) and at twice for a boss. It only tops a player up: no
+ *   food while they carry 3 or more pieces of food, no potion while they carry 2 or more prayer
+ *   potions and super restores.
+ * - **Stockpile layer** (tier B, noted; `stockpileEnabled`), rare: a chance of hitpoints / 25,000
+ *   per kill. It is 50 raw fish of one kind or 50 of one potion kit (a grimy herb and its
+ *   secondary: prayer, super restore or Saradomin brew), half the time each. Fish and kits step
+ *   down to ones the player can cook or make. Animal Wrangler gets the fish cooked, 1.5 times as
+ *   many and whatever their Cooking level; Friendly Forager gets unfinished potions in place of the
+ *   grimy herbs.
  * - **Bosses** ([GlobalSupplyTables.bosses]) add their bonus potions and count towards a supply
  *   crate every 10 boss kills (any bosses).
  *

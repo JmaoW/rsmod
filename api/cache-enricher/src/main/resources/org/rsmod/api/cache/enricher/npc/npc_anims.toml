@@ -690,9 +690,6 @@
 "dungeon_dagganoth_lighter" = 1341 # horror_dagannoth_attack
 "giant_rockcrab" = 1312 # horror_crab_attack
 "jb_baby_dagganoth" = 2776 # slayer_lizard_attack
-"dagcave_ranged_boss" = 2853 # dagannoth_meganoth_attack_melee
-"dagcave_magic_boss" = 2853 # dagannoth_meganoth_attack_melee
-"dagcave_melee_boss" = 2853 # dagannoth_meganoth_attack_melee
 "forget_cutscene_chaos_dwarf" = 99 # dwarf_attack
 "dwarf_city_boatman_mines" = 99 # dwarf_attack
 "warguild_cyclops1" = 4652 # giant_update_basic_attack
@@ -1416,9 +1413,6 @@
 "clancup_godwars_saradomin_avatar" = 6967 # godwars_saradomin_attack
 "clancup_godwars_bandos_avatar" = 7018 # godwars_bandos_attack
 "clancup_godwars_zamorak_avatar" = 6948 # godwars_zamorak_attack
-"clancup_dagcave_ranged_boss" = 2853 # dagannoth_meganoth_attack_melee
-"clancup_dagcave_magic_boss" = 2853 # dagannoth_meganoth_attack_melee
-"clancup_dagcave_melee_boss" = 2853 # dagannoth_meganoth_attack_melee
 "clancup_mole_giant" = 3312 # mole_attack
 "clancup_king_dragon" = 80 # dragon_attack
 "clancup_callisto" = 4925 # bear_rework_attack
@@ -3284,9 +3278,6 @@
 "viking_askelapen_dagganoth_mountain" = 12046 # gnome_block
 "giant_rockcrab" = 1313 # horror_crab_defend
 "jb_baby_dagganoth" = 2777 # slayer_lizard_defend
-"dagcave_ranged_boss" = 2852 # dagannoth_meganoth_defend
-"dagcave_magic_boss" = 2852 # dagannoth_meganoth_defend
-"dagcave_melee_boss" = 2852 # dagannoth_meganoth_defend
 "lotg_grubfoot_at_entrance" = 6183 # slice_surface_goblin_defend
 "dorgesh_guard1" = 6040 # dorgesh_goblin_ready
 "dorgesh_guard2" = 6040 # dorgesh_goblin_ready
@@ -4251,9 +4242,6 @@
 "clancup_godwars_saradomin_avatar" = 6969 # godwars_saradomin_defend
 "clancup_godwars_bandos_avatar" = 7019 # godwars_bandos_defend
 "clancup_godwars_zamorak_avatar" = 6947 # godwars_zamorak_defend
-"clancup_dagcave_ranged_boss" = 2852 # dagannoth_meganoth_defend
-"clancup_dagcave_magic_boss" = 2852 # dagannoth_meganoth_defend
-"clancup_dagcave_melee_boss" = 2852 # dagannoth_meganoth_defend
 "clancup_mole_giant" = 3311 # mole_defend
 "clancup_kalphite_queen" = 6232 # kalphite_update_queen_defend
 "clancup_kalphite_flyingqueen" = 6237 # kalphite_update_flying_queen_defend
@@ -5833,10 +5821,14 @@
 "whitewolf" = 6558 # dog_update_wolf_death
 "wolfpack_leader_whiter" = 6558 # dog_update_wolf_death
 "pack_wolf_whiter" = 6558 # dog_update_wolf_death
+"dog_wild" = 6564 # dog_update_medium_dog_death
+"dog_wild_2" = 6564 # dog_update_medium_dog_death
+"guarddog" = 6564 # dog_update_medium_dog_death
 "wolfpack_leader" = 6558 # dog_update_wolf_death
 "pack_wolf" = 6558 # dog_update_wolf_death
 "pack_wolf2" = 6558 # dog_update_wolf_death
 "poh_skeleton" = 5491 # skeleton_update_death
+"poh_guarddog" = 6564 # dog_update_medium_dog_death
 "poh_hobgoblin" = 167 # hobgoblin_death
 "poh_troll" = 287 # troll_death
 "poh_giantspider" = 5321 # spider_update_death_large
@@ -6496,9 +6488,6 @@
 "dungeon_dagganoth_lighter" = 1342 # horror_dagannoth_death
 "viking_askelapen_dagganoth_mountain" = 12048 # gnome_death
 "jb_baby_dagganoth" = 2778 # slayer_lizard_death
-"dagcave_ranged_boss" = 2856 # dagannoth_meganoth_death
-"dagcave_magic_boss" = 2856 # dagannoth_meganoth_death
-"dagcave_melee_boss" = 2856 # dagannoth_meganoth_death
 "lotg_grubfoot_at_entrance" = 6182 # slice_surface_goblin_death
 "dorgesh_guard1" = 6003 # dorgesh_goblin_death
 "dorgesh_guard2" = 6003 # dorgesh_goblin_death
@@ -6742,6 +6731,7 @@
 "regicide_darkbear_cub1" = 4930 # bear_rework_cub_death
 "regicide_darkbear_cub2" = 4930 # bear_rework_cub_death
 "direwolf" = 6558 # dog_update_wolf_death
+"shadow_dog_wild" = 6564 # dog_update_medium_dog_death
 "icediamond_icewarrior" = 843 # human_transdeath
 "dream_inadequacy" = 6322 # dream_inadequacy_death
 "dream_everlasting" = 6347 # dream_everlasting_death
@@ -6817,6 +6807,7 @@
 "sang_myq3_male_walk_ns_vyrewatch_4" = 4708 # myq3_vampire_grounded_death
 "lunar_mossgiant" = 4659 # giant_update_moss_death
 "lunar_mossgiant2" = 4659 # giant_update_moss_death
+"viking_fox" = 6564 # dog_update_medium_dog_death
 "viking_bunny_1" = 1246 # rabbit_death
 "viking_bunny_2" = 1246 # rabbit_death
 "brownbear_cub_1" = 4930 # bear_rework_cub_death
@@ -6879,6 +6870,7 @@
 "troll_melee1" = 287 # troll_death
 "surok_monkey" = 223 # monkey_death
 "ics_little_croc" = 2038 # croc_death
+"ics_little_jackal" = 6564 # dog_update_medium_dog_death
 "ics_little_locust" = 2013 # locust_death
 "ics_little_plague_frog" = 1022 # chompy_toad_death
 "bcs_mehhar" = 5534 # ghost_update_normal_death
@@ -7372,9 +7364,6 @@
 "clancup_godwars_saradomin_avatar" = 6968 # godwars_saradomin_death
 "clancup_godwars_bandos_avatar" = 7020 # godwars_bandos_death
 "clancup_godwars_zamorak_avatar" = 6949 # godwars_zamorak_death
-"clancup_dagcave_ranged_boss" = 2856 # dagannoth_meganoth_death
-"clancup_dagcave_magic_boss" = 2856 # dagannoth_meganoth_death
-"clancup_dagcave_melee_boss" = 2856 # dagannoth_meganoth_death
 "clancup_mole_giant" = 3310 # mole_death
 "clancup_kalphite_queen" = 6242 # kalphite_update_queen_death
 "clancup_kalphite_flyingqueen" = 6233 # kalphite_update_flying_queen_death
@@ -7442,6 +7431,7 @@
 "arceuus_reanimated_scorpion" = 6256 # scorpion_update_death
 "arceuus_reanimated_bear" = 4929 # bear_rework_death
 "arceuus_reanimated_unicorn" = 6377 # unicorn_rework_death
+"arceuus_reanimated_dog" = 6564 # dog_update_medium_dog_death
 "arceuus_reanimated_giant" = 4653 # giant_update_basic_death
 "arceuus_reanimated_ogre" = 361 # ogre_death
 "arceuus_reanimated_troll" = 287 # troll_death
@@ -7481,6 +7471,7 @@
 "mm_kruk_multi" = 1384 # m_monkey_death
 "zep_assist_gno_replacement" = 12048 # gnome_death
 "grandtree_anita" = 12048 # gnome_death
+"hosidius_guarddog" = 6564 # dog_update_medium_dog_death
 "rat_boss_giant_rat" = 4935 # giant_rat_update_death
 "wcguild_ent" = 12508 # npc_ent_death_01
 "kourend_abyssal" = 1538 # abyssal_death
@@ -8120,6 +8111,7 @@
 "giants_foundry_kovac_multi" = 4673 # giant_update_ice_death
 "ics_little_croc_blocked" = 2038 # croc_death
 "ics_little_croc_normal" = 2038 # croc_death
+"ics_little_jackal_alt" = 6564 # dog_update_medium_dog_death
 "ics_little_locust_vis" = 2013 # locust_death
 "ullek_locust" = 2013 # locust_death
 "ics_little_plague_frog_vis" = 1022 # chompy_toad_death

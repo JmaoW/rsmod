@@ -106,6 +106,9 @@ class ColosseumMonsterState(val kind: ColosseumMonster, val spawnedAt: Int) {
 
     /** The Manticore's orbs: `null` until it first charges. */
     var charge: ManticoreCharge? = null
+
+    /** The order a Manticore throws its orbs in: picked when it appears, kept all its life. */
+    var orbOrder: List<ManticoreOrb>? = null
 }
 
 /** A thing to do on a later tick (a hit landing, sand appearing). */

@@ -14,7 +14,11 @@ public class NpcDropEvents {
      */
     public data class Modify(val npc: Npc, val hero: Player, var multiplier: Double = 1.0) :
         UnboundEvent {
-        /** Items to multiply the rolled count of, keyed by item. Items not listed are unchanged. */
+        /**
+         * Items to multiply the rolled count of, keyed by item. Items not listed are unchanged. An
+         * item is matched by its id (see [countOf]), so a config reference such as `objs.bones` and
+         * the cache's own type of that item, which the drop tables hold, are the same key.
+         */
         public val countMultipliers: MutableMap<ObjType, Double> = HashMap()
 
         /**
@@ -45,7 +49,11 @@ public class NpcDropEvents {
 
         /** How many of [drop] to give after [countMultipliers] has been applied. */
         public fun countOf(drop: DropResult): Int {
-            val factor = countMultipliers[drop.obj] ?: return drop.count
+            // A reference and an unpacked type of the same item are never `equals`, so the map
+            // cannot be looked up directly: subscribers key it by reference, tables hold unpacked.
+            val id = drop.obj.id
+            val factor =
+                countMultipliers.entries.firstOrNull { it.key.id == id }?.value ?: return drop.count
             return (drop.count * factor).toInt()
         }
     }

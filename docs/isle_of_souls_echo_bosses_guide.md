@@ -11,7 +11,8 @@ each remaining echo can be built in its own session. Read this first, then the d
 - `isle_of_souls_echo_sol.md`: no spare type, so given the echo's models per npc; entered through a minigame
   (the Colosseum), rewards in a chest.
 - `isle_of_souls_echo_thermy.md`: own npc type, an entirely new fight in the normal lair.
-- `isle_of_souls_hespori.md`: the normal boss and its echo built together; a personal instance; the
+- `isle_of_souls_hespori.md`: the normal boss and its echo built together; a team cave (personal
+  until 2026-11-29) where helpers get their own roll; the
   drops rolled when the dead plant is cleared (not on death); a three-style unique weapon.
 - `isle_of_souls_echo_hunllef.md`: inside a minigame (the Gauntlet), given the echo's model per npc across
   transmogged forms, an orb that may be carried into the minigame, a boss that prays against all
@@ -227,6 +228,13 @@ frame base, so the normal animations drive it (not yet seen in a client).
   (Echo).", true, title = "The echo orb hums. ...")` inside `startDialogue {}` (Cerberus winch,
   Thermy crevice, Colosseum tunnel). The orb is **never used up**. Keep the normal boss's
   requirement (Slayer level...).
+- **A teammate inside lets the team in without an orb.** Offer the same choice when
+  `echo.teamInside(player)` (`WaveDirector`) is true, titled "Your team is facing the Echo. ...",
+  so the rest of a team can join a fight one player started (KBD, Cerberus, Kings, Guardians,
+  Queen, Thermy). Starting a new Echo lair still needs the orb. Echoes inside a minigame keep the
+  minigame's own team run: a teammate joins Sol's run or the Hunllef's with no orb, but only
+  before the fight starts (user's call, 2026-11-29). Hespori's cave, which is one per team for
+  both fights, joins whatever is going.
 - **A lair of its own:** a second `TeamInstanceType` with the same template, registered beside the
   normal one, so a team can have both at once.
 - **Subclass the normal director.** Make the normal `WaveDirector` subclass `open` (`protected`

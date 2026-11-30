@@ -57,6 +57,9 @@ object InfernoArena {
      */
     val exit = CoordGrid(2497, 5119, 0)
 
+    /** The south-west tile of the Inferno pit in Mor Ul Rek's inner city (a 6x6 loc). */
+    val pit = CoordGrid(2493, 5124, 0)
+
     /**
      * Where the nibblers appear: together, roughly midway between the three pillars (wiki). A guess
      * at the exact tile.

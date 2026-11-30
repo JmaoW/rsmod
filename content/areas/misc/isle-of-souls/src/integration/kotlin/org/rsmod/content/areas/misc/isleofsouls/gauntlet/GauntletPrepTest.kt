@@ -277,16 +277,22 @@ class GauntletPrepTest {
     @Test
     fun GameTestState.`a harvest can also find shards`() =
         runPrepTest(pick = { 0 }) { deps, alice ->
-            deps.gauntlet.enter(alice, GauntletMode.Regular)
-            val run = checkNotNull(deps.gauntlet.runOf(alice))
-            val linum = placeNode(deps, run, GauntletNode.Linum, alice.coords.translate(1, 0))
+            // A node that depletes stops after its three harvests, so the count is exact.
+            GauntletNode.NODES_DEPLETE = true
+            try {
+                deps.gauntlet.enter(alice, GauntletMode.Regular)
+                val run = checkNotNull(deps.gauntlet.runOf(alice))
+                val linum = placeNode(deps, run, GauntletNode.Linum, alice.coords.translate(1, 0))
 
-            alice.opLoc1(linum)
-            advance(12)
+                alice.opLoc1(linum)
+                advance(12)
 
-            assertEquals(3, alice.count(deps, GauntletRegularItems.linum))
-            // pick = 0 always rolls the shards, and the amount is the minimum of 5.
-            assertEquals(15, alice.count(deps, GauntletRegularItems.shard))
+                assertEquals(3, alice.count(deps, GauntletRegularItems.linum))
+                // pick = 0 always rolls the shards, and the amount is the minimum of 5.
+                assertEquals(15, alice.count(deps, GauntletRegularItems.shard))
+            } finally {
+                GauntletNode.NODES_DEPLETE = false
+            }
         }
 
     // The stations ------------------------------------------------------------------------------

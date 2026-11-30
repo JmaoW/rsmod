@@ -2,6 +2,8 @@
 
 > **2026-10-10:** TzHaar-Mej-Jal and his "Exchange fire cape" option were removed from the lobby (the exchange is to be reworked closer to the real game). `InfernoUnlock` keeps `isUnlocked`, `sacrifice` and `tradeInCape`, but nothing calls them, so the Inferno entrance stays locked until the rework. Where this plan describes the gatekeeper dialogue, it is no longer built. The Inferno entrance loc on the lobby plaza (2209, 2859) was removed the same day; the entrance handler is on the loc type and answers any placement of it.
 
+> **2026-11-29: the Inferno is open again, in Mor Ul Rek, like the real game** (`morulrek/MorUlRekScript.kt`). The five hot vent doors (`tzhaar_city_passthrough`) into the inner city let a player in while they carry or wear a fire cape (kept), or once they have given one up; the way out is always open; an infernal cape alone does not open them. The barrier guards (`tzhaar_guard_border`, `tzhaar_guard_spawningpool`) explain on Talk-to. TzHaar-Ket-Keh (`inferno_master`, a multinpc: Talk-to, plus Exchange once `total_zuk_kills` is above 0) takes one fire cape, once, after a confirm; his Exchange trades an infernal cape for a 1/100 Jal-Nib-Rek roll (refused while the pet is owned). The way in is the map's own 6x6 pit `inferno_entrance` at (2493, 5124): the cache shows its "Jump-in" child only when varbit `inferno_sacrificed_firecape` is 2 or more, so `InfernoUnlock` sets it (and `total_zuk_kills` from the new saved `isle_inferno_zuk_kills`) on the sacrifice, on a win and at login. The corridor stops at the pit's rim, so the pit answers from 5 tiles (`onApLoc1`, the rim locs do not block line of sight). The exit still lands at (2497, 5119), the end of that corridor. Also new: TzHaar-Hur-Zal's and TzHaar-Hur-Rin's Tokkul shops (wiki stock, 150%/15%/2%; new currency `tokkul` in `currency.sym`), and both TzHaar bankers in the generic banker group; the east bank chest and deposit box already worked. Needs `packCache` (shop stock, shop params, banker groups). The checklist's section 1 below is replaced by the "Mor Ul Rek" list at its top.
+
 Written 2026-10-08 for review before any code. **Status: all nine steps done. What is left is yours: `packCache` and the client checklist below.** Numbers come from
 the OSRS wiki (The Inferno, TzKal-Zuk, Ancestral Glyph and each monster's page, read 2026-10-08).
 Anything the wiki does not give is marked **(guess)** and listed again in "Open numbers" so you can
@@ -283,7 +285,18 @@ Nothing below has been seen in a real client yet. Stop the server and run `./gra
 a fire cape (win the Caves, or any item command you have). Set `"infernoMode": "shortened"` in
 `.data/league/event-settings.json` for a quick run; leave it out for the real 69 waves.
 
-**1. Entrance and unlock**
+**0. Mor Ul Rek (2026-11-29, replaces section 1)**
+- [ ] Each of the five hot vent doors (2436,5120), (2457,5119), (2474,5137), (2494,5174), (2495,5157): with no
+  fire cape you stay outside and a TzHaar-Ket tells you to show one; with a cape in the pack or worn you pass
+  in (the cape stays); coming out always works. The pass looks like a two-tile walk through the vent.
+- [ ] TzHaar-Ket-Keh by the pit: Talk-to, sacrifice, confirm; the cape goes and the pit at once shows
+  "Jump-in" (no relog). Without the sacrifice the pit has no option. After a relog the pit still shows it.
+- [ ] From the end of the corridor (2497,5119) "Jump-in" puts you in the arena without walking further.
+- [ ] After a Zuk kill Ket-Keh shows "Exchange"; it takes one infernal cape per roll.
+- [ ] TzHaar-Hur-Zal (equipment) and TzHaar-Hur-Rin (ore and gems) open their shops with Tokkul prices;
+  TzHaar-Ket-Yil and TzHaar-Ket-Zuh open the bank.
+
+**1. Entrance and unlock (old lobby version, no longer built)**
 - [ ] The hole (`inferno_entrance_op`) on the lobby plaza at (2209, 2859) is visible, on open floor, not
   inside the Caves' wall, and "Jump-in" works. Without the sacrifice you get the "give up a fire cape"
   message.

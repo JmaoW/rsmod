@@ -23,6 +23,9 @@ Code: `content/areas/misc/isle-of-souls/.../supplies/`. Tests: `GlobalSuppliesTe
 
 ## Layer A: sustain (unnoted)
 
+**Off by default since 2026-11-29** (`supplies.sustainEnabled`, default `false`). The boss bonus
+potions and the supply crate are not part of this switch and stay on.
+
 - Each roll: **1-3 cooked food**, by the monster's combat level:
 
   | Combat | Food |
@@ -41,6 +44,8 @@ Code: `content/areas/misc/isle-of-souls/.../supplies/`. Tests: `GlobalSuppliesTe
   are not held back.
 
 ## Layer B: stockpile (noted)
+
+On by default (`supplies.stockpileEnabled`, default `true`).
 
 Reworked 2026-11-28: rare, and always **50 of each item**.
 
@@ -66,8 +71,9 @@ Reworked 2026-11-28: rare, and always **50 of each item**.
   | Echo Dagannoth Kings (pool) | 1,800 | 1 in 14 |
 
   Hitpoints are the wiki's; the server uses each npc type's own.
-- **What it gives:** **50 noted raw fish** of one kind and **50 of one potion kit** (50 noted grimy
-  herbs and 50 noted secondaries).
+- **What it gives** (50/50 since 2026-11-29): either **50 noted raw fish** of one kind, or **50 of
+  one potion kit** (50 noted grimy herbs and 50 noted secondaries), never both. A player whose
+  Herblore level makes no kit gets the fish.
 - **Where:** on the tile of the kill's **own loot** (`NpcDropEvents.Rolled.dropAt`). Kills whose loot
   is handed straight over (Hespori) put it under the player instead.
 - **Raw fish:**
@@ -151,7 +157,7 @@ among the loot."
 
 ```json
 "supplies": {
-  "enabled": true,
+  "enabled": true, "sustainEnabled": false, "stockpileEnabled": true,
   "hitpointsPerRoll": 150, "bossRolls": 2, "minCombatLevel": 50, "minDamageShare": 0.1,
   "potionChance": 0.25, "foodBelow": 3, "potionsBelow": 2,
   "hitpointsPerStockpile": 25000, "stockpileCount": 50, "wranglerFoodMultiplier": 1.5,
@@ -161,7 +167,8 @@ among the loot."
 }
 ```
 
-`crateEvery: 0` turns the crate off. `foodBelow: 0` / `potionsBelow: 0` turn the sustain food /
+`enabled: false` turns everything off; `sustainEnabled` / `stockpileEnabled` turn layer A / layer B
+off on their own. `crateEvery: 0` turns the crate off. `foodBelow: 0` / `potionsBelow: 0` turn the sustain food /
 potions off. `hitpointsPerStockpile` sets the stockpile's rarity (10,000 makes it 2.5 times as
 common). The startup log line "Event settings: ..." prints them.
 

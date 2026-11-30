@@ -1,5 +1,5 @@
-# The shortened Fight Cave: 8 waves, then TzTok-Jad. Every monster type appears once or twice, in
-# the same order as the real cave. Edit freely: any list of waves works.
+# The shortened Fight Cave: for now TzTok-Jad alone. Edit freely: any list of waves works, as
+# long as the last one is Jad (`boss = true`).
 
 [[wave]]
 number = 1

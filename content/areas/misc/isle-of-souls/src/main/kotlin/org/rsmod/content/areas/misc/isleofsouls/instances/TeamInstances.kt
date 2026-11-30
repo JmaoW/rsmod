@@ -22,8 +22,7 @@ import org.rsmod.routefinder.collision.CollisionFlagMap
  * copies (the player is placed at the matching spot in their own copy), and [exit] is where players
  * are sent when they leave, and where a player who was saved inside an instance wakes up.
  *
- * A [personal] type gives every player a copy of their own, even on a team (the Hespori cave, whose
- * patch is each player's own).
+ * A [personal] type gives every player a copy of their own, even on a team.
  */
 class TeamInstanceType(
     val name: String,

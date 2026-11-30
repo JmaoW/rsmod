@@ -36,8 +36,8 @@ only a server restart, no `packCache`**, except for the revenants (`./gradlew pa
   entrances for both still exist and still work.
 - **Fight Caves from Mor Ul Rek:** the isle's Fight Cave entrance is the real
   `tzhaar_fightcave_wall_entrance` object, and its handler is by type, so the real wall entrance in
-  Mor Ul Rek should already start a cave. Not tested. The Inferno's entrance there is a multi-state
-  object and is not wired.
+  Mor Ul Rek should already start a cave. Not tested. The Inferno's pit there and the hot vent
+  doors into the inner city are wired since 2026-11-29 (see `isle_of_souls_inferno_plan.md`, top).
 
 ## Built so far (Phase 1-3, 2026-10-10)
 
@@ -82,7 +82,7 @@ failure, `InfernoRunTest` "entering starts a run...", is the old shortened-mode 
 
 Still not done: the Forthos temple library shortcut (63 Agility) and the thick webs to Sarachnis, the
 Taverley hellhound-cave crawl, dragon rocks and steps, Brimhaven's log balance and crevices to the
-metal dragons, the Stronghold Slayer Cave tunnels, Mor Ul Rek's hot vent doors, the Kraken boss's
+metal dragons, the Stronghold Slayer Cave tunnels, the Kraken boss's
 whirlpools and the H.A.M. storeroom door (the Obor gate and Bryophyta's lair were built on
 2026-10-19, see `isle_of_souls_giants_plan.md`). The H.A.M. Hideout past its first door is
 unchecked (the flood-fill model cannot read the diagonal door there).

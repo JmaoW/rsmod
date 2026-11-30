@@ -13,6 +13,7 @@ import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackTypesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.combat.weapon.types.AttackTypes
+import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varbits
@@ -42,7 +43,10 @@ import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.inv.InvObj
+import org.rsmod.game.loc.LocAngle
+import org.rsmod.game.loc.LocShape
 import org.rsmod.game.type.obj.Wearpos
+import org.rsmod.map.CoordGrid
 
 class EchoThermyTest {
     private object EchoModule : AbstractModule() {
@@ -312,5 +316,28 @@ class EchoThermyTest {
             assertNull(run.echo, "its fight is over")
             until("it comes back", alice, timeout = 60) { run.echo != null }
             assertNotNull(run.boss)
+        }
+
+    @Test
+    fun GameTestState.`a teammate with no orb can join the team's Echo at the crevice`() =
+        runEchoTest(enter = false) { deps, alice ->
+            val bob = registerPlayer(player = Player().apply { username = "bob" })
+            deps.teams.assign("bob", 1)
+            val at = CoordGrid(2378, 9452, 0)
+            allocZoneCollision(at)
+            val crevice =
+                placeMapLoc(at, thermy_locs.entrance, LocShape.WallStraight, LocAngle.East)
+            deps.echo.enter(alice)
+            assertFalse(EchoThermyObjs.orb in bob.inv)
+            bob.placeAt(ThermyArena.exit)
+            bob.setBaseLevel(stats.slayer, 93)
+            bob.setCurrentLevel(stats.slayer, 93)
+            bob.opLoc1(crevice)
+            advance(ticks = 3)
+            bob.resumePauseButton(components.chatmenu_pbutton, 2)
+            advance(ticks = 10)
+            val run = checkNotNull(deps.echo.runOf(bob)) { "bob is in the Echo's lair" }
+            assertTrue(run === deps.echo.runOf(alice), "the same lair as alice")
+            assertNull(deps.thermy.runOf(bob))
         }
 }

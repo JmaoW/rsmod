@@ -223,6 +223,14 @@ object EventSettingsKeys {
                 "Zulrah's scale drops are multiplied by this.",
             ),
             SettingField(
+                "gauntletShardMultiplier",
+                "Gauntlet shard multiplier",
+                DROPS,
+                SettingKind.Number,
+                json(EventSettings.DEFAULT_SHARD_MULTIPLIER),
+                "The crystal shards in the Gauntlet's reward chest are multiplied by this.",
+            ),
+            SettingField(
                 "petOdds",
                 "Pet odds",
                 DROPS,
@@ -440,6 +448,20 @@ object EventSettingsKeys {
                 SettingKind.Flag,
                 "true",
                 "Turns the global supplies table on.",
+            ),
+            supply(
+                "sustainEnabled",
+                "Tier A (sustain) enabled",
+                SettingKind.Flag,
+                "false",
+                "The unnoted food and potions under the player. Boss extras and the crate stay on.",
+            ),
+            supply(
+                "stockpileEnabled",
+                "Tier B (stockpile) enabled",
+                SettingKind.Flag,
+                "true",
+                "The rare noted stockpile: raw fish or a potion kit, 50/50.",
             ),
             supply(
                 "hitpointsPerRoll",

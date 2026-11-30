@@ -60,9 +60,20 @@ constructor(
         placeLoc(StarterLocs.rocks_with_pickaxe, PICKAXE_ROCKS, TOOL_ANGLE)
         placeLoc(StarterLocs.stump_with_axe, AXE_STUMP, TOOL_ANGLE)
         placeLoc(StarterLocs.furnace, FURNACE, FURNACE_ANGLE)
+        placeSpinningWheel()
         placeNpc(StarterNpcs.gerrant, GERRANT)
         placeNpc(StarterNpcs.shop_keeper, SHOP_KEEPER)
         placeHammer()
+    }
+
+    /** Turns the scenery wheel by the flax field into one that spins flax into bow strings. */
+    private fun placeSpinningWheel() {
+        val prop = locRepo.findExact(SPINNING_WHEEL, StarterLocs.spinning_wheel_prop)
+        if (prop != null) {
+            locRepo.change(prop, StarterLocs.spinning_wheel, Int.MAX_VALUE)
+        } else {
+            placeLoc(StarterLocs.spinning_wheel, SPINNING_WHEEL, LocAngle.North)
+        }
     }
 
     private fun placeLoc(type: LocType, coords: CoordGrid, angle: LocAngle) {
@@ -133,6 +144,9 @@ constructor(
 
         /** The general store's shop keeper, in the crafting area. */
         val SHOP_KEEPER = CoordGrid(2162, 2805, 0)
+
+        /** The spinning wheel beside the flax field (the map's Soul Wars prop). */
+        val SPINNING_WHEEL = CoordGrid(2170, 2982, 0)
 
         /** A furnace on the hill by the anvil. */
         val FURNACE = CoordGrid(2218, 2787, 0)

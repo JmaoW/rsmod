@@ -79,6 +79,18 @@ class GlobalSuppliesTest {
         override fun randomDouble(): Double = 0.0
     }
 
+    /**
+     * As [Low], but the stockpile's fish-or-kit draw (the only draw of two) takes the kit: the
+     * first kit (prayer potion: ranarr and snape grass).
+     */
+    private object LowKit : GameRandom {
+        override fun of(maxExclusive: Int): Int = if (maxExclusive == 2) 1 else 0
+
+        override fun of(minInclusive: Int, maxInclusive: Int): Int = minInclusive
+
+        override fun randomDouble(): Double = 0.0
+    }
+
     /** Picks take the first entry and every chance draws [draw]. */
     private class Fixed(val draw: Double) : GameRandom {
         override fun of(maxExclusive: Int): Int = 0
@@ -88,7 +100,8 @@ class GlobalSuppliesTest {
         override fun randomDouble(): Double = draw
     }
 
-    private val settings = SupplySettings()
+    /** Tier A is off by default; most roller tests look at it, so it is on here. */
+    private val settings = SupplySettings(sustainEnabled = true)
 
     private val vorkath = GlobalSupplyTables.boss("Vorkath")
 
@@ -103,10 +116,20 @@ class GlobalSuppliesTest {
         }
 
     /** Settings with the stockpile on every kill (a chance of hitpoints / 1, capped at 1). */
-    private val alwaysStockpile = """{ "supplies": { "hitpointsPerStockpile": 1 } }"""
+    private val alwaysStockpile =
+        """{ "supplies": { "sustainEnabled": true, "hitpointsPerStockpile": 1 } }"""
 
     /** Settings with no stockpile on any kill a test makes. */
-    private val neverStockpile = """{ "supplies": { "hitpointsPerStockpile": 1e12 } }"""
+    private val neverStockpile =
+        """{ "supplies": { "sustainEnabled": true, "hitpointsPerStockpile": 1e12 } }"""
+
+    /** Every item a stockpile can be made of, noted: the fish, the herbs and the secondaries. */
+    private fun GameTestScope.stockpileItems(): Set<Int> =
+        (GlobalSupplyTables.fish.map { noted(it.raw) } +
+                GlobalSupplyTables.kits.flatMap {
+                    listOf(noted(it.grimy), noted(it.unfinished), noted(it.secondary))
+                })
+            .toSet()
 
     private fun GameTestScope.noted(obj: ObjType): Int = objTypes.cert(objTypes[obj]).id
 
@@ -114,7 +137,7 @@ class GlobalSuppliesTest {
         runInjectedGameTest(Deps::class, TeamsModule, GlobalSupplies::class, NurseMilo::class) {
             val before = EventSettings.current
             try {
-                EventSettings.current = EventSettings()
+                EventSettings.current = EventSettings(supplies = settings)
                 // Ground items for a player need the id real logins give them.
                 player.observerUUID = player.uuid
                 body(this, it)
@@ -148,11 +171,41 @@ class GlobalSuppliesTest {
             // Sustain: one roll of 1 monkfish (low pick) and a prayer potion (the 25% hit).
             assertEquals(1, drops[o.monkfish.id])
             assertEquals(1, drops[o.prayer_potion.id])
-            // Stockpile (the low random hits its 150 / 25,000): 50 of each item, always.
+            // Stockpile (the low random hits its 150 / 25,000): 50 fish, and no kit with them.
             assertEquals(50, drops[noted(o.raw_monkfish)])
-            assertEquals(50, drops[noted(o.grimy_ranarr)])
-            assertEquals(50, drops[noted(o.snape_grass)])
-            assertEquals(5, drops.size, "nothing else: $drops")
+            assertNull(drops[noted(o.grimy_ranarr)])
+            assertEquals(3, drops.size, "nothing else: $drops")
+
+            // The other half of the time it is the kit, and no fish.
+            val kit = roll(LowKit, SupplyTarget(hitpoints = 150, combatLevel = 124, boss = null))
+            assertEquals(50, kit[noted(o.grimy_ranarr)])
+            assertEquals(50, kit[noted(o.snape_grass)])
+            assertNull(kit[noted(o.raw_monkfish)])
+        }
+
+    @Test
+    fun GameTestState.`tier a is off by default and each tier can be turned off`() =
+        runSuppliesTest {
+            val demon = SupplyTarget(hitpoints = 150, combatLevel = 124, boss = null)
+            val byDefault = roll(Low, demon, settings = SupplySettings())
+            assertNull(byDefault[o.monkfish.id], "no sustain food by default: $byDefault")
+            assertNull(byDefault[o.prayer_potion.id])
+            assertEquals(50, byDefault[noted(o.raw_monkfish)], "the stockpile is still on")
+
+            val boss = SupplyTarget(hitpoints = 750, combatLevel = 732, boss = vorkath)
+            val bossDefault = roll(Low, boss, settings = SupplySettings())
+            assertNull(bossDefault[o.shark.id])
+            assertEquals(1, bossDefault[o.anti_venom.id], "boss extras are not part of tier A")
+
+            val noStockpile = roll(Low, demon, settings = SupplySettings(stockpileEnabled = false))
+            assertTrue(noStockpile.isEmpty(), "both tiers off: $noStockpile")
+            val read =
+                EventSettings.parse(
+                    """{ "supplies": { "sustainEnabled": true, "stockpileEnabled": false } }"""
+                )
+            assertTrue(read.supplies.sustainEnabled)
+            assertFalse(read.supplies.stockpileEnabled)
+            assertFalse(EventSettings.parse("{}").supplies.sustainEnabled)
         }
 
     @Test
@@ -225,7 +278,7 @@ class GlobalSuppliesTest {
             assertEquals(2, low[o.shark.id], "two rolls of one shark")
             assertEquals(2, low[o.prayer_potion.id])
             assertEquals(50, low[noted(o.raw_shark)])
-            assertEquals(50, low[noted(o.grimy_ranarr)])
+            assertNull(low[noted(o.grimy_ranarr)], "fish or a kit, never both")
             assertEquals(1, low[o.extended_super_antifire.id])
             assertEquals(1, low[o.anti_venom.id])
 
@@ -240,7 +293,7 @@ class GlobalSuppliesTest {
             assertNull(high[o.extended_super_antifire.id])
 
             val last = roll(LastPicks, target)
-            assertEquals(50, last[noted(o.raw_manta_ray)])
+            assertNull(last[noted(o.raw_manta_ray)], "the last draw takes the kit, not fish")
             assertEquals(50, last[noted(o.grimy_toadflax)], "the last kit: a brew")
             assertEquals(50, last[noted(o.crushed_nest)])
         }
@@ -259,7 +312,7 @@ class GlobalSuppliesTest {
             assertEquals(50, high[noted(o.grimy_ranarr)], "brew (81) steps to prayer (38)")
 
             val none = roll(LastPicks, target, SupplyRecipient(cookingLevel = 1, herbloreLevel = 2))
-            assertEquals(50, none[noted(o.raw_shrimps)], "shrimps at Cooking 1")
+            assertEquals(50, none[noted(o.raw_shrimps)], "no kit below Herblore 3: fish")
             assertTrue(
                 GlobalSupplyTables.kits.none { none.containsKey(noted(it.grimy)) },
                 "no kit below Herblore 3",
@@ -282,9 +335,10 @@ class GlobalSuppliesTest {
             val cooked = Cooking.recipe(o.raw_shark)!!.cooked
             assertEquals(75, drops[noted(cooked)], "50 x 1.5, cooked whatever the level")
             assertNull(drops[noted(o.raw_shark)])
-            assertEquals(50, drops[noted(o.ranarr_unf)])
-            assertNull(drops[noted(o.grimy_ranarr)])
-            assertEquals(50, drops[noted(o.snape_grass)], "the secondaries still come")
+            val kit = roll(LowKit, target, relics)
+            assertEquals(50, kit[noted(o.ranarr_unf)])
+            assertNull(kit[noted(o.grimy_ranarr)])
+            assertEquals(50, kit[noted(o.snape_grass)], "the secondaries still come")
         }
 
     @Test
@@ -367,10 +421,10 @@ class GlobalSuppliesTest {
             demon.heroPoints(player, 150)
             deps.supplies.onRolled(demon, player, listOf(DropResult(objs.bones, 1)), lootTile)
             val loot = groundAt(lootTile)
-            val fish = GlobalSupplyTables.fish.map { noted(it.raw) }
-            assertTrue(fish.any { loot[it] == 50 }, "50 noted fish with the loot: $loot")
+            val stock = stockpileItems()
+            assertTrue(stock.any { loot[it] == 50 }, "the 50-item stockpile with the loot: $loot")
             val under = groundAt(player.coords)
-            assertTrue(fish.none { it in under }, "no stockpile under the player: $under")
+            assertTrue(stock.none { it in under }, "no stockpile under the player: $under")
             assertTrue(under.isNotEmpty(), "the sustain food is still under the player")
         }
 
@@ -386,11 +440,11 @@ class GlobalSuppliesTest {
         demon.heroPoints(helper, 50)
         deps.supplies.onRolled(demon, player, listOf(DropResult(objs.bones, 1)), lootTile)
         advance(ticks = 2)
-        val fish = GlobalSupplyTables.fish.map { noted(it.raw) }
-        val forHelper =
-            objRepo.findAll(lootTile).toList().filter { it.type in fish && it.count == 50 }
-        assertEquals(2, forHelper.size, "one stockpile each on the loot tile: $forHelper")
-        assertTrue(fish.none { it in groundAt(helper.coords) })
+        val stock = stockpileItems()
+        val piles = objRepo.findAll(lootTile).toList().filter { it.type in stock && it.count == 50 }
+        val owners = piles.map { it.receiverId }.toSet()
+        assertEquals(2, owners.size, "one stockpile each on the loot tile: $piles")
+        assertTrue(stock.none { it in groundAt(helper.coords) })
     }
 
     @Test
@@ -398,7 +452,8 @@ class GlobalSuppliesTest {
         runSuppliesTest { deps ->
             EventSettings.current =
                 EventSettings.parse(
-                    """{ "supplies": { "potionChance": 1, "hitpointsPerStockpile": 1e12 } }"""
+                    """{ "supplies": { "sustainEnabled": true, "potionChance": 1,
+                         "hitpointsPerStockpile": 1e12 } }"""
                 )
             val at = CoordGrid(0, 50, 50, 10, 10)
             player.placeAt(at)
@@ -466,6 +521,9 @@ class GlobalSuppliesTest {
         player.placeAt(at)
         player.setBaseLevel(stats.cooking, 1)
         player.setCurrentLevel(stats.cooking, 1)
+        // Herblore 1 makes no kit, so the stockpile is always the fish.
+        player.setBaseLevel(stats.herblore, 1)
+        player.setCurrentLevel(stats.herblore, 1)
         val wrangler = RelicItem.AnimalWrangler
         VarPlayerIntMapSetter.set(player, RelicVarBits.selection[wrangler.tier], wrangler.option)
         EventSettings.current = EventSettings.parse(alwaysStockpile)

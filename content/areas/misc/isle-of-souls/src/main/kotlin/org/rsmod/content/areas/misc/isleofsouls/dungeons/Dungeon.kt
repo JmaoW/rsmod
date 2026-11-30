@@ -77,8 +77,8 @@ enum class Dungeon(
     /** Other objects of the entrance that also lead in (Karuulm's elevator platform). */
     val alsoEnter: List<LocType> = emptyList(),
     /**
-     * Whether another script takes players in and out (the Hespori cave is a personal instance):
-     * the entrance is still placed, but its door and [exits] get no handlers here.
+     * Whether another script takes players in and out (the Hespori cave is a team instance): the
+     * entrance is still placed, but its door and [exits] get no handlers here.
      */
     val selfHandled: Boolean = false,
 ) {

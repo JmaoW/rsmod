@@ -16,6 +16,7 @@ import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.content.other.special.attacks.support.SpecialPlayerEvents
 import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.entity.npc.NpcMode
+import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.game.type.seq.SeqTypeList
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -35,6 +36,7 @@ constructor(
     private val seqTypes: SeqTypeList,
     private val players: PlayerList,
     private val masteries: CombatMasteryEffects,
+    private val npcTypes: NpcTypeList,
 ) : PluginScript() {
     private val forms: Set<Int> by lazy {
         GauntletMode.entries
@@ -75,13 +77,27 @@ constructor(
     }
 
     private suspend fun StandardNpcAccess.die() {
-        gauntlet.runOfHunllef(npc)?.let(gauntlet::hunllefDied)
+        val run = gauntlet.runOfHunllef(npc)
+        val corrupted = run?.mode?.corrupted ?: (npc.type.id in corruptedForms)
+        run?.let(gauntlet::hunllefDied)
         anim(gauntlet_seqs.hunllef_death_a)
         delay(seqTypes[gauntlet_seqs.hunllef_death_a])
         // Part a holds its last frame for a further 36 client ticks, which the seq's tick duration
         // leaves out; without this part b cuts the hold short.
         delay(1)
+        // Part b animates the crystals the Hunllef breaks into, a model of its own (its own
+        // skeleton): played on the Hunllef it twisted the model. The death form carries that model;
+        // the engine's death then plays part b (`death_anim` is read from the base type).
+        val deathForm =
+            if (corrupted) gauntlet_npcs.hunllef_death_hm else gauntlet_npcs.hunllef_death
+        npc.transmog(npcTypes[deathForm], Int.MAX_VALUE)
         death(npcRepo, seqTypes, players)
+    }
+
+    private val corruptedForms: Set<Int> by lazy {
+        HunllefStyle.entries
+            .map { hunllef.form(GauntletMode.entries.first { it.corrupted }, it).id }
+            .toSet()
     }
 }
 

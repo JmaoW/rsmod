@@ -41,12 +41,17 @@ class FightCaveWavesTest {
         }
     }
 
+    /**
+     * The shortened file is the event's to edit (it is Jad alone for now), so this only checks its
+     * shape: it ends with Jad as the boss and Jad shows up nowhere before that.
+     */
     @Test
-    fun `the shortened file loads with eight waves and Jad`() {
+    fun `the shortened file loads and ends with Jad`() {
         val waves = FightCaveWaves.load(FightCaveMode.Shortened)
 
-        assertEquals(9, waves.count)
-        assertEquals(listOf(FightCaveMonster.Jad), waves[9].monsters)
+        val last = waves[waves.count]
+        assertEquals(listOf(FightCaveMonster.Jad), last.monsters)
+        assertTrue(last.boss)
         assertTrue(waves.waves.dropLast(1).none { FightCaveMonster.Jad in it.monsters })
     }
 

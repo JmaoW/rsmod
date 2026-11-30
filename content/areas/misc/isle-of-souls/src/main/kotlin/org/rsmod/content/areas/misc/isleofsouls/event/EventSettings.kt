@@ -29,6 +29,7 @@ import org.rsmod.content.skills.farming.FarmingSettings
  *   "masteryPointsPerTask": 2,
  *   "revenantEtherMultiplier": 10.0,
  *   "zulrahScaleMultiplier": 10.0,
+ *   "gauntletShardMultiplier": 10.0,
  *   "gauntletNodesDeplete": false,
  *   "autosave": { "intervalTicks": 200, "requestDelayTicks": 50 },
  *   "pvp": { "soulWarsArena": false, "revenantCaves": false, "wildernessBossLairs": false,
@@ -61,6 +62,8 @@ class EventSettings(
     val masteryPointsPerTask: Int = DEFAULT_MASTERY_POINTS,
     val revenantEtherMultiplier: Double = DEFAULT_ETHER_MULTIPLIER,
     val zulrahScaleMultiplier: Double = DEFAULT_SCALE_MULTIPLIER,
+    /** Multiplies the crystal shards in the Gauntlet's reward chest. */
+    val gauntletShardMultiplier: Double = DEFAULT_SHARD_MULTIPLIER,
     val gauntletNodesDeplete: Boolean = false,
     /** The Wiki's farming growth times are divided by this. */
     val farmingGrowthMultiplier: Double = DEFAULT_FARMING_MULTIPLIER,
@@ -100,6 +103,7 @@ class EventSettings(
         const val DEFAULT_MASTERY_POINTS = 2
         const val DEFAULT_ETHER_MULTIPLIER = 10.0
         const val DEFAULT_SCALE_MULTIPLIER = 10.0
+        const val DEFAULT_SHARD_MULTIPLIER = 10.0
         const val DEFAULT_AUTOSAVE_INTERVAL = 200
         const val DEFAULT_AUTOSAVE_REQUEST_DELAY = 50
         const val DEFAULT_PET_ODDS = 1.0
@@ -162,6 +166,7 @@ class EventSettings(
                         "masteryPointsPerTask",
                         "revenantEtherMultiplier",
                         "zulrahScaleMultiplier",
+                        "gauntletShardMultiplier",
                         "gauntletNodesDeplete",
                         "autosave",
                         "pvp",
@@ -213,6 +218,8 @@ class EventSettings(
                     root.number("revenantEtherMultiplier", above = 0.0) ?: DEFAULT_ETHER_MULTIPLIER,
                 zulrahScaleMultiplier =
                     root.number("zulrahScaleMultiplier", above = 0.0) ?: DEFAULT_SCALE_MULTIPLIER,
+                gauntletShardMultiplier =
+                    root.number("gauntletShardMultiplier", above = 0.0) ?: DEFAULT_SHARD_MULTIPLIER,
                 gauntletNodesDeplete = root.flag("gauntletNodesDeplete") ?: false,
                 farmingGrowthMultiplier =
                     root.number("farmingGrowthMultiplier", above = 0.0)
@@ -358,12 +365,15 @@ class EventSettings(
                 }
                 return node.asDouble()
             }
+            fun flag(key: String, fallback: Boolean): Boolean {
+                val node = get(key) ?: return fallback
+                require(node.isBoolean) { "$path.$key must be true or false, not $node" }
+                return node.asBoolean()
+            }
             return SupplySettings(
-                enabled =
-                    get("enabled")?.let { node ->
-                        require(node.isBoolean) { "$path.enabled must be true or false, not $node" }
-                        node.asBoolean()
-                    } ?: default.enabled,
+                enabled = flag("enabled", default.enabled),
+                sustainEnabled = flag("sustainEnabled", default.sustainEnabled),
+                stockpileEnabled = flag("stockpileEnabled", default.stockpileEnabled),
                 hitpointsPerRoll =
                     number("hitpointsPerRoll", above = 0.0, path = path)
                         ?: default.hitpointsPerRoll,

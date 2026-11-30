@@ -103,6 +103,7 @@ constructor(
                 if (others == 0) colosseum_seqs.manticore_spawn_1
                 else colosseum_seqs.manticore_spawn_2
             )
+            state.orbOrder = pickOrbOrder(run)
         } else if (state.kind == ColosseumMonster.Minotaur) {
             npc.anim(colosseum_seqs.minotaur_spawn)
         }
@@ -379,15 +380,16 @@ constructor(
     /**
      * The Manticore, every tick. It appears holding no orbs, and charges its three (magic and
      * ranged in either order and then melee; any order with Mantimayhem III) the first time it is
-     * in range of its target with line of sight. They show above its head as they charge. Once
-     * charged, it throws them a tick apart, each from where it shows, but only while it can see its
-     * target: it holds them as long as it cannot. After a throw it charges the next three straight
-     * away, sight or not. Two Manticores never throw together: one throws all its orbs, and the
-     * other may start [MANTICORE_PAUSE] ticks after its last.
+     * in range of its target with line of sight. The order is picked when it appears and never
+     * changes. The orbs show above its head stacked in that order, the first to be thrown at the
+     * bottom. Once charged, it throws them a tick apart, each from where it shows, but only while
+     * it can see its target: it holds them as long as it cannot. After a throw it charges the next
+     * three straight away, sight or not. Two Manticores never throw together: one throws all its
+     * orbs, and the other may start [MANTICORE_PAUSE] ticks after its last.
      *
-     * Each orb is prayed against as it is thrown (wiki), so the hit ignores the prayer the player
-     * has when it lands. Mantimayhem I throws two of each orb, II envenoms when an orb is not
-     * prayed against.
+     * Each orb is prayed against when it has finished leaving the Manticore, a tick after it is
+     * thrown ([ORB_PRAYER_CHECK]), so the hit ignores the prayer the player has when it lands.
+     * Mantimayhem I throws two of each orb, II envenoms when an orb is not prayed against.
      */
     private fun manticore(run: ColosseumRun, npc: Npc, state: ColosseumMonsterState) {
         val target = state.target ?: return
@@ -419,12 +421,17 @@ constructor(
     /** Starts charging its next three orbs: they are ready [MANTICORE_THROW] ticks from now. */
     private fun charge(run: ColosseumRun, npc: Npc, state: ColosseumMonsterState): ManticoreCharge {
         npc.anim(colosseum_seqs.manticore_charge)
-        val any = run.modifiers.tier(ColosseumModifier.Mantimayhem) >= 3
-        val orders = if (any) ORB_ORDERS_ANY else ORB_ORDERS
-        val order = orders[world.roll(orders.size)]
+        val order = state.orbOrder ?: pickOrbOrder(run).also { state.orbOrder = it }
         val charge = ManticoreCharge(order, world.now, world.now + MANTICORE_THROW)
         state.charge = charge
         return charge
+    }
+
+    /** A Manticore's orb order, picked once when it appears. */
+    private fun pickOrbOrder(run: ColosseumRun): List<ManticoreOrb> {
+        val any = run.modifiers.tier(ColosseumModifier.Mantimayhem) >= 3
+        val orders = if (any) ORB_ORDERS_ANY else ORB_ORDERS
+        return orders[world.roll(orders.size)]
     }
 
     /**
@@ -442,7 +449,7 @@ constructor(
                 continue
             }
             if (now - charge.startedAt >= index) {
-                npc.spotanim(orbSpot(orb), height = orb.height, slot = slot)
+                npc.spotanim(orbSpot(orb), height = orbHeight(index), slot = slot)
             }
         }
     }
@@ -466,12 +473,21 @@ constructor(
         if (index == 0) {
             npc.anim(colosseum_seqs.manticore_throw)
         }
-        val prayed = target.vars[orbProtection(orb)] == 1
-        if (!prayed) {
-            effects.orbUnprayed(run, target)
+        // The prayer is judged once the orb has left (a tick after the throw); a hit landing
+        // before that (it never does) reads the prayer as it lands.
+        val protection = orbProtection(orb)
+        var prayed: Boolean? = null
+        world.later(run, ORB_PRAYER_CHECK) {
+            val now = target.vars[protection] == 1
+            prayed = now
+            if (!now && run.memberOf(target)?.dead == false) {
+                effects.orbUnprayed(run, target)
+            }
         }
-        val blocked = NpcImpactListener { _, hit -> if (prayed) hit.damage = 0 }
-        val base = orbAttack(orb).copy(typeless = true)
+        val blocked = NpcImpactListener { victim, hit ->
+            if (prayed ?: (victim.vars[protection] == 1)) hit.damage = 0
+        }
+        val base = orbAttack(orb, orbHeight(index)).copy(typeless = true)
         val count = if (run.modifiers.has(ColosseumModifier.Mantimayhem)) 2 else 1
         repeat(count) { attacks.attack(npc, target, relentless(run, base), onImpact = blocked) }
     }
@@ -490,17 +506,20 @@ constructor(
             ManticoreOrb.Melee -> varbits.protect_from_melee
         }
 
-    private fun orbAttack(orb: ManticoreOrb): NpcAttack {
+    private fun orbAttack(orb: ManticoreOrb, height: Int): NpcAttack {
         val s = colosseum_spotanims
         return when (orb) {
             ManticoreOrb.Magic ->
-                orbAttack(NpcAttackStyle.Magic, orb, s.orb_magic, s.orb_magic_impact, 31)
+                orbAttack(NpcAttackStyle.Magic, height, s.orb_magic, s.orb_magic_impact, 31)
             ManticoreOrb.Ranged ->
-                orbAttack(NpcAttackStyle.Ranged, orb, s.orb_ranged, s.orb_ranged_impact, 36)
+                orbAttack(NpcAttackStyle.Ranged, height, s.orb_ranged, s.orb_ranged_impact, 36)
             ManticoreOrb.Melee ->
-                orbAttack(NpcAttackStyle.Melee, orb, s.orb_melee, s.orb_melee_impact, 31)
+                orbAttack(NpcAttackStyle.Melee, height, s.orb_melee, s.orb_melee_impact, 31)
         }
     }
+
+    /** The height of the [index]th orb to be thrown: the first at the bottom of the stack. */
+    private fun orbHeight(index: Int): Int = ORB_HEIGHTS[index.coerceIn(ORB_HEIGHTS.indices)]
 
     private val ORB_ORDERS: List<List<ManticoreOrb>> =
         listOf(
@@ -520,7 +539,7 @@ constructor(
     /** An orb's attack: its projectile leaves the Manticore from the height the orb showed at. */
     private fun orbAttack(
         style: NpcAttackStyle,
-        orb: ManticoreOrb,
+        height: Int,
         travel: SpotanimType,
         impact: SpotanimType,
         max: Int,
@@ -533,7 +552,7 @@ constructor(
             impactSpot = impact,
             maxHit = max,
             projectileFromNpc = true,
-            projectileStartHeight = orb.height,
+            projectileStartHeight = height,
         )
 
     /** The ordinary attacks, by monster (the Javelin's is its plain throw). */
@@ -674,16 +693,25 @@ constructor(
         /** The ticks between one Manticore's last orb and the other's first. */
         const val MANTICORE_PAUSE = 2
 
+        /** Ticks after an orb is thrown that the player's protection prayer is judged. */
+        const val ORB_PRAYER_CHECK = 1
+
+        /** The heights the orbs show at, bottom to top: the first to be thrown is the lowest. */
+        val ORB_HEIGHTS = listOf(290, 380, 470)
+
         const val MINOTAUR_HEAL_EVERY = 5
         const val MINOTAUR_HEAL_RANGE = 6
     }
 }
 
-/** The Manticore's three orbs, and the height each shows at above its head. */
-enum class ManticoreOrb(val height: Int) {
-    Magic(380),
-    Ranged(290),
-    Melee(470),
+/**
+ * The Manticore's three orbs. Where each shows above its head depends on when it is thrown, not on
+ * its kind (see `ColosseumEnemies.ORB_HEIGHTS`).
+ */
+enum class ManticoreOrb {
+    Magic,
+    Ranged,
+    Melee,
 }
 
 /**

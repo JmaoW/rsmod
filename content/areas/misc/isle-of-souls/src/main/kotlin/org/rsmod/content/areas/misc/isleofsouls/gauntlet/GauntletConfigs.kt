@@ -171,6 +171,10 @@ object GauntletNpcs : NpcReferences() {
     val hunllef_melee_hm = find("crystal_hunllef_melee_hm")
     val hunllef_ranged_hm = find("crystal_hunllef_ranged_hm")
     val hunllef_magic_hm = find("crystal_hunllef_magic_hm")
+
+    /** The forms a dying Hunllef turns into: they play the second half of its death. */
+    val hunllef_death = find("crystal_hunllef_death")
+    val hunllef_death_hm = find("crystal_hunllef_death_hm")
     val tornado_hm = find("crystal_hunllef_crystals_hm")
 }
 

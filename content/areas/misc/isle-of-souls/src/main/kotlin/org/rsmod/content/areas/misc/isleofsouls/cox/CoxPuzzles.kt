@@ -1,6 +1,8 @@
 package org.rsmod.content.areas.misc.isleofsouls.cox
 
 import jakarta.inject.Inject
+import kotlin.math.abs
+import kotlin.math.max
 import org.rsmod.api.combat.NpcAttack
 import org.rsmod.api.combat.NpcAttackStyle
 import org.rsmod.api.config.refs.stats
@@ -298,40 +300,66 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 prays(target, NpcAttackStyle.Magic) -> true
                 else -> chance(2)
             }
+        demon.anim(cox_seqs.demon_cast)
+        // Both attacks are thrown at the tile the target stands on now and do not follow them:
+        // whoever is within a tile of it when it lands is hit (TSPS's captures: the 3x3).
+        val at = target.coords
+        val centre = demon.coords.translate(demon.size / 2, demon.size / 2)
+        val near = max(abs(centre.x - at.x), abs(centre.z - at.z)) <= NEAR_TILES
+        val flight = ICE_LEAVES..(if (near) ICE_LANDS_NEAR else ICE_LANDS_FAR)
         if (ranged) {
-            strike(
-                demon,
-                target,
-                NpcAttack(
-                    NpcAttackStyle.Ranged,
-                    anim = cox_seqs.demon_cast,
-                    projectile = cox_spots.iceball_travel,
-                    projanim = ToaProjAnims.lob,
-                    impactSpot = cox_spots.iceball_hit,
-                    maxHit = scaledMaxHit(CoxScaling.Bases.ice_demon, 30),
-                ),
-            )
+            val land =
+                projectile(
+                    centre,
+                    at,
+                    cox_spots.iceball_travel,
+                    flight,
+                    heights = 350 to 10,
+                    type = ToaProjAnims.lob,
+                )
+            val max = scaledMaxHit(CoxScaling.Bases.ice_demon, 30)
+            later(land) {
+                graphicAt(cox_spots.iceball_hit, at, height = 10)
+                for (victim in splashed(at)) {
+                    if (!prays(victim, NpcAttackStyle.Ranged)) hurt(victim, roll(0, max))
+                }
+            }
         } else {
-            strike(
-                demon,
-                target,
-                NpcAttack(
-                    NpcAttackStyle.Magic,
-                    anim = cox_seqs.demon_cast,
-                    projectile = cox_spots.ice_travel,
-                    projanim = ToaProjAnims.orb,
-                    impactSpot = cox_spots.ice_impact,
-                    maxHit = scaledMaxHit(CoxScaling.Bases.ice_demon, 25),
-                ),
-            ) { victim, hit ->
-                if (hit.damage > 0) {
-                    victim.mes("<col=ef1020>You have been frozen!</col>")
-                    victim.abortRoute()
-                    victim.delay = now + FREEZE_TICKS
+            val land =
+                projectile(
+                    centre,
+                    at,
+                    cox_spots.ice_travel,
+                    flight,
+                    heights = 325 to 10,
+                    type = ToaProjAnims.orb,
+                )
+            val max = scaledMaxHit(CoxScaling.Bases.ice_demon, 25)
+            later(land) {
+                for (dx in -1..1) for (dz in -1..1) {
+                    graphicAt(cox_spots.ice_impact, at.translate(dx, dz), height = 10)
+                }
+                for (victim in splashed(at)) {
+                    if (prays(victim, NpcAttackStyle.Magic)) continue
+                    val damage = roll(0, max)
+                    hurt(victim, damage)
+                    if (damage > 0) {
+                        victim.mes("<col=ef1020>You have been frozen!</col>")
+                        victim.abortRoute()
+                        victim.delay = now + FREEZE_TICKS
+                    }
                 }
             }
         }
     }
+
+    /** The raiders within a tile of [at] (the 3x3 an attack lands on). */
+    private fun splashed(at: CoordGrid): List<Player> =
+        fightPlayers().filter {
+            it.coords.level == at.level &&
+                abs(it.coords.x - at.x) <= 1 &&
+                abs(it.coords.z - at.z) <= 1
+        }
 
     override fun modifyHit(npc: Npc, hit: HitBuilder, source: Player?) {
         if (npc !== demon) return
@@ -366,6 +394,14 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         const val ATTACK_SPEED = 3
         const val HOSTILE_AFTER = 8
         const val FREEZE_TICKS = 3
+
+        /**
+         * The attacks' flight (TSPS's captures): client cycles 51 to 60 within 3 tiles, else 90.
+         */
+        const val NEAR_TILES = 3
+        const val ICE_LEAVES = 51
+        const val ICE_LANDS_NEAR = 60
+        const val ICE_LANDS_FAR = 90
 
         val DEMON_TILES =
             listOf(CoordGrid(3271, 5365, 0), CoordGrid(3310, 5368, 0), CoordGrid(3349, 5362, 0))

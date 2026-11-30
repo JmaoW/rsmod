@@ -82,6 +82,12 @@ abstract class WaveDirector<R : WaveRun>(
     /** The boss died: reward everyone in [inside]. The run is already marked won. */
     protected abstract fun onWin(run: R, inside: List<Player>)
 
+    /**
+     * Whether someone on [player]'s team is inside this game's instance right now, wherever
+     * [player] stands. An Echo's way in uses it to let the rest of a team join without an orb.
+     */
+    fun teamInside(player: Player): Boolean = instances.teamInstance(player, instanceType) != null
+
     /** The run [player] is in, if they stand inside one of this game's instances. */
     fun runOf(player: Player): R? = instances.instanceOf(player)?.let { runs[it] }
 

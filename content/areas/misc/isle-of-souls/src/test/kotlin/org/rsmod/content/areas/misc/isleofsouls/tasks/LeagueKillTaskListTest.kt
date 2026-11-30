@@ -41,11 +41,17 @@ class LeagueKillTaskListTest {
         }
     }
 
+    /**
+     * Monsters whose kill counts for a task named after something else: the Grotesque Guardians
+     * count as one kill, Dusk's (wiki).
+     */
+    private val taskNameOf = mapOf("dusk" to "grotesque guardians")
+
     @Test
     fun `the names of the kill tasks name their monster`() {
         for (task in LeagueKillTasks.tasks) {
             val name = LeagueTaskList.byId.getValue(task.taskId).name.lowercase()
-            val words = task.monster.split(' ').first()
+            val words = (taskNameOf[task.monster] ?: task.monster).split(' ').first()
             assertTrue(
                 name.contains(words.removeSuffix("s").take(4)),
                 "task ${task.taskId} `$name` does not mention `${task.monster}`",

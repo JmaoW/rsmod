@@ -15,6 +15,7 @@ import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackTypesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.combat.weapon.types.AttackTypes
+import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.stats
@@ -466,4 +467,22 @@ class EchoKalphiteQueenTest {
         /** The league task "Defeat the Kalphite Queen". */
         const val NORMAL_KILL = 864
     }
+
+    @Test
+    fun GameTestState.`a teammate with no orb can join the team's Echo at the tunnel`() =
+        runEchoTest(enter = false) { deps, alice, bob, _ ->
+            val at = KalphiteArena.exit.translate(1, 0)
+            allocZoneCollision(at)
+            val tunnel = placeMapLoc(at, kalphite_locs.entrance)
+            deps.echo.enter(alice)
+            assertFalse(echo_kalphite_objs.orb in bob.inv)
+            bob.placeAt(KalphiteArena.exit)
+            bob.opLoc1(tunnel)
+            advance(ticks = 3)
+            bob.resumePauseButton(components.chatmenu_pbutton, 2)
+            advance(ticks = 10)
+            val run = checkNotNull(deps.echo.runOf(bob)) { "bob is in the Echo's chamber" }
+            assertTrue(run === deps.echo.runOf(alice), "the same chamber as alice")
+            assertNull(deps.queen.runOf(bob))
+        }
 }

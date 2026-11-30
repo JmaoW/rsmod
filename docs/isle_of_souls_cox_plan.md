@@ -214,6 +214,18 @@ loaded.
 - The mountain fence is collision on z 3532, x 1205-1290 (a flood fill from the boards showed it
   seals every path down); the minecart says it doesn't run.
 
+### Fixes (2026-11-29)
+
+- **Vespine soldiers** hatch as the flying form (`raids_vespula_vespine_flying`, TSPS's captures:
+  attack 7454 `vespula_attack_melee_flying`, death 7459 `vespula_death_flying`, the hatch seq on
+  spawn). Like flying Vespula, melee only hurts them with a halberd. The walking form was the
+  landed one and had no attack or death seq.
+- **Lizardman shaman spawns** run at their target a step a tick for 6 ticks, then stop, raise their
+  hands (7159) and burst 2 ticks later (3x3, 5-15).
+- **Ice demon** attacks are thrown at the tile the target stood on and do not follow them: both hit
+  everyone within a tile of it when they land (the user's choice; TSPS's captures say the 3x3).
+  Flight 51-60 client cycles within 3 tiles, else 51-90. Praying against the style still blocks it.
+
 ### Tiles picked
 
 Isle portal (2225, 2821) east of ToB's, its return (2225, 2820); the mountain's portal back

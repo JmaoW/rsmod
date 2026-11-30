@@ -17,6 +17,8 @@ import org.rsmod.content.areas.misc.isleofsouls.dungeons.Dungeon
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.DungeonEntered
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.DungeonLocs
 import org.rsmod.content.areas.misc.isleofsouls.instances.EnterResult
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
+import org.rsmod.content.interfaces.collectionlog.CollectionKillCounts
 import org.rsmod.content.skills.farming.FarmingEvents
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
@@ -24,10 +26,12 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 /**
- * The Hespori's cave: the farm's entrance takes a player into a cave of their own (65 Farming,
- * boostable, wiki), asking first whether to face the Echo when they carry the Kourend echo orb; the
- * cave's exit takes them back. Digging at the grown Hespori wakes it, clearing the dead one gives
- * the drops, and farming finds Hespori seeds. The fight is [HesporiFights].
+ * The Hespori's cave: the farm's entrance takes a player into their team's cave (65 Farming,
+ * boostable, wiki). When the team has no cave going and they carry the Kourend echo orb, it asks
+ * first whether to face the Echo; a teammate who follows joins whatever the cave holds, Echo
+ * included, with no orb. The cave's exit takes them back. Digging at a grown Hespori wakes it,
+ * clearing the dead one gives its owner the drops (the teammates who helped get theirs as it dies),
+ * and farming finds Hespori seeds. The fight is [HesporiFights].
  */
 class HesporiScript
 @Inject
@@ -37,6 +41,7 @@ constructor(
     private val seeds: HesporiSeeds,
     private val npcDeath: NpcDeath,
     private val eventBus: EventBus,
+    private val killCounts: CollectionKillCounts,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         fights.register(Dungeon.HESPORI_CAVE.front)
@@ -95,7 +100,11 @@ constructor(
             return
         }
         var echo = false
-        if (hespori_objs.orb in player.inv) {
+        // A teammate's cave is joined as it is: the orb only chooses for a new one.
+        val teamInside = fights.teamInside(player)
+        if (hespori_objs.orb in player.inv && teamInside) {
+            mes(TEAM_INSIDE_MESSAGE)
+        } else if (hespori_objs.orb in player.inv) {
             startDialogue {
                 echo =
                     choice2(
@@ -124,17 +133,33 @@ constructor(
         }
     }
 
-    /** The Hespori dies: its kill counts, and its patch shows the dead plant to clear. */
+    /**
+     * The Hespori dies: its kill counts, and its owner's patch shows the dead plant to clear. The
+     * kill and its tasks are the owner's (the team's tasks count it once); every teammate who
+     * helped gets their own kill count and roll now.
+     */
     private suspend fun StandardNpcAccess.die() {
         val hero = fights.heroOf(npc)
+        val helpers = fights.helpersOf(npc).filter { it !== hero }
+        val echo = npc.type.id == hespori_npcs.echo_boss.id
         fights.bossDied(npc)
         eventBus.publish(NpcDeathEvents.Killed(npc, hero))
+        for (helper in helpers) {
+            killCounts.addKill(helper, npc.visType.name)
+            if (echo) {
+                EchoPromises.countKill(helper, EchoPromises.HESPORI)
+            }
+            rewards.giveShare(helper, echo)
+        }
         val dying: Npc = npc
         npcDeath.deathNoDrops(this)
         fights.afterDeath(dying)
     }
 
     companion object {
+        const val TEAM_INSIDE_MESSAGE =
+            "The echo orb stays quiet: your team is already in the cave. You join them."
+
         /** The Farming Guild's cave needs 65 Farming (wiki; boosts count). */
         const val FARMING_LEVEL = 65
 

@@ -6,6 +6,7 @@ import org.rsmod.api.combat.NpcAttackStyle
 import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varbits
+import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
@@ -100,7 +101,7 @@ constructor(
                 cox_npcs.mystic_a to cox_seqs.mystic_death,
                 cox_npcs.mystic_b to cox_seqs.mystic_death,
                 cox_npcs.mystic_c to cox_seqs.mystic_death,
-                cox_npcs.soldier_flying to null,
+                cox_npcs.soldier_flying to cox_seqs.vespula_death,
                 cox_npcs.soldier_walking to null,
                 cox_npcs.vasa_crystal to null,
                 cox_npcs.mutt_small to null,
@@ -982,6 +983,7 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     private var landedUntil = -1
     private var enraged = false
     private val tendrils = ArrayList<LocInfo>()
+    private val soldiers = HashSet<Npc>()
 
     override fun build() {
         portal = spawn(cox_npcs.vespula_portal, pick3(PORTAL), CoxScaling.Bases.abyssal_portal)
@@ -1060,12 +1062,17 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     private fun hatch(grub: Npc) {
         graphicAt(cox_spots.vespine_hatch, grub.coords)
+        // The hatched soldier is the flying form (TSPS's captures: npc 7538, attack 7454, death
+        // 7459); the walking form is the one that has landed.
         val soldier =
-            spawnAt(cox_npcs.soldier_walking, grub.coords, CoxScaling.Bases.vespine_soldier)
+            spawnAt(cox_npcs.soldier_flying, grub.coords, CoxScaling.Bases.vespine_soldier)
+        soldier.anim(cox_seqs.vespine_hatch)
+        soldiers += soldier
         monster(
             soldier,
             NpcAttack(
                 NpcAttackStyle.Melee,
+                anim = cox_seqs.vespula_sting,
                 maxHit = scaledMaxHit(CoxScaling.Bases.vespine_soldier, 14),
             ),
             range = 1,
@@ -1095,7 +1102,8 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             transform(vespula, cox_npcs.vespula_enraged)
             for (t in tendrils) Unit
         }
-        if (npc === vespula && landedUntil < 0 && hit.type == org.rsmod.game.hit.HitType.Melee) {
+        val flying = (npc === vespula && landedUntil < 0) || npc in soldiers
+        if (flying && hit.type == org.rsmod.game.hit.HitType.Melee) {
             if (source == null || !CoxCombat.wieldsHalberd(source)) hit.damage = 0
         }
         if (npc in grubs) hit.damage = 0
@@ -1393,13 +1401,7 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 repeat(roll(1, 3)) {
                     val at = open(target.coords.translate(roll(-2, 2), roll(-2, 2)))
                     val spawn = spawnAt(cox_npcs.shaman_spawn, at)
-                    later(SPAWN_TICKS) {
-                        if (!spawn.isSlotAssigned) return@later
-                        graphicAt(cox_spots.spawn_explode, spawn.coords)
-                        for (p in fightPlayers()) if (gap(spawn, p.coords) <= 1)
-                            hurt(p, roll(5, 15))
-                        despawn(spawn)
-                    }
+                    chase(spawn, target, SPAWN_TICKS)
                 }
             }
             else ->
@@ -1416,6 +1418,30 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 } else {
                     super.swing(monster, target)
                 }
+        }
+    }
+
+    /**
+     * A spawn runs at [target] a step a tick for [ticks] ticks, then stops, raises its hands
+     * ([SPAWN_FUSE] ticks) and bursts, hurting everyone within a tile of it.
+     */
+    private fun chase(spawn: Npc, target: Player, ticks: Int) {
+        if (!spawn.isSlotAssigned) return
+        if (ticks > 0) {
+            if (target.isValidTarget() && inRoom(target.coords) && gap(spawn, target.coords) > 1) {
+                spawn.facePlayer(target)
+                stepToward(spawn, target.coords)
+            }
+            later(1) { chase(spawn, target, ticks - 1) }
+            return
+        }
+        spawn.resetMovement()
+        spawn.anim(cox_seqs.shaman_spawn_explode)
+        later(SPAWN_FUSE) {
+            if (!spawn.isSlotAssigned) return@later
+            graphicAt(cox_spots.spawn_explode, spawn.coords)
+            for (p in fightPlayers()) if (gap(spawn, p.coords) <= 1) hurt(p, roll(5, 15))
+            despawn(spawn)
         }
     }
 
@@ -1443,7 +1469,9 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     companion object {
         const val JUMP_TICKS = 3
+        /** How long a spawn chases before it stops to burst, and how long it then takes. */
         const val SPAWN_TICKS = 6
+        const val SPAWN_FUSE = 2
         const val POISON = 6
         val SHAMANS =
             listOf(

@@ -4,8 +4,10 @@ import com.github.michaelbull.logging.InlineLogger
 import jakarta.inject.Inject
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.script.onApLoc1
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
+import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.script.onPlayerQueue
 import org.rsmod.api.script.onPlayerSoftTimer
@@ -18,9 +20,10 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 /**
- * The Inferno's entrance and exit handlers, and the timer that runs an Inferno. The lobby has no
- * entrance of its own (removed 2026-10-10), so the handler only answers the entrance loc type. Who
- * may enter is [InfernoUnlock]; the run itself is [Inferno].
+ * The Inferno's entrance and exit handlers, and the timer that runs an Inferno. The way in is the
+ * real pit in the middle of Mor Ul Rek's inner city: a 6x6 multiloc that only shows "Jump-in" to a
+ * player who has given up a fire cape to TzHaar-Ket-Keh (`MorUlRekScript`). Who may enter is
+ * [InfernoUnlock]; the run itself is [Inferno].
  */
 class InfernoScript
 @Inject
@@ -37,6 +40,13 @@ constructor(
         inferno.settings = InfernoSettings.load()
         logger.info { "Inferno mode: ${inferno.settings.mode.key}" }
 
+        // The corridor south of the pit stops at its rim, a few tiles short of the hole itself, so
+        // the pit is used from range (the rim does not block line of sight).
+        onApLoc1(inferno_locs.entrance) {
+            if (isWithinApRange(it.loc, PIT_RANGE)) {
+                enterInferno()
+            }
+        }
         onOpLoc1(inferno_locs.entrance) { enterInferno() }
         onOpLoc1(inferno_locs.exit) { leaveInferno() }
         onOpLoc2(inferno_locs.exit) { leaveInferno() }
@@ -48,6 +58,7 @@ constructor(
             }
         }
         onPlayerLogout { inferno.sweep(except = player) }
+        onPlayerLogin { unlock.syncClient(player) }
 
         onPlayerQueue(inferno_queues.enter) { gatekeeperSays(ENTER_TEXT) }
         onPlayerQueue(inferno_queues.win) { gatekeeperSays(WIN_TEXT) }
@@ -55,7 +66,7 @@ constructor(
 
     private fun ProtectedAccess.enterInferno() {
         if (!unlock.isUnlocked(player)) {
-            mes("The TzHaar will not let you in until you have given up a fire cape.")
+            mes("TzHaar-Ket-Keh will not let you in until you have given up a fire cape.")
             return
         }
         when (inferno.enter(player)) {
@@ -83,6 +94,12 @@ constructor(
     }
 
     companion object {
+        /**
+         * How far from the pit a player can jump in: the corridor ends at z 5119, five tiles south
+         * of the pit's south edge (z 5124).
+         */
+        const val PIT_RANGE = 5
+
         const val ENTER_TEXT =
             "Face TzKal-Zuk if you dare, JalYt. There is no way back but through him."
         const val WIN_TEXT =

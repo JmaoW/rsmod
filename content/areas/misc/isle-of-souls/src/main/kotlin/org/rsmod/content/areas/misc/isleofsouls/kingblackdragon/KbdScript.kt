@@ -43,7 +43,9 @@ import org.rsmod.plugin.scripts.ScriptContext
  * private lair: every team has a lair of its own.
  *
  * A player carrying the Wilderness echo orb is asked at the lever which to face: the King Black
- * Dragon, or its Echo ([EchoKingBlackDragon]) in a lair of its own. The orb is not used up.
+ * Dragon, or its Echo ([EchoKingBlackDragon]) in a lair of its own. The orb is not used up. While a
+ * teammate is in the Echo's lair, the rest of the team is offered the same choice without an orb,
+ * so they can join that fight.
  */
 class KbdScript
 @Inject
@@ -125,8 +127,17 @@ constructor(
 
     private suspend fun ProtectedAccess.pull() {
         var director: KingBlackDragon = kbd
-        if (echo_kbd_objs.orb in player.inv) {
+        val hasOrb = echo_kbd_objs.orb in player.inv
+        // A teammate already in the Echo's lair opened it for the whole team: no orb needed.
+        val teamInEcho = echo.teamInside(player)
+        if (hasOrb || teamInEcho) {
             var chooseEcho = false
+            val title =
+                if (hasOrb) {
+                    "The echo orb hums. What will you face?"
+                } else {
+                    "Your team is facing the Echo. What will you face?"
+                }
             startDialogue {
                 chooseEcho =
                     choice2(
@@ -134,7 +145,7 @@ constructor(
                         false,
                         "${EchoKbdLook.NAME}.",
                         true,
-                        title = "The echo orb hums. What will you face?",
+                        title = title,
                     )
             }
             if (chooseEcho) {

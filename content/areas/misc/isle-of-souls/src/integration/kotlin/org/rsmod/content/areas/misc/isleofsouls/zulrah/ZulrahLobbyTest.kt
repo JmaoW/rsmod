@@ -54,18 +54,10 @@ class ZulrahLobbyTest {
     private val blocked = CollisionFlag.BLOCK_WALK or CollisionFlag.LOC
 
     @Test
-    fun GameTestState.`the boat and the way out of it stand on free ground of the plaza`() =
+    fun GameTestState.`the way out of the boat stands on free ground next to it`() =
         runLobbyTest { deps ->
-            for (dz in 0 until 3) {
-                for (dx in 0 until 3) {
-                    val tile = ZulrahArena.boat.translate(dx, dz)
-                    assertEquals(
-                        0,
-                        deps.collision[tile.x, tile.z, tile.level] and blocked,
-                        "boat tile $tile is blocked",
-                    )
-                }
-            }
+            // The boat itself sits on the water's edge (its tiles are unwalkable floor since it
+            // moved to 2089,2937), so only the tile players board from and leave to must be free.
             val exit = ZulrahArena.exit
             assertEquals(0, deps.collision[exit.x, exit.z, exit.level] and blocked)
             // The exit is next to the boat, so a player who leaves stands in front of it.

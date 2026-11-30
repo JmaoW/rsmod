@@ -5,6 +5,7 @@ import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.type.editors.loc.LocEditor
 import org.rsmod.api.type.refs.loc.LocReferences
+import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.game.type.loc.LocType
 
 internal typealias pickable_locs = PickableLocs
@@ -16,6 +17,11 @@ object PickableLocs : LocReferences() {
     val fai_varrock_wheat = find("fai_varrock_wheat", 7022213377670558384)
     val fai_varrock_wheat_corner = find("fai_varrock_wheat_corner", 7022213377670558385)
     val fai_varrock_wheat_small = find("fai_varrock_wheat_small", 7022213377670558386)
+    val flax = find("flax")
+}
+
+internal object PickableObjs : ObjReferences() {
+    val flax = find("flax")
 }
 
 internal object PickableLocEditor : LocEditor() {
@@ -41,6 +47,15 @@ internal object PickableLocEditor : LocEditor() {
             param[params.game_message2] = "You don't have room for this potato."
             param[params.rewarditem] = objs.potato
             param[params.respawn_time] = 50
+        }
+
+        // Each pick takes the plant; it grows back about five seconds later.
+        edit(pickable_locs.flax) {
+            contentGroup = content.pickable_crop
+            param[params.game_message] = "You pick some flax."
+            param[params.game_message2] = "You can't carry any more flax."
+            param[params.rewarditem] = PickableObjs.flax
+            param[params.respawn_time] = 8
         }
 
         grain(pickable_locs.fai_varrock_wheat)

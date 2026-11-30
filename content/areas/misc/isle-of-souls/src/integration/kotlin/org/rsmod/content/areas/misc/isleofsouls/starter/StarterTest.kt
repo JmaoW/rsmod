@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rsmod.api.config.refs.objs
+import org.rsmod.api.config.refs.stats
+import org.rsmod.api.player.stat.stat
+import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
@@ -35,6 +38,7 @@ class StarterTest {
                 StarterScript.SHOP_KEEPER,
                 StarterScript.FURNACE,
                 StarterScript.HAMMER,
+                StarterScript.SPINNING_WHEEL,
             )) {
             allocZoneCollision(coords)
         }
@@ -56,6 +60,8 @@ class StarterTest {
             assertNotNull(locAt(StarterScript.PICKAXE_ROCKS, StarterLocs.rocks_with_pickaxe))
             assertNotNull(locAt(StarterScript.AXE_STUMP, StarterLocs.stump_with_axe))
             assertNotNull(locAt(StarterScript.FURNACE, StarterLocs.furnace))
+            // The test world has no map, so there is no scenery wheel to swap: one is placed.
+            assertNotNull(locAt(StarterScript.SPINNING_WHEEL, StarterLocs.spinning_wheel))
 
             val hammer = objRepo.findAll(StarterScript.HAMMER).single()
             assertEquals(objs.hammer.id, hammer.type)
@@ -171,5 +177,26 @@ class StarterTest {
         advance(ticks = 5)
 
         assertEquals(objs.hammer.id, objRepo.findAll(StarterScript.HAMMER).single().type)
+    }
+
+    @Test
+    fun GameTestState.`every account starts with herblore 3`() = runGameTest {
+        player.setBaseLevel(stats.herblore, 1)
+        player.setCurrentLevel(stats.herblore, 1)
+        StarterStatsScript.raiseStartingLevels(player)
+        assertEquals(3, player.statBase(stats.herblore))
+        assertEquals(3, player.stat(stats.herblore))
+
+        // A boost on top of the old level is kept; a higher level is left alone.
+        player.setBaseLevel(stats.herblore, 2)
+        player.setCurrentLevel(stats.herblore, 4)
+        StarterStatsScript.raiseStartingLevels(player)
+        assertEquals(3, player.statBase(stats.herblore))
+        assertEquals(5, player.stat(stats.herblore))
+
+        player.setBaseLevel(stats.herblore, 40)
+        player.setCurrentLevel(stats.herblore, 40)
+        StarterStatsScript.raiseStartingLevels(player)
+        assertEquals(40, player.statBase(stats.herblore))
     }
 }

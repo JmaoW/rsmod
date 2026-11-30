@@ -401,6 +401,22 @@ attach = true
 source = "Grotesque Guardians"
 item = "Black tourmaline core"
 
+# Zulrah's tanzanite fang, magic fang and serpentine visage. The generated boosted.toml has
+# "Tanzanite fang, and serpentine visage" (one line the importer did not split, so it matches
+# neither) and "Uncharged toxic trident" (in the league the magic fang drops as the finished
+# trident, at the fang's rate), so of her four uniques only the uncut onyx was boosted.
+[[boost]]
+source = "Zulrah"
+item = "Tanzanite fang"
+
+[[boost]]
+source = "Zulrah"
+item = "Serpentine visage"
+
+[[boost]]
+source = "Zulrah"
+item = "Magic fang"
+
 # The Grotesque Guardians' Morytania echo orb, which leads to the Grotesque Guardians (Echo). 1 in 10
 # is the event's rate (the cache's is 1 in 30), with one promised on the 10th kill
 # (EchoOrbPromiseScript). Not boosted. Only the type Dusk dies as (his empowered
@@ -421,3 +437,322 @@ tertiary = [
 source = "Echo Grotesque Guardians"
 npcs = ["gargboss_dawn_spawn"]
 attach = true
+
+# ---- Boosted drops the generated boosted.toml names in a way that matches no drop ----------------
+
+# The wilderness bosses' weapon upgrades and Voidwaker pieces. The league page names them as groups
+# ("Wilderness weapon upgrades", "Voidwaker pieces"), which match none of their drops.
+[[boost]]
+source = "Callisto"
+item = "Claws of Callisto"
+
+[[boost]]
+source = "Callisto"
+item = "Voidwaker hilt"
+
+[[boost]]
+source = "Artio"
+item = "Claws of Callisto"
+
+[[boost]]
+source = "Artio"
+item = "Voidwaker hilt"
+
+[[boost]]
+source = "Vet'ion"
+item = "Skull of Vet'ion"
+
+[[boost]]
+source = "Vet'ion"
+item = "Voidwaker blade"
+
+[[boost]]
+source = "Calvar'ion"
+item = "Skull of Vet'ion"
+
+[[boost]]
+source = "Calvar'ion"
+item = "Voidwaker blade"
+
+[[boost]]
+source = "Venenatis"
+item = "Fangs of Venenatis"
+
+[[boost]]
+source = "Venenatis"
+item = "Voidwaker gem"
+
+[[boost]]
+source = "Spindel"
+item = "Fangs of Venenatis"
+
+[[boost]]
+source = "Spindel"
+item = "Voidwaker gem"
+
+
+# The ward shards ("Malediction and Odium shards" on the league page).
+[[boost]]
+source = "Chaos Fanatic"
+item = "Odium shard 1"
+
+[[boost]]
+source = "Chaos Fanatic"
+item = "Malediction shard 1"
+
+[[boost]]
+source = "Crazy Archaeologist"
+item = "Odium shard 2"
+
+[[boost]]
+source = "Crazy Archaeologist"
+item = "Malediction shard 2"
+
+[[boost]]
+source = "Scorpia"
+item = "Odium shard 3"
+
+[[boost]]
+source = "Scorpia"
+item = "Malediction shard 3"
+
+
+# Vorkath's draconic visage ("Draconic and Skeletal visage": only the skeletal one matched).
+[[boost]]
+source = "Vorkath"
+item = "Draconic visage"
+
+
+# The Karuulm drakes' and wyrms' "X and y" lines, which the importer did not split.
+[[boost]]
+source = "Drake"
+item = "Drake's claw"
+
+[[boost]]
+source = "Drake"
+item = "Drake's tooth"
+
+[[boost]]
+source = "Wyrm"
+item = "Dragon sword"
+
+[[boost]]
+source = "Wyrm"
+item = "Dragon harpoon"
+
+
+# The TzHaar drops: obsidian armour ("Obsidian helmet, platebody, and legs"), "TzHaar weaponry" (the
+# league page's pictures: ket-om, ket-xil, obsidian cape, xil-ul) and the mej-tal (its source is
+# "TzHaar-Mej (monster)" there).
+[[boost]]
+source = "TzHaar-Ket"
+item = "Obsidian helmet"
+
+[[boost]]
+source = "TzHaar-Ket"
+item = "Obsidian platebody"
+
+[[boost]]
+source = "TzHaar-Ket"
+item = "Obsidian platelegs"
+
+[[boost]]
+source = "TzHaar-Ket"
+item = "Tzhaar-ket-om"
+
+[[boost]]
+source = "TzHaar-Ket"
+item = "Toktz-ket-xil"
+
+[[boost]]
+source = "TzHaar-Ket"
+item = "Obsidian cape"
+
+[[boost]]
+source = "TzHaar-Xil"
+item = "Toktz-xil-ul"
+
+[[boost]]
+source = "TzHaar-Xil"
+item = "Obsidian cape"
+
+[[boost]]
+source = "TzHaar-Mej"
+item = "Toktz-mej-tal"
+
+
+# The cave horror's black mask, which drops charged as "Black mask (10)".
+[[boost]]
+source = "Cave horror"
+item = "Black mask (10)"
+
+
+# The hellhounds' smouldering stone (the league page says "Hellhounds").
+[[boost]]
+source = "Hellhound"
+item = "Smouldering stone"
+
+
+# The cyclopes' defenders ("Bronze through rune defenders"); the dragon defender already matched.
+[[boost]]
+source = "Cyclops"
+item = "Bronze defender"
+
+[[boost]]
+source = "Cyclops"
+item = "Iron defender"
+
+[[boost]]
+source = "Cyclops"
+item = "Steel defender"
+
+[[boost]]
+source = "Cyclops"
+item = "Black defender"
+
+[[boost]]
+source = "Cyclops"
+item = "Mithril defender"
+
+[[boost]]
+source = "Cyclops"
+item = "Adamant defender"
+
+[[boost]]
+source = "Cyclops"
+item = "Rune defender"
+
+
+# The Dagannoth Kings' "non-ring unique table items" (the league page's pictures: mud battlestaff,
+# seercull, farseer helm, archer helm, ring of life). Their rings and the dragon axe already matched.
+[[boost]]
+source = "Dagannoth Prime"
+item = "Mud battlestaff"
+
+[[boost]]
+source = "Dagannoth Prime"
+item = "Farseer helm"
+
+[[boost]]
+source = "Dagannoth Supreme"
+item = "Seercull"
+
+[[boost]]
+source = "Dagannoth Supreme"
+item = "Archer helm"
+
+[[boost]]
+source = "Dagannoth Rex"
+item = "Ring of life"
+
+
+# The elder chaos druid's robes ("Elder chaos robes" on the league page).
+[[boost]]
+source = "Elder chaos druid"
+item = "Elder chaos hood"
+
+[[boost]]
+source = "Elder chaos druid"
+item = "Elder chaos top"
+
+[[boost]]
+source = "Elder chaos druid"
+item = "Elder chaos robe"
+
+
+# The Alchemical Hydra's tail, leather and claw. In the league they drop as the finished bonecrusher
+# necklace, ferocious gloves and dragon hunter lance, at the parts' rates; here the parts drop.
+[[boost]]
+source = "Alchemical Hydra"
+item = "Hydra tail"
+
+[[boost]]
+source = "Alchemical Hydra"
+item = "Hydra leather"
+
+[[boost]]
+source = "Alchemical Hydra"
+item = "Hydra's claw"
+
+
+# The Desert Treasure II bosses: Virtus robes, Soulreaper axe pieces, and their rings. In the league
+# the rings drop finished; here the vestiges drop, at the rings' rates.
+[[boost]]
+source = "Duke Sucellus"
+item = "Virtus mask"
+
+[[boost]]
+source = "Duke Sucellus"
+item = "Virtus robe top"
+
+[[boost]]
+source = "Duke Sucellus"
+item = "Virtus robe bottom"
+
+[[boost]]
+source = "The Leviathan"
+item = "Virtus mask"
+
+[[boost]]
+source = "The Leviathan"
+item = "Virtus robe top"
+
+[[boost]]
+source = "The Leviathan"
+item = "Virtus robe bottom"
+
+[[boost]]
+source = "The Whisperer"
+item = "Virtus mask"
+
+[[boost]]
+source = "The Whisperer"
+item = "Virtus robe top"
+
+[[boost]]
+source = "The Whisperer"
+item = "Virtus robe bottom"
+
+[[boost]]
+source = "Vardorvis"
+item = "Virtus mask"
+
+[[boost]]
+source = "Vardorvis"
+item = "Virtus robe top"
+
+[[boost]]
+source = "Vardorvis"
+item = "Virtus robe bottom"
+
+[[boost]]
+source = "Duke Sucellus"
+item = "Eye of the Duke"
+
+[[boost]]
+source = "The Leviathan"
+item = "Leviathan's lure"
+
+[[boost]]
+source = "The Whisperer"
+item = "Siren's staff"
+
+[[boost]]
+source = "Vardorvis"
+item = "Executioner's axe head"
+
+[[boost]]
+source = "Duke Sucellus"
+item = "Magus vestige"
+
+[[boost]]
+source = "The Leviathan"
+item = "Venator vestige"
+
+[[boost]]
+source = "The Whisperer"
+item = "Bellator vestige"
+
+[[boost]]
+source = "Vardorvis"
+item = "Ultor vestige"

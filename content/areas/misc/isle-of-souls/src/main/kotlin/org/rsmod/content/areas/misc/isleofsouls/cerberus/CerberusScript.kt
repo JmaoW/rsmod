@@ -143,17 +143,19 @@ constructor(
             return
         }
         var director: Cerberus = cerberus
-        if (cerberus_objs.echo_orb in player.inv) {
+        val hasOrb = cerberus_objs.echo_orb in player.inv
+        // A teammate already in the Echo's lair opened it for the whole team: no orb needed.
+        val teamInEcho = echo.teamInside(player)
+        if (hasOrb || teamInEcho) {
             var chooseEcho = false
+            val title =
+                if (hasOrb) {
+                    "The echo orb hums. Which Cerberus will you face?"
+                } else {
+                    "Your team is facing the Echo. Which Cerberus will you face?"
+                }
             startDialogue {
-                chooseEcho =
-                    choice2(
-                        "Cerberus.",
-                        false,
-                        "Cerberus (Echo).",
-                        true,
-                        title = "The echo orb hums. Which Cerberus will you face?",
-                    )
+                chooseEcho = choice2("Cerberus.", false, "Cerberus (Echo).", true, title = title)
             }
             if (chooseEcho) {
                 director = echo

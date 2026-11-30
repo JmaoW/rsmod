@@ -4,6 +4,18 @@ Kept while building steps 4 to 9 overnight (2026-10-20 to 21). Nothing here bloc
 entry says what was decided meanwhile. Work through them in the morning, most important first.
 The plan and what was built are in `isle_of_souls_gauntlet_plan.md`.
 
+## H. Fixes from the 2026-11-29 list
+
+1. **Hunllef death.** Part b of the death (`hunllef_death_part_b`) is on a different skeleton (1877)
+   from the Hunllef's (1879): it animates the crystals it breaks into, which is the model of the
+   `crystal_hunllef_death` / `_hm` forms. Played on the Hunllef it twisted the model. `die` now
+   transmogs into the death form after part a, then the engine's death plays part b.
+2. **Leaving restores the player.** Every way out except dying (the respawn already does it) sets
+   every stat back to its level, fills the special attack bar and run energy (`Gauntlet.refresh`).
+3. **Reward chest shards x10.** New event setting `gauntletShardMultiplier` (default 10, admin panel
+   Drops section) multiplies the chest's crystal shards (5-9 / 7-12), read when the chest is opened
+   (`GauntletRewards.withShards`). The maze's own crafting shards are unchanged.
+
 ## A. Needs your hands (cannot be done from here)
 
 1. **`./gradlew packCache` and a restart** (stop your server first). New since the last cache:

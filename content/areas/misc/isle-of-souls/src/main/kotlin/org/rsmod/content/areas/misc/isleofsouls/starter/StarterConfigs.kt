@@ -22,6 +22,13 @@ object StarterLocs : LocReferences() {
 
     /** Edgeville's furnace, the one that has the "Smelt" option. */
     val furnace = find("varrock_diary_furnace")
+
+    /**
+     * The Soul Wars spinning wheel by the flax field is only scenery (no name, no options); it is
+     * swapped for the ordinary spinning wheel, which the Crafting module spins at.
+     */
+    val spinning_wheel_prop = find("sw_spinningwheel")
+    val spinning_wheel = find("spinningwheel")
 }
 
 object StarterNpcs : NpcReferences() {

@@ -25,6 +25,9 @@ import org.rsmod.game.type.npc.NpcTypeList
  * to a player who has none (the cache's rate is 1: every kill). Tangleroot is left to the farming
  * skill's own roll as the patch is cleared. The loot goes into the pack, or under the player when
  * it is full.
+ *
+ * Teammates who were in the cave at the kill, but whose patch it is not, get the same roll at once
+ * ([giveShare]): their own patches are left alone.
  */
 class HesporiRewards
 @Inject
@@ -37,9 +40,19 @@ constructor(
     private val eventBus: EventBus,
     private val farms: Farms,
 ) {
+    /** [player] cleared their dead Hespori. */
     fun give(player: Player) {
         val echo = player.vars[hespori_varps.echo_dead] == 1
         VarPlayerIntMapSetter.set(player, hespori_varps.echo_dead, 0)
+        roll(player, echo)
+    }
+
+    /** [player] helped a teammate kill their Hespori (the Echo if [echo]): their own roll. */
+    fun giveShare(player: Player, echo: Boolean) {
+        roll(player, echo)
+    }
+
+    private fun roll(player: Player, echo: Boolean) {
         val type = if (echo) hespori_npcs.echo_boss else hespori_npcs.boss
         val table = dropTables[type] ?: return
         // The cleared Hespori stands for the source of the drops (boosts, promises, the tracker).
