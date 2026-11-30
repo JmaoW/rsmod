@@ -63,6 +63,12 @@ object ThermyArena {
     const val SIZE = 4
     val bossSpot = CoordGrid(2360, 9452, 0)
 
+    /**
+     * Where the Echo stands instead, in the middle of its pools: recorded in Leagues VI (tsps,
+     * rsprox.net 1161: every recorded Echo stood here), 2 east and 4 south of [bossSpot].
+     */
+    val echoSpot = CoordGrid(2362, 9448, 0)
+
     /** The four smoke devils of the real room, where the map's spawn list has them. */
     val devilSpots =
         listOf(
@@ -164,6 +170,10 @@ constructor(
     protected open val bossType: NpcType
         get() = thermy_npcs.boss
 
+    /** The south-west tile of the spot the boss stands on (the real map's; the instance's copy). */
+    protected open val bossSpot: CoordGrid
+        get() = ThermyArena.bossSpot
+
     /** Called when the boss appears (or comes back after a kill) in [run]'s lair. */
     protected open fun onBossSpawned(run: ThermyRun, boss: Npc) {}
 
@@ -188,7 +198,7 @@ constructor(
     override fun spawnWave(run: ThermyRun, inside: List<Player>) {
         run.dead = false
         run.engaged = false
-        val boss = spawn(run, bossType, ThermyArena.bossSpot)
+        val boss = spawn(run, bossType, bossSpot)
         run.boss = boss
         onBossSpawned(run, boss)
     }

@@ -10,6 +10,9 @@ Written 2026-11-30, after tsps (`C:\Users\Jamie\Documents\GitHub\tsps`, pulled t
   Leagues VI items with the user's OK; the prayed cap is now 7.
 - **Grotesque Guardians (Echo)**: done 2026-11-30 (section 2): all the Leagues VI timings and
   behaviour, the recorded thresholds and the recorded phase-2 damage, with the user's OK.
+- **Thermonuclear smoke devil (Echo)**: done 2026-11-30 (section 3): the Leagues VI timings,
+  pool tiles and spot, pool and prayer rules, miss chance and charge bar, with the user's OK; the
+  wiki's 50% enrage and 51 max hit kept.
 
 This doc lists what is left, **one section per boss, for one session each**. Each section says
 where tsps's facts are, which league they come from, what differs from ours, and what the user has
@@ -201,7 +204,15 @@ that the wiki's Echo Guardians pages date from Leagues V.
 
 ---
 
-## 3. Thermonuclear smoke devil (Echo)
+## 3. Thermonuclear smoke devil (Echo) (done 2026-11-30)
+
+**Done:** the user took the recorded timeline, the recorded pool tiles (and so the Echo's
+recorded spot, (2362, 9448)), the small touches (the pool's message, the charge bar, the charge
+animation every 2 ticks, the pool glow every tick), half off a pool with the right prayer, a
+quarter through its prayer and the flat 1-in-7 miss. Not taken: the enrage below 660 (ours: the
+wiki's 50%) and the 48-62 hits (ours: 25-51, special minimum 8). The recorded fight turned out
+to be the same as ours, a 4x4 boss (its pools fit a 4x4 on that spot). See
+`isle_of_souls_echo_thermy.md`, "The fight" and "Guesses and choices".
 
 **Ours:** `docs/isle_of_souls_echo_thermy.md`; `smokedevil/EchoThermy.kt`; tests `EchoThermyTest`.
 Our doc says the later league's version is a different fight ("a 3x3 boss, Thorns, other

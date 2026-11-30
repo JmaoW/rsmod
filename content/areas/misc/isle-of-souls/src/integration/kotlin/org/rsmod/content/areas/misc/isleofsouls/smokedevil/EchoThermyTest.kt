@@ -134,11 +134,18 @@ class EchoThermyTest {
         }
     }
 
-    /** Waits for the Echo to appear and raise its ring; returns the run and its boss. */
+    /** Waits for the Echo to appear and raise its pools; returns the run and its boss. */
     private fun GameTestScope.ringUp(deps: Deps, alice: Player): Pair<ThermyRun, Npc> {
         val run = checkNotNull(deps.echo.runOf(alice))
-        until("its ring rises", alice) { run.echo?.started == true }
+        until("its pools rise", alice) { run.echo?.tiles?.isNotEmpty() == true }
         return run to checkNotNull(run.boss)
+    }
+
+    private fun ThermyRun.real(spot: CoordGrid): CoordGrid = instance.region.normal[spot]
+
+    /** Stops its shots and its special for good (its cycle never comes). */
+    private fun EchoThermyFight.holdFire() {
+        cycleStart = Int.MAX_VALUE / 2
     }
 
     // Its type ---------------------------------------------------------------------------------
@@ -157,7 +164,7 @@ class EchoThermyTest {
         }
 
     @Test
-    fun `its orbs, special and ring follow the wiki`() {
+    fun `its shots, special and pools follow the recording and the wiki`() {
         val styles = (0 until EchoThermy.ORBS).map { EchoThermy.styleOf(it, null) }
         val r = EchoOrbStyle.Ranged
         val m = EchoOrbStyle.Magic
@@ -167,40 +174,78 @@ class EchoThermyTest {
             List(4) { listOf(m, r, m) }.flatten(),
             (0 until 12).map { EchoThermy.styleOf(it, mrm) },
         )
-        assertEquals(40, EchoThermy.orbDamage(40, onTile = false, prayed = true), "off a tile")
-        assertEquals(0, EchoThermy.orbDamage(40, onTile = true, prayed = true), "tile and prayer")
-        assertEquals(20, EchoThermy.orbDamage(40, onTile = true, prayed = false), "tile alone")
+        // Recorded: sets at 6, 18, 30, 42 from its spawn, a shot every 2 ticks.
+        assertEquals(
+            listOf(6, 8, 10, 18, 20, 22, 30, 32, 34, 42, 44, 46),
+            (0 until 12).map { EchoThermy.shotAt(EchoThermy.FIRST_SET_DELAY, it) },
+        )
+        val fight = EchoThermyFight(spawnedAt = 0)
+        assertEquals(54, fight.specialAt, "the special charges at 54")
+        assertEquals(3, fight.poolsAt, "the pools at 3")
+        // Recorded: a pool and the right prayer nothing; either one half; neither all of it.
+        assertEquals(0, EchoThermy.orbDamage(40, onTile = true, prayed = true), "pool and prayer")
+        assertEquals(20, EchoThermy.orbDamage(40, onTile = true, prayed = false), "pool alone")
+        assertEquals(20, EchoThermy.orbDamage(40, onTile = false, prayed = true), "prayer alone")
+        assertEquals(40, EchoThermy.orbDamage(40, onTile = false, prayed = false), "neither")
+        // Recorded: its prayer lets a quarter through; prayer penetration 60% of the rest.
+        assertEquals(25, EchoThermy.prayedThrough(0))
+        assertEquals(70, EchoThermy.prayedThrough(60))
         assertEquals(130, EchoThermy.specialDamage(0))
         assertEquals(117, EchoThermy.specialDamage(1))
         assertEquals(EchoThermy.SPECIAL_MIN, EchoThermy.specialDamage(12), "the edge")
-        val boss = ThermyArena.bossSpot
-        val ring = EchoThermy.ringTiles(boss)
-        assertEquals(12, ring.size)
-        assertEquals(12, ring.toSet().size)
-        assertTrue(ring.all { distance(boss, it) == 2 }, "one tile out from it")
+        // Recorded: the special flies 10 cycles a tile, 60 at least, landing 2-4 ticks on.
+        assertEquals(60, EchoThermy.specialFlightCycles(4))
+        assertEquals(126, EchoThermy.specialFlightCycles(12))
+        assertEquals(2, EchoThermy.specialLandingTicks(60))
+        assertEquals(4, EchoThermy.specialLandingTicks(126))
+        // Recorded: the 12 pools round the Echo on (2362, 9448).
+        val expected =
+            listOf(
+                    2368 to 9451,
+                    2368 to 9448,
+                    2360 to 9453,
+                    2362 to 9454,
+                    2365 to 9454,
+                    2367 to 9453,
+                    2360 to 9446,
+                    2362 to 9445,
+                    2367 to 9446,
+                    2365 to 9445,
+                    2359 to 9448,
+                    2359 to 9451,
+                )
+                .map { (x, z) -> CoordGrid(x, z, 0) }
+                .toSet()
+        assertEquals(expected, EchoThermy.ringTiles(ThermyArena.echoSpot).toSet())
     }
 
     // The lair ---------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`its lair is its own, and it raises 12 tiles round itself`() =
+    fun GameTestState.`its lair is its own, and its pools and shots keep the recorded times`() =
         runEchoTest { deps, alice ->
             val run = checkNotNull(deps.echo.runOf(alice))
             assertEquals(EchoThermyInstance.type, run.instance.type)
             assertNull(deps.thermy.runOf(alice))
             val (_, boss) = ringUp(deps, alice)
             assertEquals(thermy_npcs.echo_boss.id, boss.type.id)
+            assertEquals(run.real(ThermyArena.echoSpot), boss.coords, "it stands on its spot")
             val fight = checkNotNull(run.echo)
-            assertEquals(12, fight.tiles.size)
+            assertEquals(fight.spawnedAt + 3, fight.tickedAt, "the pools come 3 ticks after it")
+            assertEquals(12, fight.tiles.size, "every pool fits")
             assertTrue(fight.tiles.all { it.active })
+            until("the first shot", alice) { fight.thrown >= 1 }
+            assertEquals(fight.spawnedAt + 6, fight.tickedAt, "the first shot 6 ticks after it")
+            val orb = fight.orbs.single()
+            assertEquals(fight.tickedAt + EchoThermy.SHOT_LAND_TICKS - 1, orb.landsAt)
             assertTrue(deps.echo.leave(alice))
             assertEquals(ThermyArena.exit, alice.coords)
         }
 
-    // Its orbs ---------------------------------------------------------------------------------
+    // Its shots --------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`on a tile with the right prayer an orb does nothing and uses the tile`() =
+    fun GameTestState.`on a pool with the right prayer a shot does nothing and uses the pool`() =
         runEchoTest { deps, alice ->
             val (run, _) = ringUp(deps, alice)
             clearDevils(deps, run)
@@ -211,9 +256,9 @@ class EchoThermyTest {
             advance()
             topUp(alice)
             var lost = 0
-            until("the first orb is thrown", alice) { fight.thrown >= 1 }
-            // Only the first orb: the next would land on the used-up tile.
-            fight.nextOrbAt = Int.MAX_VALUE
+            until("the first shot is thrown", alice) { fight.thrown >= 1 }
+            // Only the first shot: the next would land on the used-up pool.
+            fight.holdFire()
             until("it lands", alice) {
                 lost += 99 - alice.hitpoints
                 fight.orbs.isEmpty()
@@ -224,59 +269,79 @@ class EchoThermyTest {
                 topUp(alice)
             }
             assertEquals(0, lost, "blocked")
-            assertFalse(tile.active, "the tile is used up")
+            assertFalse(tile.active, "the pool is used up")
         }
 
     @Test
-    fun GameTestState.`off a tile an orb hits whatever the prayer`() = runEchoTest { deps, alice ->
+    fun GameTestState.`off a pool the right prayer halves a shot`() = runEchoTest { deps, alice ->
         val (run, boss) = ringUp(deps, alice)
+        clearDevils(deps, run)
         val fight = checkNotNull(run.echo)
-        // Off the ring: beside it, and not on a tile.
+        // Off the ring: beside it, and not on a pool.
         val spot = boss.coords.translate(-4, -4)
         assertTrue(fight.tiles.none { it.coords == spot })
         alice.telejump(spot)
         alice.setVarBit(varbits.protect_from_missiles, 1)
         advance()
-        var lost = 0
         topUp(alice)
-        until("the first orb lands", alice) { fight.thrown >= 1 && fight.orbs.isEmpty() }
+        // The first set: three ranged shots.
+        val hits = ArrayList<Int>()
+        until("the first set lands", alice, timeout = 40) {
+            hits += 99 - alice.hitpoints
+            fight.thrown >= 3 && fight.orbs.isEmpty()
+        }
+        fight.holdFire()
         repeat(2) {
             advance()
-            lost = maxOf(lost, 99 - alice.hitpoints)
+            hits += 99 - alice.hitpoints
+            topUp(alice)
         }
-        assertTrue(lost >= EchoThermy.ORB_MIN, "it hits: $lost")
+        assertTrue(hits.all { it <= EchoThermy.ORB_MAX / 2 }, "halved: $hits")
+        assertTrue(hits.sum() > 0, "they hit: $hits")
     }
 
     // Its special ------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`after 12 orbs its special hits by distance and it prays the last style`() =
+    fun GameTestState.`after its sets its special hits by distance and it prays the last style`() =
         runEchoTest { deps, alice ->
             val (run, boss) = ringUp(deps, alice)
+            clearDevils(deps, run)
             val fight = checkNotNull(run.echo)
-            // Skip to the end of the cycle: every orb thrown, none in flight.
+            // Skip to the end of the cycle: every shot thrown, none in flight, the special due.
             fight.thrown = EchoThermy.ORBS
+            fight.cycleStart = fight.tickedAt - EchoThermy.SETS * EchoThermy.SET_GAP
             fight.lastStyle = HitType.Magic
             val spot = boss.coords.translate(-6, 0)
             alice.telejump(spot)
-            advance()
-            topUp(alice)
-            until("it charges", alice, timeout = 10) { fight.chargedAt >= 0 }
+            until("it charges", alice, timeout = 10) { fight.chargedFrom >= 0 }
+            val charged = fight.chargedFrom
+            assertTrue(fight.tiles.isEmpty(), "the pools go as it charges")
             val expected = EchoThermy.specialDamage(distance(boss.coords, spot))
             var worst = 0
-            until("the special lands and a new cycle starts", alice, timeout = 40) {
+            until("it prays", alice, timeout = 20) {
                 worst = maxOf(worst, 99 - alice.hitpoints)
-                fight.thrown == 0
+                fight.praying != null
             }
+            assertEquals(HitType.Magic, fight.praying, "it prays against magic now")
+            val flight = EchoThermy.specialFlightCycles(distance(boss.coords, spot))
+            assertEquals(
+                charged + EchoThermy.SPECIAL_CHARGE + EchoThermy.specialLandingTicks(flight),
+                fight.tickedAt,
+                "it prays as the special lands",
+            )
             advance(ticks = 2)
             worst = maxOf(worst, 99 - alice.hitpoints)
             assertEquals(expected, worst, "the special's damage at ${distance(boss.coords, spot)}")
-            assertEquals(HitType.Magic, fight.praying, "it prays against magic now")
-            assertEquals(12, fight.tiles.count { it.active }, "the ring is back")
+            until("the pools come back", alice, timeout = 20) { fight.tiles.isNotEmpty() }
+            assertEquals(charged + 14, fight.tickedAt, "the pools 14 ticks after the charge")
+            assertEquals(12, fight.tiles.count { it.active })
+            until("the next set", alice, timeout = 20) { fight.thrown >= 1 }
+            assertEquals(charged + 18, fight.tickedAt, "the next set 18 ticks after the charge")
         }
 
     @Test
-    fun GameTestState.`below half its hitpoints its groups follow one enraged pattern`() =
+    fun GameTestState.`below half its hitpoints its sets follow one enraged pattern`() =
         runEchoTest { deps, alice ->
             val (run, boss) = ringUp(deps, alice)
             val fight = checkNotNull(run.echo)

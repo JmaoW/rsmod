@@ -281,7 +281,10 @@ it), entered through the Colosseum tunnel with the Varlamore echo orb. See
 
 **Thermonuclear smoke devil (Echo) (built 2026-11-27, needs packCache and a real-client check):**
 the third echo boss, a new fight in the boss's lair (resonance tiles, orb cycles, a distance
-special). See `docs/isle_of_souls_echo_thermy.md`.
+special). On 2026-11-30, with the user's OK, its timings, pool tiles and spot, the pool and prayer
+rules (off a pool the right prayer halves a shot; its prayer lets a quarter through), a 1-in-7 miss
+and the charge's head bar came from tsps's Leagues VI recording (rsprox.net 1161); the wiki's 50%
+enrage and 51 max hit stay. See `docs/isle_of_souls_echo_thermy.md`.
 
 **Corrupted Hunllef (Echo) (built 2026-11-27, needs packCache and a real-client check):** the fifth
 echo boss, inside the Gauntlet: the Corrupted chest drops the Tirannwn echo orb (1 in 15), the
