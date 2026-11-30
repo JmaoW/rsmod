@@ -29,6 +29,13 @@ object StarterLocs : LocReferences() {
      */
     val spinning_wheel_prop = find("sw_spinningwheel")
     val spinning_wheel = find("spinningwheel")
+
+    /**
+     * The Soul Wars potter's wheel by the general store: a multi-loc (broken or fixed) that shows
+     * its broken, option-less form; swapped for the fixed form, a Potter's Wheel with "Use".
+     */
+    val pottery_wheel_prop = find("sw_potterywheel")
+    val pottery_wheel = find("sw_potterywheel_fixed")
 }
 
 object StarterNpcs : NpcReferences() {

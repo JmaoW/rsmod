@@ -134,7 +134,7 @@ among the loot."
 
 - A'abla (`duel_nurse1`), renamed **Nurse Milo** with a pale skin. Her skin recolour 4550 → 6705
   became 4550 → **4575** (h4 s3 l95, about #dab8a0); her other three recolours are kept. "Heal" became
-  "Collect". She stands in the Soul Wars lobby at **2213, 2841**, three tiles east of Probita.
+  "Collect". She stands in the Soul Wars lobby by the bank at **2215, 2858**, facing west, and stays on her tile (moved 2026-11-30).
 - **Ration:** 20 sharks, 4 prayer potion(4), 2 super restore(4), once per **60 minutes of playtime**
   (varp `playtime`, in ticks). A ration that isn't collected doesn't pile up: the hour restarts when
   the last one is collected (varp `isle_supplies_ration_at`). The first one is ready after the first

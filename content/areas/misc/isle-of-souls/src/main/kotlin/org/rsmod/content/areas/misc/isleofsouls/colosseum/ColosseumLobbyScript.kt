@@ -14,11 +14,13 @@ import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpcU
 import org.rsmod.content.areas.misc.isleofsouls.pets.Pets
+import org.rsmod.content.areas.misc.isleofsouls.standFacing
 import org.rsmod.content.interfaces.bank.openBank
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocShape
+import org.rsmod.game.map.Direction
 import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.npc.NpcTypeList
@@ -28,10 +30,11 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 /**
- * The way in and the lobby under the Colosseum: the arch on the isle and the stairs back up,
- * Minimus (his introduction, which opens the tunnel, and the quiver exchange), Gloria, the bank
- * chest with its Glory gate (off for the event, see [ColosseumSettings]), the scoreboard, and a
- * copy of a Shrine of Ralos for blessing Dizana's quiver.
+ * The way in and the lobby under the Colosseum: Minimus on the isle (who takes players down) and
+ * the stairs back up, Minimus in the lobby (his introduction, which opens the tunnel, and the
+ * quiver exchange), Gloria, the bank chest with its Glory gate (off for the event, see
+ * [ColosseumSettings]), the scoreboard, and a copy of a Shrine of Ralos for blessing Dizana's
+ * quiver.
  */
 class ColosseumLobbyScript
 @Inject
@@ -51,13 +54,18 @@ constructor(
     override fun ScriptContext.startup() {
         onGameStartup { placeLobby() }
 
-        onOpLoc1(colosseum_locs.entrance_outside) { telejump(ColosseumArena.lobbyArrival) }
         onOpLoc1(colosseum_locs.stairs) { telejump(ColosseumArena.isleArrival) }
         onOpLoc1(colosseum_locs.bank) { useBank() }
         onOpLoc3(colosseum_locs.bank) { mes("You have nothing to collect.") }
         onOpLoc1(colosseum_locs.scoreboard) { readScoreboard() }
 
-        onOpNpc1(colosseum_npcs.minimus_lobby) { talkToMinimus(it.npc) }
+        onOpNpc1(colosseum_npcs.minimus_lobby) {
+            if (ColosseumArena.inLobby(it.npc.coords)) {
+                talkToMinimus(it.npc)
+            } else {
+                takeDown(it.npc)
+            }
+        }
         onOpNpcU(colosseum_npcs.minimus_lobby, colosseum_objs.quiver_uncharged) {
             exchangeQuiver(it.npc)
         }
@@ -68,15 +76,10 @@ constructor(
         }
     }
 
-    /** The isle's copy of the arch, the shrine, and the lobby's people. */
+    /** Minimus on the isle, the shrine, and the lobby's people. */
     private fun placeLobby() {
-        locRepo.add(
-            ColosseumArena.isleEntrance,
-            locTypes[colosseum_locs.entrance_outside],
-            Int.MAX_VALUE,
-            LocAngle.West,
-            LocShape.CentrepieceStraight,
-        )
+        val isleMinimus = Npc(npcTypes[colosseum_npcs.minimus_lobby], ColosseumArena.isleMinimus)
+        npcRepo.add(isleMinimus.standFacing(Direction.West), Int.MAX_VALUE)
         locRepo.add(
             ColosseumArena.lobbyShrine,
             locTypes[colosseum_locs.ralos_shrine],
@@ -129,6 +132,23 @@ constructor(
     private suspend fun ProtectedAccess.minimusSays(text: String) {
         startDialogue {
             chatNpcSpecific("Minimus", npcTypes[colosseum_npcs.minimus_lobby], neutral, text)
+        }
+    }
+
+    /** Minimus on the isle (in our own words): he takes players down to the Colosseum's lobby. */
+    private suspend fun ProtectedAccess.takeDown(npc: Npc) {
+        val rank = colosseum.rankOf(player)
+        var go = false
+        startDialogue(npc) {
+            chatNpc(
+                neutral,
+                "Welcome, $rank! Looking to test your might in the great Fortis Colosseum?",
+            )
+            go = choice2("Take me to the Colosseum.", true, "Not now.", false)
+        }
+        if (go) {
+            mes("Minimus takes you down to the Colosseum.")
+            telejump(ColosseumArena.lobbyArrival)
         }
     }
 

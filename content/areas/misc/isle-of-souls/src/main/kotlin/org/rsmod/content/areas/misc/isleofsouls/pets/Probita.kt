@@ -11,8 +11,10 @@ import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onOpNpcU
+import org.rsmod.content.areas.misc.isleofsouls.standFacing
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.map.Direction
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.map.CoordGrid
@@ -39,7 +41,10 @@ constructor(
     private val npcTypes: NpcTypeList,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
-        onGameStartup { npcRepo.add(Npc(npcTypes[PetMiscNpcs.probita], SPAWN), Int.MAX_VALUE) }
+        onGameStartup {
+            val npc = Npc(npcTypes[PetMiscNpcs.probita], SPAWN).standFacing(Direction.South)
+            npcRepo.add(npc, Int.MAX_VALUE)
+        }
         onOpNpc1(PetMiscNpcs.probita) { talk(it.npc) }
         onOpNpc3(PetMiscNpcs.probita) { openInsurance() }
         onOpNpcU(PetMiscNpcs.probita) { useItemOn(it.npc, it.objType.id) }
@@ -280,8 +285,8 @@ constructor(
         }
 
     companion object {
-        /** Beside the lobby's walkway, south of the two graveyards. */
-        val SPAWN = CoordGrid(2210, 2841, 0)
+        /** In the Soul Wars lobby by the bank, facing south and staying on her tile. */
+        val SPAWN = CoordGrid(2209, 2861, 0)
 
         const val COINS = 995
 

@@ -244,7 +244,7 @@
         ' <a href="skills.html">Back to Skills</a>.</p></div>';
       return;
     }
-    document.title = skill.name + " · Isle of Souls wiki";
+    document.title = skill.name + " · The Nest RSPS wiki";
     var gen = G.skills[skill.id] || {};
     var st = state(skill);
 

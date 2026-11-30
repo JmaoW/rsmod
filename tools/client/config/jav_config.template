@@ -1,7 +1,7 @@
 title=${title}
 adverturl=http://www.runescape.com/g=oldscape/bare_advert.ws
 codebase=${codebase}
-cachedir=isleofsouls
+cachedir=thenest
 storebase=0
 initial_jar=gamepack_2506588.jar
 initial_class=client.class

@@ -1,4 +1,4 @@
-# Builds and opens the Isle of Souls admin panel (server/admin-panel).
+# Builds and opens The Nest RSPS admin panel (server/admin-panel).
 #
 #   .\admin-panel.ps1              build the panel if needed, then run it and open the page
 #   .\admin-panel.ps1 -NoBuild     run the panel as last built

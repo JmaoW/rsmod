@@ -1,0 +1,133 @@
+{
+  "about" : "Isle of Souls map editor changes (::editor in game). Removed locs are taken away first, then added ones are placed, every time the server starts.",
+  "removed" : [ {
+    "loc" : "farming_compost_bigbin_guild",
+    "id" : 34631,
+    "x" : 2211,
+    "z" : 2955,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 1
+  }, {
+    "loc" : "fountain",
+    "id" : 879,
+    "x" : 2186,
+    "z" : 2961,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
+  }, {
+    "loc" : "farming_celastrus_patch_1",
+    "id" : 34629,
+    "x" : 2198,
+    "z" : 2967,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 3
+  }, {
+    "loc" : "farming_cactus_patch_2",
+    "id" : 33761,
+    "x" : 2199,
+    "z" : 2972,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 2
+  }, {
+    "loc" : "ds2_ogre_brown_grass_1",
+    "id" : 31777,
+    "x" : 2254,
+    "z" : 2805,
+    "level" : 0,
+    "shape" : 22,
+    "angle" : 0
+  }, {
+    "loc" : "altar",
+    "id" : 409,
+    "x" : 2208,
+    "z" : 2857,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 3
+  }, {
+    "loc" : "snp_lava_crack_floor_3",
+    "id" : 40572,
+    "x" : 2287,
+    "z" : 2932,
+    "level" : 0,
+    "shape" : 22,
+    "angle" : 3
+  }, {
+    "loc" : "farming_tree_patch_6",
+    "id" : 33732,
+    "x" : 2189,
+    "z" : 2956,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
+  }, {
+    "loc" : "farming_fruit_tree_patch_6",
+    "id" : 34007,
+    "x" : 2191,
+    "z" : 2961,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
+  } ],
+  "added" : [ {
+    "loc" : "farming_compost_bigbin_guild",
+    "id" : 34631,
+    "x" : 2201,
+    "z" : 2954,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 2
+  }, {
+    "loc" : "farming_cactus_patch_2",
+    "id" : 33761,
+    "x" : 2280,
+    "z" : 2813,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 2
+  }, {
+    "loc" : "altar",
+    "id" : 409,
+    "x" : 2215,
+    "z" : 2838,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
+  }, {
+    "loc" : "farming_fruit_tree_patch_6",
+    "id" : 34007,
+    "x" : 2190,
+    "z" : 2956,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
+  }, {
+    "loc" : "fountain",
+    "id" : 879,
+    "x" : 2195,
+    "z" : 2961,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
+  }, {
+    "loc" : "farming_celastrus_patch_1",
+    "id" : 34629,
+    "x" : 2200,
+    "z" : 2967,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 3
+  }, {
+    "loc" : "farming_tree_patch_6",
+    "id" : 33732,
+    "x" : 2202,
+    "z" : 2992,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
+  } ]
+}

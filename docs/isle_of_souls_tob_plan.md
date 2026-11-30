@@ -7,7 +7,7 @@ Scoped with the user on 2026-11-18 and built the same day, all at once (the user
 | Question | Answer |
 | --- | --- |
 | Modes | Normal only. Numbers live in a per-mode table so Entry or Hard can be added later. |
-| Entrance | The real Ver Sinhaza, reached by a portal on the isle (same pattern as ToA). Real notice board party screens, entrance, retrieval chest and Rewards Chest. |
+| Entrance | The real Ver Sinhaza, reached by talking to the Mysterious Stranger on the isle (2026-11-30; it was a portal before). Real notice board party screens, entrance, retrieval chest and Rewards Chest. |
 | Party size | Up to 8, set by an event setting (`tob.partyCap`, default 8). See "Parties larger than 5". |
 | Reward items | All of them: Scythe of Vitur, Sanguinesti staff, Avernic defender, ornament kits and Lil' Zik. |
 | Loot | Same rules as ToA: wiki rates (purple 1 in 9.1 with no deaths), boosted by the relic drop multiplier (`relics.dropMultiplier`), team uniques (`tob.teamUniques`, on by default). Pet unboosted. |
@@ -98,7 +98,7 @@ New `synth.sym`, `struct.sym` and `varobj.sym` names, the league task struct edi
 
 ### Client checklist
 
-1. The portal in the Soul Wars lobby (2221, 2821) and the one back beside Ver Sinhaza's notice board (3660, 3220).
+1. The Mysterious Stranger on the isle (2291, 2900, facing west, stays on his tile), and Ver Sinhaza's own stranger outside the theatre (3673, 3223, from the world spawns) to come home.
 2. The notice board: party list rows, My party, Refresh, the panel (Apply, Accept, Decline, Kick, preferred size and level cycling), the HUD names in town.
 3. Going in: the red fade, arrival in the Maiden's room, the HUD in the theatre (names, health, the room's bar).
 4. Each barrier: the leader's "Is your party ready to fight?", the others crossing after, "You must stay and fight!".

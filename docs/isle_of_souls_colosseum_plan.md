@@ -21,7 +21,7 @@ Package `content/areas/misc/isle-of-souls/.../isleofsouls/colosseum/`:
 | File | What |
 |------|------|
 | `ColosseumConfigs.kt` | refs (npcs, locs, objs, seqs, spotanims, varps, varbits, the two screens, the reward invs, a queue), the projectile flights (`ColosseumProjAnimBuilder`) and the npc edits (`ColosseumNpcEdits`) |
-| `ColosseumArena.kt` | every tile (isle arch, lobby, arena, spawn points, pillars, gates, chest, Sol's floor), the arena template (map square 28_48) and the instance type |
+| `ColosseumArena.kt` | every tile (Minimus on the isle, lobby, arena, spawn points, pillars, gates, chest, Sol's floor), the arena template (map square 28_48) and the instance type |
 | `ColosseumSettings.kt` | the `colosseum` block of `event-settings.json` |
 | `ColosseumWaves.kt`, `ColosseumModifiers.kt`, `ColosseumLoot.kt` | what each wave sends, the 14 modifiers and their offer rules, the chest's tables |
 | `ColosseumRun.kt` | a team's run and each member's chest, Glory and hits |
@@ -86,7 +86,7 @@ singleton).
 - **Items.** Splinters charge Dizana's quiver (up to 20,000; each arrow or bolt fired uses one);
   Uncharge gives them back; the shrine blesses it for 150,000 splinters, counting its charges. An echo
   crystal on guardian boots makes echo boots. The ring of dueling's Rub and its worn "Fortis
-  Colosseum" option go to the isle's arch (Glory gate `ringGlory`, 0 for the event; the real one is
+  Colosseum" option go to Minimus on the isle (Glory gate `ringGlory`, 0 for the event; the real one is
   12,000) and use a charge; its other places say they are not on the isle.
 - **Tasks.** 1655 (ring teleport), 1664/1665/1666 (wave 1/6/12, "or later"), 1662 (bank chest),
   1670/1671 (a fanatic piece, the set), 1667/1668/1669 (20k/40k/58k Glory), 1672 (blessed quiver),
@@ -219,9 +219,8 @@ turns), and the sky javelin test now checks nothing happens before it lands.
 
 ## Client checklist (two accounts, same team)
 
-1. The arch at (2227, 2820) shows and "Enter" goes to the lobby; the stairs bring you back in front of
-   it. (The arch is a 1x2 piece of the Colosseum's wall and may look odd on its own; we said we would
-   look at that later.)
+1. Minimus at (2132, 2921) on the isle (facing west, stays on his tile) takes you down to the lobby when you talk to him (he replaced
+   the copy of the arch on 2026-11-30); the stairs bring you back in front of him.
 2. Minimus, Gloria, the guards and the shrine stand in the lobby; Minimus's first talk opens the tunnel.
 3. The tunnel's warning and its three options; both players end up in the same arena, Minimus says "A
    Rookie approaches!" and the seated Sol is above the north gate.

@@ -1,17 +1,17 @@
-; Inno Setup 6 script for the Isle of Souls launcher. build.ps1 -Installer compiles it after the
+; Inno Setup 6 script for The Nest RSPS launcher. build.ps1 -Installer compiles it after the
 ; app image is built; to compile by hand:
-;   ISCC.exe /DAppVersion=1.0.0 tools\client\installer\IsleOfSouls.iss
+;   ISCC.exe /DAppVersion=1.0.0 tools\client\installer\TheNest.iss
 ;
-; Per-user install (no admin prompt) to %LOCALAPPDATA%\Programs\Isle of Souls, Start menu entry,
+; Per-user install (no admin prompt) to %LOCALAPPDATA%\Programs\The Nest RSPS, Start menu entry,
 ; optional desktop shortcut, uninstaller. Game files, settings and the client itself live in
-; %USERPROFILE%\.isleofsouls (managed by the launcher) and are left alone on uninstall.
+; %USERPROFILE%\.thenest (managed by the launcher) and are left alone on uninstall.
 
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
-#define AppName "Isle of Souls"
-#define AppExe "Isle of Souls.exe"
-#define SourceDir "..\build\dist\Isle of Souls"
+#define AppName "The Nest RSPS"
+#define AppExe "The Nest RSPS.exe"
+#define SourceDir "..\build\dist\The Nest RSPS"
 
 [Setup]
 ; Never change AppId: it is how Windows matches upgrades and the uninstaller to this app.
@@ -26,7 +26,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\build
-OutputBaseFilename=IsleOfSouls-Setup
+OutputBaseFilename=TheNest-Setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

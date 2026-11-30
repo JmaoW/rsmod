@@ -1,4 +1,4 @@
-// Isle of Souls skill pages: the hand-written half.
+// The Nest RSPS skill pages: the hand-written half.
 //
 // The other half (level tables, where things are, league tasks) is generated from the game code into
 // skills-generated.js by tools/wiki/gen_skills.py. Re-run that after changing a skill.

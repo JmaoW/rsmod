@@ -17219,13 +17219,13 @@ window.ISLE_BOSSES_GEN = {
    ],
    "entrances": [
     {
-     "label": "Theatre of Blood portal",
-     "x": 2221,
-     "z": 2821,
+     "label": "Mysterious Stranger",
+     "x": 2291,
+     "z": 2900,
      "level": 0,
      "area": "isle",
      "areaTitle": "Isle of Souls",
-     "dir": "about 30 tiles south of the lobby"
+     "dir": "about 100 tiles north-east of the lobby"
     }
    ]
   },
@@ -17361,13 +17361,13 @@ window.ISLE_BOSSES_GEN = {
    ],
    "entrances": [
     {
-     "label": "Mount Quidamortem portal",
-     "x": 2225,
-     "z": 2821,
+     "label": "Mountain Guide",
+     "x": 2167,
+     "z": 2980,
      "level": 0,
      "area": "isle",
      "areaTitle": "Isle of Souls",
-     "dir": "about 30 tiles south-east of the lobby"
+     "dir": "about 140 tiles north of the lobby"
     }
    ]
   },
@@ -17639,13 +17639,13 @@ window.ISLE_BOSSES_GEN = {
    ],
    "entrances": [
     {
-     "label": "Arch",
-     "x": 2227,
-     "z": 2820,
+     "label": "Minimus",
+     "x": 2132,
+     "z": 2921,
      "level": 0,
      "area": "isle",
      "areaTitle": "Isle of Souls",
-     "dir": "about 30 tiles south-east of the lobby"
+     "dir": "about 110 tiles north-west of the lobby"
     }
    ],
    "echo": {
@@ -18295,10 +18295,20 @@ window.ISLE_BOSSES_GEN = {
    "z": 2808,
    "dir": "about 50 tiles south-west of the lobby"
   },
-  "colosseum_arch": {
-   "x": 2227,
-   "z": 2820,
-   "dir": "about 30 tiles south-east of the lobby"
+  "colosseum_minimus": {
+   "x": 2132,
+   "z": 2921,
+   "dir": "about 110 tiles north-west of the lobby"
+  },
+  "tob_stranger": {
+   "x": 2291,
+   "z": 2900,
+   "dir": "about 100 tiles north-east of the lobby"
+  },
+  "cox_guide": {
+   "x": 2167,
+   "z": 2980,
+   "dir": "about 140 tiles north of the lobby"
   }
  }
 };

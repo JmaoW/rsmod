@@ -1,4 +1,4 @@
-# Isle of Souls client and launcher
+# The Nest RSPS client and launcher
 
 A one-click Windows client for players: no Java install, no RSProx, no setup script. It's RuneLite 1.11.19
 (the last RuneLite build for revision 233), patched to talk to our server, behind a small launcher that can
@@ -8,12 +8,12 @@ Background, decisions and the spike results are in `docs/isle_of_souls_client_la
 
 ## What a player gets
 
-`Isle of Souls.exe` (from the zip, or later `IsleOfSouls-Setup.exe`). Each time it starts, it:
+`The Nest RSPS.exe` (from the zip, or later `TheNest-Setup.exe`). Each time it starts, it:
 
 1. Fetches `bootstrap.json` + `bootstrap.json.sig` from `updateUrl` and checks the signature against the
    public key built into the launcher. If that fails for any reason (no host yet, offline, bad signature,
    bootstrap needs a newer launcher), it uses the signed bootstrap bundled in the install.
-2. Brings `%USERPROFILE%\.isleofsouls\repository` (client jars), `plugins` and `launcher` (jav_config
+2. Brings `%USERPROFILE%\.thenest\repository` (client jars), `plugins` and `launcher` (jav_config
    template) in line with the bootstrap:
    - files whose SHA-256 already matches are kept;
    - the rest are copied from the bundle when it has the same file, or downloaded from next to the
@@ -36,13 +36,13 @@ Background, decisions and the spike results are in `docs/isle_of_souls_client_la
    - A server restart without a cache change triggers nothing.
    - Turn it off with `restartOnCacheChange=false`.
 
-Everything RuneLite writes lives in `%USERPROFILE%\.isleofsouls`: settings, plugins, the game cache and
+Everything RuneLite writes lives in `%USERPROFILE%\.thenest`: settings, plugins, the game cache and
 logs. The patched client uses that folder instead of `.runelite`, so it never touches a real RuneLite or
 RSProx install.
 
 Logs for support:
-- `.isleofsouls\logs\launcher.log`;
-- `.isleofsouls\logs\client-console.log`.
+- `.thenest\logs\launcher.log`;
+- `.thenest\logs\client-console.log`.
 
 ## Building
 
@@ -52,7 +52,7 @@ Each one is hash-checked against `runelite/runelite-1.11.19.json`. Pass `allowDo
 `client.properties` to fetch any missing jars from repo.runelite.net.
 
 ```powershell
-.\tools\client\build.ps1 -GameHost isleofsouls.duckdns.org
+.\tools\client\build.ps1 -GameHost thenest.duckdns.org
 ```
 
 Options:
@@ -65,9 +65,9 @@ Output goes to `tools\client\build\`, which git ignores:
 
 | Path | What it is |
 |---|---|
-| `dist\Isle of Souls\Isle of Souls.exe` | the app image: launcher, bundled client, Java runtime |
-| `IsleOfSouls-Windows.zip` | the same, zipped for players (about 66 MB) |
-| `IsleOfSouls-Setup.exe` | per-user installer (with `-Installer`) |
+| `dist\The Nest RSPS\The Nest RSPS.exe` | the app image: launcher, bundled client, Java runtime |
+| `TheNest-Windows.zip` | the same, zipped for players (about 66 MB) |
+| `TheNest-Setup.exe` | per-user installer (with `-Installer`) |
 | `publish\` | `bootstrap.json(.sig)` + artifacts, to upload to the update host |
 
 ### What the build tool patches

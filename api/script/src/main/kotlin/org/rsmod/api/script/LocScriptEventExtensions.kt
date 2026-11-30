@@ -5,6 +5,7 @@ import org.rsmod.api.player.events.interact.LocEvents
 import org.rsmod.api.player.events.interact.LocTContentEvents
 import org.rsmod.api.player.events.interact.LocTDefaultEvents
 import org.rsmod.api.player.events.interact.LocTEvents
+import org.rsmod.api.player.events.interact.LocUAnyEvents
 import org.rsmod.api.player.events.interact.LocUContentEvents
 import org.rsmod.api.player.events.interact.LocUDefaultEvents
 import org.rsmod.api.player.events.interact.LocUEvents
@@ -88,6 +89,12 @@ public fun ScriptContext.onOpLocU(
     type: LocType,
     action: suspend ProtectedAccess.(LocUDefaultEvents.OpType) -> Unit,
 ): Unit = onProtectedEvent(type.id, action)
+
+/** Runs when [objType] is used on any loc, before any other item-on-loc trigger. */
+public fun ScriptContext.onOpAnyLocU(
+    objType: ObjType,
+    action: suspend ProtectedAccess.(LocUAnyEvents.Op) -> Unit,
+): Unit = onProtectedEvent(objType.id, action)
 
 public fun ScriptContext.onOpLocU(
     content: ContentGroupType,

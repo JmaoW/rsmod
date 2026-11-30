@@ -133,7 +133,7 @@ Code: `content/areas/misc/isle-of-souls/src/main/kotlin/.../isleofsouls/cox/` (a
 | `CoxRaid.kt`, `CoxRaids.kt` | Raid state and lifecycle: entering, the leader's start, passages, holes and ropes, floors and level messages, points, deaths, leaving. |
 | `CoxParties.kt`, `CoxBoard.kt` | Board-only parties; the recruiting board (499) and party page (507). |
 | `CoxHud.kt` | Side panel (500, on the chat-channel tab) and points overlay (513). |
-| `CoxScript.kt` | Mount Quidamortem (portals, fence, board, entrance, bank, Xeric's talisman, ancient tablet) and inside (start button, passages, holes, ropes, steps, bank chest, energy well). |
+| `CoxScript.kt` | Mount Quidamortem (the isle's Mountain Guide at the camp by the flax field (2167, 2980), Talk-to or Travel, drops players at the guides' camp on the mountain (1278, 3559), whose own guide takes them home, 2026-11-30; fence, board, entrance, bank, Xeric's talisman, ancient tablet) and inside (start button, passages, holes, ropes, steps, bank chest, energy well). |
 | `CoxRoomRuntime.kt`, `CoxRoomDirector.kt` | The shared room runtime (template tiles, scaled spawns, exit crystals, attacks, monster driving) and the registry/director. |
 | `CoxScaling.kt` | The Wiki DPS calculator's scaling and the monsters' base figures. |
 | `CoxResources.kt` | Saplings and kindling, kindling fires, fishing and the cave snake, weeds, herb patches, gourds and geysers, tools, the bat room. |

@@ -14,8 +14,9 @@ task, normal kings only (the Echo kings wait for the shared echo work), and the 
 ## How a team gets in
 
 - The Kings' ladder down (`dagexp_bossroomladder_down_normal`, the multiloc's child without
-  "Private") stands on the field south of the plaza at **(2176, 2808)**, west of the dungeon
-  entrances; players land at (2176, 2807) when they climb back up. Move it with `DkLadder`.
+  "Private") stands at **(2309, 2904)** facing west, where the user put it with the map editor
+  (2026-11-30); players land at (2308, 2904) when they climb back up. Move it with `DkLadder`, not
+  the map editor (the editor moves only the object, not the way back).
 - "Standard" and "Slayer" both climb down into the team's lair (there is no Slayer-only lair:
   every lair is private, and the kings carry the Dagannoth task id 35 in the cache, so they count on
   a Dagannoth task wherever they die). "Peek" says how many of the team are in the lair.

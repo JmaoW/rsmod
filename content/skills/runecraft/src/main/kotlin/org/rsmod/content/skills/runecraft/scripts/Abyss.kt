@@ -57,8 +57,11 @@ class Abyss @Inject constructor(private val sites: RunecraftSites, private val s
         onOpLoc1(RunecraftLocs.soul_rift) {
             mes("The rift is silent. The Soul Altar cannot be reached from here yet.")
         }
-        // The exit that the isle adds to the essence mine and to the Astral Altar.
-        onOpLoc1(RunecraftLocs.mine_exit) { goHome() }
+        // The exit that the isle adds to the essence mine (back to Aubury, who sent the player
+        // there) and to the Astral Altar (back to the Mage).
+        onOpLoc1(RunecraftLocs.mine_exit) {
+            if (it.loc.coords == sites.mineExit) telejump(sites.auburyReturn) else goHome()
+        }
     }
 
     private fun ProtectedAccess.enterAbyss() {
@@ -72,8 +75,9 @@ class Abyss @Inject constructor(private val sites: RunecraftSites, private val s
         publish(AltarEntered(player, altar))
     }
 
+    /** Back to the lobby, in front of the Mage of Zamorak. */
     private fun ProtectedAccess.goHome() {
-        telejump(sites.home)
+        telejump(sites.mageReturn)
     }
 
     private fun ProtectedAccess.openShop(npc: Npc) {

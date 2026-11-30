@@ -178,8 +178,14 @@ public class Npc(
     public val blockWalk: BlockWalk
         get() = type.blockWalk
 
+    /**
+     * Replaces the type's wander range for this npc alone (`0` keeps it on its spawn tile), so a
+     * script can pin one spawn of a type without an `NpcEditor` edit that changes every spawn.
+     */
+    public var wanderRangeOverride: Int? = null
+
     public val wanderRange: Int
-        get() = type.wanderRange
+        get() = wanderRangeOverride ?: type.wanderRange
 
     public val defaultMode: NpcMode
         get() = type.defaultMode

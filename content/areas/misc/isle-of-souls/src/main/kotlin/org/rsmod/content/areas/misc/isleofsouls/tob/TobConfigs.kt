@@ -136,13 +136,14 @@ object TobLocs : LocReferences() {
     val vault_stairs = find("tob_treasureroom_stairsup")
     val vault_chests = (0..4).map { find("tob_treasureroom_chest_loc$it") }
     val vault_chest_open = find("tob_treasureroom_chest_open")
-
-    /** The isle's way to Ver Sinhaza: a portal in the Soul Wars lobby. */
-    val isle_portal = find("1v1arena_portal_lower")
 }
 
 object TobNpcs : NpcReferences() {
+    /** Ver Sinhaza's own Mysterious Stranger (a multi-npc that shows [stranger_talk]). */
     val stranger = find("tob_stranger")
+
+    /** The Mysterious Stranger with just Talk-to: takes players to Ver Sinhaza and back. */
+    val stranger_talk = find("tob_stranger_1op")
 }
 
 object TobObjs : ObjReferences() {

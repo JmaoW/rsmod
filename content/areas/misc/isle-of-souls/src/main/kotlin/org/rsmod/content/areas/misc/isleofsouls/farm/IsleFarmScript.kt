@@ -8,13 +8,10 @@ import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.shops.Shops
-import org.rsmod.content.skills.farming.configs.FarmingLocs
 import org.rsmod.content.skills.farming.configs.farming_npcs
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
-import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocShape
-import org.rsmod.game.type.loc.LocType
 import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.npc.NpcTypeList
@@ -36,6 +33,7 @@ constructor(
     private val npcRepo: NpcRepository,
     private val npcTypes: NpcTypeList,
     private val shops: Shops,
+    private val layout: IsleFarmLayout,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onGameStartup { place() }
@@ -43,35 +41,27 @@ constructor(
         onOpNpc3(IsleFarmNpcs.sarah) { player.openShop(it.npc) }
     }
 
+    /**
+     * Clears the ground and lays the dirt and border stones (see [IsleFarmLayout]), then puts every
+     * piece down where it stands in the layout written in [IsleFarm]. Map editor moves are put back
+     * afterwards, on the first game cycle, and the layout redraws round them.
+     */
     fun place() {
-        for (piece in IsleFarm.pieces) {
-            placeLoc(piece.type, piece.coords, piece.angle)
+        layout.reset()
+        layout.dress()
+        for (piece in layout.pieces) {
+            locRepo.add(
+                piece.coords,
+                locTypes[piece.type],
+                Int.MAX_VALUE,
+                piece.angle,
+                LocShape.CentrepieceStraight,
+            )
         }
-        placeLoc(FarmingLocs.fountain, IsleFarm.FOUNTAIN, LocAngle.West)
+
         placeNpc(farming_npcs.tool_leprechaun, IsleFarm.LEPRECHAUN)
         placeNpc(farming_npcs.gardener, IsleFarm.GARDENER)
         placeNpc(IsleFarmNpcs.sarah, IsleFarm.SARAH)
-    }
-
-    private fun placeLoc(type: LocType, coords: CoordGrid, angle: LocAngle) {
-        val unpacked = locTypes[type]
-        val (width, length) =
-            if (angle == LocAngle.North || angle == LocAngle.South)
-                unpacked.length to unpacked.width
-            else unpacked.width to unpacked.length
-        for (dx in 0 until width) {
-            for (dz in 0 until length) {
-                clearDecoration(coords.translate(dx, dz))
-            }
-        }
-        locRepo.add(coords, unpacked, Int.MAX_VALUE, angle, LocShape.CentrepieceStraight)
-    }
-
-    private fun clearDecoration(coords: CoordGrid) {
-        val decor = locRepo.findAll(coords).filter { it.shape == LocShape.GroundDecor }.toList()
-        for (loc in decor) {
-            locRepo.del(loc, Int.MAX_VALUE)
-        }
     }
 
     private fun placeNpc(type: NpcType, coords: CoordGrid) {

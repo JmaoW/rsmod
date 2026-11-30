@@ -10,6 +10,7 @@ import org.rsmod.content.skills.runecraft.configs.RunecraftNpcs
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocShape
+import org.rsmod.game.map.Direction
 import org.rsmod.game.type.loc.LocType
 import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.game.type.npc.NpcType
@@ -43,8 +44,8 @@ constructor(
     }
 
     fun spawn() {
-        npc(RunecraftNpcs.mage_of_zamorak, sites.home)
-        npc(RunecraftNpcs.aubury, sites.aubury)
+        npc(RunecraftNpcs.mage_of_zamorak, sites.home, LOBBY_FACING)
+        npc(RunecraftNpcs.aubury, sites.aubury, LOBBY_FACING)
         npc(RunecraftNpcs.dark_mage, sites.darkMage)
 
         loc(RunecraftLocs.mine_exit, sites.mineExit)
@@ -54,9 +55,14 @@ constructor(
         loc(RunecraftLocs.wrath_rift, sites.wrathRift)
     }
 
-    private fun npc(type: NpcType, coords: CoordGrid) {
+    /** With [facing], the npc faces that way and never leaves its tile. */
+    private fun npc(type: NpcType, coords: CoordGrid, facing: Direction? = null) {
         val npc = Npc(npcTypes[type], coords)
         npc.noneMode()
+        if (facing != null) {
+            npc.respawnDir = facing
+            npc.wanderRangeOverride = 0
+        }
         npcRepo.add(npc, Int.MAX_VALUE)
         logger.info { "Runecraft npc: ${npc.type.internalName} at ${coords.x}, ${coords.z}" }
     }
@@ -75,5 +81,8 @@ constructor(
     companion object {
         /** Set to `false` to stop placing the mages, portals and rifts. */
         const val ENABLED = true
+
+        /** The two mages in the Soul Wars lobby face south. */
+        val LOBBY_FACING = Direction.South
     }
 }

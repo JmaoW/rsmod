@@ -322,17 +322,23 @@ object VerSinhaza {
     /** Outside the theatre's doors. */
     val OUTSIDE = CoordGrid(3677, 3217, 0)
 
-    /** Where the isle's portal puts you: by the notice board. */
-    val ARRIVAL = CoordGrid(3664, 3216, 0)
+    /**
+     * Ver Sinhaza's own Mysterious Stranger, the way home: on his world-spawn tile, facing south
+     * and staying there (TobLobbyScript places him; the world spawn is excluded).
+     */
+    val STRANGER = CoordGrid(3673, 3223, 0)
+
+    /** Where the isle's Mysterious Stranger puts you: in front of [STRANGER] (south of him). */
+    val ARRIVAL = CoordGrid(3673, 3222, 0)
 
     fun contains(coords: CoordGrid): Boolean = coords in bounds
 }
 
 /** The isle's way to the theatre. */
 object TobIsle {
-    /** A portal in the Soul Wars lobby, west of the Colosseum's arch (moved later by the user). */
-    val PORTAL = CoordGrid(2221, 2821, 0)
+    /** The Mysterious Stranger on the isle, facing west and staying on his tile. */
+    val STRANGER = CoordGrid(2291, 2900, 0)
 
-    /** Where Ver Sinhaza's way home puts you: in front of the portal. */
-    val RETURN = CoordGrid(2221, 2820, 0)
+    /** Where Ver Sinhaza's way home puts you: in front of the stranger (west of him). */
+    val RETURN = CoordGrid(2290, 2900, 0)
 }

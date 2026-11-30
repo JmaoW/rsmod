@@ -1,4 +1,4 @@
-// Isle of Souls Relics page: the hand-written half.
+// The Nest RSPS Relics page: the hand-written half.
 //
 // The other half (point thresholds, XP and drop multipliers, relic icons, task point totals) is
 // generated from the game code and event settings into relics-generated.js by

@@ -4,6 +4,7 @@ import com.github.michaelbull.logging.InlineLogger
 import jakarta.inject.Inject
 import org.rsmod.api.config.constants
 import org.rsmod.api.player.events.interact.ApEvent
+import org.rsmod.api.player.events.interact.LocUAnyEvents
 import org.rsmod.api.player.events.interact.LocUContentEvents
 import org.rsmod.api.player.events.interact.LocUDefaultEvents
 import org.rsmod.api.player.events.interact.LocUEvents
@@ -78,6 +79,11 @@ private constructor(
         objType: UnpackedObjType,
         invSlot: Int,
     ): OpEvent? {
+        val anyLocEvent = LocUAnyEvents.Op(base, target, locType, objType, invSlot)
+        if (eventBus.contains(anyLocEvent::class.java, anyLocEvent.id)) {
+            return anyLocEvent
+        }
+
         val multiLoc = multiLoc(target, locType, player.vars)
         if (multiLoc != null) {
             val multiLocType = locTypes[multiLoc]

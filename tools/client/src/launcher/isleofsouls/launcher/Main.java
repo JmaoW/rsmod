@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * Isle of Souls launcher.
+ * The Nest RSPS launcher.
  *
  * <ol>
  *   <li>Reads the signed bootstrap from the update URL; if that fails (no host yet, offline, bad
@@ -62,8 +62,8 @@ public final class Main {
     }
 
     private Main(Properties lp, PublicKey key, Splash splash) {
-        this.appName = lp.getProperty("appName", "Isle of Souls");
-        this.home = Path.of(System.getProperty("user.home"), lp.getProperty("homeDir", ".isleofsouls"));
+        this.appName = lp.getProperty("appName", "The Nest RSPS");
+        this.home = Path.of(System.getProperty("user.home"), lp.getProperty("homeDir", ".thenest"));
         this.bundle = bundleDir();
         this.updateUrl = URI.create(lp.getProperty("updateUrl"));
         this.key = key;
@@ -80,8 +80,8 @@ public final class Main {
         } catch (Exception e) {
             throw new IllegalStateException("Launcher is missing its built-in settings", e);
         }
-        String name = lp.getProperty("appName", "Isle of Souls");
-        Path homeDir = Path.of(System.getProperty("user.home"), lp.getProperty("homeDir", ".isleofsouls"));
+        String name = lp.getProperty("appName", "The Nest RSPS");
+        Path homeDir = Path.of(System.getProperty("user.home"), lp.getProperty("homeDir", ".thenest"));
         Log.init(homeDir.resolve("logs/launcher.log"));
         Log.info("=== " + name + " launcher v" + LAUNCHER_VERSION + ", Java " + System.getProperty("java.version")
             + ", home " + homeDir);

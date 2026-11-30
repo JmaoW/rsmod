@@ -28,16 +28,15 @@ object ColosseumArena {
 
     // The isle and the lobby ---------------------------------------------------------------------
 
+    /** The way in on the isle: Minimus, facing west and staying on his tile, takes players down. */
+    val isleMinimus = CoordGrid(2132, 2921, 0)
+
     /**
-     * The entrance on the isle: a copy of the arch in Civitas illa Fortis, on the field south of
-     * the plaza among the dungeon entrances. A temporary spot; the user moves it later.
+     * Where the lobby's stairs and the ring of dueling put a player: in front of Minimus (west).
      */
-    val isleEntrance = CoordGrid(2227, 2820, 0)
+    val isleArrival = CoordGrid(2131, 2921, 0)
 
-    /** Where the lobby's stairs and the ring of dueling put a player: in front of the arch. */
-    val isleArrival = CoordGrid(2227, 2819, 0)
-
-    /** Where the arch puts you in the lobby (capture). */
+    /** Where Minimus on the isle puts you in the lobby (capture: the arch's arrival tile). */
     val lobbyArrival = CoordGrid(1799, 9506, 0)
 
     /** Where a player who dies or leaves the arena wakes up: beside Minimus (capture). */

@@ -26,16 +26,19 @@ object IsleThievingSpawns {
     ): List<Spawn> =
         tiles.mapIndexed { i, (x, z) -> Spawn(types[i % types.size], CoordGrid(x, z, level)) }
 
-    /** Men and women (Thieving 1) round the Soul Wars lobby, outside the two graveyards. */
+    /**
+     * Men and women (Thieving 1) round the Soul Wars lobby, outside the two graveyards. The second
+     * and fifth stood by the trees in the north-west; the user moved them near the bank.
+     */
     val LOBBY =
         spread(
             listOf(n.man, n.woman, n.man2, n.woman2, n.man3),
             0,
             2209 to 2840,
-            2197 to 2857,
+            2208 to 2858,
             2201 to 2842,
             2216 to 2843,
-            2203 to 2856,
+            2212 to 2858,
         )
 
     /** Guards (Thieving 40) in the broken-down building with the general store's shop keeper. */

@@ -1,6 +1,6 @@
 Source spawns: 24143
-Written:       22607  (surface 11745, underground 10862)
-Dropped:       1536
+Written:       22591  (surface 11739, underground 10852)
+Dropped:       1552
 
 == Dropped, by reason ==
 
@@ -132,10 +132,17 @@ Dropped:       1536
           id  8355 x1    spawn name 'Nylocas Vasilias'                 cache name ['Nylocas Vasilias']
           id  8369 x1    spawn name 'Verzik Vitur'                     cache name ['Verzik Vitur']
 
+     7  exclusions.txt: rect 2351 9439 2376 9459 0
+          id   498 x6    spawn name 'Smoke devil'                      cache name ['Smoke devil']
+          id   499 x1    spawn name 'Thermonuclear smoke devil'        cache name ['Thermonuclear smoke devil']
+
      6  duplicate entry in the source
           id  7074 x4    spawn name '<col=ff9040>Blasted ore</col>'    cache name ['<col=ff9040>Blasted ore</col>']
           id  1029 x1    spawn name 'Sleepwalker'                      cache name ['Sleepwalker']
           id  9233 x1    spawn name 'Mourner'                          cache name ['Mourner']
+
+     3  exclusions.txt: npc 5863
+          id  5863 x3    spawn name 'Cerberus'                         cache name ['Cerberus']
 
      2  exclusions.txt: npc 7936
           id  7936 x2    spawn name 'Revenant demon'                   cache name ['Revenant demon']
@@ -149,6 +156,12 @@ Dropped:       1536
      2  exclusions.txt: npc 7937
           id  7937 x2    spawn name 'Revenant ork'                     cache name ['Revenant ork']
 
+     2  exclusions.txt: npc 10530
+          id 10530 x2    spawn name 'Zimberfizz'                       cache name ['Zimberfizz']
+
+     2  exclusions.txt: npc 10555
+          id 10555 x2    spawn name 'Nomad'                            cache name ['Nomad']
+
      1  exclusions.txt: npc 7939
           id  7939 x1    spawn name 'Revenant knight'                  cache name ['Revenant knight']
 
@@ -158,8 +171,14 @@ Dropped:       1536
      1  exclusions.txt: npc 6611
           id  6611 x1    spawn name "Vet'ion"                          cache name ["Vet'ion"]
 
+     1  exclusions.txt: npc 2583
+          id  2583 x1    spawn name 'Dark mage'                        cache name ['Dark Mage']
+
      1  exclusions.txt: npc 8195
           id  8195 x1    spawn name 'Bryophyta'                        cache name ['Bryophyta']
+
+     1  exclusions.txt: npc 8325
+          id  8325 x1    spawn name 'Mysterious Stranger'              cache name ['Mysterious Stranger']
 
      1  exclusions.txt: near 7718 3031 9746 4
           id  7718 x1    spawn name 'Yarsul'                           cache name ['Yarsul']
@@ -211,10 +230,10 @@ Wintertodt: 28 spawns  rect=(1600,3920)-(1660,4040)
 Tempoross: 14 spawns  rect=(3000,2960)-(3060,3040)
    Gull x6, Crab x6, Trader Crewmember x2
 
-Isle of Souls (our isle): 158 spawns  rect=(2080,2770)-(2300,2980)
+Isle of Souls (our isle): 156 spawns  rect=(2080,2770)-(2300,2980)
    Butterfly x23, Squirrel x20, Sandy rocks x15, Bird x13, Pyrefiend x10, Crab x9, Rat x8, Chicken x7
 
-== Written spawns on blocked terrain: 1582 (mostly water dwellers) ==
+== Written spawns on blocked terrain: 1581 (mostly water dwellers) ==
      85  Iceberg (id 5817)
      82  Will o' the wisp (id 3483)
      80  Duck (id 1839)

@@ -8,11 +8,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.rsmod.content.areas.misc.isleofsouls.event.EventSettingsKeys
-import org.rsmod.content.areas.misc.isleofsouls.event.SettingChange
+import org.rsmod.content.areas.misc.thenest.event.EventSettingsKeys
+import org.rsmod.content.areas.misc.thenest.event.SettingChange
 
 /**
- * The Isle of Souls admin panel: a page at `http://127.0.0.1:<panelPort>/` that runs the game
+ * The Nest RSPS admin panel: a page at `http://127.0.0.1:<panelPort>/` that runs the game
  * server, edits its settings (live where the server allows it), manages teams and accounts, and
  * keeps backups. See `docs/isle_of_souls_admin_panel_plan.md`.
  *

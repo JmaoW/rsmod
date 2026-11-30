@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rsmod.api.invtx.invAdd
@@ -24,7 +25,11 @@ import org.rsmod.content.skills.farming.model.FarmingCrops
 import org.rsmod.content.skills.farming.model.PatchState
 import org.rsmod.content.skills.farming.scripts.FarmingHelpers
 import org.rsmod.content.skills.farming.scripts.FarmingScript
+import org.rsmod.game.loc.LocAngle
+import org.rsmod.game.loc.LocShape
+import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.game.type.obj.UnpackedObjType
+import org.rsmod.routefinder.collision.CollisionFlagMap
 
 class IsleFarmTest {
     class Deps
@@ -35,6 +40,8 @@ class IsleFarmTest {
         val locRepo: LocRepository,
         val tracker: LeagueTaskTracker,
         val farmingTasks: LeagueFarmingTasks,
+        val locTypes: LocTypeList,
+        val collision: CollisionFlagMap,
     )
 
     private fun GameTestState.runFarm(body: GameTestScope.(Deps) -> Unit) =
@@ -56,12 +63,39 @@ class IsleFarmTest {
     fun GameTestState.`the farm is placed in the clearing north of the arena`() = runFarm { deps ->
         deps.farm.place()
         assertNotNull(deps.locRepo.findExact(IsleFarm.HERB, FarmingLocs.herb))
-        assertNotNull(deps.locRepo.findExact(IsleFarm.TREE, FarmingLocs.tree))
+        assertNotNull(deps.locRepo.findExact(IsleFarm.FLOWER, FarmingLocs.flower))
         assertNotNull(deps.locRepo.findExact(IsleFarm.COMPOST_BIN, FarmingLocs.compost_bin))
         assertNotNull(deps.locRepo.findExact(IsleFarm.WEST_ALLOTMENT, FarmingLocs.allotment_west))
         assertNotNull(deps.locRepo.findExact(IsleFarm.FOUNTAIN, FarmingLocs.fountain))
-        val allotmentTiles = IsleFarm.pieces.count { it.type == FarmingLocs.allotment_east }
-        assertEquals(18, allotmentTiles)
+        assertEquals(18, IsleFarm.pieces.count { it.type == FarmingLocs.allotment_west })
+        assertEquals(18, IsleFarm.pieces.count { it.type == FarmingLocs.allotment_east })
+        assertNotNull(deps.locRepo.findExact(IsleFarm.TREE, FarmingLocs.tree))
+        assertNotNull(deps.locRepo.findExact(IsleFarm.CACTUS, FarmingLocs.cactus))
+        assertTrue(IsleFarm.crowdedTiles.isEmpty())
+    }
+
+    @Test
+    fun GameTestState.`every patch sits on dirt inside border stones`() = runFarm { deps ->
+        deps.farm.place()
+        val repo = deps.locRepo
+        assertNotNull(repo.findExact(IsleFarm.HERB, IsleFarmLocs.dirt))
+        assertNotNull(repo.findExact(IsleFarm.HERB.translate(1, 1), IsleFarmLocs.dirt))
+        val west = repo.findExact(IsleFarm.HERB.translate(-1, 0), IsleFarmLocs.border)
+        assertNotNull(west)
+        assertEquals(LocAngle[3], west!!.angle)
+        assertNotNull(repo.findExact(IsleFarm.HERB.translate(-1, 0), IsleFarmLocs.shadow))
+        // The inside corner of the south-east allotment's L (Falador's corner stone at 3057,3305).
+        val corner = IsleFarm.EAST_ALLOTMENT.translate(2, 2)
+        assertNotNull(repo.findExact(corner, IsleFarmLocs.border_corner))
+        // The bare outside corner gets nothing.
+        val outside = IsleFarm.HERB.translate(-1, -1)
+        assertTrue(repo.findAll(outside).none { it.shape == LocShape.GroundDecor })
+        // The compost bin is not a patch.
+        assertNull(repo.findExact(IsleFarm.COMPOST_BIN, IsleFarmLocs.dirt))
+        assertEquals(
+            IsleFarm.decorations.size,
+            IsleFarm.patchTiles.size + 2 * IsleFarm.borders.size,
+        )
     }
 
     @Test

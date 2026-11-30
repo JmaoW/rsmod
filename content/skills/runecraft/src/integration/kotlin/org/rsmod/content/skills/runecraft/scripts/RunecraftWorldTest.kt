@@ -191,8 +191,8 @@ class RunecraftWorldTest {
             player.opLoc1(portal)
             advance(ticks = 3)
 
-            check(player.coords == deps.sites.home) {
-                "Expected ${deps.sites.home}, was ${player.coords}."
+            check(player.coords == deps.sites.mageReturn) {
+                "Expected ${deps.sites.mageReturn}, was ${player.coords}."
             }
         }
 
@@ -227,6 +227,28 @@ class RunecraftWorldTest {
             "Expected ${deps.sites.mineArrival}, was ${player.coords}."
         }
     }
+
+    @Test
+    fun GameTestState.`the mine exit leads to aubury and the astral exit to the mage`() =
+        runWorldTest { deps ->
+            val sites = deps.sites
+            val type = locTypes.values.first { it.internalName == "essencemine_portal_2" }
+            for ((at, back) in
+                listOf(
+                    sites.mineExit to sites.auburyReturn,
+                    sites.astralExit to sites.mageReturn,
+                )) {
+                allocZoneCollision(at)
+                val exit = placeMapLoc(at, type)
+                player.placeAt(at.translateX(-1))
+                advance(ticks = 1)
+                player.opLoc1(exit)
+                advance(ticks = 5)
+                check(player.coords == back) { "Expected $back, was ${player.coords}." }
+            }
+            check(sites.mageReturn != sites.home) { "A player must not land on the Mage." }
+            check(sites.auburyReturn != sites.aubury) { "A player must not land on Aubury." }
+        }
 
     @Test
     fun GameTestState.`the essence rock always gives rune essence and never runs out`() =

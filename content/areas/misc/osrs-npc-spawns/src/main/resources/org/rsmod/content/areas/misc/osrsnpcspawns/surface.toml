@@ -9825,14 +9825,6 @@ npc = 'duck_noop'
 coords = '0_34_44_21_32'
 
 [[spawn]]
-npc = 'soul_wars_imp'
-coords = '0_34_44_32_42'
-
-[[spawn]]
-npc = 'soul_wars_nomad'
-coords = '0_34_44_36_41'
-
-[[spawn]]
 npc = 'mossgiant3'
 coords = '0_34_44_46_1'
 
@@ -44615,10 +44607,6 @@ coords = '0_57_50_24_12'
 [[spawn]]
 npc = 'myq4_ranged_mercenary'
 coords = '0_57_50_25_7'
-
-[[spawn]]
-npc = 'tob_stranger'
-coords = '0_57_50_25_23'
 
 [[spawn]]
 npc = 'myq4_magic_mercenary'

@@ -1,13 +1,13 @@
 <#
-  Builds the Isle of Souls client: patched RuneLite bundle + signed bootstrap, the launcher,
-  a trimmed Java runtime, the "Isle of Souls.exe" app image, and a zip of it.
+  Builds The Nest RSPS client: patched RuneLite bundle + signed bootstrap, the launcher,
+  a trimmed Java runtime, the "The Nest RSPS.exe" app image, and a zip of it.
 
     .\tools\client\build.ps1                                  # uses tools\client\client.properties
-    .\tools\client\build.ps1 -GameHost isleofsouls.duckdns.org -UpdateUrl http://isleofsouls.duckdns.org/client/bootstrap.json
+    .\tools\client\build.ps1 -GameHost thenest.duckdns.org -UpdateUrl http://thenest.duckdns.org/client/bootstrap.json
 
   Output (tools\client\build\):
-    dist\Isle of Souls\        the app image (run "Isle of Souls.exe")
-    IsleOfSouls-Windows.zip    the same, zipped, for players
+    dist\The Nest RSPS\        the app image (run "The Nest RSPS.exe")
+    TheNest-Windows.zip    the same, zipped, for players
     publish\                   bootstrap.json(.sig) + artifacts to upload to the update host later
 
   Needs a JDK 21+ (jlink and jpackage). Found from -Jdk, JAVA_HOME, or Gradle's JDK 21 download.
@@ -124,7 +124,7 @@ Invoke-Checked (Join-Path $jdkHome 'bin\jpackage.exe') $jpArgs
 
 if (-not $SkipZip) {
     Write-Host '== Zipping'
-    $zip = Join-Path $build 'IsleOfSouls-Windows.zip'
+    $zip = Join-Path $build 'TheNest-Windows.zip'
     if (Test-Path $zip) { Remove-Item -Force $zip }
     Compress-Archive -Path (Join-Path $dist $appName) -DestinationPath $zip -CompressionLevel Optimal
     Write-Host ("   {0} ({1:N0} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
@@ -137,8 +137,8 @@ if ($Installer) {
     if (-not $iscc) {
         Write-Warning 'Inno Setup 6 (ISCC.exe) not found; skipped the installer. Install it from https://jrsoftware.org/isdl.php or set $env:ISCC.'
     } else {
-        Invoke-Checked $iscc @("/DAppVersion=$AppVersion", (Join-Path $tool 'installer\IsleOfSouls.iss'))
-        Write-Host "   $(Join-Path $build 'IsleOfSouls-Setup.exe')"
+        Invoke-Checked $iscc @("/DAppVersion=$AppVersion", (Join-Path $tool 'installer\TheNest.iss'))
+        Write-Host "   $(Join-Path $build 'TheNest-Setup.exe')"
     }
 }
 Write-Host "Done. App: $(Join-Path $dist $appName)\$appName.exe"

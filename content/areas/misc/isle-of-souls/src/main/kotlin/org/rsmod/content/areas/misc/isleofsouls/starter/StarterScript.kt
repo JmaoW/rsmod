@@ -19,6 +19,7 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocShape
+import org.rsmod.game.map.Direction
 import org.rsmod.game.obj.Obj
 import org.rsmod.game.obj.ObjEntity
 import org.rsmod.game.obj.ObjScope
@@ -61,8 +62,9 @@ constructor(
         placeLoc(StarterLocs.stump_with_axe, AXE_STUMP, TOOL_ANGLE)
         placeLoc(StarterLocs.furnace, FURNACE, FURNACE_ANGLE)
         placeSpinningWheel()
+        placePotteryWheel()
         placeNpc(StarterNpcs.gerrant, GERRANT)
-        placeNpc(StarterNpcs.shop_keeper, SHOP_KEEPER)
+        placeNpc(StarterNpcs.shop_keeper, SHOP_KEEPER, SHOP_KEEPER_FACING)
         placeHammer()
     }
 
@@ -76,12 +78,28 @@ constructor(
         }
     }
 
+    /**
+     * Fixes the Soul Wars potter's wheel beside the shop keeper: the map's wheel is a multi-loc
+     * that shows its broken, option-less form, so it is swapped for the fixed one (a Potter's Wheel
+     * with "Use", which the Crafting module shapes clay at).
+     */
+    private fun placePotteryWheel() {
+        val prop = locRepo.findExact(POTTERY_WHEEL, StarterLocs.pottery_wheel_prop)
+        if (prop != null) {
+            locRepo.change(prop, StarterLocs.pottery_wheel, Int.MAX_VALUE)
+        } else {
+            placeLoc(StarterLocs.pottery_wheel, POTTERY_WHEEL, LocAngle.West)
+        }
+    }
+
     private fun placeLoc(type: LocType, coords: CoordGrid, angle: LocAngle) {
         locRepo.add(coords, type, Int.MAX_VALUE, angle, LocShape.CentrepieceStraight)
     }
 
-    private fun placeNpc(type: NpcType, coords: CoordGrid) {
-        npcRepo.add(Npc(npcTypes[type], coords), Int.MAX_VALUE)
+    private fun placeNpc(type: NpcType, coords: CoordGrid, facing: Direction? = null) {
+        val npc = Npc(npcTypes[type], coords)
+        facing?.let { npc.respawnDir = it }
+        npcRepo.add(npc, Int.MAX_VALUE)
     }
 
     /**
@@ -142,8 +160,12 @@ constructor(
         /** Gerrant stands in the fishing area. */
         val GERRANT = CoordGrid(2088, 2894, 0)
 
-        /** The general store's shop keeper, in the crafting area. */
+        /** The general store's shop keeper, in the crafting area, facing north. */
         val SHOP_KEEPER = CoordGrid(2162, 2805, 0)
+        val SHOP_KEEPER_FACING = Direction.North
+
+        /** The Soul Wars potter's wheel beside the shop keeper (the map's, angle 0). */
+        val POTTERY_WHEEL = CoordGrid(2163, 2805, 0)
 
         /** The spinning wheel beside the flax field (the map's Soul Wars prop). */
         val SPINNING_WHEEL = CoordGrid(2170, 2982, 0)

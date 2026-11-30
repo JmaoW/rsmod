@@ -32,6 +32,6 @@ tasks.named<CreateStartScripts>("startScripts") {
 }
 
 tasks.named<JavaExec>("run") {
-    description = "Runs the Isle of Souls admin panel"
+    description = "Runs The Nest RSPS admin panel"
     workingDir = rootProject.projectDir
 }

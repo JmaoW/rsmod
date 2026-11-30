@@ -1,6 +1,6 @@
 "use strict";
 
-// The Isle of Souls admin panel page. Talks only to the panel's own /api/ calls.
+// The Nest RSPS admin panel page. Talks only to the panel's own /api/ calls.
 
 let csrf = null;
 let overview = null;

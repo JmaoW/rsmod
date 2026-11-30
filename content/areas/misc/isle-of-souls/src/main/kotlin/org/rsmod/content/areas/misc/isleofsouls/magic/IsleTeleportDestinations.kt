@@ -35,8 +35,8 @@ class IsleTeleportDestinations @Inject constructor(private val sites: RunecraftS
     private val redGraveyard = fixed(2214, 2850)
     private val fightCaves = fixed(2208, 2858)
     private val miningGuild = fixed(3019, 9739)
-    private val mageOfZamorak = Place { sites.home }
-    private val aubury = Place { sites.aubury }
+    private val mageOfZamorak = Place { sites.mageReturn }
+    private val aubury = Place { sites.auburyReturn }
     private val essenceMine = Place { sites.mineArrival }
     private val abyss = Place { sites.abyssArrival }
 

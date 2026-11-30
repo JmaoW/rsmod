@@ -123,6 +123,39 @@ only a restart. Facts below are from the cache (`tools/dungeons`).
   lists three older problems that come from entrances the user moved (Taverley, Varrock, Slayer Tower
   Basement), which it treats as sitting on blocked ground.
 
+## Entrances moved round the isle (2026-11-30)
+
+The user moved 12 entrances with the map editor, plus the Dagannoth Kings' ladder and the Vorkath
+boat. The editor moves only the object, so each way out still led to the old spot. Their
+coordinates now live in code again (`Dungeon`, `DkLadder`, `VorkathBoat`), and their entries are
+gone from `map-edits.json`. Each new `front` is a walkable tile on an open side of the entrance
+(approach flags turned by the angle), checked with `collision.py`:
+
+| Entrance | Where, facing | Way out lands on |
+|---|---|---|
+| Edgeville trapdoor | 2254,2805 south | 2254,2804 |
+| Revenant Caves | 2258,2910 north | 2257,2912 |
+| Stronghold Slayer Cave | 2298,2873 west | 2299,2872 |
+| Kraken Cove | 2126,2838 west | 2127,2837 |
+| Smoke Devil Dungeon | 2228,2976 west | 2229,2975 |
+| Forthos | 2261,2885 south | 2262,2885 (east; south is blocked) |
+| Crash Site Cavern | 2179,2872 north | 2178,2873 |
+| Fremennik Slayer Dungeon | 2147,2951 east | 2148,2953 |
+| Kalphite Lair | 2287,2800 west | 2287,2799 |
+| Lizardman Caves | 2293,2917 south | 2292,2918 (west; north is a lava pillar) |
+| God Wars Dungeon | 2288,2887 west | 2287,2889 (west; south is cliff) |
+| Karuulm elevator | controls 2287,2933 south, platform centre 2287,2932 | 2287,2932 |
+| Dagannoth Kings' ladder | 2309,2904 west | 2308,2904 |
+| Vorkath boat | 2322,2863 west | 2324,2865 (the shore north of it) |
+
+The Karuulm elevator is in the Soul Wars red team's boss area, built round the platform centre the
+user placed. The whole 17-piece layout was turned a quarter clockwise to match how the user turned
+that tile, so the controls are on the north edge and the platform opens south. `audit.py` reports
+the red-side entrances as not reachable from the lobby only because its flood can't pass the Soul Wars
+barriers (the server lets players through them); a flood from the red side reaches every front.
+Taverley, Varrock, Catacombs and the Slayer Tower Basement were moved earlier in code and were
+left as they are.
+
 ## Built so far (round 5, 2026-10-12): Karuulm, God Wars and the Lizardman Caves
 
 Three more rows in the `Dungeon` table (21 now): keys `lizardman karuulm godwars`. **Needs a restart, plus

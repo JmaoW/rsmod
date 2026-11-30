@@ -7,7 +7,7 @@ import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
-import org.rsmod.api.repo.loc.LocRepository
+import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onIfOverlayButton
@@ -16,13 +16,14 @@ import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpLoc1
+import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.type.refs.varbit.VarBitReferences
 import org.rsmod.content.interfaces.bank.BankAccess
+import org.rsmod.game.entity.Npc
 import org.rsmod.game.loc.BoundLocInfo
-import org.rsmod.game.loc.LocAngle
-import org.rsmod.game.loc.LocShape
-import org.rsmod.game.type.loc.LocTypeList
+import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
@@ -31,7 +32,7 @@ import org.rsmod.routefinder.collision.CollisionFlagMap
 import org.rsmod.routefinder.flag.CollisionFlag
 
 /**
- * Mount Quidamortem and the ways round the raid: the isle's portal there and back, the fence that
+ * Mount Quidamortem and the ways round the raid: the Mountain Guide there and back, the fence that
  * keeps the mountain apart from the rest of Kebos, Xeric's talisman, the recruiting board, the
  * entrance, and inside the raid the start button, passages, holes, ropes, steps and the bank chest.
  */
@@ -42,19 +43,20 @@ constructor(
     private val parties: CoxParties,
     private val raids: CoxRaids,
     private val hud: CoxHud,
-    private val locRepo: LocRepository,
-    private val locTypes: LocTypeList,
+    private val npcRepo: NpcRepository,
+    private val npcTypes: NpcTypeList,
     private val objTypes: ObjTypeList,
     private val collision: CollisionFlagMap,
     private val bankAccess: BankAccess,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onGameStartup {
-            placePortals()
+            placeGuides()
             fence()
         }
-        onOpLoc1(cox_locs.portal) { portal(it.loc.coords) }
-        onOpLoc1(cox_locs.portal_back) { portal(it.loc.coords) }
+        onOpNpc1(cox_npcs.mountain_guide) { talkToGuide(it.npc) }
+        onOpNpc3(cox_npcs.mountain_guide) { travel(it.npc.coords) }
+        onOpNpc1(cox_npcs.mountain_guide_temple) { talkToGuide(it.npc) }
 
         onOpLoc1(cox_locs.recruiting_board) { board.openBoard(player) }
         onIfPauseButton(cox_components.list_buttons) { board.clickBoard(player, comsub) }
@@ -114,20 +116,12 @@ constructor(
     // The isle and the mountain
     // ---------------------------------------------------------------------------------------------
 
-    private fun placePortals() {
-        for ((tile, type) in
-            listOf(
-                CoxMountain.ISLE_PORTAL to cox_locs.portal,
-                CoxMountain.MOUNTAIN_PORTAL to cox_locs.portal_back,
-            )) {
-            locRepo.add(
-                tile,
-                locTypes[type],
-                duration = Int.MAX_VALUE,
-                angle = LocAngle.South,
-                shape = LocShape.CentrepieceStraight,
-            )
-        }
+    /**
+     * The Mountain Guide on the isle. The way back is the world spawns' guide at the camp on the
+     * mountain, where this one drops players ([CoxMountain.ARRIVAL]).
+     */
+    private fun placeGuides() {
+        npcRepo.add(Npc(npcTypes[cox_npcs.mountain_guide], CoxMountain.ISLE_GUIDE), Int.MAX_VALUE)
     }
 
     /** Blocks the mountain's paths down into Kebos: one row the flood-fill showed seals it. */
@@ -137,13 +131,39 @@ constructor(
         }
     }
 
-    private fun ProtectedAccess.portal(at: CoordGrid) {
-        when (at) {
-            CoxMountain.ISLE_PORTAL -> {
-                mes("You step through the portal to Mount Quidamortem.")
-                telejump(CoxMountain.ARRIVAL)
+    /**
+     * The guide's talk (in our own words): up to Mount Quidamortem from anywhere but the mountain,
+     * and back down to the isle from it. The world spawns' guide on the mountain shows the
+     * Talk-to-only form, so it takes players home too.
+     */
+    private suspend fun ProtectedAccess.talkToGuide(npc: Npc) {
+        val onMountain = CoxMountain.contains(npc.coords)
+        var go = false
+        startDialogue(npc) {
+            if (onMountain) {
+                chatNpc(neutral, "Had enough of the mountain air? I can lead you back to the isle.")
+                go = choice2("Take me back to the isle.", true, "Not yet.", false)
+            } else {
+                chatNpc(
+                    neutral,
+                    "Hello there. I lead folk up Mount Quidamortem, where Xeric's old chambers " +
+                        "lie beneath the rock. Fancy the climb?",
+                )
+                go = choice2("Take me to Mount Quidamortem.", true, "Not now.", false)
             }
-            CoxMountain.MOUNTAIN_PORTAL -> telejump(CoxMountain.ISLE_RETURN)
+        }
+        if (go) {
+            travel(npc.coords)
+        }
+    }
+
+    private fun ProtectedAccess.travel(from: CoordGrid) {
+        if (CoxMountain.contains(from)) {
+            mes("The guide leads you back to the isle.")
+            telejump(CoxMountain.ISLE_RETURN)
+        } else {
+            mes("The guide leads you up Mount Quidamortem.")
+            telejump(CoxMountain.ARRIVAL)
         }
     }
 
@@ -305,13 +325,23 @@ constructor(
 
 /** Mount Quidamortem's tiles (picked off the cache map with the census tools). */
 object CoxMountain {
-    /** The isle's portal: in the Soul Wars lobby, east of the Theatre of Blood's. */
-    val ISLE_PORTAL = CoordGrid(2225, 2821, 0)
-    val ISLE_RETURN = CoordGrid(2225, 2820, 0)
+    /** The isle's Mountain Guide, at the little camp by the flax field. Players come home south. */
+    val ISLE_GUIDE = CoordGrid(2167, 2980, 0)
+    val ISLE_RETURN = CoordGrid(2167, 2979, 0)
 
-    /** The mountain's portal back, by the recruiting boards. */
-    val MOUNTAIN_PORTAL = CoordGrid(1240, 3559, 0)
-    val ARRIVAL = CoordGrid(1240, 3558, 0)
+    /**
+     * Where the guide drops players on the mountain: the little camp of the world spawns' Mountain
+     * Guide (at [TEMPLE_GUIDE]), who takes them home.
+     */
+    val ARRIVAL = CoordGrid(1278, 3559, 0)
+    val TEMPLE_GUIDE = CoordGrid(1276, 3559, 0)
+
+    /** A box round the mountain, north of the fence: guides in it take players home. */
+    private val MOUNTAIN_X = 1180..1320
+    private val MOUNTAIN_Z = 3533..3650
+
+    fun contains(coords: CoordGrid): Boolean =
+        coords.level == 0 && coords.x in MOUNTAIN_X && coords.z in MOUNTAIN_Z
 
     /** Xeric's Honour, on the mountain. */
     val HONOUR = CoordGrid(1254, 3559, 0)

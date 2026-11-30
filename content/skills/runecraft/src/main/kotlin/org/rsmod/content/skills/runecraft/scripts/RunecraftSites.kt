@@ -16,14 +16,26 @@ import org.rsmod.routefinder.flag.CollisionFlag
 class RunecraftSites @Inject constructor(private val collision: CollisionFlagMap) {
     private val taken = HashSet<Long>()
 
-    /** Where the Mage of Zamorak stands, and where everything in runecraft sends a player back. */
-    val home: CoordGrid by lazy { claim(MAGE_ANCHOR) }
+    /**
+     * Where the Mage of Zamorak stands. A tile the user picked in the Soul Wars lobby, used as it
+     * is (no free-tile search). Players come back to [mageReturn], in front of him.
+     */
+    val home: CoordGrid by lazy { reserve(MAGE_TILE) }
 
-    /** Aubury, who teleports players to the essence mine. */
+    /** Aubury, who teleports players to the essence mine: a tile the user picked, as [home]. */
     val aubury: CoordGrid by lazy {
         home
-        claim(AUBURY_ANCHOR)
+        reserve(AUBURY_TILE)
     }
+
+    /**
+     * Where a player comes back from the Abyss and the altars: the tile in front of the Mage of
+     * Zamorak (he faces south), not his own tile.
+     */
+    val mageReturn: CoordGrid = MAGE_TILE.translateZ(-1)
+
+    /** Where a player comes back from the essence mine: the tile in front of Aubury. */
+    val auburyReturn: CoordGrid = AUBURY_TILE.translateZ(-1)
 
     /** Where the Dark Mage floats in the middle of the Abyss. */
     val darkMage: CoordGrid by lazy { claim(DARK_MAGE_ANCHOR) }
@@ -57,6 +69,11 @@ class RunecraftSites @Inject constructor(private val collision: CollisionFlagMap
     private fun claim(anchor: CoordGrid): CoordGrid =
         nearestFree(anchor, SEARCH_RADIUS, reserve = true)
 
+    private fun reserve(tile: CoordGrid): CoordGrid {
+        taken += key(tile)
+        return tile
+    }
+
     private fun nearestFree(anchor: CoordGrid, radius: Int, reserve: Boolean): CoordGrid {
         val candidates = ArrayList<CoordGrid>()
         for (x in anchor.x - radius..anchor.x + radius) {
@@ -86,9 +103,9 @@ class RunecraftSites @Inject constructor(private val collision: CollisionFlagMap
         (coords.x.toLong() shl 32) or (coords.z.toLong() shl 2) or coords.level.toLong()
 
     companion object {
-        /** Just outside the Soul Wars lobby's fenced graveyards. */
-        private val MAGE_ANCHOR = CoordGrid(2210, 2862, 0)
-        private val AUBURY_ANCHOR = CoordGrid(2214, 2862, 0)
+        /** In the Soul Wars lobby, facing south (see [RunecraftSpawns]). Picked by the user. */
+        private val MAGE_TILE = CoordGrid(2213, 2845, 0)
+        private val AUBURY_TILE = CoordGrid(2207, 2845, 0)
 
         /** The middle of the Abyss' inner ring. */
         private val DARK_MAGE_ANCHOR = CoordGrid(3039, 4833, 0)

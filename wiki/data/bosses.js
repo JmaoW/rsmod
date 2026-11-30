@@ -1,4 +1,4 @@
-// Isle of Souls boss pages: the hand-written half.
+// The Nest RSPS boss pages: the hand-written half.
 //
 // The other half (stats, drop tables with league rates, collection log, where each entrance is,
 // waves, league tasks) is generated from the game code into bosses-generated.js by
@@ -579,7 +579,7 @@ window.ISLE_BOSSES = {
         "The Theatre of Blood (Normal mode) in a copy of its own for your party: the Maiden of Sugadinti, the Pestilent Bloat, the Nylocas, Sotetseg, Xarpus and Verzik Vitur, then the vault. Every run is all six rooms."
       ],
       getThere: [
-        "A portal in the Soul Wars lobby takes you to the real Ver Sinhaza, with its bank. The portal beside the notice board brings you back.",
+        "The Mysterious Stranger, {dir:tob_stranger}, takes you to the real Ver Sinhaza, with its bank. The stranger outside the theatre brings you back.",
         "Make or join a party at the notice board (up to <b>{tobCap}</b> players, not only your league team), then go in through the theatre's entrance together."
       ],
       team: [
@@ -622,7 +622,7 @@ window.ISLE_BOSSES = {
         "The Chambers of Xeric on the real Mount Quidamortem, in a copy of its own for your party. Normal raids get a random layout from the main game's patterns: two floors of combat rooms, puzzles, scavengers and resource rooms, then the Great Olm. Challenge Mode is the fixed three-floor layout with every room."
       ],
       getThere: [
-        "A portal in the Soul Wars lobby, beside the Theatre of Blood's, takes you to Mount Quidamortem; the portal there brings you back. Xeric's talisman's <i>Xeric's Honour</i> lands there too, once you've read the ancient tablet from the raid.",
+        "The Mountain Guide at the little camp by the flax field, {dir:cox_guide}, takes you to the guides' camp on Mount Quidamortem (Talk-to or Travel); the guide there brings you back. Xeric's talisman's <i>Xeric's Honour</i> lands there too, once you've read the ancient tablet from the raid.",
         "The way down the mountain is fenced off for the event.",
         "Make a party at the recruiting board (up to <b>{coxCap}</b> players, not only your league team) and go in through the entrance. The leader starts the raid from the side panel."
       ],
@@ -707,7 +707,7 @@ window.ISLE_BOSSES = {
         "The Fortis Colosseum for your team: twelve waves from the wiki with all 14 modifiers, ending with Sol Heredit. Loot builds up in a chest each wave."
       ],
       getThere: [
-        "A copy of the city's arch, {dir:colosseum_arch}, takes you to the real lobby under the Colosseum; its stairs bring you back. The ring of dueling's <i>Fortis Colosseum</i> goes there too.",
+        "Minimus, {dir:colosseum_minimus}, takes you to the real lobby under the Colosseum; its stairs bring you back. The ring of dueling's <i>Fortis Colosseum</i> goes there too.",
         "Speak to Minimus once to open the tunnel. The tunnel puts your team in its own copy of the arena."
       ],
       team: [

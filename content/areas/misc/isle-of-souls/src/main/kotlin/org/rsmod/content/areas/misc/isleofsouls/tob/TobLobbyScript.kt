@@ -6,7 +6,7 @@ import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.repo.loc.LocRepository
+import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.script.onApLoc1
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onGameStartup
@@ -15,22 +15,24 @@ import org.rsmod.api.script.onIfPauseButton
 import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
+import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.type.refs.loc.LocReferences
+import org.rsmod.content.areas.misc.isleofsouls.standFacing
 import org.rsmod.content.interfaces.bank.BankAccess
+import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
-import org.rsmod.game.loc.LocAngle
-import org.rsmod.game.loc.LocShape
-import org.rsmod.game.type.loc.LocTypeList
+import org.rsmod.game.map.Direction
+import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 /**
- * Ver Sinhaza and the theatre's doors: the isle's portal there and back, the notice board and its
- * party screens, the way in, the bank, the party HUD while a player is in town, and inside the
+ * Ver Sinhaza and the theatre's doors: the Mysterious Stranger there and back, the notice board and
+ * its party screens, the way in, the bank, the party HUD while a player is in town, and inside the
  * theatre the barriers, passages, Vyre Orators and the escape crystal, and what happens when a
  * player dies or logs out.
  */
@@ -42,8 +44,8 @@ constructor(
     private val parties: TobParties,
     private val hud: TobHud,
     private val players: PlayerList,
-    private val locRepo: LocRepository,
-    private val locTypes: LocTypeList,
+    private val npcRepo: NpcRepository,
+    private val npcTypes: NpcTypeList,
     private val objTypes: ObjTypeList,
     private val bankAccess: BankAccess,
 ) : PluginScript() {
@@ -51,8 +53,10 @@ constructor(
     private val inTown = HashMap<Int, String>()
 
     override fun ScriptContext.startup() {
-        onGameStartup { placePortals() }
-        onOpLoc1(tob_locs.isle_portal) { portal(it.loc.coords) }
+        onGameStartup { placeStranger() }
+        onOpNpc1(tob_npcs.stranger_talk) { talkToStranger(it.npc) }
+        // The theatre's own stranger is a multi-npc: its ops reach the server on the base type.
+        onOpNpc1(tob_npcs.stranger) { talkToStranger(it.npc) }
 
         onOpLoc1(tob_locs.notice_board) { board.openList(player) }
         onIfPauseButton(tob_components.party_list_buttons) { board.clickList(player, comsub) }
@@ -102,23 +106,49 @@ constructor(
     // The isle and Ver Sinhaza
     // ----------------------------------------------------------------------------------------
 
-    private fun placePortals() {
-        for (tile in listOf(TobIsle.PORTAL, VER_SINHAZA_PORTAL)) {
-            locRepo.add(
-                tile,
-                locTypes[tob_locs.isle_portal],
-                duration = Int.MAX_VALUE,
-                angle = LocAngle.South,
-                shape = LocShape.CentrepieceStraight,
-            )
-        }
+    /**
+     * The Mysterious Stranger on the isle, and Ver Sinhaza's own stranger outside the theatre who
+     * is the way home. Both are pinned to their tiles. The town one replaces the world spawn (which
+     * is excluded) so he stays put; it is the multi-npc [tob_npcs.stranger] as in the cache, whose
+     * varbit (`tobquest_stranger_op`) the server never sets, so it shows the Talk-to form.
+     */
+    private fun placeStranger() {
+        val isle =
+            Npc(npcTypes[tob_npcs.stranger_talk], TobIsle.STRANGER).standFacing(Direction.West)
+        npcRepo.add(isle, Int.MAX_VALUE)
+        val town =
+            Npc(npcTypes[tob_npcs.stranger], VerSinhaza.STRANGER).standFacing(Direction.South)
+        npcRepo.add(town, Int.MAX_VALUE)
     }
 
-    private fun ProtectedAccess.portal(at: CoordGrid) {
-        if (at == VER_SINHAZA_PORTAL) {
+    /**
+     * The stranger (in our own words) offers the way across: to Ver Sinhaza from anywhere but the
+     * town, and back to the isle from the town.
+     */
+    private suspend fun ProtectedAccess.talkToStranger(npc: Npc) {
+        val inTown = VerSinhaza.contains(npc.coords)
+        var go = false
+        startDialogue(npc) {
+            if (inTown) {
+                chatNpc(neutral, "Leaving so soon? The Theatre will still be here, waiting.")
+                go = choice2("Take me back to the isle.", true, "Not yet.", false)
+            } else {
+                chatNpc(
+                    neutral,
+                    "The Theatre of Blood opens its doors in Ver Sinhaza. Those who wish to " +
+                        "test themselves against Verzik gather there.",
+                )
+                go = choice2("Take me to Ver Sinhaza.", true, "Not now.", false)
+            }
+        }
+        if (!go) {
+            return
+        }
+        if (inTown) {
+            mes("The stranger takes you back to the isle.")
             telejump(TobIsle.RETURN)
-        } else if (at == TobIsle.PORTAL) {
-            mes("You step through the portal to Ver Sinhaza.")
+        } else {
+            mes("The stranger takes you to Ver Sinhaza.")
             telejump(VerSinhaza.ARRIVAL)
         }
     }
@@ -340,9 +370,6 @@ constructor(
     }
 
     private companion object {
-        /** The way home from Ver Sinhaza: a portal beside the notice board. */
-        val VER_SINHAZA_PORTAL = CoordGrid(3660, 3220, 0)
-
         /** The floor ends two tiles short of the treasure room's door (steps between). */
         const val TREASURE_DOOR_RANGE = 2
     }

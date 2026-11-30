@@ -341,7 +341,7 @@
       root.innerHTML = '<div class="page-head"><h1>Boss not found</h1><p>There is no boss page called that. <a href="bosses.html">Back to Bosses</a>.</p></div>';
       return;
     }
-    document.title = page.name + " · Isle of Souls wiki";
+    document.title = page.name + " · The Nest RSPS wiki";
     var gen = G.pages[page.id] || {};
     var built = page.built !== false;
     var st = state(page.tracker);

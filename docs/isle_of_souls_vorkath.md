@@ -15,9 +15,10 @@ kills counting on a Blue Dragons Slayer task, and the tasks 585, 608, 609, 610, 
 
 ## How a team gets in
 
-- Torfinn's boat from Ungael (`ungael_boat`, 6x2, "Travel") sits on the field south of the plaza at
-  **(2178, 2796)**, east of the Dagannoth Kings' ladder; players land at (2180, 2795) when they come
-  back. Move it with `VorkathBoat` (the user will put it on the water).
+- Torfinn's boat from Ungael (`ungael_boat`, 6x2, "Travel") sits on the water at **(2322, 2863)**,
+  where the user put it with the map editor (2026-11-30); players land on the shore at (2324, 2865)
+  when they come back. Move it with `VorkathBoat`, not the map editor (the editor moves only the
+  object, not the way back).
 - The crater is a copy of the 6x6 zones x 2248-2295, z 4040-4087 (map square 35_63). Players arrive
   at (2272, 4054), just north of the real ice chunks (2272, 4053), which take them out.
 - The spawn list's sleeping Vorkath in the real crater was removed from `underground.toml`, with a

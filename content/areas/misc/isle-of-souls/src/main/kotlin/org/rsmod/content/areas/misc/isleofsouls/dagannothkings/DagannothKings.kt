@@ -186,14 +186,14 @@ object DkArena {
 }
 
 /**
- * The Kings' ladder down on the isle: a copy of the real one, on the field south of the plaza, west
- * of the dungeon entrances (a free spot found with `tools/dungeons/collision.py`, to be moved by
- * the user later). [front] is the tile south of it, where players land when they climb back up.
+ * The Kings' ladder down on the isle: a copy of the real one, where the user placed it with the map
+ * editor (2026-11-30). [front] is the tile west of it, where players land when they climb back up.
+ * Move it here, not with the map editor, or the way back up still leads to the old spot.
  */
 object DkLadder {
-    val coords = CoordGrid(2176, 2808, 0)
-    val angle = LocAngle.South
-    val front = CoordGrid(2176, 2807, 0)
+    val coords = CoordGrid(2309, 2904, 0)
+    val angle = LocAngle.West
+    val front = CoordGrid(2308, 2904, 0)
 }
 
 /** The lair as a kind of team instance. Registered with [TeamInstances] by `DkScript`. */

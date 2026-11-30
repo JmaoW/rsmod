@@ -39,6 +39,7 @@ class StarterTest {
                 StarterScript.FURNACE,
                 StarterScript.HAMMER,
                 StarterScript.SPINNING_WHEEL,
+                StarterScript.POTTERY_WHEEL,
             )) {
             allocZoneCollision(coords)
         }
@@ -62,6 +63,7 @@ class StarterTest {
             assertNotNull(locAt(StarterScript.FURNACE, StarterLocs.furnace))
             // The test world has no map, so there is no scenery wheel to swap: one is placed.
             assertNotNull(locAt(StarterScript.SPINNING_WHEEL, StarterLocs.spinning_wheel))
+            assertNotNull(locAt(StarterScript.POTTERY_WHEEL, StarterLocs.pottery_wheel))
 
             val hammer = objRepo.findAll(StarterScript.HAMMER).single()
             assertEquals(objs.hammer.id, hammer.type)
@@ -79,6 +81,25 @@ class StarterTest {
                 listOf(StarterNpcs.shop_keeper.id),
                 npcRepo.findAll(StarterScript.SHOP_KEEPER).map { it.type.id }.toList(),
             )
+            assertEquals(
+                StarterScript.SHOP_KEEPER_FACING,
+                npcRepo.findAll(StarterScript.SHOP_KEEPER).single().respawnDir,
+            )
+        }
+
+    @Test
+    fun GameTestState.`the map's broken potter's wheel is swapped for a working one`() =
+        runStarterTest { deps ->
+            allocZoneCollision(StarterScript.POTTERY_WHEEL)
+            placeMapLoc(StarterScript.POTTERY_WHEEL, StarterLocs.pottery_wheel_prop)
+            placeEverything(deps)
+
+            assertNull(locAt(StarterScript.POTTERY_WHEEL, StarterLocs.pottery_wheel_prop))
+            assertNotNull(locAt(StarterScript.POTTERY_WHEEL, StarterLocs.pottery_wheel))
+            // The Crafting module finds potter's wheels by this name, and needs "Use".
+            val wheel = locTypes[StarterLocs.pottery_wheel]
+            assertEquals("potterswheel", wheel.name.filter { it.isLetter() }.lowercase())
+            assertEquals("Use", wheel.op[0])
         }
 
     @Test

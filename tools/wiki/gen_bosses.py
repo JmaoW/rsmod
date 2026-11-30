@@ -150,9 +150,9 @@ def isle_entrances():
     out["kbd"] = ("Lever", *coord(kt("kingblackdragon", "KingBlackDragon.kt"), "coords"))
     out["toa"] = ("Secret entrance", *coord(kt("toa", "ToaLobbyScript.kt"), "ENTRANCE"))
     out["gauntlet"] = ("Portal", *coord(kt("gauntlet", "GauntletScript.kt"), "PORTAL"))
-    out["tob"] = ("Theatre of Blood portal", *coord(kt("tob", "TobLayout.kt"), "PORTAL"))
-    out["cox"] = ("Mount Quidamortem portal", *coord(kt("cox", "CoxScript.kt"), "ISLE_PORTAL"))
-    out["colosseum"] = ("Arch", *coord(kt("colosseum", "ColosseumArena.kt"), "isleEntrance"))
+    out["tob"] = ("Mysterious Stranger", *coord(kt("tob", "TobLayout.kt"), "STRANGER"))
+    out["cox"] = ("Mountain Guide", *coord(kt("cox", "CoxScript.kt"), "ISLE_GUIDE"))
+    out["colosseum"] = ("Minimus", *coord(kt("colosseum", "ColosseumArena.kt"), "isleMinimus"))
     lairs = kt("wilderness", "WildernessLairs.kt")
     for name, x, z, lvl in re.findall(r"wild_locs\.(\w+)_entrance,\s*CoordGrid\((\d+), (\d+), (\d+)\)", lairs):
         out["wild_" + name] = (name.replace("vetion", "Vet'ion").replace("calvarion", "Calvar'ion").title()
@@ -574,7 +574,8 @@ def event_settings(settings):
 
 
 # Boss entrances page text can point at with {dir:<key>}, on top of gen_skills' landmarks.
-LANDMARKS = {"zulrah_boat": "zulrah", "vorkath_boat": "vorkath", "dk_ladder": "dk", "colosseum_arch": "colosseum"}
+LANDMARKS = {"zulrah_boat": "zulrah", "vorkath_boat": "vorkath", "dk_ladder": "dk", "colosseum_minimus": "colosseum",
+             "tob_stranger": "tob", "cox_guide": "cox"}
 
 
 def landmarks(reach, spots):

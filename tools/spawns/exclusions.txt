@@ -55,3 +55,17 @@ npc 5863
 # The Thermonuclear smoke devil and the four smoke devils of its room live in a team's instance
 # of the room (smokedevil package), reached by the crevice, so the real room is left empty.
 rect 2351 9439 2376 9459 0
+
+# Nomad and Zimberfizz (the Soul Wars imp) stand in the Soul Wars lobby, where the league starts;
+# there is no Soul Wars minigame to talk to them about, so both are left out (the lobby and its
+# copy in the far-off squares).
+npc 10555
+npc 10530
+
+# The Dark Mage in the middle of the Abyss is placed by RunecraftSpawns, beside the tile the Mage
+# of Zamorak drops players on; the world spawn would be a second one.
+npc 2583
+
+# Ver Sinhaza's Mysterious Stranger is placed by TobLobbyScript (VerSinhaza.STRANGER), facing
+# south and kept on his tile, so the isle's stranger can drop players right in front of him.
+npc 8325

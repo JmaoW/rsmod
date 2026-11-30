@@ -98,24 +98,36 @@ Ruled out: x 2168-2178, z 2905-2920 (inside the Soul Wars arena, a PvP zone); th
 the arena hut (sand crabs, and the Brimhaven Dungeon entrance at 2243, 2781 is in the other beach
 spot); the north-east clearings (pyrefiends).
 
-**First layout in the north clearing** (south-west corner of each piece; the user will adjust in game):
+**Layout in the north clearing** (restarted 2026-11-30: every patch was taken out and the farm is
+being rebuilt piece by piece, starting with the Falador farm's block of allotments, flower and herb,
+read from the cache at 3050-3059, 3303-3312 and moved to 2200-2209, 2955-2964; its ring of border
+stones fills the clear 12 x 12 at x 2199-2210, z 2954-2965):
 
 | Piece | Size | At |
 | --- | --- | --- |
-| West allotment | L-shape in 6 × 5 | 2183, 2955 |
-| Flower | 2 × 2 | 2190, 2956 |
-| East allotment | L-shape in 6 × 5 | 2193, 2955 |
-| Herb | 2 × 2 | 2200, 2956 |
-| Big compost bin | 2 × 2 | 2200, 2959 |
-| Bush | 2 × 2 | 2203, 2956 |
-| Cactus | 2 × 2 | 2203, 2959 |
-| Tree | 3 × 3 | 2206, 2955 |
-| Fruit tree | 2 × 2 | 2210, 2956 |
-| Celastrus | 3 × 3 | 2206, 2959 (needs a look: z 2962 is the top of the clear rows) |
-| Hespori cave entrance | loc | 2211, 2959 (the patch is in the cave) |
-| Tool leprechaun, Sarah (shop, roams the farm), gardener | npcs | along the path at z 2954 |
+| North-west allotment | L-shape in 5 x 6, bar along the top | 2200, 2959 |
+| South-east allotment | L-shape in 5 x 6, bar along the bottom | 2205, 2955 |
+| Flower | 2 x 2, between the allotments | 2204, 2959 |
+| Herb | 2 x 2, north-east | 2208, 2963 |
+| Big compost bin | 2 x 2 | 2211, 2955 (no border) |
+| Fountain | 2 x 2 | 2186, 2961 |
+| Tool leprechaun, Sarah (shop, roams the farm), gardener | npcs | 2185, 2954 / 2197, 2954 / 2198, 2957 |
 
-The allotments copy the Farming Guild's 18-tile L shapes (offsets and angles read from the cache).
+Placed round the block by a script, to be fine-tuned with the map editor: tree 2189, 2956 (3 x 3),
+fruit tree 2191, 2961, bush 2194, 2956, celastrus 2198, 2967 (3 x 3), cactus 2199, 2972.
+
+The allotments are Falador's 18-tile L shapes (offsets and angles read from the cache; they use the Farming Guild's loc types, whose varbits the farming skill already drives).
+The new block stands clear of the map tree at 2197,2956, so nothing is deleted at startup.
+
+**Dirt and border stones** (`IsleFarm.decorations`, `PatchBorders`): every patch tile gets
+`farming_dirtpatch` (ground decoration), and every tile beside a patch gets a
+`farming_border_straight` (or `farming_border_corner` on the inside corner of an L) plus a
+`farming_patch_shadow` wall on the side next to the patch. The rules are read from the farm north of
+Ardougne and a unit test checks they reproduce all 66 of its stones exactly. Jagex never shares a
+border tile between two patches, so patches must stand two tiles apart; a test fails if two rings
+would meet (`IsleFarm.crowdedTiles`). Moving a patch only needs its coordinate changed: the dirt and
+border follow. These are runtime locs with existing names, so no `packCache` is needed.
+
 Fences, gates and a scarecrow are decoration and can be added when the user has seen it.
 
 ## How patches are drawn (engine facts from the cache)

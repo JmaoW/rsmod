@@ -12,8 +12,10 @@ import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.content.areas.misc.isleofsouls.event.EventSettings
+import org.rsmod.content.areas.misc.isleofsouls.standFacing
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.map.Direction
 import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.map.CoordGrid
@@ -36,7 +38,10 @@ constructor(
     private val objTypes: ObjTypeList,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
-        onGameStartup { npcRepo.add(Npc(npcTypes[supply_npcs.nurse_milo], SPAWN), Int.MAX_VALUE) }
+        onGameStartup {
+            val npc = Npc(npcTypes[supply_npcs.nurse_milo], SPAWN).standFacing(Direction.West)
+            npcRepo.add(npc, Int.MAX_VALUE)
+        }
         onOpNpc1(supply_npcs.nurse_milo) { talk(it.npc) }
         onOpNpc3(supply_npcs.nurse_milo) { collect(player) }
     }
@@ -109,8 +114,8 @@ constructor(
     }
 
     companion object {
-        /** On the lobby's walkway, three tiles east of Probita. */
-        val SPAWN = CoordGrid(2213, 2841, 0)
+        /** In the Soul Wars lobby by the bank, facing west and staying on her tile. */
+        val SPAWN = CoordGrid(2215, 2858, 0)
 
         /** 100 game ticks of 0.6 seconds. */
         const val TICKS_PER_MINUTE = 100

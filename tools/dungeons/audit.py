@@ -27,6 +27,9 @@ for m in re.finditer(r"^    ([A-Z_]+)\(\n(.*?)\n    \)[,;]", dun_kt, re.S | re.M
     body = m.group(2)
     g = lambda pat: re.search(pat, body)
     cg = lambda s: tuple(int(v) for v in re.findall(r"-?\d+", s))
+    if not g(r"entrance = CoordGrid\("):
+        print(f"skipping {m.group(1)}: its entrance is not written out in Dungeon.kt")
+        continue
     e = {
         "name": m.group(1),
         "key": g(r'key = "(\w+)"').group(1),

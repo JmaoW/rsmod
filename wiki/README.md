@@ -1,11 +1,11 @@
-# Isle of Souls wiki
+# The Nest RSPS wiki
 
-The player wiki for the Isle of Souls league. Plain HTML, no build step.
+The player wiki for The Nest RSPS league. Plain HTML, no build step.
 
 - `index.html`: home page
 - `play.html`: the Play page (client download, first-start steps, troubleshooting)
 - `data/play.js`: the Play page's settings. Paste the zip's share link into `downloadUrl` after
-  uploading `tools/client/build/IsleOfSouls-Windows.zip`. Until then the page says the download is
+  uploading `tools/client/build/TheNest-Windows.zip`. Until then the page says the download is
   coming soon. `helpUrl` adds a "Still stuck? Ask in …" line
 - `tracker.html`: content tracker (every planned item, % built, tested state)
 - `skills.html`, `skill.html?s=<id>`: the Skills section, one template for every skill page

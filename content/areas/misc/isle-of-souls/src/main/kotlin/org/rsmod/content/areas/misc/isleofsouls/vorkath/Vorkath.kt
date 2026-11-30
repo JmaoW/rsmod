@@ -66,14 +66,14 @@ object VorkathArena {
 
 /**
  * The boat on the isle that takes a team to their crater: a copy of Torfinn's boat at Ungael, on
- * the field south of the plaza, east of the Dagannoth Kings' ladder (a free spot found with
- * `tools/dungeons/collision.py`; the user will move it onto the water later). [front] is the tile
- * south of it, where players land when they come back.
+ * the water where the user placed it with the map editor (2026-11-30). [front] is the tile on the
+ * shore north of it, where players land when they come back. Move it here, not with the map editor,
+ * or the way back still leads to the old spot.
  */
 object VorkathBoat {
-    val coords = CoordGrid(2178, 2796, 0)
+    val coords = CoordGrid(2322, 2863, 0)
     val angle = LocAngle.West
-    val front = CoordGrid(2180, 2795, 0)
+    val front = CoordGrid(2324, 2865, 0)
 }
 
 /** The crater as a kind of team instance. Registered with [TeamInstances] by `VorkathScript`. */

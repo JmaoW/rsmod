@@ -48,7 +48,10 @@ typealias colosseum_invs = ColosseumInvs
 typealias colosseum_queues = ColosseumQueues
 
 object ColosseumNpcs : NpcReferences() {
-    /** Minimus in the lobby (talk, quiver exchange) and in the arena (Start-wave, Leave). */
+    /**
+     * Minimus on the isle (talk takes players down to the lobby), in the lobby (talk, quiver
+     * exchange) and in the arena (Start-wave, Leave).
+     */
     val minimus_lobby = find("colosseum_master_outside")
     val minimus = find("colosseum_master")
     val gloria = find("colosseum_glory")
@@ -83,10 +86,7 @@ object ColosseumNpcs : NpcReferences() {
 }
 
 object ColosseumLocs : LocReferences() {
-    /** The arch in Civitas illa Fortis; the isle has a copy of it. "Enter" goes to the lobby. */
-    val entrance_outside = find("colosseum_entrance_outside")
-
-    /** The lobby's stairs back up, and the tunnel into the arena. */
+    /** The lobby's stairs back up to the isle, and the tunnel into the arena. */
     val stairs = find("colosseum_exit_lobby")
     val tunnel = find("colosseum_entrance")
     val bank = find("colosseum_bank")

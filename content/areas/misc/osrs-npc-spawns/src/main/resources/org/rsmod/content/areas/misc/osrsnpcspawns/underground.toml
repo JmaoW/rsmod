@@ -7405,14 +7405,6 @@ npc = 'duck_noop'
 coords = '0_31_92_21_32'
 
 [[spawn]]
-npc = 'soul_wars_imp'
-coords = '0_31_92_32_42'
-
-[[spawn]]
-npc = 'soul_wars_nomad'
-coords = '0_31_92_36_41'
-
-[[spawn]]
 npc = 'mossgiant3'
 coords = '0_31_92_46_1'
 
@@ -12603,14 +12595,6 @@ coords = '1_37_144_51_29'
 [[spawn]]
 npc = 'mm2_monkey_archer_maze'
 coords = '1_37_144_52_34'
-
-[[spawn]]
-npc = 'smoke_devil'
-coords = '0_37_147_0_34'
-
-[[spawn]]
-npc = 'smoke_devil'
-coords = '0_37_147_2_41'
 
 [[spawn]]
 npc = 'smoke_devil'
@@ -32623,10 +32607,6 @@ coords = '0_47_75_30_7'
 [[spawn]]
 npc = 'abyssal_leech'
 coords = '0_47_75_30_55'
-
-[[spawn]]
-npc = 'rcu_zammy_mage2'
-coords = '0_47_75_31_34'
 
 [[spawn]]
 npc = 'abyssal_walker'

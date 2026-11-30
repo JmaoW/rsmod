@@ -141,12 +141,6 @@ object CoxLocs : LocReferences() {
     val score_board = find("raids_challenge_scores")
     val minecart = find("lovakengj_minecart")
 
-    /** The isle's way to the mountain (Corporeal Beast's private portal, unused on the isle). */
-    val portal = find("corp_privateportal_outside")
-
-    /** The mountain's way back to the isle. */
-    val portal_back = find("corp_privateportal_inside")
-
     // Getting around inside.
     val passage = find("raids_doorway")
     val exit_steps = find("raids_exit_steps")
@@ -270,6 +264,15 @@ object CoxLocs : LocReferences() {
 
 object CoxNpcs : NpcReferences() {
     val captain_rimor = find("raids_temple_captain")
+
+    /** The Mountain Guide: Talk-to and Travel, taking players to Mount Quidamortem and back. */
+    val mountain_guide = find("raids_mountainguide_2ops")
+
+    /**
+     * The world spawns' guide by the mountain's temple: a multi-npc showing the Talk-to-only form,
+     * whose ops reach the server on this base type.
+     */
+    val mountain_guide_temple = find("raids_mountainguide_temple_multi")
 
     val scavenger_a = find("raids_scavenger_beast_a")
     val scavenger_b = find("raids_scavenger_beast_b")

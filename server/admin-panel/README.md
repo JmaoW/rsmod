@@ -1,4 +1,4 @@
-# Isle of Souls admin panel
+# The Nest RSPS admin panel
 
 A page at `http://127.0.0.1:8095/` for running the event server: start, stop and restart it, follow
 its console, manage teams and accounts, change settings (live wherever the server can take them) and

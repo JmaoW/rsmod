@@ -317,6 +317,26 @@ public class LocTDefaultEvents {
     ) : ApEvent(component.packed.toLong())
 }
 
+/**
+ * An obj used on any loc, whatever the loc's type. For tools that act on every loc, such as the map
+ * editor's wand. It is checked before every other item-on-loc trigger, so it is only for objs no
+ * other content uses on locs.
+ */
+public class LocUAnyEvents {
+    /**
+     * @param loc The _base_ loc target of the event.
+     * @param vis The current _visual_ representation of [loc], based on the player's varps.
+     * @param type The [UnpackedLocType] of the [vis] loc.
+     */
+    public class Op(
+        public val loc: BoundLocInfo,
+        public val vis: BoundLocInfo,
+        public val type: UnpackedLocType,
+        public val objType: UnpackedObjType,
+        public val invSlot: Int,
+    ) : OpEvent(objType.id.toLong())
+}
+
 public class LocUEvents {
     /**
      * @param loc The _base_ loc target of the event.

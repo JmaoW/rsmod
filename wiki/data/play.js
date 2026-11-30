@@ -1,6 +1,6 @@
-// Isle of Souls Play page settings.
+// The Nest RSPS Play page settings.
 //
-// After building the client (tools/client/build.ps1), upload tools/client/build/IsleOfSouls-Windows.zip
+// After building the client (tools/client/build.ps1), upload tools/client/build/TheNest-Windows.zip
 // somewhere friends can download it without an account (a Google Drive or Dropbox share link) and paste
 // the link into downloadUrl. Until then the page says the download is coming soon.
 // Keep the link inside the group: the zip contains the game client.

@@ -1,4 +1,4 @@
-// Isle of Souls content tracker data.
+// The Nest RSPS content tracker data.
 //
 // Edit this file to update the tracker. Each item has:
 //   name      what it is
