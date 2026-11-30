@@ -72,6 +72,12 @@ cow bell, Rogues' Castle, and the duplicate "Fortis Spice Stall" (the Kandarin o
 Counters are the new varps `isle_count_pickpocket_knight_50`, `..._elf_50`, `..._vyre_50`,
 `..._thug_50` and `isle_count_house_keys_15`.
 
+## Placed targets (2026-11-29, more 2026-11-30)
+
+`thieving/IsleThievingSpawns` (isle module) places cache npcs at startup, keeping their wander range of 5: 5 men and women round the Soul Wars lobby, 5 guards in the broken-down building with the general store, 10 Knights of Ardougne in the west ruins (2165, 2928), 8 paladins in the middle ruins (2198, 2936), 6 heroes in the east ruins (2217, 2932), and 8 each of Master Farmers (north of the farm's patches), vyres (Ver Sinhaza) and Prifddinas elves (Gauntlet lobby, 3032, 6127, 1). Tiles were picked free, reachable and off walls on the cache map. Before this the only reachable targets were the TzHaar-Hur of Mor Ul Rek. No packCache needed.
+
+The same script places 15 stalls (`IsleThievingSpawns.STALLS`), clearing the ground decor under each: baker's, silk, fur and silver in the west ruins; fruit, seed, fish and crossbow in the middle ruins; spice, magic, scimitar and gem in the east ruins; vegetable, tea and crafting round the general store. Each has a walkable ring round it, keeps off the npc spawn tiles, and cuts no tile off. The 1x1 Ape Atoll magic and scimitar stalls have room for the 2x2 `market` they empty into. Facing is a default (west) guess; check in the client.
+
 ## What the isle still lacks for thieving
 
 Gloves of silence (Hunter), the rogue outfit (Rogues' Den) and the dodgy necklace's opal (Crafting

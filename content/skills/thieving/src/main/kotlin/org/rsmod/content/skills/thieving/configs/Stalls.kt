@@ -53,6 +53,7 @@ object ThievingLocs : LocReferences() {
     val prif_marketstall_empty = find("prif_marketstall_empty")
     val fortis_market_stall = find("fortis_market_stall")
     val tzhaar_shopcounter_empty = find("tzhaar_shopcounter_empty")
+    val mm_desk = find("mm_desk")
 }
 
 /** A loc [loc] that can be robbed, and the [empty] one it shows until it has been refilled. */
@@ -135,7 +136,7 @@ object Stalls {
             Stall(
                 key = "monkey_food",
                 name = "food stall",
-                locs = listOf(StallLoc(l.mm_stall_food, l.market)),
+                locs = listOf(StallLoc(l.mm_stall_food, l.mm_desk)),
                 level = 5,
                 xp = 16.0,
                 respawn = 6,
@@ -147,7 +148,7 @@ object Stalls {
                 locs =
                     listOf(
                         StallLoc(l.dwarf_market_crafting, l.dwarf_market_empty_stall),
-                        StallLoc(l.mm_stall_crafting, l.market),
+                        StallLoc(l.mm_stall_crafting, l.mm_desk),
                     ),
                 level = 5,
                 xp = 20.0,
@@ -165,7 +166,7 @@ object Stalls {
             Stall(
                 key = "monkey_general",
                 name = "general stall",
-                locs = listOf(StallLoc(l.mm_stall_general, l.market)),
+                locs = listOf(StallLoc(l.mm_stall_general, l.mm_desk)),
                 level = 5,
                 xp = 25.0,
                 respawn = 8,
@@ -322,7 +323,7 @@ object Stalls {
             Stall(
                 key = "magic",
                 name = "magic stall",
-                locs = listOf(StallLoc(l.mm_stall_magic, l.market)),
+                locs = listOf(StallLoc(l.mm_stall_magic, l.mm_desk)),
                 level = 65,
                 xp = 90.0,
                 respawn = 12,
@@ -338,7 +339,7 @@ object Stalls {
             Stall(
                 key = "scimitar",
                 name = "scimitar stall",
-                locs = listOf(StallLoc(l.mm_stall_scimitar, l.market)),
+                locs = listOf(StallLoc(l.mm_stall_scimitar, l.mm_desk)),
                 level = 65,
                 xp = 210.0,
                 respawn = 32,

@@ -1,6 +1,7 @@
 package org.rsmod.content.skills.thieving.scripts
 
 import jakarta.inject.Inject
+import java.util.EnumSet
 import java.util.WeakHashMap
 import kotlin.math.max
 import org.rsmod.api.config.refs.params
@@ -43,11 +44,13 @@ import org.rsmod.content.skills.thieving.configs.ThievingVarps
 import org.rsmod.events.UnboundEvent
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcMode
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.inv.isType
 import org.rsmod.game.type.hunt.HuntVis
 import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.game.type.obj.ObjType
+import org.rsmod.game.type.spot.SpotanimType
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -180,12 +183,15 @@ constructor(
         val doubled = rogueDoubles()
         val loot = rollLoot(target, doubled).toMutableList()
         var victims = 1
+        val robbed = mutableListOf(npc)
         if (mods.area) {
             for (other in sameKindNearby(npc, target)) {
                 loot += rollLoot(target, doubled)
+                robbed += other
                 victims++
             }
         }
+        mods.victimSpotanim?.let { spot -> robbed.forEach { it.spotanim(spot) } }
         // The pet roll comes first: a pet takes the last free slot ahead of the loot.
         publish(
             SkillingPetRoll(player, SkillingPet.Rocky, ThievingPets.pickpocketChance(target.key))
@@ -211,6 +217,8 @@ constructor(
 
         wearGloves()
         if (necklaceSaves()) {
+            delay(1)
+            npc.stopFacing(player)
             return
         }
         player.spotanim(ThievingSpotanims.stunned, height = STUN_GRAPHIC_HEIGHT)
@@ -219,7 +227,21 @@ constructor(
         nextAttempt[player] = mapClock + STUN_TICKS
         player.queueHit(1, HitType.Typeless, random.of(target.stun))
         delay(1)
+        npc.stopFacing(player)
         mes("You've been stunned!")
+    }
+
+    /**
+     * Once the strike has landed the target looks away from the thief again, unless something else
+     * has turned it since or it is now fighting them.
+     */
+    private fun Npc.stopFacing(thief: Player) {
+        if (faceEntity.playerSlot != thief.slotId) {
+            return
+        }
+        if (mode !in PLAYER_TARGET_MODES) {
+            resetFaceEntity()
+        }
     }
 
     /** The Wiki's chance of success: the target's chart, with the gloves and cape bonuses. */
@@ -389,8 +411,9 @@ constructor(
     /**
      * Published before each pickpocket attempt so that a relic can change it: [guaranteed] makes
      * every roll a success, [area] also robs every other npc of the same kind within five tiles,
-     * [repeat] robs again until something stops it, [noted] gives the loot noted, and
-     * [pouchMultiplier] raises how many coin pouches can be carried.
+     * [repeat] robs again until something stops it, [noted] gives the loot noted, [pouchMultiplier]
+     * raises how many coin pouches can be carried, and [victimSpotanim] is played on every npc
+     * robbed.
      */
     class Modifiers(val player: Player) : UnboundEvent {
         var guaranteed: Boolean = false
@@ -398,6 +421,7 @@ constructor(
         var repeat: Boolean = false
         var noted: Boolean = false
         var pouchMultiplier: Int = 1
+        var victimSpotanim: SpotanimType? = null
     }
 
     /**
@@ -413,6 +437,10 @@ constructor(
     ) : UnboundEvent
 
     companion object {
+        /** The modes in which an npc is going for a player: attacking, interacting. */
+        private val PLAYER_TARGET_MODES: Set<NpcMode> =
+            EnumSet.range(NpcMode.OpPlayer1, NpcMode.ApPlayer8)
+
         /** Ticks between one attempt and the next. */
         const val COOLDOWN = 2
 

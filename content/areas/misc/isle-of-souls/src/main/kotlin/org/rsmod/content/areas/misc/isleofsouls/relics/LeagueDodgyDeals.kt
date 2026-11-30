@@ -2,6 +2,7 @@ package org.rsmod.content.areas.misc.isleofsouls.relics
 
 import jakarta.inject.Inject
 import org.rsmod.api.script.onEvent
+import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.content.skills.thieving.scripts.Pickpocketing
 import org.rsmod.content.skills.thieving.scripts.StallThieving
 import org.rsmod.game.entity.Player
@@ -17,7 +18,8 @@ import org.rsmod.plugin.scripts.ScriptContext
  *   inventory, too many coin pouches, a click somewhere else);
  * - what is pickpocketed comes noted;
  * - up to three times as many coin pouches can be carried;
- * - stalls never empty.
+ * - stalls never empty;
+ * - every npc robbed shows the relic's glowing ring (`league_5_dodgy_deals`) under it.
  *
  * The thieving skill asks each time through the modifier events, so it knows nothing of the relic.
  */
@@ -35,6 +37,7 @@ class LeagueDodgyDeals @Inject constructor(private val relics: LeagueRelicTracke
             repeat = true
             noted = true
             pouchMultiplier = POUCH_MULTIPLIER
+            victimSpotanim = DodgyDealsSpotanims.ring
         }
 
         onEvent<StallThieving.Modifiers> {
@@ -53,4 +56,9 @@ class LeagueDodgyDeals @Inject constructor(private val relics: LeagueRelicTracke
         /** How many times as many coin pouches can be carried. */
         const val POUCH_MULTIPLIER = 3
     }
+}
+
+object DodgyDealsSpotanims : SpotanimReferences() {
+    /** The ring drawn under each npc the relic robs, from the Raging Echoes cache. */
+    val ring = find("league_5_dodgy_deals")
 }

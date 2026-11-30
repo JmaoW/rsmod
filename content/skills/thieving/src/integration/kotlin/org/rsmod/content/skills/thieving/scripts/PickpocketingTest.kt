@@ -10,8 +10,11 @@ import org.rsmod.api.script.onEvent
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.skills.thieving.configs.PickpocketTargets
+import org.rsmod.content.skills.thieving.configs.ThievingSpotanims
 import org.rsmod.content.skills.thieving.configs.ThievingVarps
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.npc.NoopNpcInfo
+import org.rsmod.game.entity.npc.NpcInfoProtocol
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.type.interf.IfButtonOp
 import org.rsmod.game.type.obj.UnpackedObjType
@@ -27,6 +30,7 @@ class DodgyDealsStub : PluginScript() {
             area = true
             noted = true
             pouchMultiplier = 3
+            victimSpotanim = ThievingSpotanims.stunned
         }
     }
 }
@@ -151,6 +155,23 @@ class PickpocketingTest {
         }
 
     @Test
+    fun GameTestState.`the target stops staring at the thief once the strike lands`() =
+        runGameTest(Pickpocketing::class, PlayerHitScript::class) {
+            val man = victim("man")
+            prepare(1)
+            random.next = 100 // Fail.
+            random.next = 1 // The stun damage.
+
+            rob(man)
+            advanceUntilMessage("You fail to pick the man's pocket.")
+            check(man.faceEntity.playerSlot == player.slotId) { "Expected the man to turn." }
+            advanceUntilMessage("You've been stunned!", timeoutTicks = 4)
+            check(man.faceEntity.playerSlot != player.slotId) {
+                "Expected the man to look away after the strike."
+            }
+        }
+
+    @Test
     fun GameTestState.`a stunned thief cannot pickpocket again straight away`() =
         runGameTest(Pickpocketing::class, PlayerHitScript::class) {
             val man = victim("man")
@@ -204,6 +225,37 @@ class PickpocketingTest {
                 "Expected a pouch from the man and from the one near him, was $pouches."
             }
             check(fineXp() == 8.0) { "Expected one pickpocket's experience, was ${fineXp()}." }
+        }
+
+    @Test
+    fun GameTestState.`Dodgy Deals marks every npc it robs`() =
+        runGameTest(Pickpocketing::class, DodgyDealsStub::class) {
+            val first = victim("man")
+            val near = spawnNpc(coords.translateZ(2), first.type)
+            val far = spawnNpc(coords.translateX(20), first.type)
+            val marked = mutableSetOf<Npc>()
+            for (npc in listOf(first, near, far)) {
+                npc.infoProtocol =
+                    object : NpcInfoProtocol by NoopNpcInfo {
+                        override fun setSpotanim(
+                            spotanim: Int,
+                            delay: Int,
+                            height: Int,
+                            slot: Int,
+                        ) {
+                            if (spotanim == ThievingSpotanims.stunned.id) marked += npc
+                        }
+                    }
+            }
+            prepare(1)
+            repeat(12) { random.next = 0 }
+
+            rob(first)
+            advanceUntilMessage("You pick the man's pocket.")
+
+            check(marked == setOf(first, near)) {
+                "Expected the two robbed men marked, was $marked."
+            }
         }
 
     @Test
