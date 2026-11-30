@@ -89,6 +89,7 @@ beat the wiki on timings. Its docs give the measured numbers, and its boss data 
 - Corrupted Hunllef: mostly Leagues VI (rsprox 1158); `docs/echo-corrupted-hunllef.md`
   "Recorded differences" lists Leagues V facts (inversion 71%, 19-33; orange tornadoes 17-26).
 Read each value's league before using it: tsps follows the Leagues VI wiki where the leagues differ.
+**What is left to take, boss by boss (one session each): `isle_of_souls_echo_tsps_updates.md`.**
 
 ### The picture
 Many `<Boss> (Echo).png` files were **overwritten in April 2026** with the Demonic Pacts look. The
