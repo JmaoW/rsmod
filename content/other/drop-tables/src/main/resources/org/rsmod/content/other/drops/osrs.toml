@@ -13595,6 +13595,7 @@ main = [
   { table = "Rare drop table", chance = "20/500" },
 ]
 tertiary = [
+  { item = "Dragon warhammer", chance = "1/3000" },
   { item = "Clue scroll (hard)", chance = "1/200" },
   { item = "Long bone", chance = "1/400" },
   { item = "Clue scroll (elite)", chance = "1/1200" },
