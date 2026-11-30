@@ -50,7 +50,8 @@
       4534,
       4535
      ],
-     "spawns": 852
+     "spawns": 852,
+     "skipped": false
     },
     {
      "row": 6722,
@@ -89,7 +90,8 @@
       7150,
       7151
      ],
-     "spawns": 794
+     "spawns": 794,
+     "skipped": true
     },
     {
      "row": 6723,
@@ -116,7 +118,8 @@
       2992,
       5842
      ],
-     "spawns": 107
+     "spawns": 107,
+     "skipped": false
     },
     {
      "row": 6724,
@@ -169,7 +172,8 @@
       10497,
       10541
      ],
-     "spawns": 485
+     "spawns": 485,
+     "skipped": true
     },
     {
      "row": 6725,
@@ -210,7 +214,8 @@
       8978,
       10722
      ],
-     "spawns": 936
+     "spawns": 936,
+     "skipped": false
     },
     {
      "row": 6726,
@@ -262,7 +267,8 @@
       6052,
       8496
      ],
-     "spawns": 145
+     "spawns": 145,
+     "skipped": true
     },
     {
      "row": 6727,
@@ -292,7 +298,8 @@
       463,
       8614
      ],
-     "spawns": 56
+     "spawns": 56,
+     "skipped": false
     },
     {
      "row": 6728,
@@ -317,7 +324,8 @@
       481,
       483
      ],
-     "spawns": 36
+     "spawns": 36,
+     "skipped": true
     },
     {
      "row": 6729,
@@ -347,7 +355,8 @@
       6616,
       7796
      ],
-     "spawns": 214
+     "spawns": 214,
+     "skipped": false
     },
     {
      "row": 6730,
@@ -509,7 +518,8 @@
       8068,
       8069
      ],
-     "spawns": 423
+     "spawns": 423,
+     "skipped": false
     },
     {
      "row": 6731,
@@ -534,7 +544,8 @@
       6824,
       10888
      ],
-     "spawns": 277
+     "spawns": 277,
+     "skipped": false
     },
     {
      "row": 6732,
@@ -560,7 +571,8 @@
       3909,
       6609
      ],
-     "spawns": 85
+     "spawns": 85,
+     "skipped": true
     },
     {
      "row": 6733,
@@ -615,7 +627,8 @@
       10544,
       10545
      ],
-     "spawns": 172
+     "spawns": 172,
+     "skipped": false
     },
     {
      "row": 6734,
@@ -642,7 +655,8 @@
       408,
       409
      ],
-     "spawns": 16
+     "spawns": 16,
+     "skipped": false
     },
     {
      "row": 6735,
@@ -662,7 +676,8 @@
       2481,
       2483
      ],
-     "spawns": 39
+     "spawns": 39,
+     "skipped": true
     },
     {
      "row": 6736,
@@ -682,7 +697,8 @@
       3140,
       4813
      ],
-     "spawns": 17
+     "spawns": 17,
+     "skipped": true
     },
     {
      "row": 6737,
@@ -708,7 +724,8 @@
       962,
       963
      ],
-     "spawns": 68
+     "spawns": 68,
+     "skipped": false
     },
     {
      "row": 6738,
@@ -732,7 +749,8 @@
      "npcs": [
       480
      ],
-     "spawns": 26
+     "spawns": 26,
+     "skipped": true
     },
     {
      "row": 6739,
@@ -755,7 +773,8 @@
       4185,
       7209
      ],
-     "spawns": 101
+     "spawns": 101,
+     "skipped": true
     },
     {
      "row": 6740,
@@ -849,7 +868,8 @@
       6436,
       6437
      ],
-     "spawns": 255
+     "spawns": 255,
+     "skipped": true
     },
     {
      "row": 6741,
@@ -890,7 +910,8 @@
       4651,
       9181
      ],
-     "spawns": 239
+     "spawns": 239,
+     "skipped": true
     },
     {
      "row": 6742,
@@ -978,7 +999,8 @@
       10720,
       10721
      ],
-     "spawns": 474
+     "spawns": 474,
+     "skipped": false
     },
     {
      "row": 6743,
@@ -1008,7 +1030,8 @@
       453,
       454
      ],
-     "spawns": 34
+     "spawns": 34,
+     "skipped": false
     },
     {
      "row": 6744,
@@ -1033,7 +1056,8 @@
       414,
       7272
      ],
-     "spawns": 14
+     "spawns": 14,
+     "skipped": false
     }
    ],
    "dropped": [],
@@ -1066,7 +1090,8 @@
       4822,
       5940
      ],
-     "spawns": 17
+     "spawns": 17,
+     "skipped": true
     },
     {
      "row": 6530,
@@ -1114,7 +1139,8 @@
       3167,
       3168
      ],
-     "spawns": 151
+     "spawns": 151,
+     "skipped": false
     },
     {
      "row": 6531,
@@ -1145,7 +1171,8 @@
       5886,
       7241
      ],
-     "spawns": 58
+     "spawns": 58,
+     "skipped": false
     },
     {
      "row": 6532,
@@ -1175,7 +1202,8 @@
       11,
       7278
      ],
-     "spawns": 53
+     "spawns": 53,
+     "skipped": false
     },
     {
      "row": 6533,
@@ -1205,7 +1233,8 @@
       1543,
       7882
      ],
-     "spawns": 21
+     "spawns": 21,
+     "skipped": false
     },
     {
      "row": 6534,
@@ -1231,7 +1260,8 @@
       3289,
       4805
      ],
-     "spawns": 132
+     "spawns": 132,
+     "skipped": false
     },
     {
      "row": 6535,
@@ -1276,7 +1306,8 @@
       10375,
       10376
      ],
-     "spawns": 141
+     "spawns": 141,
+     "skipped": false
     },
     {
      "row": 6536,
@@ -1295,7 +1326,8 @@
      "npcs": [
       289
      ],
-     "spawns": 22
+     "spawns": 22,
+     "skipped": true
     },
     {
      "row": 6537,
@@ -1320,7 +1352,8 @@
       2842,
       2851
      ],
-     "spawns": 57
+     "spawns": 57,
+     "skipped": true
     },
     {
      "row": 6538,
@@ -1339,7 +1372,8 @@
      "npcs": [
       2843
      ],
-     "spawns": 6
+     "spawns": 6,
+     "skipped": true
     },
     {
      "row": 6539,
@@ -1367,7 +1401,8 @@
      "npcs": [
       419
      ],
-     "spawns": 7
+     "spawns": 7,
+     "skipped": false
     },
     {
      "row": 6540,
@@ -1393,7 +1428,8 @@
       6740,
       7258
      ],
-     "spawns": 116
+     "spawns": 116,
+     "skipped": false
     },
     {
      "row": 6541,
@@ -1423,7 +1459,8 @@
       6762,
       6795
      ],
-     "spawns": 95
+     "spawns": 95,
+     "skipped": false
     },
     {
      "row": 6544,
@@ -1501,7 +1538,8 @@
       9762,
       9763
      ],
-     "spawns": 194
+     "spawns": 194,
+     "skipped": false
     },
     {
      "row": 6545,
@@ -1534,7 +1572,8 @@
       417,
       9293
      ],
-     "spawns": 40
+     "spawns": 40,
+     "skipped": false
     },
     {
      "row": 6548,
@@ -1562,7 +1601,8 @@
       446,
       447
      ],
-     "spawns": 15
+     "spawns": 15,
+     "skipped": false
     },
     {
      "row": 6549,
@@ -1592,7 +1632,8 @@
       442,
       7277
      ],
-     "spawns": 28
+     "spawns": 28,
+     "skipped": false
     },
     {
      "row": 6550,
@@ -1618,7 +1659,8 @@
       7879,
       7880
      ],
-     "spawns": 34
+     "spawns": 34,
+     "skipped": true
     },
     {
      "row": 6551,
@@ -1649,7 +1691,8 @@
       7257,
       7864
      ],
-     "spawns": 81
+     "spawns": 81,
+     "skipped": false
     },
     {
      "row": 6552,
@@ -1676,7 +1719,8 @@
       429,
       430
      ],
-     "spawns": 22
+     "spawns": 22,
+     "skipped": false
     },
     {
      "row": 6553,
@@ -1699,7 +1743,8 @@
       1045,
       1046
      ],
-     "spawns": 50
+     "spawns": 50,
+     "skipped": true
     },
     {
      "row": 6554,
@@ -1732,7 +1777,8 @@
       7866,
       7867
      ],
-     "spawns": 74
+     "spawns": 74,
+     "skipped": false
     },
     {
      "row": 6555,
@@ -1757,7 +1803,8 @@
       6473,
       6474
      ],
-     "spawns": 9
+     "spawns": 9,
+     "skipped": true
     },
     {
      "row": 6556,
@@ -1791,7 +1838,8 @@
       7,
       7279
      ],
-     "spawns": 39
+     "spawns": 39,
+     "skipped": false
     },
     {
      "row": 6557,
@@ -1823,7 +1871,8 @@
       5882,
       7273
      ],
-     "spawns": 57
+     "spawns": 57,
+     "skipped": false
     },
     {
      "row": 6558,
@@ -1852,7 +1901,8 @@
       423,
       7249
      ],
-     "spawns": 44
+     "spawns": 44,
+     "skipped": false
     },
     {
      "row": 6559,
@@ -1876,7 +1926,8 @@
       7256,
       7877
      ],
-     "spawns": 72
+     "spawns": 72,
+     "skipped": false
     },
     {
      "row": 6560,
@@ -1950,7 +2001,8 @@
       5830,
       5831
      ],
-     "spawns": 208
+     "spawns": 208,
+     "skipped": true
     },
     {
      "row": 6561,
@@ -1976,7 +2028,8 @@
       8195,
       8736
      ],
-     "spawns": 105
+     "spawns": 105,
+     "skipped": false
     },
     {
      "row": 6562,
@@ -2001,7 +2054,8 @@
       1097,
       1098
      ],
-     "spawns": 17
+     "spawns": 17,
+     "skipped": true
     },
     {
      "row": 6563,
@@ -2030,7 +2084,8 @@
       7990,
       7991
      ],
-     "spawns": 129
+     "spawns": 129,
+     "skipped": true
     },
     {
      "row": 6564,
@@ -2049,7 +2104,8 @@
      "npcs": [
       4184
      ],
-     "spawns": 35
+     "spawns": 35,
+     "skipped": true
     },
     {
      "row": 6565,
@@ -2078,7 +2134,8 @@
       7251,
       7252
      ],
-     "spawns": 88
+     "spawns": 88,
+     "skipped": false
     },
     {
      "row": 6566,
@@ -2104,7 +2161,8 @@
       962,
       963
      ],
-     "spawns": 68
+     "spawns": 68,
+     "skipped": false
     },
     {
      "row": 6567,
@@ -2129,7 +2187,8 @@
       410,
       411
      ],
-     "spawns": 28
+     "spawns": 28,
+     "skipped": false
     },
     {
      "row": 6568,
@@ -2162,7 +2221,8 @@
       3138,
       7276
      ],
-     "spawns": 99
+     "spawns": 99,
+     "skipped": false
     },
     {
      "row": 6569,
@@ -2182,7 +2242,8 @@
       3135,
       3136
      ],
-     "spawns": 35
+     "spawns": 35,
+     "skipped": false
     },
     {
      "row": 6570,
@@ -2201,7 +2262,8 @@
      "npcs": [
       2853
      ],
-     "spawns": 19
+     "spawns": 19,
+     "skipped": true
     },
     {
      "row": 6571,
@@ -2235,7 +2297,8 @@
       9502,
       9503
      ],
-     "spawns": 68
+     "spawns": 68,
+     "skipped": true
     },
     {
      "row": 6572,
@@ -2269,7 +2332,8 @@
       7259,
       7260
      ],
-     "spawns": 248
+     "spawns": 248,
+     "skipped": false
     },
     {
      "row": 6573,
@@ -2297,7 +2361,8 @@
      "npcs": [
       464
      ],
-     "spawns": 14
+     "spawns": 14,
+     "skipped": true
     },
     {
      "row": 6770,
@@ -2330,7 +2395,8 @@
       7939,
       7940
      ],
-     "spawns": 15
+     "spawns": 15,
+     "skipped": false
     }
    ],
    "dropped": [
@@ -2354,7 +2420,8 @@
      "unlockRow": null,
      "extension": null,
      "npcs": [],
-     "spawns": 0
+     "spawns": 0,
+     "skipped": false
     },
     {
      "row": 6543,
@@ -2376,7 +2443,8 @@
      "unlockRow": null,
      "extension": null,
      "npcs": [],
-     "spawns": 0
+     "spawns": 0,
+     "skipped": false
     },
     {
      "row": 6546,
@@ -2398,7 +2466,8 @@
      "unlockRow": null,
      "extension": null,
      "npcs": [],
-     "spawns": 0
+     "spawns": 0,
+     "skipped": false
     },
     {
      "row": 6547,
@@ -2420,7 +2489,8 @@
      "unlockRow": null,
      "extension": null,
      "npcs": [],
-     "spawns": 0
+     "spawns": 0,
+     "skipped": false
     }
    ],
    "points": {
@@ -2514,7 +2584,8 @@
       9762,
       9763
      ],
-     "spawns": 194
+     "spawns": 194,
+     "skipped": false
     },
     {
      "row": 6492,
@@ -2547,7 +2618,8 @@
       417,
       9293
      ],
-     "spawns": 40
+     "spawns": 40,
+     "skipped": false
     },
     {
      "row": 6493,
@@ -2571,7 +2643,8 @@
      "npcs": [
       8612
      ],
-     "spawns": 13
+     "spawns": 13,
+     "skipped": false
     },
     {
      "row": 6494,
@@ -2595,7 +2668,8 @@
      "npcs": [
       8610
      ],
-     "spawns": 16
+     "spawns": 16,
+     "skipped": false
     },
     {
      "row": 6495,
@@ -2622,7 +2696,8 @@
       251,
       7274
      ],
-     "spawns": 47
+     "spawns": 47,
+     "skipped": false
     },
     {
      "row": 6496,
@@ -2653,7 +2728,8 @@
       8564,
       8565
      ],
-     "spawns": 190
+     "spawns": 190,
+     "skipped": false
     },
     {
      "row": 6497,
@@ -2687,7 +2763,8 @@
       9502,
       9503
      ],
-     "spawns": 68
+     "spawns": 68,
+     "skipped": true
     },
     {
      "row": 6498,
@@ -2719,7 +2796,8 @@
       5882,
       7273
      ],
-     "spawns": 57
+     "spawns": 57,
+     "skipped": false
     },
     {
      "row": 6499,
@@ -2739,7 +2817,8 @@
       2916,
       2917
      ],
-     "spawns": 67
+     "spawns": 67,
+     "skipped": false
     },
     {
      "row": 6500,
@@ -2771,7 +2850,8 @@
       1050,
       1051
      ],
-     "spawns": 70
+     "spawns": 70,
+     "skipped": false
     },
     {
      "row": 6501,
@@ -2845,7 +2925,8 @@
       5830,
       5831
      ],
-     "spawns": 208
+     "spawns": 208,
+     "skipped": true
     },
     {
      "row": 6502,
@@ -2874,7 +2955,8 @@
       423,
       7249
      ],
-     "spawns": 44
+     "spawns": 44,
+     "skipped": false
     },
     {
      "row": 6503,
@@ -2899,7 +2981,8 @@
       410,
       411
      ],
-     "spawns": 28
+     "spawns": 28,
+     "skipped": false
     },
     {
      "row": 6504,
@@ -2930,7 +3013,8 @@
       7257,
       7864
      ],
-     "spawns": 81
+     "spawns": 81,
+     "skipped": false
     },
     {
      "row": 6506,
@@ -2954,7 +3038,8 @@
       7256,
       7877
      ],
-     "spawns": 72
+     "spawns": 72,
+     "skipped": false
     },
     {
      "row": 6507,
@@ -2988,7 +3073,8 @@
       7259,
       7260
      ],
-     "spawns": 248
+     "spawns": 248,
+     "skipped": false
     },
     {
      "row": 6508,
@@ -3017,7 +3103,8 @@
       7251,
       7252
      ],
-     "spawns": 88
+     "spawns": 88,
+     "skipped": false
     },
     {
      "row": 6509,
@@ -3046,7 +3133,8 @@
       792,
       793
      ],
-     "spawns": 27
+     "spawns": 27,
+     "skipped": true
     },
     {
      "row": 6510,
@@ -3077,7 +3165,8 @@
       467,
       468
      ],
-     "spawns": 22
+     "spawns": 22,
+     "skipped": true
     },
     {
      "row": 6511,
@@ -3108,7 +3197,8 @@
       7794,
       7795
      ],
-     "spawns": 29
+     "spawns": 29,
+     "skipped": true
     },
     {
      "row": 6512,
@@ -3146,7 +3236,8 @@
       7872,
       7873
      ],
-     "spawns": 80
+     "spawns": 80,
+     "skipped": false
     },
     {
      "row": 6513,
@@ -3182,7 +3273,8 @@
       7861,
       7955
      ],
-     "spawns": 39
+     "spawns": 39,
+     "skipped": false
     },
     {
      "row": 6514,
@@ -3232,7 +3324,8 @@
       3182,
       3183
      ],
-     "spawns": 48
+     "spawns": 48,
+     "skipped": false
     },
     {
      "row": 6515,
@@ -3280,7 +3373,8 @@
       3167,
       3168
      ],
-     "spawns": 151
+     "spawns": 151,
+     "skipped": false
     },
     {
      "row": 6516,
@@ -3313,7 +3407,8 @@
       3138,
       7276
      ],
-     "spawns": 99
+     "spawns": 99,
+     "skipped": false
     },
     {
      "row": 6517,
@@ -3349,7 +3444,8 @@
       7243,
       7876
      ],
-     "spawns": 57
+     "spawns": 57,
+     "skipped": false
     },
     {
      "row": 6518,
@@ -3379,7 +3475,8 @@
       1543,
       7882
      ],
-     "spawns": 21
+     "spawns": 21,
+     "skipped": false
     },
     {
      "row": 6519,
@@ -3413,7 +3510,8 @@
       7,
       7279
      ],
-     "spawns": 39
+     "spawns": 39,
+     "skipped": false
     },
     {
      "row": 6520,
@@ -3448,7 +3546,8 @@
       494,
       496
      ],
-     "spawns": 24
+     "spawns": 24,
+     "skipped": false
     },
     {
      "row": 6521,
@@ -3473,7 +3572,8 @@
       498,
       499
      ],
-     "spawns": 37
+     "spawns": 37,
+     "skipped": false
     },
     {
      "row": 6522,
@@ -3503,7 +3603,8 @@
       11,
       7278
      ],
-     "spawns": 53
+     "spawns": 53,
+     "skipped": false
     },
     {
      "row": 6523,
@@ -3529,7 +3630,8 @@
       962,
       963
      ],
-     "spawns": 68
+     "spawns": 68,
+     "skipped": false
     },
     {
      "row": 6524,
@@ -3560,7 +3662,8 @@
       5886,
       7241
      ],
-     "spawns": 58
+     "spawns": 58,
+     "skipped": false
     },
     {
      "row": 6525,
@@ -3588,7 +3691,8 @@
      "npcs": [
       4005
      ],
-     "spawns": 29
+     "spawns": 29,
+     "skipped": true
     },
     {
      "row": 6527,
@@ -3641,7 +3745,8 @@
       7687,
       7704
      ],
-     "spawns": 253
+     "spawns": 253,
+     "skipped": false
     },
     {
      "row": 6528,
@@ -3675,7 +3780,8 @@
       8030,
       8031
      ],
-     "spawns": 76
+     "spawns": 76,
+     "skipped": false
     },
     {
      "row": 6771,
@@ -3708,7 +3814,8 @@
       7939,
       7940
      ],
-     "spawns": 15
+     "spawns": 15,
+     "skipped": false
     }
    ],
    "dropped": [
@@ -3736,7 +3843,8 @@
       250
      ],
      "npcs": [],
-     "spawns": 0
+     "spawns": 0,
+     "skipped": false
     },
     {
      "row": 6490,
@@ -3753,7 +3861,8 @@
      "unlockRow": 6447,
      "extension": null,
      "npcs": [],
-     "spawns": 0
+     "spawns": 0,
+     "skipped": false
     },
     {
      "row": 6505,
@@ -3775,7 +3884,8 @@
      "unlockRow": null,
      "extension": null,
      "npcs": [],
-     "spawns": 0
+     "spawns": 0,
+     "skipped": false
     },
     {
      "row": 6526,
@@ -3792,7 +3902,8 @@
      "unlockRow": 6412,
      "extension": null,
      "npcs": [],
-     "spawns": 0
+     "spawns": 0,
+     "skipped": false
     }
    ],
    "points": {

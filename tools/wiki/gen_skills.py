@@ -1191,6 +1191,8 @@ def slayer(reach, all_tasks, world_spawns):
     tasks = {}
     for m, md in data["masters"].items():
         for t in md["tasks"]:
+            if t.get("skipped"):  # tools/slayer/build_data.py SKIPPED_TASKS: never assigned on the isle
+                continue
             e = tasks.setdefault(t["taskId"], {"name": t["task"], "npcs": set(), "by": {}, "slayer": 1, "combat": t["combat"]})
             e["npcs"] |= set(t["npcs"])
             e["by"][m] = f"{t['weight']} ({t['min']}-{t['max']})"

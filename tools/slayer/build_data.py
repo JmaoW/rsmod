@@ -48,6 +48,20 @@ SUPERIOR_TASK = {k.lower(): v for k, v in SUPERIORS.items()}
 SPAWN_OVERRIDES = {92: 25}
 GROUPS = {127: [58, 59, 60, 93, 108, 109]}  # metal dragons: bronze, iron, steel, mithril, adamant, rune
 
+# Tasks no master gives on the isle (user's call, 2026-11-29). The first group has no monster a player
+# can reach from the isle or its dungeons (docs/isle_of_souls_slayer_coverage.md); the second has too
+# few, or the user did not want them. Their task rows stay in tasks.tsv so saved tasks still load.
+SKIPPED_TASKS = {
+    # No reachable monster.
+    9: "Wolves", 13: "Bears", 15: "Ice Giants", 18: "Trolls", 19: "Ice Warriors", 23: "Ghouls",
+    32: "Shadow warriors", 55: "Otherworldly Beings", 56: "Elves", 62: "Cave Slimes", 63: "Cave Bugs",
+    65: "Crocodiles", 66: "Dark Beasts", 70: "Harpie Bug Swarms", 71: "Sea Snakes",
+    72: "Skeletal Wyverns", 76: "Minotaurs", 81: "Jungle Horrors", 83: "Suqahs", 86: "Terror Dogs",
+    106: "Fossil Island Wyverns", 125: "Crabs",
+    # Too few or not wanted.
+    1: "Monkeys", 2: "Goblin", 5: "Birds", 20: "Ogres", 22: "Dogs", 57: "Dwarves", 75: "Icefiends",
+}
+
 # The cache gives revenants (task 107) only to Krystilia, who is not on the isle. Vannaka and Duradel
 # take her row for them, with the same weight and amounts; the revenant npcs already carry task 107.
 EXTRA_MASTER_ROWS = {"vannaka": "krystillia_revenants", "duradel": "krystillia_revenants"}
@@ -89,8 +103,9 @@ def export_runtime(masters, task_rows, tables, by_task, superiors, unlock_rows):
     for master, m in masters.items():
         for t in m["tasks"]:
             bit = unlock_bit.get(t["unlockRow"]) if t["unlockRow"] is not None else None
-            master_rows.append((master, t["taskId"], t["weight"], t["min"], t["max"], bit))
             task_ids[t["taskId"]] = t
+            if not t.get("skipped"):
+                master_rows.append((master, t["taskId"], t["weight"], t["min"], t["max"], bit))
     task_out = []
     for tid, t in sorted(task_ids.items()):
         row = task_rows[next(r for r in task_rows if first(task_rows[r], "id") == tid)]
@@ -214,6 +229,7 @@ def main():
                 "extension": ext[0] if ext else None,
                 "npcs": [m["id"] for m in spawned_members],
                 "spawns": sum(m["spawns"] for m in spawned_members),
+                "skipped": tid in SKIPPED_TASKS,
             }
             (tasks if spawned_members else dropped).append(entry)
         masters[master] = {"masterId": mid, "tasks": tasks, "dropped": dropped,
@@ -300,7 +316,8 @@ def main():
                       f"{m['slayer']}, block {m['blockCost']}, points {m['points']}")
         for t in sorted(m["tasks"], key=lambda t: -t["weight"]):
             report.append(f"   {t['task']:26} w{t['weight']:>2} {t['min']:>3}-{t['max']:<3} "
-                          f"{len(t['npcs']):>3} npc types, {t['spawns']:>4} spawns")
+                          f"{len(t['npcs']):>3} npc types, {t['spawns']:>4} spawns"
+                          + ("  SKIPPED (not assigned)" if t["skipped"] else ""))
     report.append("")
     report.append(f"{len(superiors)} superior-named npc types in the cache with a task id:")
     for s in superiors:

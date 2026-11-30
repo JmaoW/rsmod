@@ -89,8 +89,9 @@ class SlayerEngineTest {
         runGameTest(SlayerEngineHolder::class) {
             val tables = engine.tables
             assertEquals(setOf("turael", "vannaka", "duradel"), tables.masters.keys)
-            assertEquals(24, master("turael").tasks.size)
-            assertTrue(master("vannaka").tasks.size > 30)
+            assertEquals(13, master("turael").tasks.size)
+            assertEquals(28, master("vannaka").tasks.size)
+            assertEquals(31, master("duradel").tasks.size)
             assertEquals(40, master("vannaka").combat)
             assertEquals(100, master("duradel").combat)
             assertEquals(50, master("duradel").slayer)
@@ -102,9 +103,9 @@ class SlayerEngineTest {
             val turael = master("turael")
             prepare(combat = 20, slayer = 1)
             val low = names(engine.eligible(player, turael))
-            assertTrue("Monkeys" in low)
+            assertTrue("Rats" in low)
             assertFalse("Banshees" in low, "Banshees need 15 Slayer")
-            assertFalse("Cave Bugs" in low, "Cave bugs need 7 Slayer")
+            assertFalse("Cave Crawlers" in low, "Cave crawlers need 10 Slayer")
 
             player.stats[stats.slayer] = 15
             val higher = names(engine.eligible(player, turael))
