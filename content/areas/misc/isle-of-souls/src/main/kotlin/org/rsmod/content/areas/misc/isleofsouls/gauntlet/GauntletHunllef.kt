@@ -155,7 +155,7 @@ constructor(
         npcRepo.add(npc, GauntletMonsters.LIFETIME)
         val fight = HunllefFight(npc, hitpoints, protecting)
         if (run.echo) {
-            fight.echo = echoHunllef.makeEcho(npc)
+            fight.echo = echoHunllef.makeEcho(npc, pick)
         } else {
             showProtection(npc, protecting)
         }
@@ -170,10 +170,16 @@ constructor(
             return
         }
         fight.started = true
-        fight.nextAttack = FIRST_ATTACK_TICKS
-        fight.nextTornado = TORNADO_EVERY
-        fight.nextPattern = FIRST_PATTERN_TICKS
-        echoHunllef.start(run, this, pick)
+        if (fight.echo != null) {
+            // Its summons are counted in attacks ([EchoHunllef.attack]).
+            fight.nextAttack = EchoHunllef.FIRST_ATTACK_TICKS
+            fight.nextTornado = Int.MAX_VALUE
+            fight.nextPattern = EchoHunllef.FIRST_PATTERN_TICKS
+        } else {
+            fight.nextAttack = FIRST_ATTACK_TICKS
+            fight.nextTornado = TORNADO_EVERY
+            fight.nextPattern = FIRST_PATTERN_TICKS
+        }
     }
 
     /** Takes the Hunllef, its tornadoes and the floor out of the run. */
@@ -232,15 +238,32 @@ constructor(
             startPattern(run, fight, pick)
         }
         if (fight.ticks == fight.switchAt) {
-            fight.npc.anim(gauntlet_seqs.hunllef_transition)
+            if (fight.echo != null) {
+                echoHunllef.transition(fight)
+            } else {
+                fight.npc.anim(gauntlet_seqs.hunllef_transition)
+            }
         }
         if (fight.ticks >= fight.nextAttack) {
             attack(run, fight, players, pick)
         }
     }
 
+    /** Every tick of an echo run, before and during the fight ([EchoHunllef.everyTick]). */
+    fun echoTick(run: GauntletRun, pick: (Int) -> Int) {
+        echoHunllef.everyTick(run, this, pick)
+    }
+
+    /** The death form, dressed as the Echo's death if this is the Echo's run. */
+    fun dressDeath(run: GauntletRun) {
+        val fight = run.hunllef ?: return
+        if (fight.echo != null) {
+            echoHunllef.lookDead(fight.npc)
+        }
+    }
+
     /** The players that are alive and standing in the Hunllef's room. */
-    private fun inArena(run: GauntletRun): List<Player> =
+    fun inArena(run: GauntletRun): List<Player> =
         run.members.filter {
             it.isValidTarget() && it.hitpoints > 0 && run.roomAt(it.coords) === run.layout.boss
         }
@@ -286,10 +309,12 @@ constructor(
             return
         }
         val target = nextTarget(fight, players)
+        if (fight.echo != null) {
+            echoHunllef.attack(run, this, fight, target, pick)
+            return
+        }
         if (fight.ticks >= fight.nextTornado) {
             summonTornadoes(run, fight, players, pick)
-        } else if (echoHunllef.invertsNow(fight, pick)) {
-            echoHunllef.inversion(fight, target, pick)
         } else {
             standardAttack(run, fight, target, pick)
         }
@@ -359,8 +384,6 @@ constructor(
                 alwaysHits = true,
                 // The prayer is read when the hit lands, below, not by the engine's own rule.
                 typeless = true,
-                // The Echo's attacks hit twice, each up to the same maximum.
-                extraHits = if (fight.echo != null) 1 else 0,
             )
         var disabled = false
         val listener = NpcImpactListener { player, hit ->
@@ -376,7 +399,7 @@ constructor(
         attacks.attack(fight.npc, target, attack, onImpact = listener)
     }
 
-    private fun protects(player: Player, style: HunllefStyle): Boolean =
+    fun protects(player: Player, style: HunllefStyle): Boolean =
         when (style) {
             HunllefStyle.Melee -> player.vars[varbits.protect_from_melee] == 1
             HunllefStyle.Ranged -> player.vars[varbits.protect_from_missiles] == 1
@@ -394,12 +417,27 @@ constructor(
         fight.npc.anim(gauntlet_seqs.hunllef_special)
         fight.nextTornado = fight.ticks + TORNADO_EVERY
         val count = TORNADOES[if (run.mode.corrupted) 1 else 0][fight.phase()]
+        val type = if (run.mode.corrupted) gauntlet_npcs.tornado_hm else gauntlet_npcs.tornado
+        spawnTornadoes(run, fight, players, count, type, pick)
+    }
+
+    /** [count] tornadoes of [type] on random tiles of the arena no player stands on. */
+    fun spawnTornadoes(
+        run: GauntletRun,
+        fight: HunllefFight,
+        players: List<Player>,
+        count: Int,
+        type: NpcType,
+        pick: (Int) -> Int,
+    ) {
+        if (players.isEmpty()) {
+            return
+        }
         repeat(count) {
             var at: CoordGrid
             do {
                 at = arenaTile(run, pick(ARENA_SIZE), pick(ARENA_SIZE))
             } while (players.any { it.coords == at })
-            val type = if (run.mode.corrupted) gauntlet_npcs.tornado_hm else gauntlet_npcs.tornado
             val npc = Npc(npcTypes[type], at)
             npc.mode = NpcMode.None
             npcRepo.add(npc, GauntletMonsters.LIFETIME)
@@ -425,10 +463,16 @@ constructor(
                 tornado.target = target
             }
             if (tornado.npc.coords == target.coords) {
+                val echo = fight.echo != null
+                val tier = armourTier(target, run.mode)
+                // The Echo's own tornadoes hurt as a Crystalline one does.
                 val (min, max) =
-                    TORNADO_DAMAGE[if (run.mode.corrupted) 1 else 0][armourTier(target, run.mode)]
+                    if (echo) EchoHunllef.SUMMONED_DAMAGE[tier]
+                    else TORNADO_DAMAGE[if (run.mode.corrupted) 1 else 0][tier]
                 target.queueHit(tornado.npc, 1, HitType.Typeless, min + pick(max - min + 1))
-                target.spotanim(gauntlet_spotanims.tornado_hit)
+                target.spotanim(
+                    if (echo) EchoHunllefSpotanims.tornado_hit else gauntlet_spotanims.tornado_hit
+                )
             }
             step(tornado.npc, target.coords)
         }
@@ -450,6 +494,11 @@ constructor(
     // The floor ---------------------------------------------------------------------------------
 
     private fun startPattern(run: GauntletRun, fight: HunllefFight, pick: (Int) -> Int) {
+        val echo = fight.echo
+        if (echo != null) {
+            startEchoPattern(run, fight, echo, pick)
+            return
+        }
         val phase = fight.phase()
         val patterns = PATTERNS[phase]
         val pattern = patterns[pick(patterns.size)]
@@ -464,12 +513,57 @@ constructor(
         }
     }
 
+    /**
+     * The Echo's floor (recorded): each pattern starts as the last clears, crimson then orange for
+     * [EchoHunllef.WARN_TICKS] then [EchoHunllef.ORANGE_TICKS] by third (the fight's first longer).
+     */
+    private fun startEchoPattern(
+        run: GauntletRun,
+        fight: HunllefFight,
+        echo: EchoHunllefFight,
+        pick: (Int) -> Int,
+    ) {
+        val phase = fight.phase()
+        val patterns = EchoHunllef.PATTERNS[phase]
+        val pattern = patterns[pick(patterns.size)]
+        val warn =
+            if (echo.firstPattern) EchoHunllef.FIRST_WARN_TICKS else EchoHunllef.WARN_TICKS[phase]
+        val orange =
+            if (echo.firstPattern) EchoHunllef.FIRST_ORANGE_TICKS
+            else EchoHunllef.ORANGE_TICKS[phase]
+        echo.firstPattern = false
+        val orangeAt = fight.ticks + warn
+        fight.nextPattern = orangeAt + orange
+        for ((x, z) in pattern) {
+            if ((x to z) in fight.floor) {
+                continue
+            }
+            fight.floor[x to z] = HunllefFloorTile(x, z, orangeAt, fight.nextPattern)
+            setFloor(run, x, z, FloorLook.Warning)
+        }
+    }
+
     private fun tickFloor(
         run: GauntletRun,
         fight: HunllefFight,
         players: List<Player>,
         pick: (Int) -> Int,
     ) {
+        if (fight.echo != null) {
+            // An orange tile hurts a player who ended the tick before on it, before this tick's
+            // tiles change (recorded), as a Corrupted tornado does.
+            for (player in players) {
+                if (
+                    fight.floor.values.none {
+                        it.orange && arenaTile(run, it.x, it.z) == player.coords
+                    }
+                ) {
+                    continue
+                }
+                val (min, max) = TORNADO_DAMAGE[1][armourTier(player, run.mode)]
+                player.queueHit(fight.npc, 1, HitType.Typeless, min + pick(max - min + 1))
+            }
+        }
         for ((key, tile) in fight.floor.toList()) {
             if (fight.ticks >= tile.clearAt) {
                 fight.floor.remove(key)
@@ -480,7 +574,7 @@ constructor(
                 tile.orange = true
                 setFloor(run, tile.x, tile.z, FloorLook.Hit)
             }
-            if (tile.orange) {
+            if (tile.orange && fight.echo == null) {
                 val at = arenaTile(run, tile.x, tile.z)
                 for (player in players.filter { it.coords == at }) {
                     val amount = FLOOR_MIN + pick(FLOOR_MAX - FLOOR_MIN + 1)
@@ -530,8 +624,10 @@ constructor(
         if (style == null) {
             return false
         }
-        if (fight.echo != null && echoHunllef.onHit(run, this, style)) {
-            return true
+        if (fight.echo != null) {
+            echoHunllef.onHit(run, this, style)?.let {
+                return it
+            }
         }
         if (style == fight.protecting) {
             fight.wrongStyleHits++
@@ -658,10 +754,10 @@ constructor(
         /** It closes in until a player is this near, then holds (Near-Reality's). */
         const val ATTACK_DISTANCE = 5
 
-        private fun square(size: Int, x: Int, z: Int): List<Pair<Int, Int>> =
+        fun square(size: Int, x: Int, z: Int): List<Pair<Int, Int>> =
             (0 until size).flatMap { i -> (0 until size).map { j -> (x + i) to (z + j) } }
 
-        private fun rectangle(width: Int, height: Int, x: Int, z: Int): List<Pair<Int, Int>> =
+        fun rectangle(width: Int, height: Int, x: Int, z: Int): List<Pair<Int, Int>> =
             (0 until width).flatMap { i -> (0 until height).map { j -> (x + i) to (z + j) } }
 
         private val EASY =

@@ -155,7 +155,8 @@ constructor(
         var run = runs[owner]
         if (run != null) {
             when {
-                run.mode != mode -> return GauntletEntry.OtherVersion
+                // An echo run is joined from either entrance.
+                run.mode != mode && !run.echo -> return GauntletEntry.OtherVersion
                 run.stage != GauntletStage.Prep -> return GauntletEntry.TooLate
                 player.accountId in run.barred -> return GauntletEntry.Barred
             }
@@ -218,9 +219,10 @@ constructor(
     }
 
     /**
-     * The Corrupted Hunllef (Echo)'s kit (wiki): the perfected corrupted armour, worn, all three
-     * perfected weapons (the bow wielded, a guess), the perfected crystal dagger, 14 paddlefish and
-     * two Egniol potions (4). No tools: there is nothing to gather.
+     * The Corrupted Hunllef (Echo)'s kit, as recorded: the perfected corrupted helm, body, legs and
+     * halberd worn; in the pack, in this order, the perfected bow, 2 paddlefish, an Egniol potion
+     * (4), the perfected staff, 2 paddlefish, an Egniol potion (4), the perfected crystal dagger
+     * and 10 paddlefish. No tools: there is nothing to gather.
      */
     private fun giveEchoKit(player: Player) {
         val items = GauntletCorruptedItems
@@ -229,17 +231,27 @@ constructor(
                 Wearpos.Hat to items.helm.last(),
                 Wearpos.Torso to items.body.last(),
                 Wearpos.Legs to items.legs.last(),
-                Wearpos.RightHand to items.bow.last(),
+                Wearpos.RightHand to items.halberd.last(),
             )) {
             player.worn[pos.slot] = InvObj(obj)
             eventBus.publish(HeldEquipEvents.WearposChange(player, pos, objTypes[obj]))
         }
         player.rebuildAppearance()
-        player.invAdd(player.inv, items.halberd.last(), 1)
-        player.invAdd(player.inv, items.staff.last(), 1)
-        player.invAdd(player.inv, echo_hunllef_objs.dagger, 1)
-        repeat(ECHO_FOOD) { player.invAdd(player.inv, GauntletShared.food, 1) }
-        repeat(ECHO_POTIONS) { player.invAdd(player.inv, echo_hunllef_objs.egniol_4, 1) }
+        val food = GauntletShared.food
+        val potion = echo_hunllef_objs.egniol_4
+        for ((obj, count) in
+            listOf(
+                items.bow.last() to 1,
+                food to 2,
+                potion to 1,
+                items.staff.last() to 1,
+                food to 2,
+                potion to 1,
+                echo_hunllef_objs.dagger to 1,
+                food to ECHO_FOOD - 4,
+            )) {
+            repeat(count) { player.invAdd(player.inv, obj, 1) }
+        }
     }
 
     /** Nothing may be taken in but echo orbs, which stay in the pack (they are never used up). */
@@ -442,6 +454,10 @@ constructor(
             updateRoomVarbits(member, run)
         }
         monsters.tick(run)
+        if (run.echo) {
+            // The Echo acts from the team's arrival: its prayer, the route tornadoes.
+            hunllef.echoTick(run, pick)
+        }
         if (run.stage == GauntletStage.Boss) {
             hunllef.tick(run, pick)
             if (run.won && mapClock.cycle >= run.endAt) {

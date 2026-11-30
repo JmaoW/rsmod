@@ -13,47 +13,91 @@ import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.repo.npc.NpcRepository
+import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcMode
 import org.rsmod.game.entity.util.PathingEntityCommon
 import org.rsmod.game.hit.HitType
+import org.rsmod.game.proj.ProjAnim
 import org.rsmod.game.type.npc.NpcTypeList
+import org.rsmod.game.type.proj.ProjAnimTypeList
+import org.rsmod.game.type.spot.SpotanimType
+import org.rsmod.map.CoordGrid
 import org.rsmod.routefinder.collision.CollisionFlagMap
 
-/** A purple tornado: where it is along [EchoHunllef.ROUTE]. */
-class PurpleTornado(val npc: Npc, var index: Int)
+/** A route tornado: where it is along [EchoHunllef.ROUTE]. */
+class RouteTornado(val npc: Npc, var step: Int)
 
 /** What the Echo adds to a [HunllefFight]. */
-class EchoHunllefFight {
-    /** It prays against all three styles (until the crystal dagger's special pierces it). */
-    var triple: Boolean = true
+class EchoHunllefFight(
+    /** The attack its first tornado summon comes on (the attacks count from 1). */
+    var nextSummon: Int
+) {
+    /** Ticks since the run began (the Hunllef appears as the first player arrives). */
+    var arrival: Int = 0
 
-    /** The dagger pierced the triple prayer: the next hit of a style decides what it prays. */
+    /** It prays against all three styles (from 5 ticks in, until the crystal dagger's special). */
+    var triple: Boolean = false
+
+    /**
+     * The dagger's special took its prayer down: every hit lands until a player's next attack,
+     * whose style it then prays against. [piercedAt] is the map cycle of the special, whose own
+     * hits are queued on that cycle.
+     */
     var pierced: Boolean = false
+    var piercedAt: Int = -1
 
     /** How many of the 75% / 50% / 25% marks it has passed. */
     var marksPassed: Int = 0
 
-    val purple: MutableList<PurpleTornado> = ArrayList()
+    /** The tornadoes walking the route, the first first. */
+    val route: MutableList<RouteTornado> = ArrayList()
+
+    /** [arrival] ticks at which another route tornado joins. */
+    val routeDue: MutableList<Int> = ArrayList()
+
+    /** Fight ticks at which a summon's tornadoes appear, and how many. */
+    val summonsDue: MutableList<Pair<Int, Int>> = ArrayList()
+
+    /** This Ranged run ended in the inversion; and whether the last Ranged run did. */
+    var inverted: Boolean = false
+    var lastRunInverted: Boolean = false
+
+    /** The fight's first floor pattern is a longer one. */
+    var firstPattern: Boolean = true
 }
 
 /**
- * The Corrupted Hunllef (Echo) (wiki, Raging Echoes revision 14841218), on top of the Corrupted
- * Hunllef's fight in [GauntletHunllef]:
- * - 1,100 hitpoints and an attack every 4 ticks; every standard attack hits twice (each up to the
- *   normal Corrupted maximum, decided with the user);
- * - it prays against all three styles from the start. The crystal dagger's special pierces that;
- *   the next hit of a style makes it pray against that style. At 75%, 50% and 25% it prays against
- *   all three again, if it had been pierced;
- * - the last attack of a ranged cycle is, half the time, a prayer inversion: if the player has an
- *   overhead protection prayer on when it lands, up to 35 damage, prayers disabled and 25-30 prayer
- *   drained; nothing otherwise;
- * - purple tornadoes walk the arena's edge clockwise and its diagonals from the corners: one from
- *   the start and one more at each mark. They deal tornado damage and disable prayers.
- *
- * Guesses (the wiki is silent): the route's order, a tile per tick, where a new tornado starts (the
- * corner on the route farthest from the others), no damage from an inversion that finds no prayer.
+ * The Corrupted Hunllef (Echo), on top of the Corrupted Hunllef's fight in [GauntletHunllef].
+ * Sources: the wiki (Raging Echoes revision 14841218) and tsps's measurements of the Echo's
+ * recordings (`tsps/docs/echo-corrupted-hunllef.md`): Raging Echoes captures (rev 227, 38 kills)
+ * for the parts marked "Leagues V", the later league's rsprox 1158 (rev 237, 111 kills) for the
+ * rest, ported with the user's agreement (2026-11-30).
+ * - It appears with `hunllef_spawn` as the first player arrives; 5 ticks later it prays against all
+ *   three styles and the first route tornado comes. Its first attack is 3 ticks after the barrier,
+ *   the floor 7.
+ * - An attack every 4 ticks, Ranged first, 4 to a style; the change of style is animated 2 ticks
+ *   after a style's 4th attack and the next attack comes 5 ticks after it. Each shot is two
+ *   projectiles and two hits on the tick the first lands.
+ * - Hits in perfected armour (Leagues V): up to 35, or 7 against the right prayer, landing about
+ *   half the time, or a quarter with the prayer (two accuracy rolls; [HIT_PERCENT]).
+ * - The last Ranged attack is, 71% of the time (Leagues V), the prayer inversion: with a protection
+ *   prayer on, 19-33 (Leagues V), prayers off and 25-30 prayer drained (wiki).
+ * - The prayer-disabling Magic attack is the first of a Magic run after a plain Ranged run 77% of
+ *   the time, never after an inversion, 12% later in a run.
+ * - Its summon makes its own tornadoes (Leagues V's type), 2 / 3 / 4 by thirds, 3 ticks later; they
+ *   chase a player for 20 ticks and hit 5-10, leaving prayer on. The first summon is 6-11 attacks
+ *   in, then every 9-14, never a style's 4th.
+ * - Route tornadoes (the normal type, Leagues V) walk an 88-tile loop round the edges and both
+ *   diagonals: the first a step up the west edge, the others 44, 66 and 22 steps ahead of it, one a
+ *   tick after each mark. One catching a player hits 17-26 and turns their prayers off (Leagues V).
+ * - Tornadoes and orange tiles hurt a player who ended the tick before on them.
+ * - The crystal dagger's special (Leagues V) takes its prayer down; every hit lands until a
+ *   player's next attack, which it then prays against.
+ * - At 75%, 50% and 25%, at a player's next attack: `hunllef_spawn`, the triple prayer again (even
+ *   if never broken) and its next attack 6 ticks later.
  */
 class EchoHunllef
 @Inject
@@ -62,6 +106,9 @@ constructor(
     private val npcTypes: NpcTypeList,
     private val collision: CollisionFlagMap,
     private val attacks: NpcAttacks,
+    private val worldRepo: WorldRepository,
+    private val projAnimTypes: ProjAnimTypeList,
+    private val mapClock: MapClock,
 ) {
     /** The Echo's looks, name and combat level, for every player who sees it. */
     fun look(npc: Npc) {
@@ -70,23 +117,51 @@ constructor(
         npc.overrideCombatLevel(EchoHunllefLook.COMBAT_LEVEL)
     }
 
-    /** Makes the spawned Hunllef the Echo: looks, hitpoints and the triple prayer. */
-    fun makeEcho(npc: Npc): EchoHunllefFight {
+    /** The death form, in the Echo's own death pose. */
+    fun lookDead(npc: Npc) {
+        npc.customiseBody(models = EchoHunllefLook.DEATH_MODELS)
+        npc.overrideName(EchoHunllefLook.NAME)
+        npc.overrideCombatLevel(EchoHunllefLook.COMBAT_LEVEL)
+    }
+
+    /** Makes the spawned Hunllef the Echo: looks, hitpoints, and its arrival. */
+    fun makeEcho(npc: Npc, pick: (Int) -> Int): EchoHunllefFight {
         look(npc)
         npc.baseHitpointsLvl = EchoHunllefLook.HITPOINTS
         npc.hitpoints = EchoHunllefLook.HITPOINTS
-        showTriple(npc)
-        return EchoHunllefFight()
+        npc.infoProtocol.setHeadIcon(0, -1, -1)
+        npc.anim(EchoHunllefSeqs.spawn)
+        return EchoHunllefFight(nextSummon = between(pick, FIRST_SUMMON_MIN, FIRST_SUMMON_MAX))
     }
 
-    /** The fight begins: the first purple tornado. */
-    fun start(run: GauntletRun, hunllef: GauntletHunllef, pick: (Int) -> Int) {
+    // Every tick of the run ----------------------------------------------------------------------
+
+    /**
+     * One tick of the run, before and during the fight: its prayer 5 ticks in, and the route
+     * tornadoes, which walk from then until it dies.
+     */
+    fun everyTick(run: GauntletRun, hunllef: GauntletHunllef, pick: (Int) -> Int) {
         val fight = run.hunllef ?: return
         val echo = fight.echo ?: return
-        spawnPurple(run, hunllef, echo, pick)
+        if (run.won || fight.npc.hitpoints <= 0) {
+            return
+        }
+        echo.arrival++
+        val players = hunllef.inArena(run)
+        // The tornadoes step first; one added this tick starts walking the next.
+        tickRoute(run, hunllef, echo, players, pick)
+        if (echo.arrival == TRIPLE_PRAYER_TICK) {
+            echo.triple = true
+            showTriple(fight.npc)
+            addRouteTornado(run, hunllef, echo)
+        }
+        while (echo.routeDue.isNotEmpty() && echo.routeDue.first() <= echo.arrival) {
+            echo.routeDue.removeAt(0)
+            addRouteTornado(run, hunllef, echo)
+        }
     }
 
-    /** One tick of the Echo's own parts: the marks and the purple tornadoes. */
+    /** One tick of the fight's own Echo parts: a summon's tornadoes appear. */
     fun tick(
         run: GauntletRun,
         hunllef: GauntletHunllef,
@@ -95,42 +170,40 @@ constructor(
     ) {
         val fight = run.hunllef ?: return
         val echo = fight.echo ?: return
-        while (
-            echo.marksPassed < MARKS &&
-                fight.npc.hitpoints * MARKS_DIVISOR <=
-                    fight.maxHitpoints * (MARKS - echo.marksPassed)
-        ) {
-            echo.marksPassed++
-            spawnPurple(run, hunllef, echo, pick)
-            if (!echo.triple) {
-                echo.triple = true
-                echo.pierced = false
-                showTriple(fight.npc)
-            }
-        }
-        for (tornado in echo.purple.toList()) {
-            if (!tornado.npc.isSlotAssigned) {
-                echo.purple.remove(tornado)
+        for (due in echo.summonsDue.toList()) {
+            if (due.first > fight.ticks) {
                 continue
             }
-            tornado.index = (tornado.index + 1) % ROUTE.size
-            val (x, z) = ROUTE[tornado.index]
-            PathingEntityCommon.teleport(tornado.npc, collision, hunllef.arenaTile(run, x, z))
-            for (player in players.filter { it.coords == tornado.npc.coords }) {
-                caught(run, hunllef, tornado.npc, player, pick)
-            }
+            echo.summonsDue.remove(due)
+            hunllef.spawnTornadoes(run, fight, players, due.second, EchoHunllefNpcs.tornado, pick)
         }
     }
 
-    private fun caught(
+    private fun tickRoute(
         run: GauntletRun,
         hunllef: GauntletHunllef,
-        tornado: Npc,
-        player: Player,
+        echo: EchoHunllefFight,
+        players: List<Player>,
         pick: (Int) -> Int,
     ) {
-        val (min, max) = GauntletHunllef.TORNADO_DAMAGE[1][hunllef.armourTier(player, run.mode)]
-        player.queueHit(tornado, 1, HitType.Typeless, min + pick(max - min + 1))
+        for (tornado in echo.route.toList()) {
+            if (!tornado.npc.isSlotAssigned) {
+                echo.route.remove(tornado)
+                continue
+            }
+            // Where both stood as the last tick ended.
+            for (player in players.filter { it.coords == tornado.npc.coords }) {
+                caught(tornado.npc, player, pick)
+            }
+            tornado.step = (tornado.step + 1) % ROUTE.size
+            val (x, z) = ROUTE[tornado.step]
+            PathingEntityCommon.teleport(tornado.npc, collision, hunllef.arenaTile(run, x, z))
+        }
+    }
+
+    private fun caught(tornado: Npc, player: Player, pick: (Int) -> Int) {
+        val amount = ROUTE_DAMAGE_MIN + pick(ROUTE_DAMAGE_MAX - ROUTE_DAMAGE_MIN + 1)
+        player.queueHit(tornado, 1, HitType.Typeless, amount)
         player.spotanim(gauntlet_spotanims.tornado_hit)
         if (anyProtection(player)) {
             player.disablePrayers()
@@ -138,102 +211,175 @@ constructor(
         }
     }
 
-    private fun spawnPurple(
+    /** The first route tornado starts a step up the west edge; each later one joins it ahead. */
+    private fun addRouteTornado(
         run: GauntletRun,
         hunllef: GauntletHunllef,
         echo: EchoHunllefFight,
-        pick: (Int) -> Int,
     ) {
-        val index =
-            if (echo.purple.isEmpty()) {
-                CORNERS[pick(CORNERS.size)]
-            } else {
-                CORNERS.maxBy { corner -> echo.purple.minOf { routeDistance(corner, it.index) } }
-            }
-        val (x, z) = ROUTE[index]
-        val npc = Npc(npcTypes[EchoHunllefNpcs.tornado], hunllef.arenaTile(run, x, z))
+        val count = echo.route.size
+        if (count > ROUTE_SPACING.size) {
+            return
+        }
+        val step =
+            if (count == 0) FIRST_ROUTE_STEP
+            else (echo.route.first().step + ROUTE_SPACING[count - 1]) % ROUTE.size
+        val (x, z) = ROUTE[step]
+        val npc = Npc(npcTypes[gauntlet_npcs.tornado], hunllef.arenaTile(run, x, z))
         npc.mode = NpcMode.None
         npcRepo.add(npc, GauntletMonsters.LIFETIME)
-        echo.purple += PurpleTornado(npc, index)
+        echo.route += RouteTornado(npc, step)
     }
 
-    /** Takes the purple tornadoes away. */
+    /** Takes the route tornadoes away. */
     fun clear(fight: HunllefFight) {
         val echo = fight.echo ?: return
-        for (tornado in echo.purple) {
+        for (tornado in echo.route) {
             if (tornado.npc.isSlotAssigned) {
                 npcRepo.del(tornado.npc, Int.MAX_VALUE)
             }
         }
-        echo.purple.clear()
+        echo.route.clear()
+        echo.routeDue.clear()
+        echo.summonsDue.clear()
     }
 
-    // Prayers ------------------------------------------------------------------------------------
+    // Its attacks --------------------------------------------------------------------------------
 
     /**
-     * A player's hit of [style] on the Echo. Returns `true` if the hit must do nothing (it prays
-     * against all three, or it is choosing its prayer from this hit), `false` to let the normal
-     * protection rules decide.
+     * Its attack on [target] (not the stomp): a tornado summon, the inversion, the prayer-disabling
+     * shot or its double shot; every fourth changes its style.
      */
-    fun onHit(run: GauntletRun, hunllef: GauntletHunllef, style: HunllefStyle): Boolean {
-        val fight = run.hunllef ?: return false
-        val echo = fight.echo ?: return false
-        if (echo.triple) {
-            fight.wrongStyleHits++
-            return true
-        }
-        if (echo.pierced) {
-            echo.pierced = false
-            hunllef.protect(run, fight, style)
-            return true
-        }
-        return false
-    }
-
-    /** The crystal dagger's special landed: the triple prayer falls until its next hit. */
-    fun pierce(run: GauntletRun) {
-        val fight = run.hunllef ?: return
+    fun attack(
+        run: GauntletRun,
+        hunllef: GauntletHunllef,
+        fight: HunllefFight,
+        target: Player,
+        pick: (Int) -> Int,
+    ) {
         val echo = fight.echo ?: return
-        if (!echo.triple) {
-            return
+        val position = fight.attacks % GauntletHunllef.ATTACKS_PER_STYLE
+        val last = position == GauntletHunllef.ATTACKS_PER_STYLE - 1
+        when {
+            fight.attacks + 1 >= echo.nextSummon && !last -> {
+                summon(fight, echo)
+                echo.nextSummon =
+                    fight.attacks + 1 + between(pick, SUMMON_EVERY_MIN, SUMMON_EVERY_MAX)
+            }
+            fight.style == HunllefStyle.Ranged && last && pick(100) < INVERSION_PERCENT -> {
+                inversion(fight, target, pick)
+                echo.inverted = true
+            }
+            fight.style == HunllefStyle.Magic &&
+                pick(100) < disablePercent(echo.lastRunInverted, position) ->
+                shots(run, hunllef, fight, target, disabling = true, pick)
+            else -> shots(run, hunllef, fight, target, disabling = false, pick)
         }
-        echo.triple = false
-        echo.pierced = true
-        fight.npc.infoProtocol.setHeadIcon(0, -1, -1)
-        for (member in run.members) {
-            member.mes("The Hunllef's prayers shatter!")
+        fight.attacks++
+        if (fight.attacks % GauntletHunllef.ATTACKS_PER_STYLE == 0) {
+            if (fight.style == HunllefStyle.Ranged) {
+                echo.lastRunInverted = echo.inverted
+            }
+            echo.inverted = false
+            fight.style =
+                if (fight.style == HunllefStyle.Ranged) HunllefStyle.Magic else HunllefStyle.Ranged
+            fight.switchAt = fight.ticks + SWITCH_ANIM_TICKS
+            fight.nextAttack = fight.ticks + SWITCH_ATTACK_TICKS
         }
     }
 
-    private fun showTriple(npc: Npc) {
-        npc.infoProtocol.setHeadIcon(0, GauntletHunllef.HEAD_ICONS_PRAYER, TRIPLE_ICON)
+    /** The change of style's animation, to the style it now uses. */
+    fun transition(fight: HunllefFight) {
+        fight.npc.anim(
+            if (fight.style == HunllefStyle.Magic) EchoHunllefSeqs.to_magic
+            else EchoHunllefSeqs.to_ranged
+        )
     }
 
-    // The prayer inversion ----------------------------------------------------------------------
-
-    /** Whether this attack (the last of a ranged cycle) is a prayer inversion: half the time. */
-    fun invertsNow(fight: HunllefFight, pick: (Int) -> Int): Boolean =
-        fight.echo != null &&
-            fight.style == HunllefStyle.Ranged &&
-            fight.attacks % GauntletHunllef.ATTACKS_PER_STYLE ==
-                GauntletHunllef.ATTACKS_PER_STYLE - 1 &&
-            pick(2) == 0
+    private fun summon(fight: HunllefFight, echo: EchoHunllefFight) {
+        fight.npc.anim(gauntlet_seqs.hunllef_special)
+        val count = GauntletHunllef.TORNADOES[1][fight.phase()]
+        echo.summonsDue += (fight.ticks + SUMMON_DELAY) to count
+    }
 
     /**
-     * The striped orb: a player with an overhead protection prayer on when it lands takes up to 35,
-     * loses their prayers and 25-30 prayer points. Without one it does nothing.
+     * Its double shot (or, [disabling], the single prayer-disabling shot): projectiles from its
+     * tile nearest the target, the hits on the tick the first lands.
      */
-    fun inversion(fight: HunllefFight, target: Player, pick: (Int) -> Int) {
+    private fun shots(
+        run: GauntletRun,
+        hunllef: GauntletHunllef,
+        fight: HunllefFight,
+        target: Player,
+        disabling: Boolean,
+        pick: (Int) -> Int,
+    ) {
+        val style = fight.style
+        val magic = style == HunllefStyle.Magic
+        val tier = hunllef.armourTier(target, run.mode)
+        val unprayed = GauntletHunllef.CORRUPTED_HITS.unprayed[tier]
+        val from = nearestTile(fight.npc, target.coords)
+        val tiles = from.chebyshevDistance(target.coords)
+        val count = if (disabling) 1 else 2
+        val ends =
+            (0 until count).map { SHOT_LANDS + SHOT_SECOND_LATER * it + SHOT_PER_TILE * tiles }
+        val travel =
+            when {
+                disabling -> gauntlet_spotanims.hunllef_prayer_hm
+                magic -> EchoHunllefSpotanims.magic
+                else -> EchoHunllefSpotanims.ranged
+            }
+        for ((i, end) in ends.withIndex()) {
+            shoot(from, target, travel, SHOT_STARTS[i], end)
+            when {
+                disabling ->
+                    target.spotanim(gauntlet_spotanims.hunllef_prayer_impact_hm, delay = end)
+                magic -> target.spotanim(EchoHunllefSpotanims.magic_impact, delay = end)
+            }
+        }
         val attack =
             NpcAttack(
-                style = NpcAttackStyle.Magic,
+                style = if (magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged,
                 anim = gauntlet_seqs.hunllef_ranged,
-                projectile = EchoHunllefSpotanims.inversion,
-                projanim = projanims.magic_spell,
-                impactSpot = EchoHunllefSpotanims.inversion_impact,
+                maxHit = unprayed,
+                alwaysHits = true,
+                // The prayer and the accuracy are read when the hit lands, below.
+                typeless = true,
+                hitDelay = landingTicks(ends.first()),
+                extraHits = count - 1,
+                extraHitSpacing = 0,
+            )
+        var disabled = false
+        val listener = NpcImpactListener { player, hit ->
+            hit.damage = hitDamage(hit.damage, hunllef.protects(player, style), tier, pick)
+            if (disabling && !disabled) {
+                disabled = true
+                player.disablePrayers()
+                player.mes("<col=ff0000>Your prayers have been disabled!</col>")
+            }
+        }
+        attacks.attack(fight.npc, target, attack, onImpact = listener)
+    }
+
+    /**
+     * The prayer inversion: a player with a protection prayer on when it lands takes 19-33, loses
+     * their prayers and 25-30 prayer points. Without one it does nothing.
+     */
+    private fun inversion(fight: HunllefFight, target: Player, pick: (Int) -> Int) {
+        val from = nearestTile(fight.npc, target.coords)
+        shoot(from, target, EchoHunllefSpotanims.inversion, SHOT_STARTS[0], INVERSION_LANDS)
+        if (anyProtection(target)) {
+            target.spotanim(EchoHunllefSpotanims.inversion_impact, delay = INVERSION_LANDS)
+        }
+        val attack =
+            NpcAttack(
+                style = NpcAttackStyle.Ranged,
+                anim = gauntlet_seqs.hunllef_ranged,
+                minHit = INVERSION_MIN,
                 maxHit = INVERSION_MAX,
                 alwaysHits = true,
                 typeless = true,
+                hitDelay = landingTicks(INVERSION_LANDS),
             )
         val listener = NpcImpactListener { player, hit ->
             if (!anyProtection(player)) {
@@ -242,9 +388,98 @@ constructor(
             }
             player.disablePrayers()
             player.statSub(stats.prayer, INVERSION_DRAIN_MIN + pick(INVERSION_DRAIN_SPREAD), 0)
-            player.mes("<col=ff0000>The Hunllef's attack inverts your prayers!</col>")
+            player.mes("<col=ff0000>Your sacred connection is painfully severed!</col>")
         }
         attacks.attack(fight.npc, target, attack, onImpact = listener)
+    }
+
+    private fun shoot(from: CoordGrid, target: Player, spot: SpotanimType, start: Int, end: Int) {
+        val proj =
+            ProjAnim.fromCoordToPlayer(from, target, spot.id, projAnimTypes[projanims.magic_spell])
+                .copy(
+                    startTime = start,
+                    endTime = end,
+                    startHeight = SHOT_START_HEIGHT,
+                    endHeight = SHOT_END_HEIGHT,
+                    angle = SHOT_ANGLE,
+                    progress = 0,
+                )
+        worldRepo.projAnim(proj)
+    }
+
+    // Its prayer ---------------------------------------------------------------------------------
+
+    /**
+     * A player's hit of [style] on the Echo, as the attack is made (hits are modified when they are
+     * queued). A mark passed since the last one makes it pray against all three first. Returns
+     * `true` if the hit must do nothing, `false` if it lands whatever it prays, `null` to let the
+     * normal protection rules decide.
+     */
+    fun onHit(run: GauntletRun, hunllef: GauntletHunllef, style: HunllefStyle): Boolean? {
+        val fight = run.hunllef ?: return null
+        val echo = fight.echo ?: return null
+        checkMarks(fight, echo)
+        if (echo.triple) {
+            fight.wrongStyleHits++
+            return true
+        }
+        if (echo.pierced) {
+            if (mapClock.cycle == echo.piercedAt) {
+                // The special's own hits.
+                return false
+            }
+            echo.pierced = false
+            hunllef.protect(run, fight, style)
+            return true
+        }
+        return null
+    }
+
+    /**
+     * The 75%, 50% and 25% marks, at a player's attack after its hitpoints passed them: another
+     * route tornado a tick later for each, `hunllef_spawn`, the triple prayer, and its next attack
+     * 6 ticks later.
+     */
+    private fun checkMarks(fight: HunllefFight, echo: EchoHunllefFight) {
+        var crossed = 0
+        while (
+            echo.marksPassed < MARKS &&
+                fight.npc.hitpoints * MARKS_DIVISOR <=
+                    fight.maxHitpoints * (MARKS - echo.marksPassed)
+        ) {
+            echo.marksPassed++
+            crossed++
+        }
+        if (crossed == 0) {
+            return
+        }
+        for (i in 1..crossed) {
+            echo.routeDue += echo.arrival + i
+        }
+        echo.triple = true
+        echo.pierced = false
+        showTriple(fight.npc)
+        fight.npc.anim(EchoHunllefSeqs.spawn)
+        fight.nextAttack = fight.ticks + REPRAY_ATTACK_TICKS
+    }
+
+    /** The crystal dagger's special: lightning, and its prayer is down until the next attack. */
+    fun pierce(run: GauntletRun) {
+        val fight = run.hunllef ?: return
+        val echo = fight.echo ?: return
+        if (fight.npc.hitpoints <= 0) {
+            return
+        }
+        echo.triple = false
+        echo.pierced = true
+        echo.piercedAt = mapClock.cycle
+        fight.offPrayerHits = 0
+        fight.npc.infoProtocol.setHeadIcon(0, -1, -1)
+        fight.npc.spotanim(EchoHunllefSpotanims.severance)
+    }
+
+    private fun showTriple(npc: Npc) {
+        npc.infoProtocol.setHeadIcon(0, GauntletHunllef.HEAD_ICONS_PRAYER, TRIPLE_ICON)
     }
 
     private fun anyProtection(player: Player): Boolean =
@@ -260,30 +495,92 @@ constructor(
         const val MARKS = 3
         const val MARKS_DIVISOR = 4
 
+        /** Its prayer and first route tornado, in ticks after the run began (recorded). */
+        const val TRIPLE_PRAYER_TICK = 5
+
+        /** After the barrier: its first attack, the first floor pattern (recorded). */
+        const val FIRST_ATTACK_TICKS = 3
+        const val FIRST_PATTERN_TICKS = 7
+
         const val ATTACK_SPEED = 4
 
-        /** Wiki: "up to 35 damage" and "around 25-30 prayer points". */
-        const val INVERSION_MAX = 35
+        /** After a style's 4th attack: the change's animation, and the next attack (recorded). */
+        const val SWITCH_ANIM_TICKS = 2
+        const val SWITCH_ATTACK_TICKS = 5
+
+        /** After a mark: its next attack (recorded). */
+        const val REPRAY_ATTACK_TICKS = 6
+
+        /**
+         * Each hit's cap with the right prayer, by armour tier (none, basic, attuned, perfected):
+         * the Corrupted Hunllef's, but 7 in perfected armour as recorded in Leagues V (decided with
+         * the user, 2026-11-30). Without the prayer: [GauntletHunllef.CORRUPTED_HITS] (35 in
+         * perfected, as recorded).
+         */
+        val PRAYED_CAPS = listOf(16, 13, 10, 7)
+
+        /**
+         * One roll's chance to land, in percent. Leagues V: with the right prayer 75-77% of hits
+         * are 0 (a hit needs two rolls: 1 - 0.53² + 0.53²/8 = 75%), without about half (0.47 +
+         * 0.53/36 = 48%).
+         */
+        const val HIT_PERCENT = 53
+
+        /** The projectiles: launch and landing cycles, the second 5 later, 5 more a tile. */
+        val SHOT_STARTS = listOf(19, 29)
+        const val SHOT_LANDS = 49
+        const val SHOT_SECOND_LATER = 5
+        const val SHOT_PER_TILE = 5
+        const val SHOT_START_HEIGHT = 53
+        const val SHOT_END_HEIGHT = 31
+        const val SHOT_ANGLE = 18
+
+        /** Leagues V: 168 of 238 four-attack Ranged runs, 19-33 (80 hits). Drain: the wiki. */
+        const val INVERSION_PERCENT = 71
+        const val INVERSION_MIN = 19
+        const val INVERSION_MAX = 33
+        const val INVERSION_LANDS = 92
         const val INVERSION_DRAIN_MIN = 25
         const val INVERSION_DRAIN_SPREAD = 6
+
+        /** The prayer-disabling shot: a Magic run's first attack, then later in the run. */
+        const val DISABLE_FIRST_PERCENT = 77
+        const val DISABLE_LATER_PERCENT = 12
+
+        /** Its summon: which attack, its tornadoes' delay. */
+        const val FIRST_SUMMON_MIN = 6
+        const val FIRST_SUMMON_MAX = 11
+        const val SUMMON_EVERY_MIN = 9
+        const val SUMMON_EVERY_MAX = 14
+        const val SUMMON_DELAY = 3
+
+        /** Its own tornadoes' damage, by armour tier: the Crystalline table (5-10 perfected). */
+        val SUMMONED_DAMAGE: List<Pair<Int, Int>> = GauntletHunllef.TORNADO_DAMAGE[0]
+
+        /** A route tornado catching a player, Leagues V in perfected armour (the kit's). */
+        const val ROUTE_DAMAGE_MIN = 17
+        const val ROUTE_DAMAGE_MAX = 26
+
+        /** Floor: crimson then orange ticks by third of its hitpoints; the first is longer. */
+        val WARN_TICKS = listOf(7, 5, 3)
+        val ORANGE_TICKS = listOf(10, 10, 6)
+        const val FIRST_WARN_TICKS = 8
+        const val FIRST_ORANGE_TICKS = 14
 
         /** The far corner of the 12 by 12 arena floor. */
         private const val EDGE = GauntletHunllef.ARENA_SIZE - 1
 
         /**
-         * The purple tornadoes' route, as arena offsets: up the west edge, across to the south-east
+         * The route tornadoes' loop, as arena offsets: up the west edge, across to the south-east
          * corner, along the south edge, across to the north-east, down the east edge, across to the
-         * north-west, along the north edge, and across to the south-west where it began. Every edge
-         * clockwise, both diagonals: the wiki's dangerous tiles.
+         * north-west, along the north edge, and across to the south-west where it began. 88 tiles
+         * (recorded).
          */
         val ROUTE: List<Pair<Int, Int>> = buildRoute()
 
-        /** Where along [ROUTE] it passes a corner (the places a new tornado appears). */
-        val CORNERS: List<Int> =
-            ROUTE.indices.filter { i ->
-                val (x, z) = ROUTE[i]
-                (x == 0 || x == EDGE) && (z == 0 || z == EDGE)
-            }
+        /** Where the first starts, and how far ahead of it each later one joins (recorded). */
+        const val FIRST_ROUTE_STEP = 1
+        val ROUTE_SPACING = listOf(44, 66, 22)
 
         private fun buildRoute(): List<Pair<Int, Int>> {
             val sw = 0 to 0
@@ -313,9 +610,92 @@ constructor(
             return route
         }
 
-        private fun routeDistance(a: Int, b: Int): Int {
-            val d = Math.floorMod(a - b, ROUTE.size)
-            return minOf(d, ROUTE.size - d)
+        private fun square(size: Int, x: Int, z: Int) = GauntletHunllef.square(size, x, z)
+
+        private fun rectangle(width: Int, height: Int, x: Int, z: Int) =
+            GauntletHunllef.rectangle(width, height, x, z)
+
+        /** The floor patterns recorded by third of its hitpoints, as arena offsets. */
+        val PATTERNS: List<List<List<Pair<Int, Int>>>> =
+            listOf(
+                listOf(
+                    square(6, 2, 2),
+                    square(6, 4, 4),
+                    square(6, 0, 6),
+                    square(6, 6, 6),
+                    square(6, 0, 0),
+                    square(6, 6, 0),
+                    square(6, 4, 2),
+                    square(6, 2, 4),
+                ),
+                listOf(
+                    square(6, 2, 2),
+                    square(6, 2, 4),
+                    square(6, 4, 2),
+                    square(6, 4, 4),
+                    rectangle(12, 4, 0, 8),
+                    rectangle(4, 12, 8, 0),
+                    rectangle(12, 4, 0, 0),
+                    rectangle(4, 12, 0, 0),
+                    rectangle(3, 12, 0, 0) + rectangle(3, 12, 9, 0),
+                    rectangle(12, 3, 0, 0) + rectangle(12, 3, 0, 9),
+                ),
+                listOf(
+                    square(4, 0, 0) + square(4, 8, 0) + square(4, 0, 8) + square(4, 8, 8),
+                    square(4, 1, 1) + square(4, 7, 1) + square(4, 1, 7) + square(4, 7, 7),
+                    square(3, 0, 0) +
+                        square(3, 9, 0) +
+                        square(3, 0, 9) +
+                        square(3, 9, 9) +
+                        square(4, 4, 4),
+                    rectangle(12, 2, 0, 0) +
+                        rectangle(12, 2, 0, 10) +
+                        rectangle(2, 8, 0, 2) +
+                        rectangle(2, 8, 10, 2),
+                    square(6, 3, 3),
+                ),
+            )
+
+        /** The tick a shot of [cycles] hits on: its flight's whole ticks. */
+        fun landingTicks(cycles: Int): Int = maxOf(1, cycles / 30)
+
+        /** Its tile (of its 5x5) nearest [to]: its shots leave from there. */
+        fun nearestTile(npc: Npc, to: CoordGrid): CoordGrid {
+            val at = npc.coords
+            val size = GauntletHunllef.SIZE
+            return CoordGrid(
+                to.x.coerceIn(at.x, at.x + size - 1),
+                to.z.coerceIn(at.z, at.z + size - 1),
+                at.level,
+            )
         }
+
+        fun between(pick: (Int) -> Int, min: Int, max: Int): Int = min + pick(max - min + 1)
+
+        /**
+         * A hit's damage from [rolled] (0 up to the unprayed cap of [tier]): nothing unless it
+         * lands, one roll or two against the right prayer ([against]), Leagues V's zeros; scaled to
+         * [PRAYED_CAPS] against the prayer.
+         */
+        fun hitDamage(rolled: Int, against: Boolean, tier: Int, pick: (Int) -> Int): Int {
+            val lands = pick(100) < HIT_PERCENT && (!against || pick(100) < HIT_PERCENT)
+            val unprayed = GauntletHunllef.CORRUPTED_HITS.unprayed[tier]
+            return when {
+                !lands -> 0
+                against -> rolled * (PRAYED_CAPS[tier] + 1) / (unprayed + 1)
+                else -> rolled
+            }
+        }
+
+        /**
+         * The prayer-disabling shot's chance at [position] of a Magic run: its first attack, 77%
+         * after a plain Ranged run and never after an inversion; 12% later.
+         */
+        fun disablePercent(lastRunInverted: Boolean, position: Int): Int =
+            when {
+                position != 0 -> DISABLE_LATER_PERCENT
+                lastRunInverted -> 0
+                else -> DISABLE_FIRST_PERCENT
+            }
     }
 }

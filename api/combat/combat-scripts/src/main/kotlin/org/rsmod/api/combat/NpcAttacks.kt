@@ -145,7 +145,7 @@ constructor(
             val extraCap = target.hitpoints
             target.queueImpactHit(
                 npc,
-                hitDelay + extra,
+                hitDelay + extra * attack.extraHitSpacing,
                 hitType,
                 minOf(extraRolled, extraCap),
                 modifier = impactModifier(onImpact, extraRolled, extraCap),

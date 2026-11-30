@@ -88,6 +88,7 @@ beat the wiki on timings. Its docs give the measured numbers, and its boss data 
   fight from other captures; only its loot was checked against 1754.
 - Corrupted Hunllef: mostly Leagues VI (rsprox 1158); `docs/echo-corrupted-hunllef.md`
   "Recorded differences" lists Leagues V facts (inversion 71%, 19-33; orange tornadoes 17-26).
+  **Ported to ours 2026-11-30**, with the user's OK for its Leagues VI timings and patterns.
 Read each value's league before using it: tsps follows the Leagues VI wiki where the leagues differ.
 **What is left to take, boss by boss (one session each): `isle_of_souls_echo_tsps_updates.md`.**
 
@@ -163,7 +164,7 @@ frame base, so the normal animations drive it (not yet seen in a client).
 | Kalphite Queen | crawling 55542, airborne 55544 | 24597 + 24598; 24602 + 24605 + 24606 | yes |
 | Thermonuclear smoke devil | 55684 (with crystals); 55682, 55683 (smaller, role unknown) | 36012 | 55684 |
 | Hespori | 55530; flowers 55675, 55676 (role unknown) | 36173; 36463 | 55530, 55675 |
-| Corrupted Hunllef | 55535; 55536 (cyan, role unknown); death pose 55538, 55539 | 38595 | 55535 |
+| Corrupted Hunllef | 55535; 55536 (cyan, role unknown); death pose 55538 (on the death form since 2026-11-30), 55539 (cyan) | 38595 | 55535 |
 | Sol Heredit | 55551 (body, spear and shield as one); 55550 body, 55549 spear, 55552 shield | 52580 + 52582 + 52578 | 55551, 55550 |
 | Dagannoth Kings | Rex 55515, Prime 55512, Supreme 55514 (rendered 2026-11-28: 55514 is Supreme, 9941 + 9943) | 9941; 9940 + 9943 + 9942; 9941 + 9943 | yes |
 | **Grotesque Guardians** | Dawn 55707, Dusk 55708 / 55709, deaths 55706 / 55710 | 34183, 34187, 34182, 34188 | not built |

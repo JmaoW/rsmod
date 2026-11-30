@@ -19,9 +19,9 @@ object SpecialPlayerEvents {
     }
 
     /**
-     * Published when the crystal dagger's special (Crystalline Severance) lands on [npc]. An npc
-     * that prays (the Corrupted Hunllef (Echo)) drops its prayers; it is published after the hit is
-     * queued, so the special's own hit still meets them.
+     * Published when the crystal dagger's special (Crystalline Severance) is used on [npc], hit or
+     * miss. An npc that prays (the Corrupted Hunllef (Echo)) drops its prayers; it is published
+     * before the special's hits are queued, so they meet no prayer.
      */
     class PrayerPierced(val player: Player, val npc: Npc) : UnboundEvent
 }

@@ -104,8 +104,10 @@ constructor(
     // The entrance ------------------------------------------------------------------------------
 
     private suspend fun ProtectedAccess.enter(mode: GauntletMode) {
-        val echo = mode.corrupted && offersEcho() && askEcho()
-        when (gauntlet.enter(player, mode, echo)) {
+        // Raging Echoes asked at either entrance (recorded); the Echo is always Corrupted.
+        val echo = offersEcho() && askEcho()
+        val entering = if (echo) GauntletMode.entries.first { it.corrupted } else mode
+        when (gauntlet.enter(player, entering, echo)) {
             GauntletEntry.Entered ->
                 mes(
                     if (echo) "The echo orb pulls you towards the Hunllef."
@@ -131,9 +133,9 @@ constructor(
     }
 
     /**
-     * Whether the Corrupted entrance offers the Corrupted Hunllef (Echo): the player carries a
-     * Tirannwn echo orb, may go in, and their team has no run going (a partner joins whatever the
-     * team's run is).
+     * Whether an entrance offers the Corrupted Hunllef (Echo): the player carries a Tirannwn echo
+     * orb, may go into the Corrupted Gauntlet, and their team has no run going (a partner joins
+     * whatever the team's run is).
      */
     private fun ProtectedAccess.offersEcho(): Boolean =
         echo_hunllef_objs.orb in inv &&
@@ -142,14 +144,9 @@ constructor(
             player.vars[gauntlet_varbits.reward_available] == 0 &&
             gauntlet.teamRunOf(player) == null
 
+    /** The recorded prompt (the later league's recordings; Raging Echoes asked too). */
     private suspend fun ProtectedAccess.askEcho(): Boolean =
-        choice2(
-            "The Corrupted Gauntlet.",
-            false,
-            "${EchoHunllefLook.NAME}.",
-            true,
-            title = "The echo orb hums. What will you face?",
-        )
+        choice2("Yes.", true, "No.", false, title = "Fight the Echo of the Hunllef?")
 
     private suspend fun ProtectedAccess.brynSays(text: String) {
         startDialogue { chatNpcSpecific("Bryn", npcTypes[gauntlet_npcs.bryn], neutral, text) }

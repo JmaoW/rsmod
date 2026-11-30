@@ -91,6 +91,8 @@ constructor(
         val deathForm =
             if (corrupted) gauntlet_npcs.hunllef_death_hm else gauntlet_npcs.hunllef_death
         npc.transmog(npcTypes[deathForm], Int.MAX_VALUE)
+        // The Echo's death form wears its own death pose (55538).
+        run?.let(hunllef::dressDeath)
         death(npcRepo, seqTypes, players)
     }
 

@@ -288,7 +288,10 @@ echo boss, inside the Gauntlet: the Corrupted chest drops the Tirannwn echo orb 
 Corrupted entrance then offers the Echo to the team (a duo, no preparation, perfected kit). Triple
 prayer broken by the crystal dagger's special, double hits every 4 ticks, a prayer inversion and
 purple tornadoes; recoloured per npc. Drops the crystal blessing, whose melee crystal-armour bonus
-is built. See `docs/isle_of_souls_echo_hunllef.md`.
+is built. On 2026-11-30 the fight was corrected from Raging Echoes recordings (hit caps and rates,
+the inversion, the route tornadoes, the dagger's special, the swapped tornado types) and, with the
+user's agreement, the later league's recorded timings (attack cycle, summons, floor patterns,
+marks); either entrance now offers it. See `docs/isle_of_souls_echo_hunllef.md`.
 
 **Kalphite Queen (Echo) (built 2026-11-27, needs packCache and a real-client check):** the sixth
 echo boss, in a chamber of her own down the same rope (the queen drops the Desert echo orb, 1 in

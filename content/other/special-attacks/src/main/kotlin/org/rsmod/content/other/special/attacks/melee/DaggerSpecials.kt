@@ -6,6 +6,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.specials.SpecialAttackManager
 import org.rsmod.api.specials.SpecialAttackMap
 import org.rsmod.api.specials.SpecialAttackRepository
+import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.content.other.special.attacks.configs.fx_seqs
 import org.rsmod.content.other.special.attacks.configs.fx_spots
 import org.rsmod.content.other.special.attacks.configs.sobjs
@@ -118,29 +119,35 @@ class DaggerSpecials @Inject constructor(private val prayerLocks: PrayerLocks) :
     }
 
     /**
-     * The crystal dagger's attack, made for the Hunllef: it hits normally and, on a player, takes
-     * the protection prayers away for a few seconds. On an npc it tells content that the npc's
-     * prayers are pierced ([SpecialPlayerEvents.PrayerPierced]); the echo Hunllef listens.
+     * Crystalline Severance, the perfected crystal dagger's special, made for the Corrupted Hunllef
+     * (Echo). Recorded in Raging Echoes (192 of 192): `puncture` with
+     * `league5_attack_puncture_spotanim`, 25% energy (the cache's), and the Hunllef's prayers gone
+     * whether its hits land or not; its two hits land on the next two ticks and meet no prayer. So
+     * [SpecialPlayerEvents.PrayerPierced] is published for any npc before the hits are queued. The
+     * wiki calls the hits "similar to the dragon dagger's": the same 15% more accuracy and damage
+     * (ours). On a player it takes the protection prayers away for a few seconds if a hit lands.
      */
     private class CrystallineSeverance(
         manager: SpecialAttackManager,
         private val prayerLocks: PrayerLocks,
     ) : MeleeSpecial(manager) {
-        private val fx = SpecialFx(fx_seqs.puncture, fx_spots.sp_attack_puncture_spotanim, 92)
+        private val fx = SpecialFx(fx_seqs.puncture, CrystalDaggerSpots.puncture, 92)
 
         override fun ProtectedAccess.perform(
             target: PathingEntity,
             attack: CombatAttack.Melee,
         ): Boolean {
             fx.play(this)
-            val roll = rollMelee(target, attack, accuracy = 1.25)
-            hitMelee(target, attack, roll)
-            // After the hit is queued (and modified), so the special's own hit meets the old
-            // prayers and only the next hit finds them gone.
-            if (roll.accurate && target is Npc) {
+            if (target is Npc) {
                 publish(SpecialPlayerEvents.PrayerPierced(player, target))
             }
-            if (roll.accurate && target is Player) {
+            var landed = false
+            for (delay in 1..2) {
+                val roll = rollMelee(target, attack, accuracy = 1.15, damage = 1.15)
+                hitMelee(target, attack, roll, delay = delay)
+                landed = landed || roll.accurate
+            }
+            if (landed && target is Player) {
                 prayerLocks.lock(target, PRAYER_LOCK_TICKS)
             }
             return resume(target)
@@ -150,4 +157,9 @@ class DaggerSpecials @Inject constructor(private val prayerLocks: PrayerLocks) :
             const val PRAYER_LOCK_TICKS = 8
         }
     }
+}
+
+/** Raging Echoes' look for the crystal dagger's special (the league's own puncture graphic). */
+internal object CrystalDaggerSpots : SpotanimReferences() {
+    val puncture = find("league5_attack_puncture_spotanim")
 }

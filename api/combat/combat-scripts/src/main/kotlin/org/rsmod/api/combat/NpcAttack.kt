@@ -37,6 +37,8 @@ public enum class NpcAttackStyle {
  * @param meleeType The melee damage type, used for accuracy against the target's defence bonus.
  * @param extraHits How many more hits follow on the next ticks after the first lands (a burning
  *   breath that hits four times has `3`). Each rolls its own damage and tells the impact listener.
+ * @param extraHitSpacing Ticks between one hit and the next of [extraHits]: `0` lands them all on
+ *   the first's tick (two splats at once).
  * @param typeless Makes the hit typeless, so no protection prayer touches it. The script that makes
  *   the attack sets the damage itself when the hit lands (dragonfire does).
  * @param magicalRanged For a [NpcAttackStyle.Ranged] attack: rolls the npc's ranged attack against
@@ -63,6 +65,7 @@ public data class NpcAttack(
     val meleeType: MeleeAttackType = MeleeAttackType.Crush,
     val typeless: Boolean = false,
     val extraHits: Int = 0,
+    val extraHitSpacing: Int = 1,
     val castHeight: Int = 0,
     val magicalRanged: Boolean = false,
     val projectileFromNpc: Boolean = false,
@@ -77,6 +80,7 @@ public data class NpcAttack(
             "minHit must be between 0 and maxHit: $this"
         }
         require(extraHits >= 0) { "extraHits cannot be negative: $this" }
+        require(extraHitSpacing >= 0) { "extraHitSpacing cannot be negative: $this" }
         require(hitDelay == null || hitDelay >= 1) { "hitDelay must be at least 1: $this" }
         require(minHitDelay == null || minHitDelay >= 1) { "minHitDelay must be at least 1: $this" }
         require(!magicalRanged || style == NpcAttackStyle.Ranged) {

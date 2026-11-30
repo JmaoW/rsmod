@@ -6,6 +6,8 @@ Written 2026-11-30, after tsps (`C:\Users\Jamie\Documents\GitHub\tsps`, pulled t
 - **Kalphite Queen (Echo)**: done, commit `9980991d`.
 - **Dagannoth Kings (Echo)**: done, commits `393a4ed8` and `97e0e7bc` (tsps's max hits, the
   user's call).
+- **Corrupted Hunllef (Echo)**: done 2026-11-30 (section 1): every Leagues V fact, and all the
+  Leagues VI items with the user's OK; the prayed cap is now 7.
 
 This doc lists what is left, **one section per boss, for one session each**. Each section says
 where tsps's facts are, which league they come from, what differs from ours, and what the user has
@@ -57,7 +59,7 @@ to decide first. Read `isle_of_souls_echo_bosses_guide.md` and the boss's own do
 
 ---
 
-## 1. Corrupted Hunllef (Echo)
+## 1. Corrupted Hunllef (Echo) (done 2026-11-30)
 
 **Ours:** `docs/isle_of_souls_echo_hunllef.md`; `gauntlet/EchoHunllef.kt`, `EchoHunllefConfigs.kt`,
 hooks in `Gauntlet*.kt`, `GauntletRewards.kt`; the dagger special in

@@ -3,6 +3,7 @@ package org.rsmod.content.areas.misc.isleofsouls.gauntlet
 import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
+import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.api.type.refs.varp.VarpReferences
 
@@ -23,6 +24,12 @@ object EchoHunllefLook {
      * known.
      */
     val MODELS: List<Int> = listOf(55535)
+
+    /**
+     * Its death pose from Raging Echoes (55538), unused in the cache: the Corrupted death form's
+     * model (38585), rigged the same, in the Echo's navy and magenta. 55539 is a cyan copy.
+     */
+    val DEATH_MODELS: List<Int> = listOf(55538)
 }
 
 typealias echo_hunllef_objs = EchoHunllefObjs
@@ -44,14 +51,38 @@ object EchoHunllefObjs : ObjReferences() {
 }
 
 object EchoHunllefNpcs : NpcReferences() {
-    /** The purple tornado that walks its route round the arena (already coloured in the cache). */
+    /**
+     * The Echo's own tornadoes, which its summon makes and which chase a player (tsps's recordings;
+     * already coloured in the cache). The ones that walk the route round the arena are the normal
+     * `crystal_hunllef_crystals` ([GauntletNpcs.tornado]).
+     */
     val tornado = find("crystal_hunllef_crystals_echo_crystals")
 }
 
+/**
+ * Raging Echoes' own graphics for the Echo (`league_5_`, models from the league's 55512-55710
+ * range): its two shots, the magic impact, the prayer inversion and the hit of its own tornadoes.
+ * The prayer-disabling shot keeps the Corrupted one, as the later league's recordings show.
+ */
 object EchoHunllefSpotanims : SpotanimReferences() {
-    /** The prayer inversion shot (striped blue orb) and where it lands. */
-    val inversion = find("echo_hunllef_antiprayer_travel")
-    val inversion_impact = find("echo_hunllef_antiprayer_impact")
+    val ranged = find("league_5_crystal_hunleff_range_travel")
+    val magic = find("league_5_crystal_hunleff_magic_travel")
+    val magic_impact = find("league_5_crystal_hunleff_magic_impact")
+    val inversion = find("league_5_hunleff_antiprayer_travel")
+    val inversion_impact = find("league_5_hunleff_antiprayer_impact")
+    val tornado_hit = find("league_5_crystal_hunleff_crystals_hit")
+
+    /** The crystal dagger's special breaking its prayer: lightning on it. */
+    val severance = find("fx_khopesh_lightning_special")
+}
+
+object EchoHunllefSeqs : SeqReferences() {
+    /** As it appears, and as it prays against all three again at a mark. */
+    val spawn = find("hunllef_spawn")
+
+    /** Its change of style, to the style it changes to. */
+    val to_magic = find("hunllef_attack_transition_magic_lowprio")
+    val to_ranged = find("hunllef_attack_transition_ranged_lowprio")
 }
 
 object EchoHunllefVarps : VarpReferences() {
