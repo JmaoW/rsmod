@@ -135,38 +135,86 @@ rolls it (`deathWithDrops`), Dawn's never does. `isle.toml` adds the **Morytania
 
 ## The Echo
 
-Players carrying the orb choose it at the roof entrance; it has a roof of its own. Ringing the bell
-starts it at once (no cutscene). No spare npc types exist, so each Echo npc is a normal Guardian
-type given the echo's own model through its body customisation, a name and a combat level
+Players carrying the orb choose it at the roof entrance; it has a roof of its own, and Dusk (Echo)
+is already on it as they arrive (no bell). No spare npc types exist, so each Echo npc is a normal
+Guardian type given the echo's own model through its body customisation, a name and a combat level
 (`Npc.customiseBody`, `overrideName`, `overrideCombatLevel`); the wiki's "override7888/7852/7882"
 ids say Jagex did the same.
 
-| Npc | Type | Model | Name, level, hitpoints |
-|-----|------|-------|------------------------|
-| Dusk (Echo) | `gargboss_dusk_phase4` (6x6) | 55708 (cyan) | 656, 1080; 345/287/187 Att/Str/Def, 262 Magic, 387 Ranged |
-| Dawn (Echo) | `gargboss_dawn_phase1` | 55707 | 228, 450 (cache stats) |
-| Definitely Not Dusk | `gargboss_dusk_phase2_attacking` | 55709 (lavender) | 248, 450 (cache stats) |
+| Npc | Type | Model | Level and stats (Raging Echoes wiki) |
+|-----|------|-------|--------------------------------------|
+| Dusk (Echo) | `gargboss_dusk_phase4` (6x6) | 55708 (cyan) | 656; 1080 hp, 345/287/187 Att/Str/Def, 262 Magic, 387 Ranged |
+| Dawn (Echo) | `gargboss_dawn_spawn`, then `gargboss_dawn_phase1` | 55707 | 228; 450 hp, 140/140/100, 100 Magic, 140 Ranged |
+| Definitely Not Dusk | `gargboss_dusk_spawn`, then `gargboss_dusk_phase2_attacking` | 55709 (lavender) | 248; 450 hp, 200/140/100, 140 Magic, 140 Ranged |
+| Death forms | `gargboss_dusk_death` / `gargboss_dawn_death` | 55710 / 55706 | - |
 
 55708 and 55709 are both the phase 1-3 Dusk shape (34187); their skeletons fit the enraged and
 normal Dusk animations (`echo_models.py fit`). Which is which was decided by rendering them
-(cyan for the Echo, matching the Raging Echoes look).
+(cyan for the Echo, matching the Raging Echoes look). The death models match the death types'
+shapes exactly (`echo_models.py match`: 55710 is 34188, Dusk's; 55706 is 34182, Dawn's).
 
-- **Dusk (Echo)** stays in the middle. Every style hurts him; no rock hammer (`SlayerFinishing.exempt`
-  for the Echo's npcs). Every 6 ticks: next to him, a cone of flames on the target's side (the row
-  beside him across the target's tile and one either side, then a row of five; off a corner, the
-  2x2 and one more along each side), hurting 25-32 a tick later to whoever is still on it (no
-  prayer helps); further away, two orbs of 21 (the first always 21 if accurate), 10 each through
-  Protect from Missiles. Under him: trampled for up to 32.
-- **At 90%** Dawn (Echo) wakes on the east (melee cannot reach her): every 12 ticks, three stone
-  blasts (the target's tile and two round it): whoever is on one is frozen 4 ticks and hit up to
-  12 (1 with Protect from Missiles).
-- **At 60%** Definitely Not Dusk wakes on the west: every 12 ticks, three rocks the same way, 3
-  ticks after their shadows: 10-17 and a 12-tick stun.
-- **At 30%** Dusk slams the nearest player against the bell (telejumped to 1696,4582, 5-15 damage,
-  2-tick stun) and charges for 4 ticks; then every 4 ticks a wall of fire (`echo_gargboss_fire`)
-  rises on the ring of tiles at the target's distance from him, within 3 tiles of the target. A
-  flame burns 20-24 a tick from the tick after it rises, for 4 ticks. The other two attack every 6.
-- Killing Dawn or Definitely Not Dusk just removes them; killing Dusk ends the fight.
+### The fight (recorded in Leagues VI; corrected 2026-11-30)
+
+tsps measured the Echo from three Leagues VI captures (19 kills; `tsps/docs/echo-grotesque-guardians.md`,
+`grotesque-guardians.json` `echo`). No Raging Echoes recording has been read (rsprox 1754 exists;
+tsps only checked its loot against it). **The user's calls (2026-11-30): take every Leagues VI
+timing and behaviour, the recorded thresholds (90%, about 65%, a third) and the recorded phase-2
+damage**; the rest is the Raging Echoes wiki (revision 14841214). The constants in
+`EchoGrotesqueGuardians` say which is which. The graphics are the `leagues_5_` copies of the
+`leagues_6_` ones recorded.
+
+- **Arrival.** The player lands at (1697, 4567) (`EchoGuardianInstance.arrival`). With no Echo
+  under way, Dusk (Echo) is there that tick with his south-west tile at (1694, 4575), north of the
+  middle, and never walks. A teammate arriving mid-fight joins it; after a kill the next Echo starts
+  with the next arrival from the entrance. The bell is swapped for `slayer_roof_bell_noop` (no
+  options) for the roof's life.
+- **Dusk (Echo)** attacks 6 ticks after the arrival, then every 6, aimed at the nearest player and
+  decided from their tile at the end of the last tick:
+  - beside one of his sides, the **cone** (`gg_dusk_enrage_attack_slash`, 15-cycle delay): a row of
+    3 then a row of 5 centred on them (`leagues_5_gg_dawn_lightning_fast` at 10 and 20 cycles); from
+    a corner tile's side, a fan of 2, 3 and 4 out of that corner. Whoever is still on a lit tile at
+    the next tick takes 25-32 (wiki; no prayer helps) the tick after. Phase 2's cone is the same
+    single hit (recorded; the later wiki's three hits are not used).
+  - diagonal or 2+ tiles away, two **orbs** (`leagues_5_gargboss_standard_ranged_projectile`),
+    launched 30 and 60 cycles on, 10 + 5 cycles a tile; 21 each, the first at 21 if accurate, 10 each
+    through Protect from Missiles (the Raging Echoes wiki; the later one says 12).
+  - **Trample**: "You get trampled under Dusk's massive body.", 20-32 at most every 4 ticks for
+    whoever is under him (the minimum and cadence are tsps's guesses).
+- **Dawn (Echo)** appears on the hit that takes Dusk below 90%: `gargboss_dawn_spawn` on her plinth
+  with `gg_dawn_spawn` (her statue hidden); 4 ticks on, `gg_dawn_spawn_fly` and one exact move 4 tiles
+  west over 4 ticks at angle 469 (live moves a tile a tick; tsps found clients hold that inside the
+  plinth); 8 ticks after appearing she becomes `gargboss_dawn_phase1` and can be hurt; 8 later her
+  first `gg_dawn_attack_stun`, then every 12 (6 in phase 2): three blasts
+  (`leagues_5_gargboss_stun_ranged_projectile`, launched 30 cycles on, 35 + 10 a tile), one on the
+  target's tile at the end of the last tick and two within 2 tiles, each with the shortest 90/120/150
+  shadow that lasts and `windwave_impact` as it lands. A blast traps a player who was on its tile at
+  the end of the tick before **and** still is: up to 12 (1 through Protect from Missiles), frozen 4
+  ticks, "You have been trapped in stone!" and `gargoyle_stoning_impact`. No kick (only the later
+  wiki has one).
+- **Definitely Not Dusk** appears on the hit that takes Dusk below 65%: `gargboss_dusk_spawn` on the
+  west plinth, `gg_dusk_spawn_jump` and 4 tiles east at angle 1593, `gargboss_dusk_phase2_attacking`
+  8 ticks after appearing, his first `gg_dusk_attack_forcefield` 4 later, then every 12 (6 in phase
+  2): 9-11 rocks (three within 3 tiles of the target, the rest anywhere on the roof) falling as the
+  normal rockfall does (`gg_falling_projectile` from a tile off, 6-9 ticks, the matching
+  180/210/240/270 shadow). A rock hits whoever was on its tile at the end of the tick before it
+  lands: 10-17 and knocked out for 12 ticks.
+- **Phase 2** on the hit that takes Dusk below a third (360): `gg_dusk_enrage_attack_special` and an
+  exact move 3 tiles south to the middle (1694, 4572) over 90 cycles; the nearest player is flung to
+  (1696, 4582) over 81 cycles (`human_troll_flyback`, "Arghhh!", 3 ticks in the air) and the bell
+  swings (`gg_bell_swinging`) 2 ticks later. His next attack comes 11 ticks after the leap (recorded
+  9-14), then every 6. Every attack also sends a **line**: from his middle tile nearest the target, 8
+  steps towards them, every tile within 0.71 of the ray (`leagues_5_gg_dusk_lightning_enraged_start`,
+  10 cycles a step). `echo_gargboss_fire` rises on each tile 1 + delay/30 ticks on and stays 15
+  (`gg_projectile_lightning_enraged_end` the tick before it goes); it blocks the way and does not
+  hurt. Whoever is still on the line at the next tick takes two hits of 15-20 the tick after
+  (recorded; the Raging Echoes wiki says "3 or 4 times for over 20", and its strategy has players
+  move every 4 ticks, so Raging Echoes' walls may have come more often than Leagues VI's lines).
+- **The kill.** Dusk's death (`gg_dusk_death`) is the fight's, not `NpcDeath`'s: his smash and
+  death form (with model 55710) at 3 ticks; Dawn and Definitely Not Dusk die a tick after him
+  (Dawn's death in `gargboss_dawn_phase3`, her smash and death form with 55706 a tick later, gone
+  at 5; Definitely Not Dusk's smash and death form, gone at 4); Dusk is gone at 7, when the kill
+  counts, the statues come back and the loot falls on his middle tile. Killing Dawn or Definitely
+  Not Dusk first plays the same death at once and gives nothing.
 - **Rewards** (`EchoGuardianRewards`): the Echo's npcs share the Guardians' types, so their deaths
   never roll a table or publish a kill (no Guardians kill count, kill task or collection log).
   Instead osrs.toml's "Echo Grotesque Guardians" (the Guardians' table plus the gloves of the damned
@@ -179,6 +227,19 @@ normal Dusk animations (`echo_models.py fit`). Which is which was decided by ren
   Not built because the set effects themselves are not: Verac's, Guthan's and Karil's, Torag's run
   drain, Ahrim's Strength drain, Dharok's amulet recoil, Guthan's overheal, Verac's prayer bonus,
   Karil's double hit, Ahrim's Ancient autocast.
+
+### Guesses and choices (Echo)
+
+- Every timing, shape and threshold above is Leagues VI's, by the user's choice; Raging Echoes'
+  may differ (tsps says its cone was "different"; the wiki's strategy suggests walls every 4 ticks).
+- For a team: Dusk aims at the nearest player, the leap flings only that player, and Dawn and
+  Definitely Not Dusk each aim at whoever is nearest them; the cone, line, blasts and rocks hit
+  anyone on their tiles.
+- tsps's: the trample's minimum (20) and cadence (4 ticks), the 11 ticks after the leap (recorded
+  9-14). Ours: the rocks launch at 90 cycles (recorded 90-106), the two slowest at 120 and 150 (the
+  cache keeps a flight to 127 cycles past its launch).
+- Left out: the passageway's message box and fade on the way in, the "Fight duration" line, the
+  sounds (they need `synth.sym` names), Dawn's kick.
 
 ## Tasks
 
@@ -198,8 +259,8 @@ wave every 3 ticks of 4 random circles and its 2-tick warning; the spheres every
 every 6; the prison every 30 ticks and 40-65 damage; Dawn staying within 4 tiles; the cutscene and
 its camera; the phase pauses. The prison's flames use the cache's `gg_dusk_lightning_enraged`
 spotanim, the lightning `gg_dawn/dusk_lightning_1`, the rocks `gg_falling_projectile` and
-`gargboss_debris_shadow_150`: none checked in a client. Echo: the cone's shape, the walls' reach
-and duration, the slam's damage and stun, the charge length.
+`gargboss_debris_shadow_150`: none checked in a client. The Echo's are under "Guesses and choices
+(Echo)".
 
 ## Needs packCache
 
@@ -207,6 +268,8 @@ and duration, the slam's damage and stun, the charge length.
 - `timer.sym` 42 `gargboss_tick`; `varp.sym` 65111-65108 (`isle_echo_gg_kills`,
   `isle_echo_gg_gloves`, `isle_count_kill_gg_50`, `isle_count_kill_gg_150`).
 - The task enum keys 649-652.
+- `projanim.sym` 48-54 (`gg_echo_orb_first/second`, `gg_echo_blast`, `gg_echo_rock_6..9`): the
+  Echo's flights (`GuardianProjAnimBuilder`).
 
 ## Client checklist
 
@@ -220,7 +283,9 @@ and duration, the slam's damage and stun, the charge length.
 4. Melee Dawn ("Dawn is flying too high..."), range Dusk in phase 2 (the absorb message), finish
    both with a rock hammer, then with a granite hammer in the pack.
 5. Kill five times and check "Quick-start" appears on the bell.
-6. With the orb: the choice, Dusk (Echo)'s cyan model on the 6x6, Dawn (Echo) and Definitely Not
-   Dusk's looks, names and levels, the flame cone, the walls of fire.
+6. With the orb: the choice, Dusk (Echo) waiting on arrival in his cyan model, the bell with no
+   options; Dawn (Echo) flying and Definitely Not Dusk jumping off their plinths onto the roof (not
+   into the plinth), their looks, names and levels; the cone and orb graphics; the leap, the fling
+   and the bell swinging; the line of fire rising and going out; the death forms' models.
 7. Gloves of the damned with Dharok's set at low hitpoints: the max hit should be about twice
    Dharok's usual bonus.

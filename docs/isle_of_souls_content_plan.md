@@ -404,7 +404,10 @@ chains, monsters; the ladder down is the way back); a brittle key from gargoyles
 good; 75 Slayer, no task; a team roof with the Cloister Bell, a cutscene and Quick-start; the full
 four-phase fight with rock hammer finishes; the Echo with its own models, Dawn (Echo), Definitely Not
 Dusk and walls of fire; the gloves of the damned doubling the three Barrows set effects the isle has.
-Needs packCache and a client check.
+On 2026-11-30 the Echo was redone from tsps's Leagues VI recordings, with the user's OK: Dusk (Echo)
+waiting on arrival (no bell), the recorded cone and its timing, Dawn and Definitely Not Dusk perching
+and joining 8 ticks after they appear at 90% and 65%, the leap at a third, lines of fire towards the
+player, and the recorded death sequence. Needs packCache and a client check.
 
 **Reference (section 11):** tsps has plugins for King Black Dragon, Kalphite Queen, the Gauntlet
 (with Hunllef) and the Colosseum (with Sol Heredit), each with a wiki-sourced doc that marks which

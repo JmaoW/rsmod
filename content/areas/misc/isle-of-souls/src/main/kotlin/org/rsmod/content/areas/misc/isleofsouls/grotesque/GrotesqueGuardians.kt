@@ -222,6 +222,9 @@ class GuardianRun(instance: TeamInstance, startClock: Int) : WaveRun(instance, s
     /** The Echo's own state, on an Echo's roof. */
     var echo: EchoGuardianFight? = null
 
+    /** An Echo roof's bell, swapped for its form with no options for the whole visit. */
+    var echoBell: org.rsmod.game.loc.LocInfo? = null
+
     init {
         // Nothing happens until someone rings the bell.
         nextWaveAt = Int.MAX_VALUE
@@ -305,7 +308,7 @@ constructor(
      * [player] rings the Cloister Bell. Returns what they are told, or `null` when the fight
      * starts. [quick] skips the cutscene (the bell's "Quick-start", once they have 5 kills).
      */
-    fun ring(player: Player, quick: Boolean): String? {
+    open fun ring(player: Player, quick: Boolean): String? {
         val run = runOf(player) ?: return null
         if (run.state == WaveState.InWave || run.fight.phase != GuardianPhase.Waiting) {
             return BUSY_MESSAGE

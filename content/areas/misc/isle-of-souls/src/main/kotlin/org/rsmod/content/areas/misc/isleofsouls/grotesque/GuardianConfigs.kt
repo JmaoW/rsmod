@@ -1,10 +1,12 @@
 package org.rsmod.content.areas.misc.isleofsouls.grotesque
 
+import org.rsmod.api.type.builders.proj.ProjAnimBuilder
 import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
+import org.rsmod.api.type.refs.proj.ProjAnimReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.api.type.refs.timer.TimerReferences
@@ -17,6 +19,8 @@ typealias guardian_npcs = GuardianNpcs
 typealias guardian_locs = GuardianLocs
 
 typealias guardian_objs = GuardianObjs
+
+typealias guardian_projanims = GuardianProjAnims
 
 typealias guardian_seqs = GuardianSeqs
 
@@ -58,6 +62,10 @@ object GuardianNpcs : NpcReferences() {
     val dawn = find("gargboss_dawn_phase1")
     val dawn_3 = find("gargboss_dawn_phase3")
     val dawn_leaving = find("gargboss_dawn_phase1_transition")
+
+    /** The death forms: the last pose each leaves the world in. */
+    val dawn_death = find("gargboss_dawn_death")
+    val dusk_death = find("gargboss_dusk_death")
 }
 
 object GuardianLocs : LocReferences() {
@@ -68,6 +76,10 @@ object GuardianLocs : LocReferences() {
     /** The Cloister Bell: "Ring", and "Quick-start" once a player has five kills. */
     val bell = find("slayer_roof_bell_noquickstart")
     val bell_quickstart = find("slayer_roof_bell_quickstart")
+
+    /** The bell as the map has it (the multiloc), and its form with no options for an Echo roof. */
+    val bell_base = find("slayer_roof_bell")
+    val bell_noop = find("slayer_roof_bell_noop")
 
     /** The way off the roof: "Escape" and "Quick-escape". */
     val roof_exit = find("slayer_roof_exit")
@@ -130,6 +142,8 @@ object GuardianSeqs : SeqReferences() {
     val dawn_fly_up = find("gg_dawn_fly_up")
     val dawn_fly_down = find("gg_dawn_fly_down")
     val dawn_death = find("gg_dawn_death")
+    val dawn_death_smash = find("gg_dawn_death_smash")
+    val dawn_spawn_fly = find("gg_dawn_spawn_fly")
 
     val dusk_spawn = find("gg_dusk_spawn")
     val dusk_retract_wing = find("gg_dusk_retract_wing")
@@ -146,6 +160,15 @@ object GuardianSeqs : SeqReferences() {
     val dusk_enrage_attack_ranged = find("gg_dusk_enrage_attack_ranged")
     val dusk_attack_forcefield = find("gg_dusk_attack_forcefield")
     val dusk_death = find("gg_dusk_death")
+    val dusk_death_smash = find("gg_dusk_death_smash")
+    val dusk_spawn_jump = find("gg_dusk_spawn_jump")
+
+    /** The bell swinging, and an Echo fire going out. */
+    val bell_swinging = find("gg_bell_swinging")
+    val echo_fire_end = find("gg_projectile_lightning_enraged_end")
+
+    /** A player thrown through the air (the Echo's leap flings them against the bell). */
+    val flyback = find("human_troll_flyback")
 
     /** A player knocked back by Dusk's blast, and pulling a bell rope. */
     val knocked_back = find("human_stunned")
@@ -176,13 +199,82 @@ object GuardianSpotanims : SpotanimReferences() {
     val sphere_large = find("gargboss_healing_sphere_large")
     val sphere_impact = find("gargboss_healing_sphere_large_impact")
 
-    /** The Echo's Raging Echoes copies. */
-    val echo_ranged = find("leagues_5_gargboss_standard_ranged_projectile")
+    /**
+     * The Echo's graphics: the Raging Echoes (`leagues_5_`) copies of the ones the Leagues VI
+     * recordings show under `leagues_6_` names (tsps `docs/echo-grotesque-guardians.md`).
+     */
+    val echo_orb = find("leagues_5_gargboss_standard_ranged_projectile")
     val echo_stone = find("leagues_5_gargboss_stun_ranged_projectile")
-    val echo_orb = find("leagues_5_gargboss_exploding_projectile")
+    val echo_cone = find("leagues_5_gg_dawn_lightning_fast")
+    val echo_line = find("leagues_5_gg_dusk_lightning_enraged_start")
+
+    /** Shared ones the Echo sends as they are. */
+    val windwave_impact = find("windwave_impact")
+    val stoning_impact = find("gargoyle_stoning_impact")
+    val shadow_90 = find("gargboss_debris_shadow_90")
+    val shadow_120 = find("gargboss_debris_shadow_120")
+    val shadow_180 = find("gargboss_debris_shadow_180")
+    val shadow_210 = find("gargboss_debris_shadow_210")
+    val shadow_240 = find("gargboss_debris_shadow_240")
+    val shadow_270 = find("gargboss_debris_shadow_270")
 
     /** A stunned player. */
     val stunned = find("stunned_thieving")
+}
+
+/** The Echo's projectile flights (see [GuardianProjAnimBuilder]). */
+object GuardianProjAnims : ProjAnimReferences() {
+    val echo_orb_first = find("gg_echo_orb_first")
+    val echo_orb_second = find("gg_echo_orb_second")
+    val echo_blast = find("gg_echo_blast")
+    val echo_rock_6 = find("gg_echo_rock_6")
+    val echo_rock_7 = find("gg_echo_rock_7")
+    val echo_rock_8 = find("gg_echo_rock_8")
+    val echo_rock_9 = find("gg_echo_rock_9")
+}
+
+/**
+ * The Echo's flights, as tsps measured them from the Leagues VI recordings
+ * (`grotesque-guardians.json` `echo`; heights are the client's). The engine's flight is `delay +
+ * lengthAdjustment + stepMultiplier * distance` client cycles. Needs `packCache` (new
+ * `projanim.sym` ids).
+ * - Dusk (Echo)'s orbs: launched 30 and 60 cycles on, 10 + 5 a tile.
+ * - Dawn (Echo)'s blasts: launched 30 cycles on, landing 35 + 10 a tile from the attack.
+ * - Definitely Not Dusk's rocks: as the normal rockfall falls, from a tile off the one they land
+ *   on, 90 cycles on (recorded 90-106) and landing at 185/215/245/275 (6, 7, 8 or 9 ticks); the
+ *   slowest two launch at 120 and 150, as the cache keeps a flight to 127 cycles.
+ */
+internal object GuardianProjAnimBuilder : ProjAnimBuilder() {
+    init {
+        flight("gg_echo_orb_first", 200, 124, start = 30, end = 40, perTile = 5)
+        flight("gg_echo_orb_second", 200, 124, start = 60, end = 70, perTile = 5)
+        flight("gg_echo_blast", 200, 124, start = 30, end = 35, perTile = 10)
+        flight("gg_echo_rock_6", 800, 8, start = 90, end = 185, perTile = 0)
+        flight("gg_echo_rock_7", 800, 8, start = 90, end = 215, perTile = 0)
+        // A flight is stored as at most 127 cycles past its launch: the two slowest launch later.
+        flight("gg_echo_rock_8", 800, 8, start = 120, end = 245, perTile = 0)
+        flight("gg_echo_rock_9", 800, 8, start = 150, end = 275, perTile = 0)
+    }
+
+    /** [end] is where a flight of no tiles would land, in cycles from the attack. */
+    private fun flight(
+        name: String,
+        startHeight: Int,
+        endHeight: Int,
+        start: Int,
+        end: Int,
+        perTile: Int,
+    ) {
+        build(name) {
+            this.startHeight = startHeight
+            this.endHeight = endHeight
+            this.delay = start
+            this.angle = 0
+            this.lengthAdjustment = end - start
+            this.progress = 0
+            this.stepMultiplier = perTile
+        }
+    }
 }
 
 object GuardianTimers : TimerReferences() {

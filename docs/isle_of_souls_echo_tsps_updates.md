@@ -8,6 +8,8 @@ Written 2026-11-30, after tsps (`C:\Users\Jamie\Documents\GitHub\tsps`, pulled t
   user's call).
 - **Corrupted Hunllef (Echo)**: done 2026-11-30 (section 1): every Leagues V fact, and all the
   Leagues VI items with the user's OK; the prayed cap is now 7.
+- **Grotesque Guardians (Echo)**: done 2026-11-30 (section 2): all the Leagues VI timings and
+  behaviour, the recorded thresholds and the recorded phase-2 damage, with the user's OK.
 
 This doc lists what is left, **one section per boss, for one session each**. Each section says
 where tsps's facts are, which league they come from, what differs from ours, and what the user has
@@ -138,7 +140,14 @@ big ones); whether the prayed cap drops to 7.
 
 ---
 
-## 2. Grotesque Guardians (Echo)
+## 2. Grotesque Guardians (Echo) (done 2026-11-30)
+
+**Done:** the user took every Leagues VI timing and behaviour, the recorded thresholds (90%, 65%,
+a third) and the recorded phase-2 damage (one cone hit, two line hits of 15-20); the orbs keep the
+Raging Echoes wiki's 10 through prayer, and Dawn has no kick (only the later wiki has one). The
+`leagues_5_` graphics, the unused echo death models 55710/55706 on the death forms, and the Raging
+Echoes wiki's levels for Dawn and Definitely Not Dusk. See `isle_of_souls_grotesque_guardians.md`,
+"The fight (recorded in Leagues VI)".
 
 **Ours:** `docs/isle_of_souls_grotesque_guardians.md` ("The Echo" section);
 `grotesque/EchoGrotesqueGuardians.kt` (constants at its end); tests `GrotesqueGuardiansTest`.

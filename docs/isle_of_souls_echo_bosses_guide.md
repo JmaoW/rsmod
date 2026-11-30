@@ -85,7 +85,8 @@ beat the wiki on timings. Its docs give the measured numbers, and its boss data 
   section of `docs/dagannoth-kings.md` ("Recorded difference" is the Leagues V enraged poison).
   **Ported to ours 2026-11-30**, with the Leagues V enraged poison.
 - Grotesque Guardians: rsprox 1754 (Leagues V, 158 Echo kills) exists but tsps built the Leagues VI
-  fight from other captures; only its loot was checked against 1754.
+  fight from other captures; only its loot was checked against 1754. **Ported to ours 2026-11-30**
+  with the user's OK for all of its Leagues VI timings, thresholds and phase-2 damage.
 - Corrupted Hunllef: mostly Leagues VI (rsprox 1158); `docs/echo-corrupted-hunllef.md`
   "Recorded differences" lists Leagues V facts (inversion 71%, 19-33; orange tornadoes 17-26).
   **Ported to ours 2026-11-30**, with the user's OK for its Leagues VI timings and patterns.

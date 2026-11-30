@@ -3,6 +3,7 @@ package org.rsmod.content.areas.misc.isleofsouls.grotesque
 import com.google.inject.AbstractModule
 import com.google.inject.Scopes
 import jakarta.inject.Inject
+import kotlin.math.abs
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -405,72 +406,184 @@ class GrotesqueGuardiansTest {
 
     // The Echo ----------------------------------------------------------------------------------
 
-    private fun GameTestScope.echoFight(deps: Deps, alice: Player, bob: Player): GuardianRun {
+    /** The Echo's roof: Dusk (Echo) is already there as alice arrives (no bell). */
+    private fun GameTestScope.echoFight(deps: Deps, alice: Player): GuardianRun {
         val run = checkNotNull(deps.echo.runOf(alice))
-        assertNull(deps.echo.ring(alice, quick = false))
-        until("Dusk (Echo) wakes", alice, bob) { run.echo != null }
-        advance(ticks = 2)
+        checkNotNull(run.echo) { "Dusk (Echo) waits on arrival" }
         return run
     }
 
+    /** Lets a fight tick record where everyone stands, then makes Dusk attack on the next one. */
+    private fun GameTestScope.duskAttacksNext(fight: EchoGuardianFight) {
+        advance()
+        fight.attackAt = 0
+    }
+
+    private fun GameTestScope.hitpointsOf(vararg players: Player): List<Int> =
+        players.map { it.stats[stats.hitpoints] }
+
     @Test
     fun GameTestState
-        .`Dusk (Echo) stands in the middle with the wiki's hitpoints and its own look`() =
-        runGuardianTest(echo = true) { deps, alice, bob ->
-            val run = echoFight(deps, alice, bob)
-            val dusk = checkNotNull(run.echo).dusk
-            assertEquals(run.real(GuardianArena.middle), dusk.coords)
+        .`Dusk (Echo) waits north of the middle on arrival, with his look, and the bell is silent`() =
+        runGuardianTest(echo = true) { deps, alice, _ ->
+            val run = echoFight(deps, alice)
+            val fight = checkNotNull(run.echo)
+            val dusk = fight.dusk
+            assertEquals(run.real(EchoGuardianInstance.arrival), alice.coords)
+            assertEquals(run.real(EchoGuardianSpots.dusk), dusk.coords)
             assertEquals(EchoGuardianLook.DUSK_HITPOINTS, dusk.hitpoints)
             assertEquals(EchoGuardianLook.DUSK_NAME, dusk.nameOverride)
             assertEquals(listOf(EchoGuardianLook.DUSK_MODEL), dusk.bodyModels)
             assertEquals(EchoGuardianLook.DUSK_LEVEL, dusk.combatLevelOverride)
+            assertEquals(EchoGrotesqueGuardians.ECHO_BELL_MESSAGE, deps.echo.ring(alice, false))
+            val blocked = CollisionFlag.BLOCK_WALK or CollisionFlag.LOC
+            val sw = run.real(EchoGuardianSpots.dusk)
+            for (dz in 0 until 6) for (dx in 0 until 6) {
+                val flags = deps.collision[sw.x + dx, sw.z + dz, sw.level]
+                assertEquals(0, flags and blocked, "Dusk (Echo)'s spot is blocked at +$dx,+$dz")
+            }
             // Every style hurts him.
             deps.hit(dusk, alice, 20, HitType.Ranged)
             advance(ticks = 2)
-            assertEquals(EchoGuardianLook.DUSK_HITPOINTS - 20, dusk.hitpoints)
-        }
-
-    @Test
-    fun GameTestState.`Dawn wakes at 90%, Definitely Not Dusk at 60%, and at 30% the slam`() =
-        runGuardianTest(echo = true) { deps, alice, bob ->
-            val run = echoFight(deps, alice, bob)
-            val fight = checkNotNull(run.echo)
-            val dusk = fight.dusk
-            deps.hit(dusk, alice, 120, HitType.Melee)
-            until("Dawn (Echo) wakes", alice, bob, timeout = 5) { fight.dawn != null }
-            assertEquals(EchoGuardianLook.DAWN_NAME, fight.dawn?.nameOverride)
-            assertNull(fight.notDusk)
-            deps.hit(dusk, alice, 330, HitType.Melee)
-            until("Definitely Not Dusk wakes", alice, bob, timeout = 5) { fight.notDusk != null }
-            assertEquals(EchoGuardianLook.NOT_DUSK_NAME, fight.notDusk?.nameOverride)
-            assertEquals(listOf(EchoGuardianLook.NOT_DUSK_MODEL), fight.notDusk?.bodyModels)
-            assertFalse(fight.secondPhase)
-            deps.hit(dusk, alice, 330, HitType.Melee)
-            until("phase 2", alice, bob, timeout = 5) { fight.secondPhase }
-            val bell = run.real(GuardianArena.bellFront)
-            assertTrue(alice.coords == bell || bob.coords == bell, "one is slammed to the bell")
-        }
-
-    @Test
-    fun GameTestState.`walls of fire in phase 2 burn whoever stands in them`() =
-        runGuardianTest(echo = true) { deps, alice, bob ->
-            val run = echoFight(deps, alice, bob)
-            val fight = checkNotNull(run.echo)
-            fight.dusk.hitpoints = 400
-            deps.hit(fight.dusk, alice, 100, HitType.Melee)
-            until("phase 2", alice, bob, timeout = 5) { fight.secondPhase }
-            until("a wall", alice, bob, timeout = 20) { fight.flames.isNotEmpty() }
-            val tile = fight.flames.first().loc.coords
-            bob.placeAt(tile)
-            topUp(bob)
-            val before = bob.stats[stats.hitpoints]
-            advance(ticks = 3)
-            assertTrue(bob.stats[stats.hitpoints] < before, "the flames burn")
+            assertTrue(dusk.hitpoints in 1055..1061, "20 off: ${dusk.hitpoints}")
         }
 
     @Test
     fun GameTestState
-        .`killing Dusk (Echo) is an echo kill, not a Guardians kill, and the 50th gives the gloves`() =
+        .`his first attack is 6 ticks in, and the cone hits only whoever stays on it`() =
+        runGuardianTest(echo = true) { deps, alice, bob ->
+            val run = echoFight(deps, alice)
+            val fight = checkNotNull(run.echo)
+            assertEquals(
+                mapClock.cycle + EchoGrotesqueGuardians.FIRST_ATTACK_TICKS,
+                fight.attackAt,
+                "6 ticks after the arrival",
+            )
+            // Both beside his south side: whichever he aims at, the row of 3 covers both.
+            val sw = fight.dusk.coords
+            alice.placeAt(CoordGrid(sw.x + 2, sw.z - 1, sw.level))
+            bob.placeAt(CoordGrid(sw.x + 3, sw.z - 1, sw.level))
+            duskAttacksNext(fight)
+            advance()
+            // Bob steps off before the next tick; alice stays.
+            bob.placeAt(CoordGrid(sw.x + 3, sw.z - 4, sw.level))
+            val (aliceBefore, bobBefore) = hitpointsOf(alice, bob)
+            advance(ticks = 3)
+            val (aliceAfter, bobAfter) = hitpointsOf(alice, bob)
+            val taken = aliceBefore - aliceAfter
+            assertTrue(taken in EchoGrotesqueGuardians.CONE_MIN..EchoGrotesqueGuardians.CONE_MAX) {
+                "the cone: $taken"
+            }
+            assertEquals(bobBefore, bobAfter, "stepped off in time")
+        }
+
+    @Test
+    fun `the cone is a row of 3 then 5 off a side, and a fan of 2, 3 and 4 off a corner`() {
+        val sw = CoordGrid(100, 100, 0)
+        val side = EchoGrotesqueGuardians.coneTiles(sw, 6, CoordGrid(102, 99, 0))
+        assertEquals(
+            (101..103).map { CoordGrid(it, 99, 0) },
+            side.filter { it.delay == 10 }.map { it.coords },
+        )
+        assertEquals(
+            (100..104).map { CoordGrid(it, 98, 0) },
+            side.filter { it.delay == 20 }.map { it.coords },
+        )
+        val corner = EchoGrotesqueGuardians.coneTiles(sw, 6, CoordGrid(100, 99, 0))
+        assertEquals(
+            listOf(2, 3, 4),
+            listOf(10, 20, 30).map { d -> corner.count { it.delay == d } },
+        )
+        assertTrue(corner.any { it.coords == CoordGrid(100, 99, 0) }, "the player's own tile")
+        assertTrue(EchoGrotesqueGuardians.besideSide(sw, 6, CoordGrid(102, 99, 0)))
+        assertFalse(EchoGrotesqueGuardians.besideSide(sw, 6, CoordGrid(99, 99, 0)), "diagonal")
+        assertFalse(EchoGrotesqueGuardians.besideSide(sw, 6, CoordGrid(102, 98, 0)), "2 away")
+    }
+
+    @Test
+    fun `the line of fire runs 8 steps from his middle and is wider on a diagonal`() {
+        val sw = CoordGrid(100, 100, 0)
+        val south = EchoGrotesqueGuardians.lineTiles(sw, 6, CoordGrid(102, 95, 0))
+        assertEquals((0..7).map { CoordGrid(102, 102 - it, 0) }, south.map { it.coords })
+        assertEquals((0..7).map { it * 10 }, south.map { it.delay })
+        val diagonal = EchoGrotesqueGuardians.lineTiles(sw, 6, CoordGrid(108, 108, 0))
+        for (step in 0..7) {
+            assertTrue(diagonal.any { it.coords == CoordGrid(103 + step, 103 + step, 0) })
+        }
+        assertTrue(diagonal.size > 8, "two or three wide: ${diagonal.size}")
+        assertTrue(diagonal.all { abs(it.coords.x - it.coords.z) <= 1 })
+    }
+
+    @Test
+    fun GameTestState
+        .`Dawn comes below 90%, perches and joins 8 ticks later, Not Dusk below 65%`() =
+        runGuardianTest(echo = true) { deps, alice, bob ->
+            val run = echoFight(deps, alice)
+            val fight = checkNotNull(run.echo)
+            val dusk = fight.dusk
+            deps.hit(dusk, alice, 100, HitType.Melee)
+            advance(ticks = 2)
+            assertNull(fight.dawn, "still at 90% or more")
+            deps.hit(dusk, alice, 20, HitType.Melee)
+            until("Dawn (Echo) appears", alice, bob, timeout = 5) { fight.dawn != null }
+            val dawn = checkNotNull(fight.dawn)
+            val plinth = run.real(EchoGuardianSpots.dawnAppears)
+            assertEquals(plinth, dawn.coords)
+            assertEquals(guardian_npcs.dawn_spawn.id, dawn.visType.id, "not attackable yet")
+            assertEquals(EchoGuardianLook.DAWN_NAME, dawn.nameOverride)
+            assertEquals(1, alice.vars[guardian_varbits.dawn_statue_hidden])
+            assertNull(fight.notDusk)
+            until("Dawn perches", alice, bob, timeout = 6) { dawn.coords != plinth }
+            assertEquals(plinth.translate(-4, 0), dawn.coords)
+            until("Dawn joins", alice, bob, timeout = 6) { fight.dawnActive }
+            assertEquals(guardian_npcs.dawn.id, dawn.visType.id)
+            assertEquals(listOf(EchoGuardianLook.DAWN_MODEL), dawn.bodyModels)
+
+            deps.hit(dusk, alice, 280, HitType.Melee)
+            until("Definitely Not Dusk appears", alice, bob, timeout = 5) { fight.notDusk != null }
+            val notDusk = checkNotNull(fight.notDusk)
+            assertEquals(run.real(EchoGuardianSpots.notDuskAppears), notDusk.coords)
+            assertEquals(EchoGuardianLook.NOT_DUSK_NAME, notDusk.nameOverride)
+            assertEquals(listOf(EchoGuardianLook.NOT_DUSK_MODEL), notDusk.bodyModels)
+            assertEquals(1, alice.vars[guardian_varbits.dusk_statue_hidden])
+            assertFalse(fight.secondPhase)
+            until("Definitely Not Dusk joins", alice, bob, timeout = 10) { fight.notDuskActive }
+            assertEquals(guardian_npcs.dusk_attacking.id, notDusk.visType.id)
+            assertEquals(EchoGuardianLook.NOT_DUSK_STATS.hitpoints, notDusk.hitpoints)
+        }
+
+    @Test
+    fun GameTestState
+        .`below a third Dusk leaps south, flings his target to the bell, and sends lines of fire`() =
+        runGuardianTest(echo = true) { deps, alice, bob ->
+            val run = echoFight(deps, alice)
+            val fight = checkNotNull(run.echo)
+            val dusk = fight.dusk
+            dusk.hitpoints = 400
+            deps.hit(dusk, alice, 60, HitType.Melee)
+            until("phase 2", alice, bob, timeout = 5) { fight.secondPhase }
+            assertEquals(run.real(EchoGuardianSpots.duskSecondPhase), dusk.coords)
+            val bell = run.real(EchoGuardianSpots.flungTo)
+            assertTrue(alice.coords == bell || bob.coords == bell, "one is flung to the bell")
+
+            // Alice south of him, in line with his middle; bob far off by the bell.
+            val sw = dusk.coords
+            alice.placeAt(CoordGrid(sw.x + 2, sw.z - 3, sw.level))
+            bob.placeAt(bell)
+            advance(ticks = EchoGrotesqueGuardians.FLUNG_TICKS)
+            duskAttacksNext(fight)
+            val (before) = hitpointsOf(alice)
+            advance(ticks = 3)
+            val (after) = hitpointsOf(alice)
+            val least = EchoGrotesqueGuardians.LINE_HITS * EchoGrotesqueGuardians.LINE_MIN
+            assertTrue(before - after >= least, "two flame hits: ${before - after}")
+            until("the fire rises", alice, bob, timeout = 4) { fight.flames.isNotEmpty() }
+            assertTrue(fight.flames.keys.all { it.x == sw.x + 2 }, "a straight line south")
+        }
+
+    @Test
+    fun GameTestState
+        .`killing Dusk (Echo) takes the others, and 7 ticks later counts an echo kill with the gloves`() =
         runGuardianTest(echo = true) { deps, alice, bob ->
             val nothing = DropTable("echo")
             deps.dropTables.replaceAll(mapOf(guardian_npcs.dawn_spawn.id to nothing))
@@ -479,14 +592,24 @@ class GrotesqueGuardiansTest {
                 guardian_varps.echo_kills,
                 EchoPromises.GROTESQUE_GUARDIANS.promisedKill - 1,
             )
-            val run = echoFight(deps, alice, bob)
-            val dusk = checkNotNull(run.echo).dusk
+            val run = echoFight(deps, alice)
+            val fight = checkNotNull(run.echo)
+            val dusk = fight.dusk
+            deps.hit(dusk, alice, 120, HitType.Melee)
+            until("Dawn (Echo) joins", alice, bob, timeout = 12) { fight.dawnActive }
             val centre = dusk.coords.translate(dusk.size / 2, dusk.size / 2)
             dusk.heroPoints(alice, 900)
             deps.hit(dusk, alice, EchoGuardianLook.DUSK_HITPOINTS, HitType.Melee)
-            until("the kill is counted", alice, bob, timeout = 20) {
+            until("Dusk (Echo) goes down", alice, bob, timeout = 4) { fight.dead }
+            assertTrue(fight.dawnDown, "Dawn dies with him")
+            assertNull(fight.notDusk, "the killing hit wakes nobody")
+            var ticks = 0
+            until("the kill is counted", alice, bob, timeout = 12) {
+                ticks++
                 alice.vars[guardian_varps.echo_kills] == 50
             }
+            assertTrue(ticks >= EchoGrotesqueGuardians.DUSK_GONE_TICKS - 1, "after $ticks ticks")
+            assertNull(fight.dawn, "Dawn is gone")
             advance(ticks = 2)
             val dropped = objRepo.findAll(centre).map { it.type }.toList()
             assertTrue(guardian_objs.damned_gloves.id in dropped, "the gloves: $dropped")
@@ -494,6 +617,7 @@ class GrotesqueGuardiansTest {
             assertEquals(0, alice.vars[guardian_varps.total_kills], "not a Guardians kill")
             assertFalse(deps.tracker.isComplete(alice, 949))
             assertTrue(deps.tracker.isComplete(alice, 1790), "an echo boss killed")
+            assertNull(run.echo, "the Echo is over until the next arrival")
         }
 
     // Items -------------------------------------------------------------------------------------

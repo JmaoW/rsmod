@@ -124,11 +124,13 @@ constructor(
         }
     }
 
-    /** Dusk dies where he stands; on a normal roof his drops fall at his middle. */
+    /**
+     * Dusk dies where he stands; on a normal roof his drops fall at his middle. On an Echo roof the
+     * death is the fight's ([EchoGrotesqueGuardians.echoDied]): its forms, timing and removal.
+     */
     private suspend fun StandardNpcAccess.duskDies() {
         if (echo.runOf(npc) != null) {
             echo.echoDied(npc)
-            npcDeath.deathNoDrops(this)
             return
         }
         val dropAt = guardians.duskDied(npc)
@@ -143,9 +145,9 @@ constructor(
     private suspend fun StandardNpcAccess.dawnDies() {
         if (echo.runOf(npc) != null) {
             echo.echoDied(npc)
-        } else {
-            guardians.dawnDied(npc)
+            return
         }
+        guardians.dawnDied(npc)
         npcDeath.deathNoDrops(this)
     }
 
