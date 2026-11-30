@@ -9,7 +9,7 @@ python tools/wiki/gen_skills.py
 Re-run it after changing a skill's Kotlin tables, the league task list, a dungeon entrance or
 `.data/league/event-settings.json`. It takes a few seconds.
 
-What it produces for each skill (all of them except Farming and Construction, which are not built):
+What it produces for each skill (all of them except Construction, which is not built):
 
 - **Tables** parsed from the skill module's Kotlin config (levels, XP, loot), with item and npc names
   read from the vanilla cache.

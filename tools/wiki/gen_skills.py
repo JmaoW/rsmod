@@ -192,7 +192,7 @@ def tasks(settings):
                     found[int(m.group(1))] = (m.group(2), m.group(3).replace('\\"', '"'))
     vanilla = {t["taskId"]: t for t in json.load(open(os.path.join(ROOT, "docs", "raging_echoes_tasks.json"), encoding="utf-8"))["tasks"]}
     edits = {}
-    for m in re.finditer(r'Edit\((\d+), (null|"(?:[^"\\]|\\.)*"), (null|"(?:[^"\\]|\\.)*")\)',
+    for m in re.finditer(r'Edit\(\s*(\d+),\s*(null|"(?:[^"\\]|\\.)*"),\s*(null|"(?:[^"\\]|\\.)*"),?\s*\)',
                          read(os.path.join(isle, "configs", "IsleOfSoulsTaskEdits.kt"))):
         edits[int(m.group(1))] = None if m.group(3) == "null" else m.group(3)[1:-1]
     points = settings.get("taskPoints", {})
@@ -287,6 +287,8 @@ def entrances():
     out["essence"] = (2214, 2862)
     out["morulrek"] = out.get("karamja")
     out["tower"] = (2131, 2994)  # the Crumbling Tower's basement trapdoor (CrumblingTower.kt)
+    farm = read(os.path.join(R.ISLE_KT, "farm", "IsleFarm.kt"))
+    out["farm"] = tuple(map(int, re.search(r"val HERB = CoordGrid\((\d+), (\d+), 0\)", farm).groups()))
     # Landmarks the page text can point at with {dir:<key>}: the starter objects and npcs, and the altar.
     starter = read(os.path.join(R.ISLE_KT, "starter", "StarterScript.kt"))
     for const, x, z in re.findall(r"val (\w+) = CoordGrid\((\d+), (\d+), 0\)", starter):
@@ -1347,6 +1349,85 @@ def thieving(reach, all_tasks, world_spawns):
 
 # ---------------------------------------------------------------- main
 
+# ---------------------------------------------------------------- farming
+
+FARM_KINDS = [  # (PatchKind, table id, title, label on the farm list, IsleFarm constant)
+    ("Allotment", "allotments", "Allotments", "Allotment", None),
+    ("Flower", "flowers", "Flowers", "Flower patch", "FLOWER"),
+    ("Herb", "herbs", "Herbs", "Herb patch", "HERB"),
+    ("Bush", "bushes", "Bushes", "Bush patch", "BUSH"),
+    ("Tree", "trees", "Trees", "Tree patch", "TREE"),
+    ("FruitTree", "fruit_trees", "Fruit trees", "Fruit tree patch", "FRUIT_TREE"),
+    ("Cactus", "cacti", "Cacti", "Cactus patch", "CACTUS"),
+    ("Celastrus", "celastrus", "Celastrus", "Celastrus patch", "CELASTRUS"),
+    ("Hespori", "hespori", "Hespori", None, None),
+]
+
+
+def fmt_minutes(m):
+    """'4 min', '1.5 min', '1 h 36 min' for a time in minutes."""
+    if m < 60:
+        return (f"{m:.1f}".rstrip("0").rstrip(".") if m != int(m) else str(int(m))) + " min"
+    h, rest = divmod(round(m), 60)
+    return f"{h} h" + (f" {rest} min" if rest else "")
+
+
+def farming(reach, all_tasks, settings):
+    base = os.path.join(SKILLS, "farming", "src", "main", "kotlin", "org", "rsmod", "content", "skills", "farming")
+    src = read(os.path.join(base, "configs", "FarmingCrops.kt"))
+    mult = float(settings.get("farmingGrowthMultiplier", 20.0))
+    crops = []
+    for block in re.findall(r"Crop\((.*?)\n        \)", src, re.S):
+        f = dict(re.findall(r"(\w+) = ([^,\n]+),", block))
+        crops.append({k: f[k].strip().strip('"') for k in f})
+    tables = []
+    for kind, tid, title, _, _ in FARM_KINDS:
+        rows = []
+        for c in [c for c in crops if c["kind"] == "PatchKind." + kind]:
+            grow = int(c["minutes"]) * int(c["stages"])
+            produce = obj_name(c["produce"]) if c["produce"] != "null" else ""
+            seeds = int(c["seedsNeeded"])
+            seed = obj_name(c["seed"]) + (f" x{seeds}" if seeds > 1 else "")
+            time = "At once" if kind == "Hespori" else "about " + fmt_minutes(grow / mult)
+            row = [int(c["level"]), c["name"], seed, produce, time, fmt_xp(float(c["plantXp"]))]
+            row.append(fmt_xp(float(c["harvestXp"])) if float(c["harvestXp"]) else "")
+            row.append(fmt_xp(float(c["checkXp"])) if float(c["checkXp"]) else "")
+            rows.append(row)
+        rows.sort(key=lambda r: (r[0], r[1]))
+        cols = ["Level", "Crop", "Seed", "Gives", "Grows in", "XP planting",
+                "XP clearing the dead plant" if kind == "Hespori" else "XP each harvest", "XP checking health"]
+        # Leave out columns that are empty for every crop of this kind.
+        keep = [i for i in range(len(cols)) if any(r[i] != "" for r in rows)]
+        tables.append({"id": tid, "title": title, "cols": [cols[i] for i in keep], "rows": [[r[i] for i in keep] for r in rows]})
+
+    # The farm itself: each patch from IsleFarm.kt, plus Sarah, the leprechaun, the gardener and the fountain.
+    farm = read(os.path.join(R.ISLE_KT, "farm", "IsleFarm.kt"))
+    coord = dict((k, (int(x), int(z))) for k, x, z in re.findall(r"val (\w+) = CoordGrid\((\d+), (\d+), 0\)", farm))
+    pts = []
+
+    def add(key, label):
+        x, z = coord[key]
+        area = reach.where(0, x, z)
+        if area:
+            pts.append((area, 0, x, z, label))
+    add("WEST_ALLOTMENT", "Allotment")
+    add("EAST_ALLOTMENT", "Allotment")
+    for _, _, _, label, const in FARM_KINDS:
+        if const:
+            add(const, label)
+    add("COMPOST_BIN", "Big compost bin")
+    add("FOUNTAIN", "Fountain")
+    add("SARAH", "Sarah (farming shop)")
+    add("LEPRECHAUN", "Tool leprechaun")
+    add("GARDENER", "Gardener Alain")
+    return {
+        "tables": tables,
+        "growthMultiplier": mult,
+        "places": places(reach, pts),
+        "tasks": skill_tasks(all_tasks, "farming"),
+    }
+
+
 def main():
     settings = json.load(open(os.path.join(ROOT, ".data", "league", "event-settings.json"), encoding="utf-8"))
     xp = settings.get("xpMultiplier", {})
@@ -1368,6 +1449,7 @@ def main():
             "firemaking": firemaking(all_tasks),
             "prayer": prayer(reach, all_tasks),
             "hunter": hunter(reach, all_tasks, world),
+            "farming": farming(reach, all_tasks, settings),
             "smithing": smithing(reach, all_tasks),
             "cooking": cooking(reach, all_tasks),
             "fletching": fletching(all_tasks),

@@ -21,6 +21,10 @@
     return esc(s).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>").replace(/\{dir:(\w+)\}/g, function (m, k) {
       var e = G.entrances && G.entrances[k];
       return e && e.dir ? e.dir : "on the isle";
+    }).replace(/\{growth\}/g, function () {
+      // Farming's growth speed from the event settings (gen_skills.py farming()).
+      var f = G.skills && G.skills.farming;
+      return f && f.growthMultiplier ? String(f.growthMultiplier).replace(/\.0$/, "") : "20";
     });
   }
 

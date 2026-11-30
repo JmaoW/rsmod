@@ -13,7 +13,7 @@
 // This is a .js file rather than .json so the page also works when opened straight from disk.
 
 window.ISLE_CONTENT = {
-  updated: "2026-11-25",
+  updated: "2026-11-29",
   sections: [
     {
       id: "skills",
@@ -41,7 +41,7 @@ window.ISLE_CONTENT = {
         { name: "Agility", priority: "P0", built: 90, tested: "no", about: "The Brimhaven Agility Arena, marks of grace and Grace's graceful shop.", left: "The arena hut on the beach has no floor or roof. Only one place to train.", doc: "isle_of_souls_agility_plan.md" },
         { name: "Hunter", priority: "P0", built: 100, tested: "no", about: "Snares, box traps, deadfalls, net traps, pitfalls, butterflies, implings, falconry and birdhouses.", left: "", doc: "isle_of_souls_hunter_plan.md" },
         { name: "Slayer", priority: "P0", built: 75, tested: "no", about: "Turael, Vannaka and Duradel, real task lists, the rewards shop, superiors and slayer gear rules.", left: "35 of the 82 task types have no monster you can reach on the isle. We still need to choose: add spawns, or remove those tasks.", doc: "isle_of_souls_slayer_coverage.md" },
-        { name: "Farming", priority: "P0", built: 0, tested: "no", about: "Planned: herb and food patches with faster growth.", left: "Needs a design talk first, then the whole skill." },
+        { name: "Farming", priority: "P0", built: 90, tested: "no", about: "Your own farm north of the Soul Wars arena: two allotments, flower, herb, bush, tree, fruit tree, cactus and celastrus patches, the big compost bin, and a Hespori patch in a cave beside it. Crops grow 20 times as fast. Sarah's shop, the tool leprechaun and a gardener are there.", left: "The layout and a few numbers are guesses. Needs packCache and a real-client check.", doc: "isle_of_souls_farming_plan.md" },
         { name: "Construction", priority: "P0", built: 0, tested: "no", about: "Planned: build sites on the isle instead of houses (restore pool, range, bank chest, teleport pad).", left: "Needs a design talk first, then the whole skill." }
       ]
     },
@@ -51,7 +51,7 @@ window.ISLE_CONTENT = {
       blurb: "Bosses are fought as a team. Most are in a private instance for your team.",
       items: [
         { name: "Fight Caves", priority: "P1", built: 100, tested: "no", about: "Full 63 waves or a short 8 waves plus Jad, set by the event settings. Fire cape and a pet roll.", left: "", doc: "isle_of_souls_fight_caves_plan.md" },
-        { name: "Inferno", priority: "P1", built: 90, tested: "no", about: "Full 69 waves or a short 9-wave version with both Jads and TzKal-Zuk. Pillars, glyph and enrage.", left: "Some numbers are guesses and may need tuning.", doc: "isle_of_souls_inferno_plan.md" },
+        { name: "Inferno", priority: "P1", built: 90, tested: "no", about: "Full 69 waves or a short 9-wave version with both Jads and TzKal-Zuk. Pillars, glyph and enrage. Entered by the real pit in Mor Ul Rek's inner city once TzHaar-Ket-Keh has your fire cape; his Exchange trades infernal capes for pet rolls.", left: "Some numbers are guesses and may need tuning. The Mor Ul Rek part needs packCache and a real-client check.", doc: "isle_of_souls_inferno_plan.md" },
         { name: "Zulrah", priority: "P1", built: 90, tested: "no", about: "All four rotations, venom, clouds and snakelings.", left: "Some numbers are guesses and may need tuning.", doc: "isle_of_souls_zulrah_plan.md" },
         { name: "Scurrius", priority: "P1", built: 90, tested: "no", about: "The rat boss in its lair, with phases and rat minions.", left: "Some numbers are guesses and may need tuning.", doc: "isle_of_souls_scurrius_plan.md" },
         { name: "Kalphite Queen", priority: "P1", built: 100, tested: "no", about: "Two forms with the molt between, workers, soldiers and guardians.", left: "", doc: "isle_of_souls_kalphite_queen_plan.md" },
@@ -107,13 +107,13 @@ window.ISLE_CONTENT = {
         { name: "Reloaded (tier 4)", priority: "P0", built: 100, tested: "no", about: "Pick one extra relic from tiers 1 to 3.", left: "" },
         { name: "Equilibrium (tier 4)", priority: "P0", built: 100, tested: "no", about: "Bonus XP the more even your skills are.", left: "" },
         { name: "Production Master (tier 5)", priority: "P0", built: 100, tested: "no", about: "Every production job finishes in one go.", left: "" },
-        { name: "Treasure Arbiter (tier 5)", priority: "P0", built: 0, tested: "no", about: "Planned: clues drop more often and caskets always roll the most rewards.", left: "Needs clue scrolls and caskets first." },
+        { name: "Treasure Arbiter (tier 5)", priority: "P0", built: 100, tested: "no", about: "Clue-dropping monsters and impling jars give clues at least 1 time in 15, geodes, nests and bottles turn up 10 times as often, and caskets always roll the most rewards.", left: "" },
         { name: "Slayer Master (tier 5)", priority: "P0", built: 100, tested: "no", about: "Always counts as on task, free slayer perks and shop, bonus XP on every 100th kill.", left: "" },
         { name: "Total Recall (tier 6)", priority: "P0", built: 100, tested: "no", about: "A crystal that saves a spot and takes you back to it. Doesn't work inside instances.", left: "" },
         { name: "Banker's Note (tier 6)", priority: "P0", built: 90, tested: "no", about: "Note and un-note items anywhere.", left: "How the toggle option works is a guess." },
         { name: "Pocket Workshop (tier 7)", priority: "P0", built: 0, tested: "no", about: "Planned: a portable furnace, anvil, range and loom. Replaces Pocket Kingdom.", left: "The whole relic." },
         { name: "Grimoire (tier 7)", priority: "P0", built: 100, tested: "no", about: "The arcane grimoire swaps your spellbook any time.", left: "" },
-        { name: "Overgrown (tier 7)", priority: "P0", built: 0, tested: "no", about: "Planned: Farming boosts.", left: "Needs Farming first." },
+        { name: "Overgrown (tier 7)", priority: "P0", built: 100, tested: "no", about: "The isle's own version: crops never get diseased or die, seeds are saved 75% of the time, and grown patches harvest themselves into the team bank and replant with ultracompost.", left: "" },
         { name: "Specialist (tier 8)", priority: "P0", built: 100, tested: "no", about: "Special attacks cost 20%, hit twice as accurately and refund energy.", left: "" },
         { name: "Guardian (tier 8)", priority: "P0", built: 90, tested: "no", about: "A guardian follower that fights beside you, using the style your target is weakest to.", left: "Its look, stand and walk still need checking in the game client." },
         { name: "Last Stand (tier 8)", priority: "P0", built: 100, tested: "no", about: "Heal from the damage you deal.", left: "" }
@@ -127,11 +127,13 @@ window.ISLE_CONTENT = {
         { name: "Monster combat", priority: "P0", built: 100, tested: "no", about: "Monsters use melee, ranged and magic, can hit both teammates, and the whole world is multi-combat.", left: "", doc: "isle_of_souls_npc_combat.md" },
         { name: "Drop tables", priority: "P0", built: 100, tested: "no", about: "Real drop tables for 1,645 monsters, with boosted rates for wiki-listed drops and rare-drop announcements.", left: "", doc: "isle_of_souls_drops.md" },
         { name: "Combat masteries", priority: "P0", built: 100, tested: "no", about: "All 18 melee, ranged and magic masteries plus the 6 passives. Each mastery task gives 2 points.", left: "" },
-        { name: "Special attacks", priority: "P1", built: 90, tested: "no", about: "Every weapon with a special attack in this game version (268).", left: "A few numbers are guesses. The full blowpipe and one Hunllef effect are left.", doc: "isle_of_souls_special_attacks.md" },
+        { name: "Special attacks", priority: "P1", built: 90, tested: "no", about: "Every weapon with a special attack in this game version (268).", left: "A few numbers are guesses. The moon sets' set effects aren't built.", doc: "isle_of_souls_special_attacks.md" },
+        { name: "Toxic blowpipe", priority: "P1", built: 90, tested: "no", about: "Made from a tanzanite fang with Fletching; loaded with darts and Zulrah's scales, venom, scale and dart pick-up. The Drygore blowpipe from the Kalphite Queen (echo) works the same way.", left: "The bolt pouch, Dizana's quiver's second slot and charging from the bank are left out." },
         { name: "Autocast", priority: "P1", built: 100, tested: "no", about: "Choose an autocast spell from the combat tab.", left: "" },
         { name: "Dragonfire", priority: "P1", built: 90, tested: "no", about: "Wiki protection rules for shields, potions and prayer.", left: "Some numbers are guesses.", doc: "isle_of_souls_dragonfire.md" },
         { name: "Enchanted bolts and poison", priority: "P1", built: 90, tested: "no", about: "All 10 gem bolt effects, enchanting bolts with magic, and poison against players.", left: "The bolt enchanting menu hasn't been seen in the game yet.", doc: "isle_of_souls_enchanted_bolts.md" },
         { name: "Revenant weapons", priority: "P1", built: 100, tested: "no", about: "Craw's bow, Viggora's mace, Thammaron's sceptre, their upgrades and the bracelet of ethereum, charged with ether.", left: "", doc: "isle_of_souls_revenant_weapons_plan.md" },
+        { name: "Global supplies", priority: "P1", built: 90, tested: "no", about: "So the day is spent fighting: rare stockpiles of 50 raw fish or 50 herb kits from monster kills (about one per 25,000 damage), extra supplies from bosses and a crate every 10 boss kills, and Nurse Milo's ration of sharks and restores every hour you play.", left: "The rates are first guesses for tuning. Needs packCache and a real-client check.", doc: "isle_of_souls_global_supplies.md" },
         { name: "PvP zones", priority: "P1", built: 100, tested: "no", about: "Areas where players can fight each other, switched on or off per area.", left: "", doc: "isle_of_souls_pvp_plan.md" },
         { name: "Monster animations", priority: "P1", built: 75, tested: "no", about: "Monsters use their own block animations instead of a human one.", left: "Some monsters still use the wrong attack or death animation." }
       ]
@@ -143,13 +145,15 @@ window.ISLE_CONTENT = {
       items: [
         { name: "Monster spawns", priority: "P0", built: 100, tested: "no", about: "22,700 monsters placed across the world as in the real game.", left: "", doc: "isle_of_souls_npc_spawns.md" },
         { name: "Monster types", priority: "P1", built: 100, tested: "no", about: "Undead, demon, dragon and other types set, so slayer gear and salve amulets work.", left: "", doc: "isle_of_souls_npc_attributes.md" },
-        { name: "Dungeons", priority: "P1", built: 75, tested: "no", about: "21 dungeons reached from the isle, including Taverley, Brimhaven, the Catacombs, Kalphite Lair and Karuulm.", left: "Some doors, gates and dungeon obstacles still don't work.", doc: "isle_of_souls_dungeons_plan.md" },
+        { name: "Dungeons", priority: "P1", built: 75, tested: "no", about: "22 dungeons reached from the isle, including Taverley, Brimhaven, the Catacombs, Kalphite Lair, Karuulm and the Hespori cave, plus the sealed Slayer Tower through Raulyn.", left: "Some doors, gates and dungeon obstacles still don't work.", doc: "isle_of_souls_dungeons_plan.md" },
         { name: "Revenant Caves", priority: "P1", built: 100, tested: "no", about: "All 30 revenants placed from the wiki map.", left: "" },
-        { name: "Shops", priority: "P0", built: 60, tested: "no", about: "General store, Aubury's rune shop, the Mage of Zamorak, Mining Guild shops and Grace's shop.", left: "Skill supply shops and a final money plan." },
+        { name: "Shops", priority: "P0", built: 60, tested: "no", about: "General store (with vials), Aubury's rune shop, the Mage of Zamorak, Mining Guild shops, Grace's shop, Sarah's farming shop and the TzHaar Tokkul shops in Mor Ul Rek.", left: "Skill supply shops and a final money plan." },
         { name: "Banks, bank chests and deposit boxes", priority: "P0", built: 100, tested: "no", about: "Bank chests and 19 deposit boxes across the isle, all using your team's shared bank.", left: "" },
         { name: "Starter tools", priority: "P0", built: 100, tested: "no", about: "Places on the isle to get a pickaxe, axe and hammer, a general store and a furnace.", left: "", doc: "isle_of_souls_starter_objects.md" },
         { name: "Mining Guild", priority: "P1", built: 100, tested: "no", about: "Ladder entrance, golden nuggets, prospector gear and the guild shops.", left: "" },
         { name: "Crumbling Tower", priority: "P2", built: 100, tested: "no", about: "Stairs, trapdoor and basement ladder work.", left: "" },
+        { name: "Mor Ul Rek inner city", priority: "P1", built: 100, tested: "no", about: "Hot vent doors that let you in with a fire cape (or once you've given one up), TzHaar-Ket-Keh and the Inferno pit, TzHaar-Hur-Zal's and TzHaar-Hur-Rin's Tokkul shops and the bankers.", left: "Needs packCache and a real-client check.", doc: "isle_of_souls_inferno_plan.md" },
+        { name: "The farm", priority: "P0", built: 90, tested: "no", about: "The clearing north of the Soul Wars arena with every Farming patch, a fountain, Sarah, the tool leprechaun and gardener Alain.", left: "The layout is a first guess, to move about in game.", doc: "isle_of_souls_farming_plan.md" },
         { name: "Soul Wars lobby", priority: "P0", built: 100, tested: "no", about: "New players, respawns and home teleport land in the lobby graveyards. Barriers and portals work.", left: "" },
         { name: "Guide NPC or sign", priority: "P1", built: 0, tested: "no", about: "Planned: something on the isle that explains the league and teams.", left: "All of it." },
         { name: "Hide the Areas button", priority: "P2", built: 0, tested: "no", about: "The whole isle is open from the start, so the Leagues Areas screen isn't needed.", left: "Try hiding it; leave it if that's too much work." }
@@ -165,7 +169,7 @@ window.ISLE_CONTENT = {
         { name: "Relic tier thresholds", priority: "P0", built: 0, tested: "no", about: "How many points unlock each tier.", left: "Set last, from the finished task list and XP rates." },
         { name: "Collection log", priority: "P1", built: 100, tested: "no", about: "The real collection log with kill counts and an overview page.", left: "", doc: "isle_of_souls_collection_log_plan.md" },
         { name: "Pets", priority: "P1", built: 90, tested: "no", about: "All 65 pets as followers with every look, Talk-to conversations, metamorphosis, skilling pets, Probita and her insurance screen.", left: "Guessed: some messages, pet emotes, Probita's spot. Pets with no source on the isle can only be handed out by an admin.", doc: "isle_of_souls_pets_plan.md" },
-        { name: "Clue scrolls and caskets", priority: "P1", built: 25, tested: "no", about: "Planned: clues drop from monsters and skilling, and reading one gives the casket straight away. No treasure trails.", left: "Scroll and casket items, real reward tables, sources and tasks." }
+        { name: "Clue scrolls and caskets", priority: "P1", built: 90, tested: "no", about: "Scroll boxes from monster drops, pickpocketing and impling jars, and geodes, nests and bottles from Mining, Woodcutting and Fishing. Open one for a clue scroll; reading it gives the reward casket straight away (no treasure trails). Real reward tables, rare-reward announcements and 35 tasks.", left: "Watson, mimics and clue nests from birdhouses are left out. The reward screen hasn't been seen in the game yet.", doc: "isle_of_souls_content_plan.md" }
       ]
     },
     {
@@ -179,17 +183,19 @@ window.ISLE_CONTENT = {
         { name: "Leaderboard page", priority: "P0", built: 100, tested: "no", about: "A live web page of team rankings, written by the server.", left: "" },
         { name: "Autosave", priority: "P0", built: 100, tested: "no", about: "Saves every 2 minutes, on key events and on disconnect.", left: "" },
         { name: "Event settings", priority: "P0", built: 100, tested: "no", about: "One file controls cave lengths, respawn speed, PvP areas and more.", left: "" },
+        { name: "Admin panel", priority: "P1", built: 90, tested: "no", about: "A page on the server PC to start, stop and restart the server, change event settings while it runs, manage accounts and take backups.", left: "Not tried yet with players online (kick, send home, broadcast).", doc: "isle_of_souls_admin_panel_plan.md" },
+        { name: "Client launcher", priority: "P0", built: 90, tested: "no", about: "A one-click client that updates itself and restarts when the server's game files change.", left: "Upload the client zip and put its link on the Play page.", doc: "isle_of_souls_client_launcher_plan.md" },
         { name: "Respawn speed", priority: "P1", built: 100, tested: "no", about: "Monsters and resources come back faster for the short event.", left: "" },
         { name: "F-key hotkeys", priority: "P1", built: 100, tested: "no", about: "Default F-keys at login, and rebinding them works and is remembered.", left: "" },
         { name: "Game settings remembered", priority: "P1", built: 75, tested: "no", about: "Some client settings reset at login. Shift-drop is forced on for now.", left: "A real fix so every setting is remembered." },
         { name: "Final XP rates", priority: "P0", built: 0, tested: "no", about: "XP rates for the day, tuned so the best players can max.", left: "Tune down from the testing rates." },
-        { name: "Hide dev commands", priority: "P0", built: 0, tested: "no", about: "Players can't use the testing commands.", left: "All of it." },
+        { name: "Hide dev commands", priority: "P0", built: 75, tested: "no", about: "Players can't use the testing commands. The playtest realm turns dev mode off, so players get no admin rights and passwords are checked.", left: "Set up the event's realm the same way and check nothing slips through." },
         { name: "Reset checklist", priority: "P0", built: 50, tested: "no", about: "Steps to wipe test progress before the event.", left: "Bring the checklist up to date with everything built since.", doc: "isle_of_souls_teams.md" },
         { name: "Dress rehearsal", priority: "P0", built: 0, tested: "no", about: "A full run with at least four players before the day.", left: "Plan and run it." },
         { name: "10-hour soak test", priority: "P0", built: 0, tested: "no", about: "Server left running for 10 hours with players, watching memory and saves.", left: "Plan and run it." },
         { name: "Backups and restart plan", priority: "P1", built: 0, tested: "no", about: "What happens if the server goes down mid-event.", left: "All of it." },
-        { name: "Player wiki", priority: "P1", built: 50, tested: "no", about: "This wiki: the tracker, skill pages and the relics page, with boss guides still to come.", left: "Boss pages." },
-        { name: "Connection guide", priority: "P2", built: 25, tested: "no", about: "A one-page guide for players to connect to the server.", left: "Write the page; the setup script exists." }
+        { name: "Player wiki", priority: "P1", built: 90, tested: "no", about: "This wiki: the Play page, the tracker, a page for every skill, boss guides, the relics page and the pets page.", left: "Map pictures for places, and a page for clue scrolls, supplies and shops." },
+        { name: "Connection guide", priority: "P2", built: 90, tested: "no", about: "The Play page: download, first start and troubleshooting.", left: "The download link goes in once the client zip is uploaded." }
       ]
     }
   ]

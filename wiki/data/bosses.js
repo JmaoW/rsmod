@@ -28,7 +28,7 @@
 // come from the event settings.
 
 window.ISLE_BOSSES = {
-  updated: "2026-11-27",
+  updated: "2026-11-29",
   intro: [
     "Bosses are fought as a team: most put your team in a private copy of the lair, so you never wait for another team. Kills count for the whole team's tasks.",
     "Drop rates on these pages are the main game's. Drops marked <b>boosted</b> get the league's relic drop boost on top, shown in their own columns."
@@ -496,13 +496,14 @@ window.ISLE_BOSSES = {
     },
     {
       id: "inferno", name: "Inferno", group: "raids", tracker: ["Inferno"],
-      notice: "The Inferno can't be entered at the moment. It opens for good once you give up a fire cape, but the TzHaar who took them was removed on 2026-10-10 and nothing has taken his place yet.",
       summary: "The Inferno's waves, the pillars, triple Jad and TzKal-Zuk, for the infernal cape.",
       intro: [
         "The Inferno, for your team: waves of TzHaar monsters, the three pillars, the Jad waves and TzKal-Zuk behind the Ancestral Glyph."
       ],
       getThere: [
-        "In Mor Ul Rek, through Karamja Dungeon (entrance {dir:karamja}) and the cave at its east end. The entrance only lets you in once you've sacrificed a fire cape (one cape, once)."
+        "In the inner city of Mor Ul Rek, through Karamja Dungeon (entrance {dir:karamja}) and the cave at its east end.",
+        "The hot vent doors into the inner city let you through while you carry or wear a fire cape, or once you have given one up. An infernal cape alone doesn't open them.",
+        "TzHaar-Ket-Keh, by the pit, takes one fire cape, once (Talk-to). From then on you can jump into the pit for the Inferno."
       ],
       team: [
         "Your team gets its own arena. Monsters go for the nearest player; Jad and Zuk hit everyone.",
@@ -522,7 +523,8 @@ window.ISLE_BOSSES = {
         }
       ],
       loot: [
-        "Each player inside gets an <b>infernal cape</b>, <b>16,440 Tokkul</b> and a <b>1 in 100</b> chance of Jal-Nib-Rek."
+        "Each player inside gets an <b>infernal cape</b>, <b>16,440 Tokkul</b> and a <b>1 in 100</b> chance of Jal-Nib-Rek.",
+        "Once you have beaten Zuk, TzHaar-Ket-Keh's <i>Exchange</i> trades an infernal cape for another 1 in 100 chance of Jal-Nib-Rek (not while you own the pet)."
       ],
       differences: [
         "The event chooses between the full 69 waves and a short version.",

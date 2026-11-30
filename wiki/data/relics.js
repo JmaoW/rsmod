@@ -21,7 +21,7 @@
 // Text may use <b>, <i> and <a> tags.
 
 window.ISLE_RELICS = {
-  updated: "2026-11-04",
+  updated: "2026-11-29",
   intro: [
     "Relics are the league's big unlocks. There are eight tiers, and you pick <b>one relic from each tier</b>. A pick is permanent: you can't swap it later.",
     "Tasks earn League Points, and your team shares one points total. Each player picks their own relics, though, so you and your teammate can take different ones and cover more ground. A tier opens once your team has the points for it and you have picked a relic from the tier before it.",
@@ -168,9 +168,14 @@ window.ISLE_RELICS = {
     // ------------------------------------------------------------------ tier 5
     "Treasure Arbiter": {
       tracker: "Treasure Arbiter (tier 5)",
-      soon: "Not in the league yet",
-      summary: "Planned: clues drop more often and caskets always roll the most rewards.",
-      effects: ["Planned: clue scrolls drop more often, every clue has the fewest steps, and caskets always roll the most rewards. Needs clue scrolls in the league first."]
+      summary: "Clues from every monster that can drop them, ten times the geodes, nests and bottles, and full caskets.",
+      effects: [
+        "Every monster that can drop a scroll box of a tier drops it at least <b>1 time in 15</b>, and so does every impling jar you open.",
+        "Clue geodes (Mining), clue nests (Woodcutting) and clue bottles (Fishing) turn up <b>ten times as often</b>.",
+        "Every reward casket rolls its <b>highest number of rewards</b> (the same item can come up more than once)."
+      ],
+      notes: ["There are no treasure trails on the isle (reading a clue gives you the casket straight away), so the effects that shorten trails have nothing to act on."],
+      helps: ["mining", "woodcutting", "fishing", "thieving", "hunter"]
     },
     "Production Master": {
       tracker: "Production Master (tier 5)",
@@ -235,9 +240,14 @@ window.ISLE_RELICS = {
     },
     "Overgrown": {
       tracker: "Overgrown (tier 7)",
-      soon: "Not in the league yet",
-      summary: "Planned: Farming boosts.",
-      effects: ["Planned: Farming boosts. Needs Farming in the league first."]
+      summary: "Crops never get sick, seeds are often saved, and grown patches harvest and replant themselves.",
+      effects: [
+        "Your crops never get diseased and never die.",
+        "Each seed or sapling you plant has a <b>75%</b> chance not to be used up.",
+        "When a crop finishes growing and your team bank holds another of the seed or sapling it was planted from, the patch harvests itself into the team bank (you still get the XP) and is planted again, with ultracompost added for free. You don't have to be at the farm. The Hespori is left for you to fight."
+      ],
+      notes: ["This is the isle's own version: Raging Echoes' Overgrown works through a seed vault, which the isle doesn't have."],
+      helps: ["farming"]
     },
 
     // ------------------------------------------------------------------ tier 8

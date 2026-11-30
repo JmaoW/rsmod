@@ -18215,6 +18215,11 @@ window.ISLE_BOSSES_GEN = {
    "z": 2994,
    "dir": "about 160 tiles north-west of the lobby"
   },
+  "farm": {
+   "x": 2200,
+   "z": 2956,
+   "dir": "about 110 tiles north of the lobby"
+  },
   "pickaxe_rocks": {
    "x": 2195,
    "z": 2785,

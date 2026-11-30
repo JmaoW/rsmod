@@ -28,7 +28,7 @@
 // Text may use <b>, <i> and <a> tags.
 
 window.ISLE_SKILLS = {
-  updated: "2026-11-04",
+  updated: "2026-11-29",
   groups: [
     { id: "combat", name: "Combat" },
     { id: "gathering", name: "Gathering" },
@@ -166,7 +166,8 @@ window.ISLE_SKILLS = {
       gear: [
         { name: "Pickaxes", text: "Free bronze pickaxes from the pickaxe rock at the south mine. Yarsul in the Mining Guild sells bronze to rune." },
         { name: "Prospector kit", text: "Percy in the Mining Guild sells the prospector helmet (40 golden nuggets), jacket (60), legs (50) and boots (30). Worn, they give more Mining XP: 0.4%, 0.8%, 0.6% and 0.2%, plus 0.5% for the full set, 2.5% in all." },
-        { name: "Echo pickaxe", text: "Comes with the Power Miner relic. No level needed to use it, and it never degrades." }
+        { name: "Echo pickaxe", text: "Comes with the Power Miner relic. No level needed to use it, and it never degrades." },
+        { name: "Clue geodes", text: "Mining can turn up a clue geode (beginner to elite), as in the main game. Geodes stack; open one for a clue scroll, and read the scroll for its reward casket straight away (there are no treasure trails)." }
       ],
       relics: [
         { name: "Power Miner", tier: 1, text: "Gives the Echo pickaxe. While you wear it: a failed swing gets a second 50% chance, ore goes straight to the bank, and a rock gives 4 ores before it empties. The pickaxe's <i>Toggle</i> option turns on auto-smelting (copper and tin make bronze bars, iron makes iron bars, coal makes steel, mithril, adamantite and runite make their bars with no coal needed), auto-cutting the gems you find, and auto-banking." },
@@ -177,7 +178,7 @@ window.ISLE_SKILLS = {
         "Rocks refill faster than in the main game.",
         "Amethyst crystals give a set number of amethyst, then stay empty until they refill.",
         "Gems come with 1 in every 256 ores. The gem chances are close to the main game's but not exact.",
-        "Not in the league: gem rocks, sandstone, granite, volcanic sulphur, clue geodes, the Motherlode Mine, mining gloves and the Mining Guild's hidden +7 boost.",
+        "Not in the league: gem rocks, sandstone, granite, volcanic sulphur, the Motherlode Mine, mining gloves and the Mining Guild's hidden +7 boost.",
         "There are no quests, so nothing is locked behind one."
       ],
       osrs: "Mining"
@@ -197,7 +198,8 @@ window.ISLE_SKILLS = {
       ],
       gear: [
         { name: "Gerrant's shop", text: "Gerrant, on the west coast ({dir:gerrant}), sells a small fishing net, fishing rod, fly fishing rod, harpoon, lobster pot, fishing bait, feathers and sandworms. He buys raw fish too. He doesn't sell a big fishing net or a karambwan vessel." },
-        { name: "Echo harpoon", text: "Comes with the Animal Wrangler relic. It works as every fishing tool, needs no bait, and fishes a tick faster." }
+        { name: "Echo harpoon", text: "Comes with the Animal Wrangler relic. It works as every fishing tool, needs no bait, and fishes a tick faster." },
+        { name: "Clue bottles", text: "Fishing can turn up a clue bottle (beginner to elite). Bottles stack; open one for a clue scroll, and read the scroll for its reward casket straight away." }
       ],
       relics: [
         { name: "Animal Wrangler", tier: 1, text: "Gives the Echo harpoon. While you wear it: a failed catch gets a second 50% chance, fish go straight to the bank (not karambwanji), and every fish is cooked as you catch it, with Cooking XP and no level needed. You never burn food. Cooked-as-caught fish count for cooking tasks." },
@@ -224,6 +226,7 @@ window.ISLE_SKILLS = {
       gear: [
         { name: "Axes", text: "Take a free bronze axe from the stump {dir:axe_stump}. It comes back a few seconds after someone takes it." },
         { name: "Lumberjack outfit", text: "Worn, it gives more Woodcutting XP: 0.4% for the hat, 0.8% for the top, 0.6% for the legs and 0.2% for the boots, plus 0.5% for the full set, 2.5% in all. The forestry recolour counts the same." },
+        { name: "Clue nests", text: "Chopping can turn up a clue nest (beginner to elite). Nests stack; open one for a clue scroll, and read the scroll for its reward casket straight away." },
         { name: "Echo axe", text: "Comes with the Lumberjack relic. No level needed to use it, and it never degrades." }
       ],
       relics: [
@@ -233,7 +236,7 @@ window.ISLE_SKILLS = {
       ],
       differences: [
         "Trees grow back faster than in the main game.",
-        "Not in the league: bird nests, the Woodcutting Guild, canoes, Forestry events, and the special effects of the infernal and crystal axes."
+        "Not in the league: seed and ring bird nests, the Woodcutting Guild, canoes, Forestry events, and the special effects of the infernal and crystal axes."
       ],
       osrs: "Woodcutting"
     },
@@ -268,8 +271,42 @@ window.ISLE_SKILLS = {
       osrs: "Hunter"
     },
     {
-      id: "farming", name: "Farming", group: "gathering", tracker: ["Farming"], page: false, soon: "Not in the league yet",
-      summary: "Not in the league yet."
+      id: "farming", name: "Farming", group: "gathering", tracker: ["Farming"], page: true,
+      summary: "Your own farm north of the Soul Wars arena: allotments, herbs, trees, fruit trees and more, growing 20 times as fast.",
+      intro: [
+        "The isle has one farm, in the clearing {dir:farm}. It has two allotments, a flower patch, a herb patch, a bush, tree, fruit tree, cactus and celastrus patch, and a big compost bin. The Hespori patch is in a cave of its own, through the cave entrance at the farm's east end.",
+        "<b>Every patch is your own.</b> You and your teammate can stand at the same patch and each see your own crop.",
+        "Crops grow <b>{growth} times as fast</b> as in the main game (the times in the tables below), and keep growing while you're logged out. A Hespori seed grows the moment it is planted.",
+        "The usual steps work: rake the weeds, add compost, supercompost or ultracompost, plant with a seed dibber (3 seeds for an allotment) or a spade for saplings, water allotments and flowers, cure diseased crops with plant cure or prune trees with secateurs, and clear dead ones with a spade. Trees and bushes are checked for health when grown, which gives the big XP; trees are then chopped with your axe, and fruit, berries, cactus spines and celastrus bark are picked.",
+        "<b>Saplings</b> are quick: fill a plant pot with a trowel on a weeded patch, use the seed on it, water it, and it is a sapling straight away."
+      ],
+      where: [
+        "At the farm, {dir:farm}. You can walk there from the lobby, and everything you need is there."
+      ],
+      placeNames: [
+        { area: "isle", box: [2175, 2945, 2220, 2970], name: "The farm north of the Soul Wars arena", text: "Every patch, the compost bin, a fountain for watering cans and buckets, Sarah's shop, the tool leprechaun and the gardener." }
+      ],
+      gear: [
+        { name: "Sarah's farming shop", text: "Sarah strolls around the farm. She sells rakes, seed dibbers, spades, secateurs, watering cans, trowels, buckets, compost, supercompost, volcanic ash (for ultracompost), plant cure and plant pots. She doesn't sell seeds." },
+        { name: "Seeds", text: "Seeds come from monster drops (many monsters drop herb and allotment seeds), reward caskets and the Hespori. Every harvest or health check also has a 1 in 25 chance to turn up a Hespori seed." },
+        { name: "Tool leprechaun", text: "Use produce on him to note it. He doesn't store tools." },
+        { name: "Gardener Alain", text: "Give him the payment the OSRS Wiki lists and he watches over a growing allotment, bush or tree so it can't get diseased." },
+        { name: "Compost bin", text: "Fill it with up to 30 compostable items, close it, and it rots in a few minutes ({growth} times as fast as normal). Produce of crops from level 32 up, cactus spines and celastrus bark make supercompost; weeds and the rest make compost. A compost potion turns compost into supercompost, and volcanic ash turns supercompost into ultracompost." },
+        { name: "Magic secateurs", text: "Wearing or carrying them gives the main game's bonus to how many crops a patch gives." }
+      ],
+      relics: [
+        { name: "Friendly Forager", tier: 2, text: "Every harvest finds a grimy herb (up to your Herblore level + 25). Herbs go to the bank." },
+        { name: "Equilibrium", tier: 4, text: "Every XP drop gives extra XP equal to 10% of your total level, or 20% in your lowest skill. The extra is not multiplied." },
+        { name: "Overgrown", tier: 7, text: "Crops never get diseased or die, each seed has a 75% chance not to be used up, and a grown patch harvests itself into the team bank and replants (with free ultracompost) while the bank has another seed." }
+      ],
+      differences: [
+        "Crops grow {growth} times as fast, and so does the compost bin.",
+        "Patches are per player, and there is only the one farm (plus the Hespori cave).",
+        "Planting XP is given at the health check or the last harvest, as in the main game since June 2026; the Hespori gives its planting XP at once.",
+        "A sapling grows the moment the seedling is watered.",
+        "Not in the league: the Tithe Farm, Farming contracts, spirit trees, anima, redwood, hops, grapes, seaweed, belladonna, mushroom, calquat, hardwood, crystal tree and coral patches, the seed vault, and compost potions (there is no recipe for them)."
+      ],
+      osrs: "Farming"
     },
     {
       id: "smithing", name: "Smithing", group: "production", tracker: ["Smithing"], page: true,
@@ -499,7 +536,7 @@ window.ISLE_SKILLS = {
       differences: [
         "Stalls refill faster than in the main game, and nobody guards them.",
         "There are no quests, so cave goblins, Fremennik citizens, Knights of Varlamore, vyres and elves are not locked. The Digsite workman gives his after-quest loot.",
-        "Not in the league: clue scrolls from pickpocketing, blackjacking, the pirate, the Port Roberts and wine stalls, Pyramid Plunder, Rogues' Den, the Rocky pet, and the Ardougne diary bonuses."
+        "Not in the league: blackjacking, the pirate, the Port Roberts and wine stalls, Pyramid Plunder, Rogues' Den, and the Ardougne diary bonuses."
       ],
       osrs: "Thieving"
     },
