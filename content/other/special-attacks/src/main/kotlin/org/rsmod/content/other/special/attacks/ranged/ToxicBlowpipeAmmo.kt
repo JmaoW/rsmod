@@ -2,6 +2,7 @@ package org.rsmod.content.other.special.attacks.ranged
 
 import jakarta.inject.Inject
 import org.rsmod.api.combat.commons.ranged.RangedAmmunition
+import org.rsmod.api.combat.mastery.CombatMasteryEffects
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.varobjs
 import org.rsmod.api.player.bonus.BlowpipeDarts
@@ -33,7 +34,11 @@ import org.rsmod.utils.bits.withBits
  */
 class ToxicBlowpipeAmmo
 @Inject
-constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
+constructor(
+    private val random: GameRandom,
+    private val objTypes: ObjTypeList,
+    private val masteries: CombatMasteryEffects,
+) {
     fun isBlowpipe(obj: InvObj?): Boolean =
         obj != null && FORMS.any { (e, l) -> obj.isType(e) || obj.isType(l) }
 
@@ -56,8 +61,8 @@ constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
         val darts = BlowpipeDarts.darts(blowpipe)
         val scales = scales(blowpipe)
 
-        val saveDart = random.of(100) < RangedAmmunition.recoveryRate(player, objTypes)
-        val saveScale = random.of(3) == 0
+        val saveDart = savesDart(player)
+        val saveScale = random.of(3) == 0 || masteries.savesResource(player)
         val dartsLeft = if (saveDart) darts else darts - 1
         val scalesLeft = if (saveScale) scales else scales - 1
 
@@ -81,6 +86,14 @@ constructor(private val random: GameRandom, private val objTypes: ObjTypeList) {
         val vars = BlowpipeDarts.vars(blowpipe.vars, dart, dartsLeft)
         return blowpipe.copy(vars = vars.withBits(SCALE_BITS, maxOf(0, scalesLeft)))
     }
+
+    /**
+     * Whether a shot by [player] keeps its dart: the combat mastery that saves ammunition, or an
+     * Ava's device's recovery rate.
+     */
+    fun savesDart(player: Player): Boolean =
+        masteries.savesResource(player) ||
+            random.of(100) < RangedAmmunition.recoveryRate(player, objTypes)
 
     /** Whether a shot by [player] that hit [target] envenoms it. */
     fun rollVenom(player: Player, target: PathingEntity): Boolean {

@@ -34358,6 +34358,12 @@ untradable = true
 [[config]]
 obj = 'drygore_blowpipe_loaded'
 untradable = true
+anim_stance1 = 11938
+sound_stance1 = 2696
+anim_stance2 = 11938
+sound_stance2 = 2696
+anim_stance4 = 11938
+sound_stance4 = 2696
 proj_anim = 'thrown'
 speed = 3
 range = 6

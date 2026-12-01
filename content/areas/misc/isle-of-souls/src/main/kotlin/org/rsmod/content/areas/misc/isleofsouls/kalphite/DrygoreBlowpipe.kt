@@ -2,6 +2,8 @@ package org.rsmod.content.areas.misc.isleofsouls.kalphite
 
 import jakarta.inject.Inject
 import org.rsmod.api.combat.commons.CombatAttack
+import org.rsmod.api.combat.commons.ranged.RangedAmmunition
+import org.rsmod.api.combat.mastery.CombatMasteryEffects
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.projanims
 import org.rsmod.api.invtx.invAdd
@@ -9,6 +11,7 @@ import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.bonus.BlowpipeDarts
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.random.GameRandom
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpHeldU
@@ -149,14 +152,22 @@ class DrygoreBlowpipeScript @Inject constructor(private val objTypes: ObjTypeLis
 }
 
 /** The blowpipe's shot: a dart from what it holds. */
-class DrygoreBlowpipeWeapons @Inject constructor(private val objTypes: ObjTypeList) : WeaponMap {
+class DrygoreBlowpipeWeapons
+@Inject
+constructor(
+    private val objTypes: ObjTypeList,
+    private val random: GameRandom,
+    private val masteries: CombatMasteryEffects,
+) : WeaponMap {
     override fun WeaponRepository.register(manager: WeaponAttackManager) {
-        register(DrygoreObjs.loaded, Shot(manager, objTypes))
+        register(DrygoreObjs.loaded, Shot(manager, objTypes, random, masteries))
     }
 
     private class Shot(
         private val manager: WeaponAttackManager,
         private val objTypes: ObjTypeList,
+        private val random: GameRandom,
+        private val masteries: CombatMasteryEffects,
     ) : RangedWeapon {
         override suspend fun ProtectedAccess.attack(
             target: Npc,
@@ -182,7 +193,14 @@ class DrygoreBlowpipeWeapons @Inject constructor(private val objTypes: ObjTypeLi
             manager.playWeaponFx(this, attack)
             val travel = objTypes[dart].paramOrNull(params.proj_travel)
             val damage = manager.rollRangedDamage(this, target, attack)
-            player.worn[RIGHT_HAND] = DrygoreBlowpipe.spend(blowpipe)
+            // The ammunition-saving mastery or an Ava's device keeps the dart, as for the toxic
+            // blowpipe.
+            val saved =
+                masteries.savesResource(player) ||
+                    random.of(100) < RangedAmmunition.recoveryRate(player, objTypes)
+            if (!saved) {
+                player.worn[RIGHT_HAND] = DrygoreBlowpipe.spend(blowpipe)
+            }
             manager.giveCombatXp(this, target, attack, damage)
             if (travel != null) {
                 val projanim = manager.spawnProjectile(this, target, travel, projanims.thrown)
