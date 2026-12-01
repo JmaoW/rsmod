@@ -109,23 +109,24 @@ public class Appearance {
         rebuild = false
     }
 
-    // The game's default character (body type A), as tsps has it: hair, torso, legs, feet and skin
-    // colours, then head, jaw, torso, arms, hands, legs and feet kits.
+    // The game's default character (body type A): bald, goatee, plain short-sleeved top,
+    // wristbands, plain trousers and boots, every colour at palette index 0 (olive top, green
+    // trousers, brown hair and boots). Checked against the cache's identkit models.
     private fun assignDefaultColours() {
-        colours[0] = 2
-        colours[1] = 14
-        colours[2] = 5
-        colours[3] = 4
+        colours[0] = 0
+        colours[1] = 0
+        colours[2] = 0
+        colours[3] = 0
         colours[4] = 0
     }
 
     private fun assignDefaultIdentKit() {
-        identKit[0] = 3
-        identKit[1] = 14
+        identKit[0] = 0
+        identKit[1] = 10
         identKit[2] = 18
         identKit[3] = 26
-        identKit[4] = 34
-        identKit[5] = 38
+        identKit[4] = 33
+        identKit[5] = 36
         identKit[6] = 42
     }
 }

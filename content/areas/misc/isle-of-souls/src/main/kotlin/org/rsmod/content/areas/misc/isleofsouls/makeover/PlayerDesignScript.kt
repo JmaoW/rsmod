@@ -279,10 +279,12 @@ constructor(
 
         /**
          * Head, jaw, torso, arms, hands, legs, feet: the game's default character for each body
-         * type (from tsps). Type A matches the engine's default appearance.
+         * type, identified from the cache's identkit models. A: bald (no hair faces), goatee, plain
+         * top, short sleeves, wristbands (grey faces), plain trousers, boots. B: the same with a
+         * short top showing the midriff and no jaw. Type A matches the engine's default appearance.
          */
-        val DEFAULT_KITS_A = intArrayOf(3, 14, 18, 26, 34, 38, 42)
-        val DEFAULT_KITS_B = intArrayOf(48, -1, 57, 65, 68, 77, 80)
+        val DEFAULT_KITS_A = intArrayOf(0, 10, 18, 26, 33, 36, 42)
+        val DEFAULT_KITS_B = intArrayOf(45, -1, 56, 61, 67, 70, 79)
 
         /** Selectable identkits by body part (A: parts 0-6, B: parts 7-13), from the cache. */
         private val KITS_A: List<List<Int>> =

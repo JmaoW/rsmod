@@ -52,8 +52,8 @@ class PlayerDesignTest {
     @Test
     fun GameTestState.`a new account starts as the game's default character`() = runDesignTest {
         val p = newPlayer()
-        assertEquals(listOf(3, 14, 18, 26, 34, 38, 42), (0..6).map { p.kit(it) })
-        assertEquals(listOf(2, 14, 5, 4, 0), p.appearance.coloursSnapshot().map { it.toInt() })
+        assertEquals(listOf(0, 10, 18, 26, 33, 36, 42), (0..6).map { p.kit(it) })
+        assertEquals(listOf(0, 0, 0, 0, 0), p.appearance.coloursSnapshot().map { it.toInt() })
     }
 
     @Test
@@ -70,7 +70,7 @@ class PlayerDesignTest {
         p.ifButton(MakeoverComponents.body_b)
         advance()
         assertEquals(1, p.appearance.bodyType)
-        assertEquals(48, p.kit(0), "type B default hair")
+        assertEquals(45, p.kit(0), "type B default is bald")
         assertEquals(-1, p.kit(1), "type B default has no jaw")
         assertEquals(1, p.vars[MakeoverVarBits.design_bodytype])
 
