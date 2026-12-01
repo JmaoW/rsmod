@@ -129,5 +129,50 @@
     "level" : 0,
     "shape" : 10,
     "angle" : 0
+  },
+  {
+    "loc" : "soul_wars_bankchest",
+    "id" : 40473,
+    "x" : 2155,
+    "z" : 2805,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 2
+  },
+  {
+    "loc" : "soul_wars_bankchest",
+    "id" : 40473,
+    "x" : 2215,
+    "z" : 2783,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 2
+  },
+  {
+    "loc" : "soul_wars_bankchest",
+    "id" : 40473,
+    "x" : 2112,
+    "z" : 2928,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 2
+  },
+  {
+    "loc" : "soul_wars_bankchest",
+    "id" : 40473,
+    "x" : 2072,
+    "z" : 2936,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
+  },
+  {
+    "loc" : "soul_wars_bankchest",
+    "id" : 40473,
+    "x" : 2120,
+    "z" : 2912,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 2
   } ]
 }
