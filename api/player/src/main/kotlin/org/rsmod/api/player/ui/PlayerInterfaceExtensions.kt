@@ -12,6 +12,7 @@ import net.rsprot.protocol.game.outgoing.interfaces.IfSetNpcHead
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetNpcHeadActive
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetObject
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetPlayerHead
+import net.rsprot.protocol.game.outgoing.interfaces.IfSetPlayerModelSelf
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetText
 import net.rsprot.protocol.game.outgoing.misc.player.TriggerOnDialogAbort
 import org.rsmod.annotations.InternalApi
@@ -76,6 +77,15 @@ public fun Player.ifSetAnim(target: ComponentType, seq: SeqType?) {
 
 public fun Player.ifSetPlayerHead(target: ComponentType) {
     client.write(IfSetPlayerHead(target.interfaceId, target.component))
+}
+
+/**
+ * Shows the player's own model on [target]. The client copies the appearance it has at that moment,
+ * so send it again after an appearance change has reached the client. [copyObjs] includes worn
+ * items.
+ */
+public fun Player.ifSetPlayerModelSelf(target: ComponentType, copyObjs: Boolean) {
+    client.write(IfSetPlayerModelSelf(target.interfaceId, target.component, copyObjs))
 }
 
 /** @see [IfSetNpcHead] */
@@ -196,6 +206,11 @@ private fun GameCoroutine.requiresInputDialogAbort(): Boolean {
 }
 
 public fun Player.ifCloseModals(eventBus: EventBus) {
+    // A locked modal (see `Player.modalLock`) stays open until its script unlocks it, except when
+    // the player is logging out.
+    if (modalLock && !pendingLogout) {
+        return
+    }
     // This gives us an iterable copy of the entries, so we are safe to modify `ui.modals` while
     // closing them.
     val modalEntries = ui.modals.entries()

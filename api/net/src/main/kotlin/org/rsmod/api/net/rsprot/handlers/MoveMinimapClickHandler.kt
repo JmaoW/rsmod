@@ -23,7 +23,7 @@ constructor(
     private val collision: CollisionFlagMap,
 ) : MessageHandler<MoveMinimapClick> {
     override fun handle(player: Player, message: MoveMinimapClick) {
-        if (player.isDelayed) {
+        if (player.isDelayed || player.modalLock) {
             player.clearMapFlag()
             return
         }

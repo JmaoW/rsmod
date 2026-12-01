@@ -94,7 +94,9 @@ public class Appearance {
     }
 
     public fun setIdentKit(index: Int, identKit: Int) {
-        require(identKit in 0..65535) { "identKit must be in range [0..65535]. ($identKit)" }
+        require(identKit in -1..65535) {
+            "identKit must be -1 (none) or in range [0..65535]. ($identKit)"
+        }
         this.identKit[index] = identKit.toShort()
         this.rebuild = true
     }
@@ -107,21 +109,23 @@ public class Appearance {
         rebuild = false
     }
 
+    // The game's default character (body type A), as tsps has it: hair, torso, legs, feet and skin
+    // colours, then head, jaw, torso, arms, hands, legs and feet kits.
     private fun assignDefaultColours() {
-        colours[0] = 0
-        colours[1] = 3
-        colours[2] = 2
-        colours[3] = 0
+        colours[0] = 2
+        colours[1] = 14
+        colours[2] = 5
+        colours[3] = 4
         colours[4] = 0
     }
 
     private fun assignDefaultIdentKit() {
-        identKit[0] = 9
+        identKit[0] = 3
         identKit[1] = 14
-        identKit[2] = 109
+        identKit[2] = 18
         identKit[3] = 26
-        identKit[4] = 33
-        identKit[5] = 36
+        identKit[4] = 34
+        identKit[5] = 38
         identKit[6] = 42
     }
 }

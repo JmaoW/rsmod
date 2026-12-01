@@ -23,7 +23,7 @@ constructor(
     private val collision: CollisionFlagMap,
 ) : MessageHandler<MoveGameClick> {
     override fun handle(player: Player, message: MoveGameClick) {
-        if (player.isDelayed) {
+        if (player.isDelayed || player.modalLock) {
             player.clearMapFlag()
             return
         }

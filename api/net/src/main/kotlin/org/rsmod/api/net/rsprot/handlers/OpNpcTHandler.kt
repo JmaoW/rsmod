@@ -35,7 +35,7 @@ constructor(
         get() = Component(selectedInterfaceId, selectedComponentId)
 
     override fun handle(player: Player, message: OpNpcT) {
-        if (player.isDelayed) {
+        if (player.isDelayed || player.modalLock) {
             player.clearMapFlag()
             return
         }

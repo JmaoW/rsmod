@@ -35,7 +35,7 @@ constructor(
             }
 
     override fun handle(player: Player, message: OpNpc) {
-        if (player.isDelayed) {
+        if (player.isDelayed || player.modalLock) {
             player.clearMapFlag()
             return
         }

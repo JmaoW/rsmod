@@ -294,6 +294,14 @@ public class Player(
     /** This flag should only be set when the game server is in the process of shutting down. */
     public var pendingShutdown: Boolean = false
 
+    /**
+     * While set, the open modals cannot be closed (escape, walking, interacting or a script's
+     * `ifClose` leave them open) and clicks on the game world, minimap, npcs, locs, objs and
+     * players are ignored. Buttons on the modal still work. Logging out still closes everything.
+     * Used for screens the player must finish, such as the new-account character creator.
+     */
+    public var modalLock: Boolean = false
+
     public var preventLogoutMessage: String? = null
     public var preventLogoutUntil: Int = Int.MIN_VALUE
 

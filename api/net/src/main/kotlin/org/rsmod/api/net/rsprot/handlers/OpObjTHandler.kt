@@ -39,7 +39,7 @@ constructor(
         get() = Component(selectedInterfaceId, selectedComponentId)
 
     override fun handle(player: Player, message: OpObjT) {
-        if (player.isDelayed) {
+        if (player.isDelayed || player.modalLock) {
             return
         }
         val coords = CoordGrid(message.x, message.z, player.level)

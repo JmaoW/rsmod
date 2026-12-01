@@ -39,7 +39,7 @@ constructor(
         get() = Component(selectedInterfaceId, selectedComponentId)
 
     override fun handle(player: Player, message: OpLocT) {
-        if (player.isDelayed) {
+        if (player.isDelayed || player.modalLock) {
             return
         }
 
