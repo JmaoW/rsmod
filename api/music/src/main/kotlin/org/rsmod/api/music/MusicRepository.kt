@@ -19,6 +19,7 @@ public class MusicRepository
 constructor(private val random: GameRandom, private val dbTables: DbTableResolver) {
     private lateinit var musicRows: Int2ObjectMap<Music>
     private lateinit var musicIds: Int2ObjectMap<Music>
+    private lateinit var musicMidis: Int2ObjectMap<Music>
 
     private lateinit var modernAreas: Int2ObjectMap<List<Music>>
     private lateinit var classicAreas: Int2ObjectMap<Music>
@@ -26,6 +27,9 @@ constructor(private val random: GameRandom, private val dbTables: DbTableResolve
     public fun forRow(row: DbRowType): Music? = musicRows[row.id]
 
     public fun forId(id: Int): Music? = musicIds[id]
+
+    /** The track that plays the song with this archive id (tsps's music map names songs by it). */
+    public fun forMidi(midi: Int): Music? = musicMidis[midi]
 
     public fun getModernArea(area: AreaType): List<Music>? {
         return modernAreas[area.id]
@@ -47,6 +51,12 @@ constructor(private val random: GameRandom, private val dbTables: DbTableResolve
 
         val musicSlots = mapMusicById(musicRows)
         this.musicIds = Int2ObjectOpenHashMap(musicSlots)
+
+        val byMidi = Int2ObjectOpenHashMap<Music>()
+        for (music in musicRows.values) {
+            byMidi.putIfAbsent(music.midi.id, music)
+        }
+        this.musicMidis = byMidi
 
         val modernAreas = loadModernAreas(musicRows)
         this.modernAreas = Int2ObjectOpenHashMap(modernAreas)

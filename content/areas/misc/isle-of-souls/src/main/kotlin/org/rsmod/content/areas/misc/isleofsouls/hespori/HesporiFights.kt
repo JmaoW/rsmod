@@ -12,12 +12,14 @@ import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.hit.queueImpactHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.HesporiExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstance
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
@@ -406,6 +408,7 @@ constructor(
             if (fight.echo) hespori_spotanims.echo_magic_impact else hespori_spotanims.magic_impact
         val flight = worldRepo.projAnim(boss, target, travel, projanims.magic_spell)
         val delay = maxOf(1, flight.durations.serverDelay)
+        target.soundSynth(HesporiExtraSynths.wave, delay = flight.durations.clientDelay)
         val max = if (fight.echo) ECHO_MAGIC_MAX else MAGIC_MAX
         val damage = if (accuracy.rollMagicAccuracy(boss, target, random)) roll(max) else 0
         // The Echo's magic is stopped completely by the prayer; the normal one lets a quarter in.
@@ -446,6 +449,8 @@ constructor(
         boss.anim(hespori_seqs.attack_special)
         worldRepo.projAnim(boss, target, hespori_spotanims.vine_travel, projanims.magic_spell)
         target.spotanim(hespori_spotanims.vine_impact)
+        target.soundSynth(HesporiExtraSynths.vines_throw)
+        target.soundSynth(HesporiExtraSynths.vines_land, delay = 30)
         target.mes("<col=ef1020>$ENTANGLE_MESSAGE</col>")
         target.abortRoute()
         target.clearInteraction()
@@ -476,6 +481,7 @@ constructor(
                 return
             }
             player.mes(LOOSEN_MESSAGE)
+            player.soundSynth(HesporiExtraSynths.vines_loosen)
         }
         if (now >= vines.endsAt) {
             free(player)

@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.agility.scripts
 
+import org.rsmod.content.skills.agility.configs.AgilitySynths
 import jakarta.inject.Inject
 import java.util.WeakHashMap
 import org.rsmod.api.config.refs.stats
@@ -183,6 +184,7 @@ constructor(
                 Tile(high.x + (high.x - low.x), high.z + (high.z - low.z), 3)
             }
         mes("You were hit by the saw blade!")
+        soundSynth(AgilitySynths.saw_hit)
         telejump(CoordGrid(out.x, out.z, 3))
         player.queueHit(1, HitType.Typeless, ArenaHits.damage(player))
         ignoreUntil[player] = player.currentMapClock + IGNORE_TICKS
@@ -215,6 +217,8 @@ constructor(
                 )
             val steps = ArrayList<Step>()
             steps += Step.Msg(stat.failMessage)
+            if (edge.kind == ArenaKind.Darts) steps += Step.Sound(AgilitySynths.dart_hit)
+            if (edge.kind == ArenaKind.Saw) steps += Step.Sound(AgilitySynths.blades_hit)
             steps += Step.Anim("agilityarena_player_spiked")
             steps += Step.Wait(1)
             steps += Step.Tele(back)
@@ -249,6 +253,7 @@ constructor(
         return when (kind) {
             ArenaKind.Darts ->
                 listOf(
+                    Step.Sound(AgilitySynths.dart_dodge),
                     Step.Face(side.to),
                     Step.Anim("agilityarena_dive_player"),
                     Step.Move(side.to, null, 15, 45, 2, dir),
@@ -256,7 +261,17 @@ constructor(
                     Step.Wait(1),
                 )
             else ->
-                listOf(Step.Face(side.to), Step.Move(side.to, "human_jump_hurdle", 0, 60, 2, dir))
+                listOfNotNull(
+                    when (kind) {
+                        ArenaKind.Pads -> Step.Sound(AgilitySynths.pad_jump, 1, 20)
+                        ArenaKind.Spikes -> Step.Sound(AgilitySynths.spike_jump, 1, 20)
+                        ArenaKind.Saw -> Step.Sound(AgilitySynths.blades_jump, 1, 20)
+                        else -> null
+                    },
+                    Step.Face(side.to),
+                    Step.Move(side.to, "human_jump_hurdle", 0, 60, 2, dir),
+                    if (kind == ArenaKind.Saw) Step.Sound(AgilitySynths.blades_after, 1, 30) else null,
+                )
         }
     }
 

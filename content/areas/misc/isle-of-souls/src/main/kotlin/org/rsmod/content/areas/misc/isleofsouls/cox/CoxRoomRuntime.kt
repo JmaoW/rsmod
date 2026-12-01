@@ -14,12 +14,14 @@ import org.rsmod.api.npc.hit.healHitpoints
 import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
+import org.rsmod.content.areas.misc.isleofsouls.event.CoxSynths
 import org.rsmod.content.areas.misc.isleofsouls.toa.ToaProjAnims
 import org.rsmod.events.EventBus
 import org.rsmod.game.MapClock
@@ -46,6 +48,7 @@ import org.rsmod.game.type.proj.ProjAnimTypeList
 import org.rsmod.game.type.seq.SeqType
 import org.rsmod.game.type.seq.SeqTypeList
 import org.rsmod.game.type.spot.SpotanimType
+import org.rsmod.game.type.synth.SynthType
 import org.rsmod.map.CoordGrid
 import org.rsmod.routefinder.LineValidator
 import org.rsmod.routefinder.collision.CollisionFlagMap
@@ -501,6 +504,8 @@ abstract class CoxRoomRuntime(
     private fun shatterCrystals() {
         for (crystal in crystals.toList()) {
             animLoc(crystal, cox_seqs.crystal_smash)
+            areaSound(CoxSynths.rock_hit, crystal.coords, range = 10)
+            areaSound(CoxSynths.crystal_shatter, crystal.coords, delay = 5, range = 10)
             later(SHATTER_TICKS) { removeLoc(crystal) }
         }
         crystals.clear()
@@ -511,6 +516,22 @@ abstract class CoxRoomRuntime(
 
     fun graphicAt(spot: SpotanimType, at: CoordGrid, height: Int = 0, delay: Int = 0) {
         env.worldRepo.spotanimMap(spot, at, height, delay)
+    }
+
+    /** A sound at [at] that players within [range] tiles hear, [delay] client cycles from now. */
+    fun areaSound(
+        synth: SynthType,
+        at: CoordGrid,
+        delay: Int = 0,
+        range: Int = 10,
+        loops: Int = 1,
+    ) {
+        env.worldRepo.soundArea(at, synth, delay, loops, range)
+    }
+
+    /** A sound only [player] hears. */
+    fun playerSound(player: Player, synth: SynthType, delay: Int = 0) {
+        player.soundSynth(synth, delay = delay)
     }
 
     /**

@@ -3,6 +3,7 @@ package org.rsmod.content.skills.runecraft.scripts
 import jakarta.inject.Inject
 import kotlin.math.abs
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.events.SkillingPet
 import org.rsmod.api.player.events.SkillingPetRoll
 import org.rsmod.api.player.output.mes
@@ -213,6 +214,7 @@ constructor(
     private fun ProtectedAccess.playCraftEffects() {
         anim(RunecraftSeqs.runecraft)
         spotanim(RunecraftSpotanims.runecraft)
+        soundSynth(synths.skill_craft_runes)
     }
 
     private fun direction(dx: Int, dz: Int): String {

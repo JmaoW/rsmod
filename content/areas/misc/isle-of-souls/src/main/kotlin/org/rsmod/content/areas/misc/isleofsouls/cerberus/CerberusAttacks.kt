@@ -15,6 +15,7 @@ import org.rsmod.api.player.lefthand
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.CerberusExtraSynths
 import org.rsmod.content.other.dragonfire.Breath
 import org.rsmod.content.other.dragonfire.Dragonfire
 import org.rsmod.game.entity.Npc
@@ -59,12 +60,14 @@ constructor(
     /** Her howl as the souls rise. */
     fun howl(npc: Npc) {
         npc.anim(cerberus_seqs.howl)
+        worldRepo.soundArea(npc.coords, CerberusExtraSynths.howl, 0, 1, 12)
         npc.say(HOWL)
     }
 
     /** Her growl as she spits the lava. */
     fun growl(npc: Npc) {
         npc.anim(cerberus_seqs.lava)
+        worldRepo.soundArea(npc.coords, CerberusExtraSynths.spray, 0, 1, 8)
         npc.say(GROWL)
     }
 

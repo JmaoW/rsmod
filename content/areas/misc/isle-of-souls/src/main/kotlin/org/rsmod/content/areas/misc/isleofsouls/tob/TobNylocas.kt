@@ -11,6 +11,7 @@ import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.TobExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
@@ -590,6 +591,7 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
         val npc = nylo.npc
         npc.anim(NylocasSeqs.detonate.getValue(nylo.style))
         realOf(npc.coords)?.let { graphic(NylocasSpots.detonate.getValue(nylo.style), it) }
+        sound(TobExtraSynths.nylo_death)
         val max = if (nylo.spawn.big) BIG_EXPLODE else SMALL_EXPLODE
         for (player in players) {
             if (gap(npc, player.coords) <= 1) {
@@ -603,6 +605,7 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
 
     override fun monsterDied(npc: Npc) {
         val nylo = nylos.remove(npc) ?: return
+        sound(TobExtraSynths.nylo_death)
         if (nylo.spawn.big) {
             val at = realOf(npc.coords) ?: return
             // Two small ones, 5 ticks later, on two corners of its tile (TSPS's captures).
@@ -667,7 +670,10 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
             )
             animLoc(corner.sw, NylocasLocs.support_broken, NylocasSeqs.support_collapse)
             val last = supports.isEmpty()
+            sound(TobExtraSynths.nylo_support_breaks)
+            sound(TobExtraSynths.nylo_support_falls, delay = 10)
             for (player in fightPlayers()) {
+                sound(TobExtraSynths.nylo_rock, listOf(player), delay = 30)
                 hurt(player, if (last) player.stat(stats.hitpoints) else roll(1, COLLAPSE_MAX))
             }
         }

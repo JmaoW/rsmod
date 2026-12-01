@@ -6,6 +6,7 @@ import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.api.type.refs.synth.SynthReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.TobExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
@@ -175,6 +176,7 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
         val from = centre(npc)
         for (player in bitten) {
             val to = realOf(player.coords) ?: continue
+            sound(pick(FLY_SOUNDS), listOf(player))
             projectile(from, to, BloatSpots.flies, 0..30, heights = 0 to 0)
             val damage = roll(FLIES_MIN, FLIES_MAX)
             later(1) {
@@ -216,6 +218,7 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
     private fun tickAsleep(npc: Npc) {
         sleepTicks++
         if (sleepTicks == STOMP_AT) {
+            sound(TobExtraSynths.bloat_stomp)
             for (player in fightPlayers()) {
                 if (gap(npc, player.coords) <= 1) {
                     hurt(player, roll(STOMP_MIN, STOMP_MAX))
@@ -265,7 +268,19 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
         if (npc.hitpoints * 100 < npc.baseHitpointsLvl * HANDS_FASTER_BELOW) HANDS_EVERY_FAST
         else HANDS_EVERY
 
+    private val FLY_SOUNDS
+        get() =
+            listOf(
+                TobExtraSynths.bloat_fly_0,
+                TobExtraSynths.bloat_fly_1,
+                TobExtraSynths.bloat_fly_2,
+                TobExtraSynths.bloat_fly_3,
+                TobExtraSynths.bloat_fly_4,
+                TobExtraSynths.bloat_fly_5,
+            )
+
     private fun landHands(tiles: List<CoordGrid>) {
+        sound(TobExtraSynths.bloat_hand)
         for (player in fightPlayers()) {
             val at = realOf(player.coords) ?: continue
             if (at !in tiles) {

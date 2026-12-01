@@ -162,6 +162,7 @@ internal suspend fun ProtectedAccess.activateMeleeSpecial(
     val reduceEnergy = special.attack(this, target, attack)
     if (reduceEnergy) {
         energy.takeSpecialEnergy(player, special.energyInHundreds)
+        specials.playSounds(this, weapon)
     }
     return true
 }
@@ -193,6 +194,7 @@ internal suspend fun ProtectedAccess.activateRangedSpecial(
     val reduceEnergy = special.attack(this, target, attack)
     if (reduceEnergy) {
         energy.takeSpecialEnergy(player, special.energyInHundreds)
+        specials.playSounds(this, attack.weapon)
     }
     return true
 }
@@ -224,6 +226,7 @@ internal suspend fun ProtectedAccess.activateMagicSpecial(
     val reduceEnergy = special.attack(this, target, attack)
     if (reduceEnergy) {
         energy.takeSpecialEnergy(player, special.energyInHundreds)
+        specials.playSounds(this, attack.weapon)
     }
     return true
 }

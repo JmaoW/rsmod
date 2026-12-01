@@ -3,6 +3,7 @@ package org.rsmod.content.skills.prayer.scripts
 import jakarta.inject.Inject
 import java.util.WeakHashMap
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onOpHeld1
@@ -57,6 +58,7 @@ constructor(private val objTypes: ObjTypeList, private val xpMods: XpModifiers) 
 
         val name = objTypes[bone.obj].name.lowercase()
         anim(PrayerSeqs.bury)
+        soundSynth(synths.bury_bones)
         mes("You dig a hole in the ground...")
         weakQueue(PrayerQueues.bury_message, 1, name)
     }

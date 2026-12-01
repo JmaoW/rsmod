@@ -15,6 +15,7 @@ import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
@@ -392,6 +393,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
         val amount = (boss.baseHitpointsLvl * share).roundToInt().coerceAtLeast(1)
         boss.healHitpoints(amount, cap)
+        sound(ToaExtraSynths.kephri_heal)
         if (boss.hitpoints >= cap && isDazed) {
             swarmsLeft = 0
         }
@@ -548,6 +550,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         )
         later(3) {
             if (!isDazed) {
+                sound(ToaExtraSynths.kephri_fireball)
                 bombs(regular = true)
             }
         }
@@ -593,6 +596,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             graphic(kephri_spotanims.telegraph, tile)
         }
         later(if (regular) fallTicks() else FLY_BOMB_FALL) {
+            sound(ToaExtraSynths.kephri_explode)
             for (tile in tiles) {
                 graphic(kephri_spotanims.bomb_explode, tile)
                 if (!regular) {
@@ -669,6 +673,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         despawn(egg)
         at ?: return
         graphic(kephri_spotanims.egg_explode, at)
+        sound(ToaExtraSynths.kephri_egg_explode)
         for (player in challengePlayers()) {
             val there = raid.realOf(player.coords) ?: continue
             if (max(abs(there.x - at.x), abs(there.z - at.z)) <= 1) {
@@ -731,6 +736,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             return
         }
         boss.anim(kephri_seqs.throw_eggs)
+        sound(ToaExtraSynths.kephri_throw)
         if (player !in challengePlayers()) {
             return
         }

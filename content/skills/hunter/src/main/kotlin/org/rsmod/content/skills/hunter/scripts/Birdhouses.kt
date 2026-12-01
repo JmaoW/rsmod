@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.hunter.scripts
 
+import org.rsmod.content.skills.hunter.configs.HunterExtraSynths
+import org.rsmod.api.player.output.soundSynth
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.output.mes
@@ -176,6 +178,7 @@ constructor(
             return
         }
         anim(hunter_seqs.lay_trap)
+        soundSynth(HunterExtraSynths.birdhouse_make)
         delay(2)
         if (player.vars[spot.state] != 0 || !invDel(inv, tier.house, 1).success) {
             return
@@ -226,6 +229,7 @@ constructor(
     private suspend fun ProtectedAccess.dismantle(loc: BoundLocInfo) {
         val spot = spotOf(loc) ?: return
         anim(hunter_seqs.take)
+        soundSynth(HunterExtraSynths.birdhouse_pickup)
         delay(2)
         val tier = tier(player.vars[spot.state])
         if (player.vars[spot.state] == 0) {
@@ -270,6 +274,7 @@ constructor(
             }
         }
         anim(hunter_seqs.take)
+        soundSynth(HunterExtraSynths.birdhouse_pickup)
         delay(2)
         if (player.vars[spot.state] != state) {
             return

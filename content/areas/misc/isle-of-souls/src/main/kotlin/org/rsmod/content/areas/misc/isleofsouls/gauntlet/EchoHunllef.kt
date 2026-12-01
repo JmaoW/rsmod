@@ -11,9 +11,11 @@ import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.player.disablePrayers
 import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -329,6 +331,7 @@ constructor(
                 magic -> EchoHunllefSpotanims.magic
                 else -> EchoHunllefSpotanims.ranged
             }
+        playShotSounds(target, disabling, magic, ends.last())
         for ((i, end) in ends.withIndex()) {
             shoot(from, target, travel, SHOT_STARTS[i], end)
             when {
@@ -368,6 +371,9 @@ constructor(
     private fun inversion(fight: HunllefFight, target: Player, pick: (Int) -> Int) {
         val from = nearestTile(fight.npc, target.coords)
         shoot(from, target, EchoHunllefSpotanims.inversion, SHOT_STARTS[0], INVERSION_LANDS)
+        target.soundSynth(BossSynths.hunllef_ranged, delay = 2)
+        target.soundSynth(BossSynths.hunllef_prayer_mid, delay = 6)
+        target.soundSynth(BossSynths.hunllef_prayer_impact, delay = INVERSION_LANDS)
         if (anyProtection(target)) {
             target.spotanim(EchoHunllefSpotanims.inversion_impact, delay = INVERSION_LANDS)
         }
@@ -391,6 +397,30 @@ constructor(
             player.mes("<col=ff0000>Your sacred connection is painfully severed!</col>")
         }
         attacks.attack(fight.npc, target, attack, onImpact = listener)
+    }
+
+    /**
+     * The launch sounds of a shot (client cycles), as captured by tsps; the impact comes at [end].
+     */
+    private fun playShotSounds(target: Player, disabling: Boolean, magic: Boolean, end: Int) {
+        when {
+            disabling -> {
+                target.soundSynth(BossSynths.hunllef_magic, delay = 2)
+                target.soundSynth(BossSynths.hunllef_prayer_mid, delay = 6)
+                target.soundSynth(BossSynths.hunllef_prayer_impact, delay = end)
+            }
+            magic -> {
+                target.soundSynth(BossSynths.hunllef_magic, delay = 2)
+                target.soundSynth(BossSynths.hunllef_magic_mid, delay = 6)
+                target.soundSynth(BossSynths.hunllef_magic, delay = 10)
+                target.soundSynth(BossSynths.hunllef_magic_impact, delay = end)
+            }
+            else -> {
+                target.soundSynth(BossSynths.hunllef_ranged, delay = 2)
+                target.soundSynth(BossSynths.hunllef_ranged_mid, delay = 6)
+                target.soundSynth(BossSynths.hunllef_ranged, delay = 10)
+            }
+        }
     }
 
     private fun shoot(from: CoordGrid, target: Player, spot: SpotanimType, start: Int, end: Int) {

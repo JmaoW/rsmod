@@ -20,6 +20,7 @@ import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.api.type.refs.synth.SynthReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.TobExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.util.PathingEntityCommon
@@ -584,6 +585,8 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
         }
         npc.anim(VerzikSeqs.p2_bounce)
         sound(VerzikSynths.attack)
+        sound(TobExtraSynths.verzik_urn_land)
+        sound(TobExtraSynths.verzik_bounce_flyback, delay = 30)
         val centre = centre(npc)
         for (player in under) {
             later(1) { hurt(player, roll(0, STOMP_MAX)) }
@@ -617,6 +620,7 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
             val flight = projectileBy(from, tile, VerzikSpots.urn, 21, 36, 18, heights = 70 to 0)
             later(flight) {
                 graphic(VerzikSpots.urn_land, tile)
+                sound(TobExtraSynths.verzik_urn_land)
                 if (player in fightPlayers() && realOf(player.coords) == tile) {
                     val damage = roll(0, URN_MAX)
                     hurt(player, if (prays(player, NpcAttackStyle.Ranged)) damage / 2 else damage)
@@ -631,6 +635,7 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
             return
         }
         npc.anim(VerzikSeqs.p2_attack)
+        sound(TobExtraSynths.verzik_lightning, delay = 21)
         sendLightning(centre(npc), order, 0)
     }
 
@@ -651,6 +656,8 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
             if (phase != 2 || transition || to !in fightPlayers()) {
                 return@later
             }
+            sound(TobExtraSynths.verzik_lightning_hit)
+            sound(TobExtraSynths.verzik_lightning_hit_2)
             if (index + 1 >= order.size) {
                 hurt(to, roll(LIGHTNING_LAST_MIN, LIGHTNING_LAST_MAX))
                 return@later
@@ -665,7 +672,10 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
         val tile = realOf(target.coords) ?: return
         val flight =
             projectileBy(centre(npc), tile, VerzikSpots.purple, 21, 99, 60, heights = 70 to 1)
+        sound(TobExtraSynths.verzik_purple, delay = 21)
         later(flight) {
+            sound(TobExtraSynths.verzik_athanatos_land)
+            sound(TobExtraSynths.verzik_athanatos_land_2)
             if (phase != 2 || transition) {
                 return@later
             }
@@ -711,6 +721,7 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
         val prayed = fightPlayers().filter { prays(it, NpcAttackStyle.Magic) }.toSet()
         val flight =
             projectileBy(centre(npc), to, VerzikSpots.blood, 21, 36, 18, heights = 70 to 24)
+        sound(TobExtraSynths.verzik_blood, delay = 21)
         later(flight) {
             if (phase != 2 || transition) return@later
             var total = 0
@@ -812,7 +823,10 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
         val delay = roll(0, 5)
         val spot = if (minion.poisoned) VerzikSpots.poison_globule else VerzikSpots.heal_globule
         val flight = projectile(from, centre(boss), spot, delay..22, heights = 5 to 70)
+        sound(TobExtraSynths.verzik_globule)
         if (minion.poisoned) {
+            sound(TobExtraSynths.verzik_poison_burst)
+            sound(TobExtraSynths.verzik_poison_burst_2, delay = 20)
             minions.remove(npc)
             later(flight) {
                 verzik?.let { v -> v.hitpoints = (v.hitpoints - roll(70, 75)).coerceAtLeast(1) }
@@ -1157,6 +1171,7 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
                     player.mes("The power resonating here protects you from the blast.")
                 } else {
                     player.spotanim(VerzikSpots.blast_hit, height = 96)
+                    sound(TobExtraSynths.verzik_blast_hit, listOf(player))
                     hurt(player, DOTS_DAMAGE)
                 }
             }
@@ -1192,6 +1207,7 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
                 } ?: Int.MAX_VALUE
             if (closest == null || distance > GREEN_NEAR || bounces >= GREEN_BOUNCES) {
                 target.spotanim(VerzikSpots.blast_hit, height = 96)
+                sound(TobExtraSynths.verzik_green_land, listOf(target))
                 hurt(
                     target,
                     roll(1, (target.statBase(stats.hitpoints) * GREEN_SHARE / 100).coerceAtLeast(1)),
@@ -1228,6 +1244,7 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
             minions.remove(npc)
             despawn(npc)
             target.spotanim(VerzikSpots.tornado_hit)
+            sound(TobExtraSynths.verzik_tornado_hit, listOf(target))
             val damage = maxOf(TORNADO_MIN, target.stat(stats.hitpoints) / 2)
             hurt(target, damage)
             heal(boss, damage * TORNADO_HEAL)

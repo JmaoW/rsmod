@@ -15,6 +15,7 @@ import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
@@ -489,6 +490,7 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                     continue
                 }
                 val distance = max(abs(dx), abs(dz))
+                if (distance == 0) sound(ToaExtraSynths.baba_shadow_end)
                 graphic(
                     baba_spotanims.shadow_end,
                     tile,

@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.cooking.scripts
 
+import org.rsmod.api.player.output.soundSynth
+import org.rsmod.api.config.refs.synths
 import jakarta.inject.Inject
 import java.util.WeakHashMap
 import org.rsmod.api.config.refs.stats
@@ -178,6 +180,7 @@ constructor(
         }
         if (recipe.ferments) {
             fermentAt[player] = mapClock + FERMENT_TICKS
+            soundSynth(synths.skill_make_wine, delay = 2)
             softTimer(CookingTimers.wine, 1)
         }
         publish(Prepared(player, resolved.product))

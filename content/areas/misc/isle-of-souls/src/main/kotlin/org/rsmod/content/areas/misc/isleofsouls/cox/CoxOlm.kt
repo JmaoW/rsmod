@@ -11,12 +11,15 @@ import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
+import org.rsmod.content.areas.misc.isleofsouls.event.CoxSynths
 import org.rsmod.content.areas.misc.isleofsouls.toa.ToaProjAnims
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -89,7 +92,10 @@ constructor(private val rooms: CoxRoomRegistry, private val raids: CoxRaids) : P
             invDel(inv, cox_objs.gourd_water, 1)
             invAdd(inv, cox_objs.gourd_vial, 1)
         }
-        if (olm.douse(npc)) mes("You douse the flame.")
+        if (olm.douse(npc)) {
+            soundSynth(CoxSynths.olm_douse, delay = 60)
+            mes("You douse the flame.")
+        }
     }
 }
 
@@ -211,6 +217,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
         left = spawnOlm(cox_npcs.olm_left, s.left, CoxScaling.Bases.olm_left_claw, clawHp)
         right = spawnOlm(cox_npcs.olm_right, s.right, CoxScaling.Bases.olm_right_claw, clawHp)
         head?.anim(if (lastPhase) cox_seqs.olm_head_spawn_enraged else cox_seqs.olm_head_spawn)
+        areaSound(CoxSynths.olm_rise, s.head, delay = 30, range = 15)
         left?.anim(cox_seqs.olm_left_spawn)
         right?.anim(cox_seqs.olm_right_spawn)
         leftDownAt = -1
@@ -289,6 +296,12 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
         }
     }
 
+    /** A sound from the head's face, 12 cycles in, heard up to 15 tiles away (tsps). */
+    private fun headSound(synth: org.rsmod.game.type.synth.SynthType) {
+        val h = head ?: return
+        areaSound(synth, h.coords, delay = 12, range = 15)
+    }
+
     private fun standardOrPhase(players: List<Player>) {
         if (siphonCooldown > 0) siphonCooldown--
         val zone = wantedZone(players)
@@ -339,6 +352,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
                     style,
                     projectile = if (magic) cox_spots.olm_firebreath else cox_spots.olm_range_proj,
                     projanim = ToaProjAnims.orb,
+                    sound = if (magic) BossSynths.cox_olm_magic else BossSynths.cox_olm_ranged,
                     maxHit = BASE_MAX + (phase - 1).coerceIn(0, 2),
                 ),
                 through = PRAYER_THROUGH,
@@ -377,6 +391,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
     /** 7-10 pools solo, 7-15 in a bigger raid (TSPS's captures). */
     private fun acidSpray() {
         val pools = roll(7, if (raid.scaling.size > 1) 15 else 10)
+        headSound(CoxSynths.olm_ranged)
         repeat(pools) {
             val at = arenaTile()
             val from = head?.coords ?: return
@@ -408,6 +423,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
     private fun deepBurn(target: Player) {
         target.mes("The Great Olm infects you with a burning overwhelming power.")
         burning[target] = Burn(BURN_HITS, now + 1)
+        playerSound(target, CoxSynths.olm_deep_burn)
     }
 
     /**
@@ -424,6 +440,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
             }
         val wall = FireWall(tiles, rows)
         walls += wall
+        headSound(CoxSynths.olm_firewall)
         val from = head?.coords
         if (from != null) {
             for (t in tiles) projectileBy(
@@ -491,6 +508,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
                 val at = target.coords
                 graphicAt(cox_spots.olm_falling_crystal, at)
                 later(2) {
+                    areaSound(CoxSynths.crystal_shatter, at, range = 10)
                     if (target.coords == at) {
                         target.mes("The falling crystal shatters into you.")
                         hurt(target, roll(15, 20))
@@ -506,11 +524,13 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
         repeat(count) {
             val at = arenaTile()
             val bomb = placeLocAt(at, cox_locs.olm_bomb)
+            areaSound(CoxSynths.olm_bomb, at, range = 10)
             hazards += bomb
             later(BOMB_FUSE) {
                 removeLoc(bomb)
                 hazards -= bomb
                 graphicAt(cox_spots.olm_bomb_explode, at)
+                areaSound(CoxSynths.rock_hit, at, range = 10)
                 for (p in fightPlayers()) {
                     val d = max(abs(p.coords.x - at.x), abs(p.coords.z - at.z))
                     if (d <= BOMB_RADIUS) hurt(p, 15 + 15 * (BOMB_RADIUS - d))
@@ -525,6 +545,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
      */
     private fun spheres(players: List<Player>) {
         val styles = listOf(NpcAttackStyle.Melee, NpcAttackStyle.Ranged, NpcAttackStyle.Magic)
+        headSound(CoxSynths.olm_ranged)
         for (p in players) {
             val style = pick(styles)
             val spot =
@@ -567,8 +588,15 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
     // ---------------------------------------------------------------------------------------------
 
     /** A crystal under everyone; 3-4 ticks later it grows and shunts whoever stayed (wiki). */
+    /** The claw's sound as it signs a special (tsps: from the claw, heard across the chamber). */
+    private fun clawSign() {
+        val claw = left ?: return
+        areaSound(CoxSynths.olm_claw_sign, claw.coords, range = 15)
+    }
+
     private fun crystalBurst(players: List<Player>) {
         left?.anim(cox_seqs.olm_left_cast_stun)
+        clawSign()
         for (p in players) {
             val at = p.coords
             val crystal = placeLocAt(at, cox_locs.olm_crystal_small)
@@ -577,6 +605,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
                 removeLoc(crystal)
                 hazards -= crystal
                 graphicAt(cox_spots.olm_crystal_explode, at)
+                areaSound(CoxSynths.crystal_shatter, at, range = 10)
                 for (q in fightPlayers()) {
                     if (q.coords != at) continue
                     q.mes("The crystal beneath your feet grows rapidly and shunts you to the side.")
@@ -599,6 +628,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
      */
     private fun lightning() {
         left?.anim(cox_seqs.olm_left_cast_shock)
+        clawSign()
         val bolts = (if (fightPlayers().size >= 4) 6 else 4) + if (lastPhase) 1 else 0
         repeat(bolts) {
             val x = roll(ARENA_MIN_X, ARENA_MAX_X)
@@ -610,6 +640,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
                     if (defeated) return@later
                     val at = tile(CoordGrid(x, z, 0))
                     graphicAt(cox_spots.olm_shockwave, at)
+                    areaSound(CoxSynths.olm_lightning, at, range = 10)
                     for (p in fightPlayers()) {
                         if (p.coords != at) continue
                         hurt(p, roll(5, 13))
@@ -635,6 +666,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
      */
     private fun swap(players: List<Player>) {
         left?.anim(cox_seqs.olm_left_cast_quake)
+        clawSign()
         val shuffled = shuffled(players)
         var i = 0
         while (i + 1 < shuffled.size) {
@@ -651,6 +683,8 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
                     return@later
                 }
                 val at = a.coords
+                areaSound(CoxSynths.olm_swap, at, range = 10)
+                areaSound(CoxSynths.olm_swap, b.coords, range = 10)
                 PathingEntityCommon.telejump(a, env.collision, b.coords)
                 PathingEntityCommon.telejump(b, env.collision, at)
                 a.mes("Yourself and ${b.displayName} have swapped places!")
@@ -704,8 +738,10 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
                 val damage = roll(SIPHON_MIN, SIPHON_MAX)
                 hurt(p, damage)
                 p.mes("Your health is sapped!")
+                playerSound(p, CoxSynths.olm_siphon_hit)
                 total += damage
             }
+            areaSound(CoxSynths.olm_siphon_hit, h.coords, range = 15)
             if (total > 0) heal(h, total * 5)
         }
     }
@@ -817,6 +853,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
         val claw = (if (isLeft) left else right) ?: return
         claw.anim(if (isLeft) cox_seqs.olm_left_death else cox_seqs.olm_right_death)
         claw.hitpoints = 0
+        areaSound(CoxSynths.olm_rise, claw.coords, range = 15)
         if (isLeft) leftDownAt = now else rightDownAt = now
         later(3) {
             despawn(claw)
@@ -860,6 +897,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
         }
         risen = false
         head?.anim(cox_seqs.olm_head_death)
+        head?.let { areaSound(CoxSynths.olm_rise, it.coords, range = 15) }
         later(HEAD_GONE) {
             head?.let(::despawn)
             head = null
@@ -899,6 +937,18 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
         for (at in tiles) {
             graphicAt(cox_spots.olm_falling_crystal, at)
             later(3) {
+                areaSound(CoxSynths.rock_hit, at, range = 10)
+                areaSound(
+                    CoxSynths.vasa_step,
+                    tile(
+                        CoordGrid(
+                            (ARENA_MIN_X + ARENA_MAX_X) / 2,
+                            (ARENA_MIN_Z + ARENA_MAX_Z) / 2,
+                            0,
+                        )
+                    ),
+                    range = 15,
+                )
                 for (p in fightPlayers()) {
                     val d = chebyshev(p.coords, at)
                     if (d == 0) hurt(p, roll(16, 25)) else if (d == 1) hurt(p, roll(10, 16))
@@ -912,6 +962,7 @@ class CoxOlm(env: CoxRoomEnv, raid: CoxRaid) : CoxRoomRuntime(env, raid, null) {
         defeated = true
         val h = head ?: return
         h.anim(cox_seqs.olm_head_death)
+        areaSound(CoxSynths.olm_rise, h.coords, range = 15)
         hazards.toList().forEach(::removeLoc)
         hazards.clear()
         acid.clear()

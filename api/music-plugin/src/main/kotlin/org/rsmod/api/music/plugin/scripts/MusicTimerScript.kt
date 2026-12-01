@@ -3,18 +3,25 @@ package org.rsmod.api.music.plugin.scripts
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.config.refs.varps
+import org.rsmod.api.music.MusicMap
 import org.rsmod.api.music.plugin.configs.music_timers
 import org.rsmod.api.player.music.MusicPlayer
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.player.vars.intVarp
+import org.rsmod.api.registry.region.RegionRegistry
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerSoftTimer
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
-public class MusicTimerScript @Inject constructor(private val musicPlayer: MusicPlayer) :
-    PluginScript() {
+public class MusicTimerScript
+@Inject
+constructor(
+    private val musicPlayer: MusicPlayer,
+    private val musicMap: MusicMap,
+    private val regions: RegionRegistry,
+) : PluginScript() {
     private val Player.musicVolume by intVarp(varps.option_music)
     private var Player.currMusicId by intVarBit(varbits.music_curr_id)
     private var Player.musicClock by intVarBit(varbits.music_curr_clocks)
@@ -37,6 +44,8 @@ public class MusicTimerScript @Inject constructor(private val musicPlayer: Music
     }
 
     private fun Player.musicSync() {
+        checkMusicArea()
+
         if (isMusicMuted()) {
             return
         }
@@ -56,6 +65,20 @@ public class MusicTimerScript @Inject constructor(private val musicPlayer: Music
             musicPlayer.stop(this)
             return
         }
+    }
+
+    /**
+     * Enters the music area under the player when it is not the one the music was started for. A
+     * tile with no music area keeps the music of the last one. Instances are looked up at the map
+     * they copy.
+     */
+    private fun Player.checkMusicArea() {
+        val tile = if (RegionRegistry.inWorkingArea(coords)) regions.normalizeCoords(coords) else coords
+        val area = musicMap.areaAt(tile)
+        if (area == -1 || area + 1 == musicPlayer.currentArea(this)) {
+            return
+        }
+        musicPlayer.enterArea(this, area)
     }
 
     private fun Player.isMusicMuted(): Boolean {

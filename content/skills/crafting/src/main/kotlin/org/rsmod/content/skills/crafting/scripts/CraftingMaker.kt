@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.util.WeakHashMap
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -14,6 +15,8 @@ import org.rsmod.content.skills.crafting.configs.CraftingMethod
 import org.rsmod.content.skills.crafting.configs.CraftingObjs
 import org.rsmod.content.skills.crafting.configs.CraftingQueues
 import org.rsmod.content.skills.crafting.configs.CraftingRecipe
+import org.rsmod.content.skills.crafting.configs.CraftingSeqs
+import org.rsmod.content.skills.crafting.configs.CraftingSynths
 import org.rsmod.game.entity.Player
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.ObjTypeList
@@ -67,7 +70,35 @@ constructor(private val objTypes: ObjTypeList, private val xpMods: XpModifiers) 
 
     private fun schedule(access: ProtectedAccess, job: CraftJob) {
         job.recipe.anim?.let { access.anim(it) }
+        access.playCraftSound(job.recipe)
         access.weakQueue(CraftingQueues.make, job.recipe.method.ticks, job)
+    }
+
+    /** The sound of a crafting action, by the animation it plays (captured by tsps). */
+    private fun ProtectedAccess.playCraftSound(recipe: CraftingRecipe) {
+        val anim = recipe.anim ?: return
+        when {
+            recipe.method == CraftingMethod.Weave -> soundSynth(CraftingSynths.weave, delay = 2)
+            anim == CraftingSeqs.spinning_wheel -> soundSynth(CraftingSynths.spin)
+            anim == CraftingSeqs.glassblowing -> soundSynth(CraftingSynths.glassblow, delay = 10)
+            anim == CraftingSeqs.potter_wheel -> soundSynth(CraftingSynths.pottery_wheel)
+            anim == CraftingSeqs.oven || anim == CraftingSeqs.furnace ->
+                soundSynth(synths.skill_smelt)
+            anim in gemCuts -> soundSynth(synths.skill_gem_cut)
+        }
+    }
+
+    private val gemCuts by lazy {
+        setOf(
+            CraftingSeqs.cut_dragonstone,
+            CraftingSeqs.cut_diamond,
+            CraftingSeqs.cut_ruby,
+            CraftingSeqs.cut_sapphire,
+            CraftingSeqs.cut_emerald,
+            CraftingSeqs.cut_opal,
+            CraftingSeqs.cut_jade,
+            CraftingSeqs.cut_red_topaz,
+        )
     }
 
     /** Checks tools, level, and materials. Sends a message for the first problem if [notify]. */

@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.api.type.typeReferences)
     implementation(projects.api.type.typeScriptDsl)
     implementation(projects.engine.game)
+    implementation(projects.engine.map)
     implementation(projects.engine.module)
     implementation(projects.engine.plugin)
 }

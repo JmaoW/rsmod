@@ -22,12 +22,15 @@ import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.hit.queueImpactHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
+import org.rsmod.content.areas.misc.isleofsouls.event.KqExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.game.MapClock
@@ -199,6 +202,7 @@ constructor(
     /** The molt ends whatever she was doing: the second form starts with an empty bar. */
     override fun onMolt(run: KalphiteRun, fight: KalphiteFight) {
         val echo = fight.echo ?: return
+        worldRepo.soundArea(fight.boss.coords, KqExtraSynths.molt, 0, 1, 20)
         echo.barStart = null
         echo.specialAt = -1
         echo.resumeAt = -1
@@ -337,13 +341,13 @@ constructor(
 
     private fun bite(fight: KalphiteFight, target: Player) {
         // The jaws twice as often as the claws (the recordings).
-        val anim =
-            if (random.of(MELEE_ANIMS) < JAWS_WEIGHT) kalphite_seqs.crawling_melee
-            else echo_kalphite_seqs.claws
+        val jaws = random.of(MELEE_ANIMS) < JAWS_WEIGHT
+        val anim = if (jaws) kalphite_seqs.crawling_melee else echo_kalphite_seqs.claws
         val attack =
             NpcAttack(
                 style = NpcAttackStyle.Melee,
                 anim = anim,
+                sound = if (jaws) BossSynths.kq_echo_jaws else BossSynths.kq_echo_claws,
                 maxHit = MELEE_MAX,
                 meleeType = MeleeAttackType.Stab,
             )
@@ -358,6 +362,7 @@ constructor(
             NpcAttack(
                 style = NpcAttackStyle.Ranged,
                 anim = kalphite_seqs.airborne_ranged,
+                sound = BossSynths.kq_echo_spine,
                 maxHit = RANGED_MAX,
                 hitDelay = spineLandingTicks(cycles),
                 alwaysHits = true,
@@ -381,6 +386,7 @@ constructor(
             MAGIC_START_CYCLES,
             MAGIC_END_CYCLES,
         )
+        target.soundSynth(BossSynths.kq_echo_cast)
         // The hit is queued a tick before the orb lands: it takes a tick to show.
         echo.bolts += EchoKalphiteBolt(target, now + MAGIC_IMPACT_TICKS - 1)
     }
@@ -397,6 +403,7 @@ constructor(
                 continue
             }
             worldRepo.spotanimMap(echo_kalphite_spotanims.magic_impact, player.coords)
+            player.soundSynth(BossSynths.kq_echo_impact)
             if (player.vars[varbits.protect_from_magic] == 1) {
                 player.queueImpactHit(boss, 1, HitType.Typeless, 0)
                 continue
@@ -420,6 +427,7 @@ constructor(
         val cycles = spineCycles(middleOf(boss.coords), target.coords)
         shoot(boss, target, echo_kalphite_spotanims.punish, SPINE_START_CYCLES, cycles)
         target.mes(PUNISH_MESSAGE)
+        target.soundSynth(BossSynths.kq_echo_spine)
         target.queueImpactHit(
             boss,
             spineLandingTicks(cycles),
@@ -526,9 +534,16 @@ constructor(
         }
     }
 
+    /** The special's cast sounds (recorded by tsps): one at once, one 60 cycles on. */
+    private fun specialSounds(boss: Npc) {
+        worldRepo.soundArea(boss.coords, BossSynths.kq_echo_cast, 0, 1, 20)
+        worldRepo.soundArea(boss.coords, BossSynths.kq_echo_impact, 60, 1, 15)
+    }
+
     /** Crawling: lightning round her (even casts) or under her (odd casts). */
     private fun castRing(boss: Npc, echo: EchoKalphiteFight, now: Int) {
         boss.anim(echo_kalphite_seqs.crawling_special)
+        specialSounds(boss)
         boss.spotanim(echo_kalphite_spotanims.crawling_glow)
         val tiles = if (echo.cast % 2 == 0) ringTiles(boss.coords) else underTiles(boss.coords)
         echo.strikes +=
@@ -542,6 +557,7 @@ constructor(
     /** Airborne: a line past the target, shadowed now and struck [STRIKE_DELAY] ticks later. */
     private fun castLine(boss: Npc, echo: EchoKalphiteFight, target: Player, now: Int) {
         boss.anim(echo_kalphite_seqs.airborne_special)
+        specialSounds(boss)
         boss.spotanim(echo_kalphite_spotanims.airborne_special_glow)
         val middle = middleOf(boss.coords)
         val aim = aimPast(middle, target.coords)
@@ -582,6 +598,7 @@ constructor(
         for (player in instances.playersIn(run.instance)) {
             if (player.isValidTarget() && player.coords in strike.tiles) {
                 worldRepo.spotanimMap(echo_kalphite_spotanims.magic_impact, player.coords)
+                player.soundSynth(BossSynths.kq_echo_impact)
                 player.queueImpactHit(
                     boss,
                     1,

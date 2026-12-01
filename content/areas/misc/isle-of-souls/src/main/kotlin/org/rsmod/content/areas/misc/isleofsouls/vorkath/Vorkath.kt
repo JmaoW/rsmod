@@ -9,10 +9,12 @@ import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.clearInteractionRoute
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.region.RegionTemplate
+import org.rsmod.content.areas.misc.isleofsouls.event.VorkathExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstance
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
@@ -300,6 +302,9 @@ constructor(
         // The no-op form at once, so a second poke cannot start a second rise.
         npc.transmog(npcTypes[vorkath_npcs.rising], Int.MAX_VALUE)
         npc.anim(vorkath_seqs.wake)
+        player.soundSynth(VorkathExtraSynths.vorkath_poke, delay = 15)
+        player.soundSynth(VorkathExtraSynths.vorkath_wake_a, delay = 25)
+        player.soundSynth(VorkathExtraSynths.vorkath_wake_b, delay = 115)
         return true
     }
 
@@ -395,6 +400,7 @@ constructor(
             val lasts = maxOf(1, run.acidEndsAt - now)
             for (tile in run.pendingPools) {
                 locRepo.add(tile, acid, lasts, LocAngle.West, LocShape.CentrepieceStraight)
+                attacks.poolLands(tile)
             }
             run.pools += run.pendingPools
             run.pendingPools = emptyList()

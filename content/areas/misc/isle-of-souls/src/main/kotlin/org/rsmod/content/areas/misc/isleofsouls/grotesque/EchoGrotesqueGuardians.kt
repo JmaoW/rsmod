@@ -20,12 +20,14 @@ import org.rsmod.api.npc.hit.modifier.NpcHitModifier
 import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.GuardiansExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBossKilled
@@ -527,6 +529,8 @@ constructor(
         val to = run.real(EchoGuardianSpots.flungTo)
         player.anim(guardian_seqs.flyback)
         player.say(FLUNG_SAY)
+        player.soundSynth(GuardiansExtraSynths.fling_a)
+        player.soundSynth(GuardiansExtraSynths.fling_b, delay = 81)
         if (to != player.coords) {
             PathingEntityCommon.exactMove(
                 player,
@@ -705,6 +709,10 @@ constructor(
     private fun cone(run: GuardianRun, fight: EchoGuardianFight, tile: CoordGrid, now: Int) {
         val dusk = fight.dusk
         dusk.anim(guardian_seqs.dusk_enrage_attack_slash, CONE_SEQ_DELAY)
+        for (player in instances.playersIn(run.instance)) {
+            player.soundSynth(GuardiansExtraSynths.cone_a, delay = 15)
+            player.soundSynth(GuardiansExtraSynths.cone_b, delay = 15)
+        }
         val tiles = coneTiles(dusk.coords, dusk.size, tile).filter { onRoof(run, it.coords) }
         for (lit in tiles) {
             worldRepo.spotanimMap(guardian_spotanims.echo_cone, lit.coords, delay = lit.delay)
@@ -731,6 +739,9 @@ constructor(
     private fun line(run: GuardianRun, fight: EchoGuardianFight, tile: CoordGrid, now: Int) {
         val dusk = fight.dusk
         val tiles = lineTiles(dusk.coords, dusk.size, tile).filter { onRoof(run, it.coords) }
+        tiles.getOrNull(tiles.size / 2)?.let {
+            worldRepo.soundArea(it.coords, GuardiansExtraSynths.cone_b, it.delay, 1, 10)
+        }
         hitIfStill(run, fight, tiles, now) { player ->
             repeat(LINE_HITS) { hurt(dusk, player, random.of(LINE_MIN..LINE_MAX)) }
         }
@@ -856,6 +867,7 @@ constructor(
                 )
             val end = flight.clientCycles
             worldRepo.spotanimMap(blastShadow(end), tile)
+            worldRepo.soundArea(tile, GuardiansExtraSynths.stone_blast, end, 1, 10)
             worldRepo.spotanimMap(
                 guardian_spotanims.windwave_impact,
                 tile,
@@ -904,6 +916,7 @@ constructor(
         for (tile in tiles) {
             val speed = ROCK_SPEEDS[random.of(ROCK_SPEEDS.size)]
             worldRepo.spotanimMap(speed.shadow, tile)
+            worldRepo.soundArea(tile, GuardiansExtraSynths.rockfall, speed.ticks * CYCLES, 1, 4)
             val flight =
                 ProjAnim.fromCoordToCoord(
                     tile.translate(-1, -1),

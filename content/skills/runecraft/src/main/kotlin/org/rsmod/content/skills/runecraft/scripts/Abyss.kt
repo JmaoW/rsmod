@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.runecraft.scripts
 
+import org.rsmod.api.player.output.soundSynth
+import org.rsmod.content.skills.runecraft.configs.RunecraftExtraSynths
 import jakarta.inject.Inject
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -65,6 +67,7 @@ class Abyss @Inject constructor(private val sites: RunecraftSites, private val s
     }
 
     private fun ProtectedAccess.enterAbyss() {
+        soundSynth(RunecraftExtraSynths.abyss_cast)
         telejump(sites.abyssArrival)
         mes("You are teleported into the Abyss!")
         publish(AbyssEntered(player))
@@ -77,6 +80,7 @@ class Abyss @Inject constructor(private val sites: RunecraftSites, private val s
 
     /** Back to the lobby, in front of the Mage of Zamorak. */
     private fun ProtectedAccess.goHome() {
+        soundSynth(RunecraftExtraSynths.portal)
         telejump(sites.mageReturn)
     }
 

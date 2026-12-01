@@ -2,9 +2,11 @@ package org.rsmod.content.areas.misc.isleofsouls.event
 
 import jakarta.inject.Inject
 import org.rsmod.annotations.InternalApi
+import org.rsmod.api.config.refs.jingles
 import org.rsmod.api.config.refs.modlevels
 import org.rsmod.api.death.PlayerDeathEvents
 import org.rsmod.api.drops.NpcDropEvents
+import org.rsmod.api.player.midiJingle
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.script.advanced.onAdvanceStat
@@ -36,11 +38,13 @@ constructor(
     override fun ScriptContext.startup() {
         onEvent<LeagueTaskCompleted> {
             announcer.taskCompleted(this)
+            player.midiJingle(jingles.league_task_complete)
             standings.takeLeadChange()?.let(announcer::leadTaken)
         }
 
         onAdvanceStat { announcement ->
             val stat = announcement.args
+            LevelUpFx.play(player, stat, player.statBase(stat))
             announcer.levelReached(player, stat, player.statBase(stat))
             skillcapes.onLevelUp(player, stat, player.statBase(stat))
             levelTasks.onLevelUp(player)

@@ -3,6 +3,7 @@ package org.rsmod.content.skills.cooking.scripts
 import jakarta.inject.Inject
 import java.util.WeakHashMap
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -122,6 +123,7 @@ constructor(
 
     private fun ProtectedAccess.cookOne(food: CookableFood, source: HeatSource) {
         val rate = food.rate(source) ?: return
+        soundSynth(synths.skill_cook)
         val roll =
             CookRoll(player, food.raw, random.randomDouble() < rate.chance(player.cookingLvl))
         publish(roll)

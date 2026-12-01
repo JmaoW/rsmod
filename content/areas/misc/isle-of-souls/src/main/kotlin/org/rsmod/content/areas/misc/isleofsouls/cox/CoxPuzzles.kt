@@ -8,6 +8,7 @@ import org.rsmod.api.combat.NpcAttackStyle
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.repo.loc.LocRepository
@@ -16,6 +17,7 @@ import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.areas.misc.isleofsouls.event.CoxSynths
 import org.rsmod.content.areas.misc.isleofsouls.toa.ToaProjAnims
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -29,6 +31,8 @@ import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
+
+private const val CYCLES_PER_TICK = 30
 
 /**
  * The puzzle rooms. Tiles are the cache's, by room version (west, north, east turning), from TSPS's
@@ -145,6 +149,9 @@ constructor(
         }
         delay(1)
         val steps = maxOf(kotlin.math.abs(dest.x - coords.x), kotlin.math.abs(dest.z - coords.z))
+        for (step in 0 until steps) {
+            soundSynth(CoxSynths.tight_cross, loops = 2, delay = step * CYCLES_PER_TICK)
+        }
         PathingEntityCommon.exactMove(
             player,
             coords,
@@ -176,6 +183,7 @@ constructor(
             return
         }
         anim(cox_seqs.pickup_table)
+        soundSynth(CoxSynths.tight_keystone)
         invAdd(inv, cox_objs.keystone, 1)
         room.keystoneTaken(player, loc.coords)
     }
@@ -187,6 +195,7 @@ constructor(
             return
         }
         invDel(inv, cox_objs.keystone, 1)
+        soundSynth(CoxSynths.tight_barrier)
         room.dispel(player)
     }
 
@@ -232,6 +241,7 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         if (thawed || kindling <= 0) return
         val first = at !in braziers
         braziers.merge(at, kindling, Int::plus)
+        areaSound(CoxSynths.ice_light, at, range = 4)
         if (first) {
             findLoc(at, listOf(cox_locs.brazier_unlit))?.let { swapLoc(it, cox_locs.brazier_lit) }
         }
@@ -269,6 +279,7 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     private fun thaw() {
         thawed = true
+        areaSound(CoxSynths.ice_thaw, demon.coords, range = 8, loops = 4)
         for (tile in braziers.keys.toList()) {
             findLoc(tile, listOf(cox_locs.brazier_lit))?.let { swapLoc(it, cox_locs.brazier_unlit) }
         }
@@ -301,6 +312,11 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 else -> chance(2)
             }
         demon.anim(cox_seqs.demon_cast)
+        areaSound(
+            if (ranged) CoxSynths.ice_boulder else CoxSynths.ice_burst,
+            demon.coords,
+            range = 10,
+        )
         // Both attacks are thrown at the tile the target stands on now and do not follow them:
         // whoever is within a tile of it when it lands is hit (TSPS's captures: the 3x3).
         val at = target.coords
@@ -320,6 +336,7 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             val max = scaledMaxHit(CoxScaling.Bases.ice_demon, 30)
             later(land) {
                 graphicAt(cox_spots.iceball_hit, at, height = 10)
+                areaSound(CoxSynths.rock_hit, at, range = 6)
                 for (victim in splashed(at)) {
                     if (!prays(victim, NpcAttackStyle.Ranged)) hurt(victim, roll(0, max))
                 }
@@ -336,6 +353,7 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 )
             val max = scaledMaxHit(CoxScaling.Bases.ice_demon, 25)
             later(land) {
+                areaSound(CoxSynths.ice_burst_hit, at, range = 6)
                 for (dx in -1..1) for (dz in -1..1) {
                     graphicAt(cox_spots.ice_impact, at.translate(dx, dz), height = 10)
                 }
@@ -439,6 +457,7 @@ class CoxThieving(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             player.mes("This chest has already been opened.")
             return
         }
+        areaSound(CoxSynths.chest_open, at, range = 5)
         val thieving = player.stat(stats.thieving)
         val lockpick = player.inv.count(env.objTypes[cox_objs.lockpick]) > 0
         val chance = (39 + (thieving * 22) / 99 + if (lockpick) 21 else 0).coerceAtMost(95)
@@ -453,6 +472,8 @@ class CoxThieving(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         }
         if (chance(BAT_CHEST)) {
             player.mes("A swarm of bats flies out of the chest!")
+            // tsps plays 2138 for its poison chests; our bat chests are the nearest match.
+            playerSound(player, CoxSynths.thieving_unknown)
             hurt(player, roll(5, 25))
             return
         }
@@ -469,6 +490,7 @@ class CoxThieving(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     fun deposit(player: Player, grubs: Int) {
         fed += grubs
+        areaSound(CoxSynths.grub_deposit, player.coords, range = 5)
         val cap = maxOf(4500, raid.raiders.sumOf { it.player.stat(stats.thieving) } / 6 * 150)
         val give = minOf(grubs * POINTS_PER_GRUB, (cap - points).coerceAtLeast(0))
         points += give
@@ -477,6 +499,7 @@ class CoxThieving(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             beast?.let { b ->
                 transform(b, cox_npcs.thieving_beast_sleeping)
                 b.say("Yawwwwwn!")
+                areaSound(CoxSynths.grub_yawn, b.coords, delay = 10, range = 5)
             }
             for (p in roomPlayers()) p.mes("The scavenger beast falls asleep.")
             complete()
@@ -538,6 +561,7 @@ class CoxTightrope(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 NpcAttack(
                     NpcAttackStyle.Magic,
                     anim = cox_seqs.mage_cast,
+                    sound = CoxSynths.spark,
                     castSpot = cox_spots.fire_cast,
                     projectile = cox_spots.fire_travel,
                     projanim = ToaProjAnims.orb,
@@ -548,6 +572,7 @@ class CoxTightrope(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 NpcAttack(
                     NpcAttackStyle.Ranged,
                     anim = cox_seqs.ranger_shoot,
+                    sound = CoxSynths.ranger_shot,
                     castSpot = cox_spots.arrow_launch,
                     projectile = cox_spots.arrow_travel,
                     projanim = ToaProjAnims.splash,
@@ -745,6 +770,7 @@ class CoxCrabs(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         val crab = crabs.entries.firstOrNull { it.key.coords == next }
         if (crab != null && orbColour != crab.value) {
             orbColour = crab.value
+            areaSound(CoxSynths.crab_colour, next, range = 6)
             transform(o, orbTypes.getValue(orbColour))
         }
     }
@@ -755,6 +781,7 @@ class CoxCrabs(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     private fun light(at: CoordGrid) {
         lit += at
+        areaSound(CoxSynths.crab_lit, at, delay = 10, range = 6)
         findLoc(at, crystalLocs.values.toList())?.let { swapLoc(it, cox_locs.crab_small_white) }
         for (p in roomPlayers()) env.raids.addPoints(
             raid,
@@ -762,7 +789,11 @@ class CoxCrabs(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             CRYSTAL_POINTS / roomPlayers().size.coerceAtLeast(1),
         )
         if (lit.size >= crystals.size) {
-            graphicAt(cox_spots.crab_shatter, tile(pick3(DARK_CRYSTALS)))
+            val dark = tile(pick3(DARK_CRYSTALS))
+            graphicAt(cox_spots.crab_shatter, dark)
+            areaSound(CoxSynths.crab_brighten, dark, range = 10)
+            areaSound(CoxSynths.rock_hit, dark, range = 10)
+            areaSound(CoxSynths.crystal_shatter, dark, delay = 5, range = 10)
             orb?.let(::despawnOrb)
             for (npc in crabs.keys.toList()) despawn(npc)
             complete()
@@ -770,6 +801,7 @@ class CoxCrabs(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     }
 
     private fun fizzle(o: Npc) {
+        areaSound(CoxSynths.crab_fizzle, o.coords, range = 6, loops = 6)
         graphicAt(cox_spots.wind_impact, o.coords)
         despawnOrb(o)
     }
@@ -786,6 +818,8 @@ class CoxCrabs(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         crabs[npc] = next
         transform(npc, crabTypes.getValue(next))
         graphicAt(cox_spots.stunned, npc.coords)
+        areaSound(CoxSynths.crab_smash, npc.coords, delay = 20, range = 5)
+        areaSound(CoxSynths.stun, npc.coords, delay = 30, range = 5)
     }
 
     companion object {

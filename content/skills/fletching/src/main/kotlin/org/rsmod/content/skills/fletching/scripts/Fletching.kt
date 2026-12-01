@@ -2,6 +2,7 @@ package org.rsmod.content.skills.fletching.scripts
 
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -74,6 +75,16 @@ constructor(
     /** Starts the animation and queues the batch that comes out once it has finished. */
     private fun ProtectedAccess.schedule(job: FletchJob) {
         job.recipe.anim?.let { anim(it) }
+        when (job.recipe.method) {
+            FletchingMethod.Attach -> soundSynth(synths.skill_cutting)
+            FletchingMethod.Chisel -> soundSynth(synths.skill_gem_cut)
+            else -> {}
+        }
+        if (job.recipe.method == FletchingMethod.Assemble) {
+            // Crossbow limbs going onto a stock (rsprox capture, tsps). The cutting animations
+            // carry their own sound in the cache.
+            soundSynth(synths.skill_crossbow_limbs)
+        }
         weakQueue(FletchingQueues.make, job.recipe.method.ticks, job)
     }
 

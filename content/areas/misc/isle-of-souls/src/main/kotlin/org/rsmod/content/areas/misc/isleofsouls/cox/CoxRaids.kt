@@ -5,12 +5,14 @@ import jakarta.inject.Singleton
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.player.stat.statRestoreAll
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.registry.zone.ZonePlayerActivityBitSet
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.repo.region.RegionRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.CoxSynths
 import org.rsmod.events.EventBus
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Player
@@ -102,6 +104,7 @@ constructor(
         val spawn = landing(raid, start, CoxTiles.RAID_START_SPAWN[start.variant])
         fadeMove(player) {
             move(player, spawn)
+            player.soundSynth(CoxSynths.enter)
             hud.open(raid, player)
             hud.timer(raid, player)
         }
@@ -457,6 +460,7 @@ constructor(
         eventBus.publish(CoxEvents.PlayerLeft(raid, player))
         if (why != CoxExit.LoggedOut && why != CoxExit.Left && raid.contains(player.coords)) {
             move(player, CoxTiles.OUTSIDE)
+            player.soundSynth(CoxSynths.leave)
         }
         hud.close(player)
         parties.partyOf(player)?.let { party ->

@@ -16,15 +16,37 @@ object Shortcuts {
                 hops(from, (if (forward) shortcut.stones else shortcut.stones.reversed()) + to)
             ShortcutKind.Pillar ->
                 if (shortcut.stones.isEmpty()) {
-                    hops(from, pillarHops(from, to))
+                    hops(from, pillarHops(from, to), pillar = true)
                 } else {
-                    hops(from, (if (forward) shortcut.stones else shortcut.stones.reversed()) + to)
+                    hops(
+                        from,
+                        (if (forward) shortcut.stones else shortcut.stones.reversed()) + to,
+                        pillar = true,
+                    )
                 }
-            ShortcutKind.Log,
-            ShortcutKind.RopeBalance,
-            ShortcutKind.Plank -> listOf(Step.Walk(listOf(to)))
+            ShortcutKind.Log ->
+                listOf(
+                    Step.Sound(AgilitySynths.log_balance, 2),
+                    Step.Sound(AgilitySynths.log_balance, 2, 90),
+                    Step.Sound(AgilitySynths.log_balance, 1, 180),
+                    Step.Walk(listOf(to)),
+                )
+            ShortcutKind.RopeBalance ->
+                listOf(
+                    Step.Sound(AgilitySynths.rope_balance, 2, 30),
+                    Step.Sound(AgilitySynths.rope_balance, 2, 120),
+                    Step.Sound(AgilitySynths.rope_balance, 1, 180),
+                    Step.Walk(listOf(to)),
+                )
+            ShortcutKind.Plank ->
+                listOf(
+                    Step.Sound(AgilitySynths.plank_walk, 2, 10),
+                    Step.Sound(AgilitySynths.plank_walk, 4, 70),
+                    Step.Walk(listOf(to)),
+                )
             ShortcutKind.RopeSwing ->
                 listOf(
+                    Step.Sound(AgilitySynths.rope_swing, 1, 5),
                     Step.Face(to),
                     Step.Anim("human_ropeswing_long"),
                     Step.Wait(1),
@@ -32,20 +54,39 @@ object Shortcuts {
                 )
             ShortcutKind.LowWall ->
                 listOf(
+                    Step.Sound(AgilitySynths.low_wall, 1, 40),
                     Step.Face(to),
                     Step.Move(to, "human_jump_hurdle", 0, 90, 3, direction(from, to)),
                 )
             ShortcutKind.Ledge ->
-                listOf(Step.Anim("human_into_sidestepl"), Step.Wait(1), Step.Walk(listOf(to)))
+                listOf(
+                    Step.Sound(AgilitySynths.ledge, 3, 10),
+                    Step.Sound(AgilitySynths.ledge, 2, 90),
+                    Step.Sound(AgilitySynths.ledge, 2, 150),
+                    Step.Anim("human_into_sidestepl"),
+                    Step.Wait(1),
+                    Step.Walk(listOf(to)),
+                )
             ShortcutKind.MonkeyBars ->
                 listOf(
+                    Step.Sound(AgilitySynths.bars_start),
+                    Step.Sound(AgilitySynths.bars, 6, 60),
+                    Step.Sound(AgilitySynths.bars, 4, 150),
+                    Step.Sound(AgilitySynths.bars, 3, 210),
                     Step.Anim("human_monkeybars_on"),
                     Step.Wait(1),
                     Step.Walk(listOf(to)),
+                    Step.Sound(AgilitySynths.bars_land),
                     Step.Anim("human_monkeybars_off"),
                     Step.Wait(1),
                 )
-            ShortcutKind.HandHolds -> listOf(Step.Walk(listOf(to)))
+            ShortcutKind.HandHolds ->
+                listOf(
+                    Step.Sound(AgilitySynths.hands_start),
+                    Step.Sound(AgilitySynths.hands_step, 1, 60),
+                    Step.Walk(listOf(to)),
+                    Step.Sound(AgilitySynths.hands_end),
+                )
             ShortcutKind.Pipe -> {
                 val via = checkNotNull(shortcut.via)
                 val squeeze = "human_doublepipesqueeze"
@@ -59,11 +100,12 @@ object Shortcuts {
     }
 
     /** A jump to each tile of [path] in turn, one stone at a time. */
-    private fun hops(from: Tile, path: List<Tile>): List<Step> =
+    private fun hops(from: Tile, path: List<Tile>, pillar: Boolean = false): List<Step> =
         path.flatMapIndexed { index, tile ->
             val last = if (index == 0) from else path[index - 1]
             listOfNotNull(
                 if (index > 0) Step.Wait(1) else null,
+                if (pillar) Step.Sound(AgilitySynths.pillar_jump) else null,
                 Step.Move(tile, SPOT_JUMP, 15, 35, 1, direction(last, tile)),
             )
         }

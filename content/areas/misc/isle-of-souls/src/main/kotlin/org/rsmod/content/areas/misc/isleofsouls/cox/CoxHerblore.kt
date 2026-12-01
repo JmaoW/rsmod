@@ -3,6 +3,7 @@ package org.rsmod.content.areas.misc.isleofsouls.cox
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.script.onEvent
@@ -10,6 +11,7 @@ import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.api.type.refs.obj.ObjReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.CoxSynths
 import org.rsmod.content.skills.cooking.scripts.Cooking
 import org.rsmod.game.entity.Player
 import org.rsmod.game.type.obj.ObjType
@@ -64,6 +66,7 @@ constructor(private val raids: CoxRaids, private val xpMods: XpModifiers) : Plug
         }
         invDel(inv, herb.grimy, 1)
         invAdd(inv, herb.clean, 1)
+        soundSynth(CoxSynths.herb_clean)
         advance(herb.xp)
     }
 
@@ -87,6 +90,7 @@ constructor(private val raids: CoxRaids, private val xpMods: XpModifiers) : Plug
             return
         }
         anim(cox_seqs.herbing)
+        soundSynth(CoxSynths.potion_mix)
         invDel(inv, cox_objs.gourd_water, 1)
         invDel(inv, potion.herb!!, 1)
         invDel(inv, potion.secondary!!, 1)

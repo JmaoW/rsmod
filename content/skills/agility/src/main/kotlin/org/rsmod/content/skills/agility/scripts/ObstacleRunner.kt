@@ -49,6 +49,7 @@ class ObstacleRunner @Inject constructor(private val seqTypes: SeqTypeList) {
             is Step.Tele -> telejump(step.tile.coords())
             is Step.Face -> faceSquare(step.tile.coords())
             is Step.Msg -> mes(step.text)
+            is Step.Sound -> soundSynth(step.synth, step.loops, step.delay)
             is Step.Render -> setRender(step.seq)
             is Step.Move -> {
                 step.anim?.let { anim(seq(it)) }

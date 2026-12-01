@@ -4,6 +4,7 @@ import org.rsmod.api.combat.NpcAttack
 import org.rsmod.api.combat.NpcAttackStyle
 import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.config.refs.projanims
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
 import org.rsmod.content.areas.misc.isleofsouls.fightcaves.cave_seqs
 import org.rsmod.content.areas.misc.isleofsouls.fightcaves.cave_spotanims
 import org.rsmod.game.type.npc.NpcType
@@ -140,6 +141,7 @@ object InfernoAttacks {
         NpcAttack(
             style = NpcAttackStyle.Magic,
             anim = inferno_seqs.jad_magic,
+            sound = BossSynths.jad_magic,
             castSpot = cave_spotanims.jad_magic_cast,
             projectile = cave_spotanims.jad_magic_ball,
             projanim = projanims.magic_spell,
@@ -151,6 +153,7 @@ object InfernoAttacks {
         NpcAttack(
             style = NpcAttackStyle.Ranged,
             anim = inferno_seqs.jad_ranged,
+            sound = BossSynths.jad_ranged,
             impactSpot = cave_spotanims.jad_ranged_rock,
             hitDelay = JAD_HIT_DELAY,
             maxHit = 113,
@@ -161,6 +164,7 @@ object InfernoAttacks {
             style = NpcAttackStyle.Melee,
             meleeType = MeleeAttackType.Stab,
             anim = inferno_seqs.jad_melee,
+            sound = BossSynths.jad_melee,
             maxHit = 113,
         )
 

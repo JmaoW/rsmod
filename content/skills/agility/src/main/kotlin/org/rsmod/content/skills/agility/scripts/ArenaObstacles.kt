@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.agility.scripts
 
+import org.rsmod.content.skills.agility.configs.AgilitySynths
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.hit.queueHit
@@ -220,7 +221,12 @@ constructor(
             steps += Step.Walk(listOf(halfway(from, to)))
         }
         steps += Step.Msg(crossing.stat.failMessage)
+        if (crossing.edge.kind == ArenaKind.Plank) {
+            steps += Step.Sound(AgilitySynths.plank_fall_a)
+            steps += Step.Sound(AgilitySynths.plank_fall_b, 10)
+        }
         steps += Step.Tele(landing(pillar))
+        if (crossing.edge.kind == ArenaKind.Plank) steps += Step.Sound(AgilitySynths.plank_land)
         with(runner) { perform(obstacle(shortcut, 0.0, steps)) }
         player.queueHit(1, HitType.Typeless, ArenaHits.damage(player))
     }

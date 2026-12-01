@@ -24,6 +24,7 @@ import org.rsmod.plugin.module.PluginModule
 
 class SpecialAttackModule : PluginModule() {
     override fun bind() {
+        addSetBinding<SpecialAttackMap>(SpecialSounds::class.java)
         addSetBinding<SpecialAttackMap>(StatBoostSpecialAttacks::class.java)
         addSetBinding<SpecialAttackMap>(CombatBoostSpecials::class.java)
         addSetBinding<SpecialAttackMap>(DarkBowSpecialAttack::class.java)

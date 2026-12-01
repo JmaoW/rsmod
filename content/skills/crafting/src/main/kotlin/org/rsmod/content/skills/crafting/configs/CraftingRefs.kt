@@ -5,6 +5,7 @@ import org.rsmod.api.type.refs.interf.InterfaceReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.api.type.refs.queue.QueueReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
+import org.rsmod.api.type.refs.synth.SynthReferences
 import org.rsmod.api.type.refs.varp.VarpReferences
 
 /** Everything crafting uses or makes. The names are the internal obj names from the cache. */
@@ -495,4 +496,12 @@ object TannerComponents : ComponentReferences() {
     val tan_x = slots("x")
     val tan_5 = slots("5")
     val tan_1 = slots("1")
+}
+
+/** Sounds from tsps's captures of live; the gem cutting and furnace sounds are shared ones. */
+internal object CraftingSynths : SynthReferences() {
+    val glassblow = find("skill_glassblow")
+    val spin = find("skill_spin")
+    val pottery_wheel = find("skill_pottery_wheel")
+    val weave = find("skill_weave")
 }

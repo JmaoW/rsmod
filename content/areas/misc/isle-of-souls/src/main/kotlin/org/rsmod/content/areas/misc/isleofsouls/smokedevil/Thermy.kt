@@ -19,6 +19,7 @@ import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.region.RegionTemplate
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.SmokeMasks
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstance
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
@@ -390,6 +391,7 @@ constructor(
                 style = NpcAttackStyle.Ranged,
                 projectile = thermy_spotanims.smoke_travel,
                 projanim = projanims.magic_spell,
+                sound = BossSynths.thermy_attack,
                 maxHit = MAX_HIT,
                 typeless = true,
                 magicalRanged = true,

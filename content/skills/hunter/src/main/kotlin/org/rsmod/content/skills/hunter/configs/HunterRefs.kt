@@ -4,6 +4,7 @@ import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
+import org.rsmod.api.type.refs.synth.SynthReferences
 import org.rsmod.api.type.refs.timer.TimerReferences
 import org.rsmod.api.type.refs.varbit.VarBitReferences
 import org.rsmod.api.type.refs.varp.VarpReferences
@@ -15,6 +16,21 @@ typealias hunter_locs = HunterLocs
 typealias hunter_seqs = HunterSeqs
 
 typealias hunter_timers = HunterTimers
+
+typealias hunter_synths = HunterSynths
+
+/** Trap sounds from tsps's rsprox captures: laying, then the trap going off. */
+object HunterSynths : SynthReferences() {
+    val lay_bird = find("hunter_lay_bird")
+    val lay_box = find("hunter_lay_box")
+    val lay_net = find("hunter_lay_net")
+    val lay_deadfall = find("hunter_lay_deadfall")
+    val trap_bird = find("hunter_trap_bird")
+    val trap_box = find("hunter_trap_box")
+    val trap_net = find("hunter_trap_net")
+    val trap_deadfall = find("hunter_trap_deadfall")
+    val net_catch = find("hunter_net_catch")
+}
 
 object HunterSeqs : SeqReferences() {
     val lay_trap = find("human_laytrap")

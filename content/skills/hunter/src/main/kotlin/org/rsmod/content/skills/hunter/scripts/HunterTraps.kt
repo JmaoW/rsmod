@@ -10,6 +10,7 @@ import org.rsmod.api.hunt.NpcSearch
 import org.rsmod.api.player.events.SkillingPet
 import org.rsmod.api.player.events.SkillingPetRoll
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.hunterLvl
 import org.rsmod.api.random.GameRandom
@@ -32,6 +33,7 @@ import org.rsmod.content.skills.hunter.configs.TrapLocs
 import org.rsmod.content.skills.hunter.configs.hunter_locs
 import org.rsmod.content.skills.hunter.configs.hunter_objs
 import org.rsmod.content.skills.hunter.configs.hunter_seqs
+import org.rsmod.content.skills.hunter.configs.hunter_synths
 import org.rsmod.content.skills.hunter.configs.hunter_timers
 import org.rsmod.events.EventBus
 import org.rsmod.events.UnboundEvent
@@ -173,6 +175,11 @@ constructor(
         val spot = coords
         val trap = Trap(player, kind, locs, spot, LocAngle.West, null, listOf(Item(item)))
         start(trap)
+        when (kind) {
+            TrapKind.Bird -> soundSynth(hunter_synths.lay_bird)
+            TrapKind.Box -> soundSynth(hunter_synths.lay_box)
+            else -> {}
+        }
         mes("You set up the ${kind.label}.")
         stepAside(spot)
     }
@@ -205,6 +212,7 @@ constructor(
                 emptyList(),
             )
         start(trap)
+        soundSynth(hunter_synths.lay_deadfall)
         mes("You set up the deadfall.")
     }
 
@@ -230,6 +238,7 @@ constructor(
         val refund = listOf(Item(hunter_objs.rope), Item(hunter_objs.small_net))
         val trap = Trap(player, TrapKind.Net, locs, tree.coords, tree.angle, tree.toInfo(), refund)
         start(trap)
+        soundSynth(hunter_synths.lay_net)
         mes("You set up the net trap.")
     }
 
@@ -509,6 +518,7 @@ constructor(
         val roll = Roll(owner, creature)
         roll.success = random.randomDouble() < min(1.0, creature.chance(level) + bonus)
         eventBus.publish(roll)
+        playTrapSounds(owner, trap.kind, roll.success)
 
         val mods = Modifiers(owner, trap.kind)
         eventBus.publish(mods)
@@ -527,6 +537,20 @@ constructor(
                 if (trap.kind == TrapKind.Net) showWhole(trap, failing)
                 else show(trap, failing to trap.coords)
             }
+        }
+    }
+
+    /** The sound of a trap going off, heard by its owner; a net trap's catch has its own sound. */
+    private fun playTrapSounds(owner: Player, kind: TrapKind, caught: Boolean) {
+        when (kind) {
+            TrapKind.Bird -> owner.soundSynth(hunter_synths.trap_bird)
+            TrapKind.Box -> owner.soundSynth(hunter_synths.trap_box)
+            TrapKind.Net -> {
+                if (caught) owner.soundSynth(hunter_synths.net_catch)
+                owner.soundSynth(hunter_synths.trap_net)
+            }
+            TrapKind.Deadfall -> owner.soundSynth(hunter_synths.trap_deadfall)
+            else -> {}
         }
     }
 

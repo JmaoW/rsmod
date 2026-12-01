@@ -1,6 +1,10 @@
 import struct, gzip, bz2, sys, os
 
-CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".data", "cache", "vanilla")
+# RSMOD_VANILLA_CACHE overrides the vanilla cache dir (e.g. to read another checkout's cache from a
+# worktree that has none).
+CACHE = os.environ.get("RSMOD_VANILLA_CACHE") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", ".data", "cache", "vanilla"
+)
 dat = open(os.path.join(CACHE, "main_file_cache.dat2"), "rb").read()
 _idx = {}
 

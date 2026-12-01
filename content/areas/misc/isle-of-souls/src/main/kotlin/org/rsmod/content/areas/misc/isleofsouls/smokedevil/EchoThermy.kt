@@ -10,11 +10,13 @@ import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.hit.queueImpactHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.SmokeMasks
+import org.rsmod.content.areas.misc.isleofsouls.event.ThermyExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.game.MapClock
@@ -156,6 +158,7 @@ constructor(
         run.echo = EchoThermyFight(mapClock.cycle)
         // It does not wait to be attacked: it is aggressive (wiki), room-wide (recorded).
         run.engaged = true
+        for (player in instances.playersIn(run.instance)) player.soundSynth(ThermyExtraSynths.spawn)
     }
 
     override fun onBossDied(run: ThermyRun) {
@@ -216,6 +219,7 @@ constructor(
             // Its glow is shown from the next tick (recorded).
             fight.tiles += EchoResonanceTile(tile).also { it.shownAt = now }
             worldRepo.spotanimMap(echo_thermy_spotanims.tile_spawn, tile)
+            worldRepo.soundArea(tile, ThermyExtraSynths.pool_spawn, 0, 1, 12)
         }
     }
 
@@ -271,6 +275,9 @@ constructor(
                 )
                 .copy(startTime = SHOT_START_CYCLES, endTime = SHOT_END_CYCLES)
         worldRepo.projAnim(proj)
+        target.soundSynth(ThermyExtraSynths.orb_launch)
+        if (style == EchoOrbStyle.Magic)
+            target.soundSynth(ThermyExtraSynths.magic_launch, delay = 16)
         // The hit is queued a tick before the shot lands: it takes a tick to show.
         fight.orbs += EchoOrb(style, target, now + SHOT_LAND_TICKS - 1)
     }
@@ -293,6 +300,7 @@ constructor(
                 // Recorded: the pool shields them, with a message, and no hit at all.
                 worldRepo.spotanimMap(echo_thermy_spotanims.tile_shield, tile.coords)
                 player.spam(PROTECT_MESSAGE)
+                player.soundSynth(ThermyExtraSynths.pool_protect)
                 continue
             }
             tile?.let { worldRepo.spotanimMap(echo_thermy_spotanims.tile_despawn, it.coords) }
@@ -303,6 +311,7 @@ constructor(
                 if (orb.style == EchoOrbStyle.Ranged) echo_thermy_spotanims.ranged_impact
                 else echo_thermy_spotanims.magic_impact
             worldRepo.spotanimMap(impact, player.coords)
+            worldRepo.soundArea(player.coords, ThermyExtraSynths.orb_impact, 0, 1, 4)
             player.queueImpactHit(boss, 1, HitType.Typeless, damage)
         }
     }
@@ -340,6 +349,7 @@ constructor(
         fight.thrown = 0
         fight.chargedFrom = -1
         boss.anim(EchoThermySeqs.special_launch)
+        worldRepo.soundArea(boss.coords, ThermyExtraSynths.special_launch, 0, 1, 15)
         var firstLanding = -1
         for (player in instances.playersIn(run.instance).filter { it.isValidTarget() }) {
             val tiles = distance(boss.coords, player.coords)
@@ -353,6 +363,7 @@ constructor(
                     )
                     .copy(startTime = SHOT_START_CYCLES, endTime = cycles)
             worldRepo.projAnim(proj)
+            player.soundSynth(ThermyExtraSynths.special_land, delay = cycles)
             val lands = now + specialLandingTicks(cycles)
             fight.blasts += EchoBlast(player, specialDamage(tiles), maxOf(now, lands - 1))
             if (firstLanding < 0 || lands < firstLanding) {

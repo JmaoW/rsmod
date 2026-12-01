@@ -6,6 +6,7 @@ import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.api.type.refs.synth.SynthReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.TobExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
@@ -206,6 +207,7 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         val tile = randomFloor(npc)
         placeLoc(tile, XarpusLocs.exhumed, LocShape.GroundDecor)
         exhumed += Exhumed(tile)
+        sound(TobExtraSynths.xarpus_exhumed_rise)
         later(1) { animLoc(tile, XarpusLocs.exhumed, XarpusSeqs.exhumed) }
     }
 
@@ -215,6 +217,7 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
             removeLoc(entry.tile, LocShape.GroundDecor)
             exhumed.remove(entry)
             graphic(XarpusSpots.exhumed_gone, entry.tile)
+            sound(TobExtraSynths.xarpus_exhumed_gone)
             return
         }
         if (entry.age <= EXHUMED_RISING) {
@@ -224,6 +227,7 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
             return
         }
         val to = centre(npc)
+        sound(TobExtraSynths.xarpus_orb)
         val flight =
             projectileBy(
                 entry.tile,
@@ -238,6 +242,7 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
             )
         later((flight - 1).coerceAtLeast(1)) {
             heal(npc, heal)
+            sound(TobExtraSynths.xarpus_absorb)
             absorbed++
         }
     }
@@ -319,6 +324,7 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
             return
         }
         placeLoc(tile, XarpusLocs.pool, LocShape.GroundDecor, angleFor(tile))
+        sound(TobExtraSynths.xarpus_pool)
         later(1) { animLoc(tile, XarpusLocs.pool, XarpusSeqs.splat) }
     }
 
@@ -343,6 +349,7 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         ticks = 0
         npc.resetFaceEntity()
         npc.say("Screeeeech!")
+        sound(TobExtraSynths.xarpus_stare)
         turn(npc, pick(Quadrant.entries))
     }
 

@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.hunter.scripts
 
+import org.rsmod.content.skills.hunter.configs.HunterExtraSynths
+import org.rsmod.api.player.output.soundSynth
 import jakarta.inject.Inject
 import kotlin.math.min
 import org.rsmod.api.config.refs.stats
@@ -85,6 +87,7 @@ constructor(
         }
         val jarred = invTotal(inv, hunter_objs.butterfly_jar) > 0
         anim(swing(net))
+        soundSynth(HunterExtraSynths.net_throw)
         delay(2)
         if (npc.isInvisible) {
             return
@@ -148,6 +151,7 @@ constructor(
             return
         }
         anim(swing(net))
+        soundSynth(HunterExtraSynths.net_throw)
         delay(2)
         if (npc.isInvisible) {
             return

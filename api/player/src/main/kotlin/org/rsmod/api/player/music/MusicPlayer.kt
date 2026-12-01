@@ -6,6 +6,7 @@ import org.rsmod.api.config.refs.midis
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.config.refs.varps
 import org.rsmod.api.music.Music
+import org.rsmod.api.music.MusicMap
 import org.rsmod.api.music.MusicRepository
 import org.rsmod.api.player.chatMesColorTag
 import org.rsmod.api.player.midiSong
@@ -19,8 +20,6 @@ import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.player.vars.intVarp
 import org.rsmod.api.random.GameRandom
 import org.rsmod.game.entity.Player
-import org.rsmod.game.type.area.AreaType
-import org.rsmod.game.type.area.AreaTypeList
 import org.rsmod.game.type.dbrow.DbRowType
 
 public class MusicPlayer
@@ -28,7 +27,7 @@ public class MusicPlayer
 internal constructor(
     private val random: GameRandom,
     private val repo: MusicRepository,
-    private val areaTypes: AreaTypeList,
+    private val map: MusicMap,
 ) {
     private val Player.playMode by enumVarp<MusicPlayMode>(varps.musicplay)
     private val Player.areaMode by enumVarBit<MusicAreaMode>(varbits.music_area_mode)
@@ -158,27 +157,10 @@ internal constructor(
         if (player.currMusicArea == 0) {
             return
         }
-        val area = areaTypes.getValue(player.currMusicArea - 1)
-        when (player.areaMode) {
-            MusicAreaMode.Modern -> {
-                val modernMusic = repo.getModernArea(area)
-                if (modernMusic != null) {
-                    // TODO(emulation): Does this unlock all tracks if they haven't already? Or
-                    //  only the shuffled track that is selected to play? Will need to enter an
-                    //  area with 3+ music tracks in classic mode, then switch to modern and wait
-                    //  for the classic track to complete and see if the rest unlock all in one go
-                    //  or one at a time as they play.
-                    playShuffled(player, modernMusic)
-                }
-            }
-            MusicAreaMode.Classic -> {
-                val classicMusic = repo.getClassicArea(area)
-                if (classicMusic != null && player.lastMusicId != classicMusic.id) {
-                    unlockAndPlay(player, classicMusic)
-                } else {
-                    setEmptyMusicText(player)
-                }
-            }
+        // The music map has only modern areas: the classic mode plays them as well.
+        val tracks = map.tracksOf(player.currMusicArea - 1)
+        if (tracks.isNotEmpty()) {
+            playShuffled(player, tracks)
         }
     }
 
@@ -189,27 +171,35 @@ internal constructor(
         play(player, random)
     }
 
-    public fun enterArea(player: Player, area: AreaType) {
-        player.musicPlaylist = 0
-        when (player.areaMode) {
-            MusicAreaMode.Modern -> {
-                val modernMusic = repo.getModernArea(area)
-                if (modernMusic != null) {
-                    player.currMusicArea = area.id + 1
-                    unlockAndPlayShuffled(player, modernMusic)
-                }
-            }
-            // Note: When entering a modern area with classic music mode, it does _not_ unlock
-            // the modern tracks.
-            MusicAreaMode.Classic -> {
-                val classicMusic = repo.getClassicArea(area)
-                if (classicMusic != null) {
-                    player.currMusicArea = area.id + 1
-                    unlockAndPlay(player, classicMusic)
-                }
-            }
+    /**
+     * Enters the music area with index [area] of the [MusicMap]. Every track of an area unlocks on
+     * entering it; in area mode one starts, unless the one playing is also in the new area (it plays
+     * on, as on live when moving between areas that share it).
+     */
+    public fun enterArea(player: Player, area: Int) {
+        val tracks = map.tracksOf(area)
+        player.currMusicArea = area + 1
+        if (tracks.isEmpty()) {
+            return
         }
+        player.musicPlaylist = 0
+        if (player.playMode != MusicPlayMode.Area) {
+            for (music in tracks) {
+                unlock(player, music)
+            }
+            return
+        }
+        if (tracks.any { it.id == player.currMusicId }) {
+            for (music in tracks) {
+                unlock(player, music)
+            }
+            return
+        }
+        unlockAndPlayShuffled(player, tracks)
     }
+
+    /** The music area index the player's last music was started for (0 for none). */
+    public fun currentArea(player: Player): Int = player.currMusicArea
 
     private fun unlockAndPlayShuffled(player: Player, musicList: List<Music>) {
         for (music in musicList) {

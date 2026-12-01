@@ -3,6 +3,7 @@ package org.rsmod.content.skills.firemaking.scripts
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.firemakingLvl
@@ -110,6 +111,7 @@ constructor(
         objRepo.addDelayed(ashes, spawnDelay = duration, duration = ASHES_TICKS)
 
         mes("The fire catches and the logs begin to burn.")
+        soundSynth(synths.skill_fire_lit)
         statAdvance(stats.firemaking, log.xp * xpMods.get(player, stats.firemaking))
         publish(LogLit(player, log.obj, fireCoords))
 

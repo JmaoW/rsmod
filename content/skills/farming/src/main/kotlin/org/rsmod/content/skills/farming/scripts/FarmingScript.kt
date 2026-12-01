@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.farming.scripts
 
+import org.rsmod.api.player.output.soundSynth
+import org.rsmod.content.skills.farming.configs.FarmingSynths
 import jakarta.inject.Inject
 import java.util.WeakHashMap
 import org.rsmod.api.config.refs.stats
@@ -214,6 +216,7 @@ constructor(
         }
         while (true) {
             anim(seqs.rake)
+            soundSynth(FarmingSynths.rake)
             delay(RAKE_TICKS)
             s = farms.state(player, patch)
             if (!s.empty || s.weeds == 0) {
@@ -260,6 +263,7 @@ constructor(
             return
         }
         anim(if (patch.kind.fromSapling) seqs.dig else seqs.dibber)
+        soundSynth(if (patch.kind.fromSapling) FarmingSynths.dig else FarmingSynths.plant)
         delay(PLANT_TICKS)
         val now = farms.state(player, patch)
         if (!now.empty || now.weeds > 0 || invTotal(inv, item) < crop.seedsNeeded) {
@@ -306,6 +310,7 @@ constructor(
             return
         }
         anim(seqs.pour)
+        soundSynth(FarmingSynths.compost)
         delay(2)
         if (
             farms.state(player, patch).compost > 0 || !invReplace(inv, bucket, 1, o.bucket).success
@@ -380,6 +385,7 @@ constructor(
             return
         }
         anim(seqs.prune)
+        soundSynth(FarmingSynths.prune)
         delay(3)
         restore(patch, crop)
         mes("You prune the ${crop.name.lowercase()} tree. It is restored to health.")
@@ -421,6 +427,7 @@ constructor(
             if (!yes) return
         }
         anim(seqs.dig)
+        soundSynth(FarmingSynths.dig)
         delay(CLEAR_TICKS)
         val now = farms.state(player, patch)
         if (now.empty) return
@@ -525,6 +532,7 @@ constructor(
                 break
             }
             anim(pickAnim(crop))
+            soundSynth(if (crop.kind == PatchKind.Allotment) FarmingSynths.dig else FarmingSynths.pick)
             delay(PICK_TICKS)
             s = farms.state(player, patch)
             if (s.cropType != crop || s.status != CropStatus.Grown || s.lives <= 0) break
@@ -692,6 +700,7 @@ constructor(
             return
         }
         anim(seqs.dig)
+        soundSynth(FarmingSynths.hespori_harvest)
         delay(1)
         resetAnim()
         if (!farms.hesporiGrown(player)) {
@@ -720,6 +729,7 @@ constructor(
             return
         }
         anim(seqs.dig)
+        soundSynth(FarmingSynths.dig)
         delay(CLEAR_TICKS)
         resetAnim()
         if (!farms.hesporiDefeated(player)) {
@@ -778,6 +788,7 @@ constructor(
         val amount = minOf(held, room)
         if (amount <= 0) return
         anim(seqs.take)
+        soundSynth(FarmingSynths.fill_bin)
         delay(2)
         if (!invDel(inv, item, amount).success) return
         val mixed = if (bin.phase == BinPhase.Empty) tier else minOf(bin.tier, tier)
@@ -811,6 +822,7 @@ constructor(
                 return
             }
             anim(seqs.take)
+            soundSynth(FarmingSynths.bin_take)
             delay(2)
             val now = farms.bin(player)
             if (now.phase != BinPhase.Open || now.count <= 0) return

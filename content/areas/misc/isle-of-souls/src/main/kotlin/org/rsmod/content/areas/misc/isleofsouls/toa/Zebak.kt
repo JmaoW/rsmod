@@ -13,6 +13,7 @@ import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.util.PathingEntityCommon
@@ -448,6 +449,11 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         if (enraged) animate(zebak_seqs.shoot_enraged, zebak_seqs.tail_shoot_enraged)
         else animate(zebak_seqs.shoot, zebak_seqs.tail_shoot)
         sound(if (magic) toa_synths.zebak_magic else toa_synths.zebak_ranged)
+        sound(
+            if (magic) ToaExtraSynths.zebak_magic_split else ToaExtraSynths.zebak_ranged_split,
+            delay = 120,
+        )
+        sound(ToaExtraSynths.zebak_impact, delay = 90)
         val rising =
             when {
                 magic && enraged -> zebak_spotanims.magic_rise_enraged
@@ -624,6 +630,7 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             return
         }
         acid[tile] = false
+        if (spread) sound(ToaExtraSynths.zebak_poison_land, delay = 1)
         placeLoc(
             tile,
             zebak_locs.acid[env.random.of(zebak_locs.acid.size)],
@@ -889,6 +896,7 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                         hitpoints = ROCK_HITPOINTS,
                     )
                 removeAcid(tile)
+                sound(ToaExtraSynths.zebak_boulder_land)
                 placeLoc(tile, zebak_locs.rock_block, LocShape.CentrepieceStraight, LocAngle[0])
                 rocks[npc] = tile
                 for (player in challengePlayers()) {
@@ -975,6 +983,7 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     /** One roar: the unsheltered are pushed and hurt, each rock takes 50, the first chips jugs. */
     private fun roar(first: Boolean) {
+        sound(ToaExtraSynths.zebak_roar, delay = 16)
         for (x in GROUND_MIN.x..GROUND_MAX.x) {
             for (z in GROUND_MIN.z..GROUND_MAX.z) {
                 if (sheltered(x, z) || isRockTile(CoordGrid(x, z, Z))) {
@@ -1136,6 +1145,11 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 graphic(zebak_spotanims.rocks, base.translate(x * 3, 0))
             }
             sound(toa_synths.zebak_rumbling)
+            sound(ToaExtraSynths.wave_rock_a)
+            sound(ToaExtraSynths.wave_rock_b, delay = 200)
+            sound(ToaExtraSynths.wave_rock_c, delay = 200)
+            sound(ToaExtraSynths.wave_rock_c, delay = 530)
+            sound(ToaExtraSynths.wave_rock_c, delay = 920)
         }
         // Every two path levels close one hole of the gap (wiki).
         val holes = 3 - minOf(2, pathLevel / 2)

@@ -173,13 +173,21 @@ public suspend fun StandardNpcAccess.death(
     arriveDelay()
 
     val aggressivePlayer = npc.aggressivePlayer
+    val deathSound = paramOrNull(params.death_sound)
+    if (deathSound != null) {
+        // As on live: every player who damaged the npc hears its death, once each. An npc killed
+        // without hero points (scripted damage) falls back to the player fighting it.
+        val damagers = npc.heroPoints.toMutableList().mapNotNull { hero ->
+            players.firstOrNull { it.uuid == hero.uuid }
+        }
+        val listeners = damagers.ifEmpty { listOfNotNull(aggressivePlayer?.resolve(players)) }
+        for (listener in listeners.distinct()) {
+            listener.soundSynth(deathSound)
+        }
+    }
+
     if (aggressivePlayer != null) {
         val player = aggressivePlayer.resolve(players)
-
-        val deathSound = paramOrNull(params.death_sound)
-        if (deathSound != null && player != null) {
-            player.soundSynth(deathSound)
-        }
 
         // TODO(combat): Should we assert that npc.uid will always match player.aggressiveNpc at
         // this point?

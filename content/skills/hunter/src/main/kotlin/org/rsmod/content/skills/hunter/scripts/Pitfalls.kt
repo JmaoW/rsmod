@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.hunter.scripts
 
+import org.rsmod.content.skills.hunter.configs.HunterExtraSynths
+import org.rsmod.api.player.output.soundSynth
 import jakarta.inject.Inject
 import java.util.WeakHashMap
 import kotlin.math.abs
@@ -137,6 +139,7 @@ constructor(
             return
         }
         anim(hunter_seqs.lay_small)
+        soundSynth(HunterExtraSynths.pit_lay)
         delay(HunterTraps.LAY_TICKS)
         if (!invDel(inv, log, 1).success) {
             return
@@ -153,6 +156,7 @@ constructor(
     private suspend fun ProtectedAccess.dismantle(loc: BoundLocInfo) {
         val pit = pits[player]?.get(loc.coords) ?: return
         anim(hunter_seqs.take)
+        soundSynth(HunterExtraSynths.pit_dismantle)
         delay(HunterTraps.TAKE_TICKS)
         if (pits[player]?.get(loc.coords) !== pit) {
             return
@@ -170,6 +174,7 @@ constructor(
         val collecting = HunterTraps.Collecting(player, creature)
         eventBus.publish(collecting)
         anim(hunter_seqs.take)
+        soundSynth(HunterExtraSynths.pit_dismantle)
         delay(HunterTraps.TAKE_TICKS)
         if (pits[player]?.get(loc.coords) !== pit || pit.phase != Phase.Full) {
             return
@@ -220,6 +225,7 @@ constructor(
             return
         }
         anim(hunter_seqs.tease)
+        soundSynth(HunterExtraSynths.pit_tease)
         delay(1)
         val state = Teased(npc, creature)
         val now = mapClock
@@ -243,6 +249,7 @@ constructor(
             return
         }
         anim(hunter_seqs.jump)
+        soundSynth(HunterExtraSynths.pit_jump)
         delay(2)
         telejump(dest)
 

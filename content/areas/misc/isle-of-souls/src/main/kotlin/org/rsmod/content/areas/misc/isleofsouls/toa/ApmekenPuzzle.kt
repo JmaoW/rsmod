@@ -20,6 +20,7 @@ import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
@@ -478,6 +479,8 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         thrall.baseHitpointsLvl = hp.coerceAtLeast(1)
         thrall.hitpoints = thrall.baseHitpointsLvl
         graphic(apmeken_spotanims.thrall, tile)
+        sound(ToaExtraSynths.apmeken_thrall_summon)
+        sound(ToaExtraSynths.apmeken_thrall_born)
         monsters[thrall]?.target = target
     }
 
@@ -522,6 +525,7 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     ) {
         graphic(apmeken_spotanims.explode_fire, real)
         graphic(apmeken_spotanims.explode, real)
+        sound(ToaExtraSynths.apmeken_explode)
         for (player in players) {
             val at = raid.realOf(player.coords) ?: continue
             if (max(abs(at.x - real.x), abs(at.z - real.z)) <= 1) {
@@ -570,6 +574,7 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             return
         }
         pools[real] = now + POOL_TICKS
+        sound(ToaExtraSynths.apmeken_pool)
         // A centrepiece: the pool's models carry no shapes, and the client draws such models
         // only for that shape (as ground decor the server had the pool but nobody saw it).
         placeLoc(real, apmeken_locs.venom_pool, POOL_SHAPE, LocAngle[env.random.of(4)])
@@ -723,6 +728,7 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     val at = raid.realOf(victim.coords) ?: continue
                     privateGraphic(seer, apmeken_spotanims.cursed, at, height = 100)
                 }
+                seer.soundSynth(ToaExtraSynths.apmeken_corrupted, delay = 20)
             }
         }
         cycleTicks = HAZARD_JUDGED_AFTER
@@ -794,6 +800,7 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     private fun collapse(players: List<Player>, damage: Int, all: Boolean) {
         for (player in players) {
             player.spotanim(apmeken_spotanims.rubble)
+            player.soundSynth(ToaExtraSynths.apmeken_roof)
             player.mes(
                 if (all) "<col=ff3045>Damaged roof supports cause some debris to fall on you!</col>"
                 else
@@ -890,6 +897,7 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             else -> {
                 fixed[index] = true
                 player.mes("<col=06600c>You neutralise the fumes coming from the hole.</col>")
+                player.soundSynth(ToaExtraSynths.apmeken_neutralised)
             }
         }
     }
@@ -907,6 +915,8 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         player.invDel(player.inv, apmeken_objs.potion, 1)
         player.anim(apmeken_seqs.pour)
         target.mes("<col=06600c>The corruption is cleansed from you.</col>")
+        player.soundSynth(ToaExtraSynths.apmeken_cured)
+        target.soundSynth(ToaExtraSynths.apmeken_cured)
     }
 
     // Hits

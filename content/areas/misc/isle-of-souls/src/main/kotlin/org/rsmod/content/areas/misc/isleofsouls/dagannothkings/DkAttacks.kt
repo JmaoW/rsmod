@@ -10,11 +10,14 @@ import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.combat.formulas.AccuracyFormulae
 import org.rsmod.api.config.refs.projanims
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.config.refs.varbits
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
+import org.rsmod.content.areas.misc.isleofsouls.event.DkExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.proj.ProjAnim
@@ -131,6 +134,13 @@ constructor(
         val onImpact = NpcImpactListener { hurt, hit ->
             if (king != DkKing.Rex) {
                 val accurate = hit.damage > 0
+                hurt.soundSynth(
+                    when {
+                        !accurate -> DkExtraSynths.supreme_impact
+                        king == DkKing.Prime -> DkExtraSynths.prime_hit
+                        else -> DkExtraSynths.supreme_hit
+                    }
+                )
                 val impact =
                     when {
                         king == DkKing.Prime && accurate -> echo_dk_spotanims.prime_hit
@@ -212,6 +222,7 @@ constructor(
             NpcAttack(
                 style = NpcAttackStyle.Magic,
                 anim = dk_seqs.prime_attack,
+                sound = synths.waterwave_cast_and_fire,
                 projectile = dk_spotanims.prime_travel,
                 projanim = projanims.magic_spell,
                 impactSpot = dk_spotanims.prime_impact,
@@ -222,6 +233,7 @@ constructor(
             NpcAttack(
                 style = NpcAttackStyle.Ranged,
                 anim = dk_seqs.supreme_attack,
+                sound = DkExtraSynths.supreme_impact,
                 projectile = dk_spotanims.supreme_travel,
                 projanim = projanims.arrow,
                 maxHit = SUPREME_MAX,
@@ -247,6 +259,7 @@ constructor(
             NpcAttack(
                 style = NpcAttackStyle.Magic,
                 anim = dk_seqs.prime_attack,
+                sound = DkExtraSynths.prime_launch,
                 maxHit = ECHO_PRIME_MAX,
                 typeless = true,
             )
@@ -255,6 +268,7 @@ constructor(
             NpcAttack(
                 style = NpcAttackStyle.Ranged,
                 anim = dk_seqs.supreme_attack,
+                sound = DkExtraSynths.supreme_launch,
                 maxHit = ECHO_SUPREME_MAX,
                 typeless = true,
             )

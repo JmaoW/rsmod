@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.ui.ifOpenMainModal
 import org.rsmod.api.repo.loc.LocRepository
@@ -13,6 +14,7 @@ import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.areas.misc.isleofsouls.event.GauntletExtraSynths
 import org.rsmod.content.skills.cooking.scripts.Cooking
 import org.rsmod.events.EventBus
 import org.rsmod.game.loc.BoundLocInfo
@@ -148,10 +150,18 @@ constructor(
         product: ObjType,
     ): Boolean {
         if (!invAdd(inv, product).success) {
+            soundSynth(GauntletExtraSynths.full)
             mes(kind.full)
             return true
         }
         mes(kind.gained)
+        when (kind) {
+            GauntletNode.Deposit -> soundSynth(GauntletExtraSynths.mine_yield)
+            GauntletNode.Roots -> soundSynth(GauntletExtraSynths.roots_area)
+            GauntletNode.Linum,
+            GauntletNode.Grym -> soundSynth(GauntletExtraSynths.linum_yield)
+            else -> Unit
+        }
         advance(kind.stat, HARVEST_XP)
         rollShards(run)
         if (!GauntletNode.NODES_DEPLETE) {
@@ -163,6 +173,7 @@ constructor(
             return false
         }
         run.nodeLeft.remove(loc.coords)
+        if (kind == GauntletNode.Roots) soundSynth(GauntletExtraSynths.roots_spent)
         kind.spent?.let { mes(it) }
         locRepo.change(loc, kind.spentType(run.mode), Int.MAX_VALUE)
         return true

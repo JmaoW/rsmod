@@ -14,6 +14,7 @@ import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
@@ -420,6 +421,7 @@ class CrondisPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
         if (--acidTicks <= 0) {
             acidTicks = ACID_INTERVAL
+            sound(ToaExtraSynths.crondis_acid)
             spawnAcid(ACID_NORTH, north = false)
             spawnAcid(ACID_SOUTH, north = true)
         }
@@ -459,8 +461,10 @@ class CrondisPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     when (spearTick) {
                         delay ->
                             animLoc(statue, crondis_locs.spear_statue, crondis_seqs.spear_mouth)
-                        (delay + 3) % 10 ->
+                        (delay + 3) % 10 -> {
                             animLoc(spear, crondis_locs.spear, crondis_seqs.spear_out)
+                            sound(ToaExtraSynths.crondis_spear, delay = 14)
+                        }
                         (delay + 4) % 10,
                         (delay + 5) % 10 -> active += spear
                         (delay + 6) % 10 -> {
@@ -486,7 +490,12 @@ class CrondisPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     // --------------------------------------------------------------------------------------
 
     private val bite =
-        NpcAttack(NpcAttackStyle.Melee, anim = crondis_seqs.croc_attack, maxHit = CROC_BITE)
+        NpcAttack(
+            NpcAttackStyle.Melee,
+            anim = crondis_seqs.croc_attack,
+            sound = ToaExtraSynths.crondis_bite,
+            maxHit = CROC_BITE,
+        )
 
     private fun spawnCroc(tile: CoordGrid) {
         val npc = spawn(crondis_npcs.crocodile, tile, scale = false, points = 1.0)

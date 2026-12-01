@@ -9,6 +9,7 @@ import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitBuilder
@@ -522,6 +523,14 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     HetBeamTile.Shape.End -> het_spotanims.beam_end
                 }
             graphic(spot, CoordGrid(tile.x, tile.z, 0), height = BEAM_HEIGHT, delay = index + 1)
+            when (tile.shape) {
+                HetBeamTile.Shape.SouthEast,
+                HetBeamTile.Shape.SouthWest,
+                HetBeamTile.Shape.NorthWest,
+                HetBeamTile.Shape.NorthEast -> sound(ToaExtraSynths.het_beam_mirror, roomPlayers())
+                HetBeamTile.Shape.End -> sound(ToaExtraSynths.het_beam_end, roomPlayers())
+                else -> Unit
+            }
             for (player in players) {
                 val real = raid.realOf(player.coords) ?: continue
                 if (real.x == tile.x && real.z == tile.z) {
@@ -530,6 +539,7 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             }
         }
         if (result.hitsShield) {
+            sound(ToaExtraSynths.het_beam_shield, roomPlayers(), delay = 1)
             weakenPending = true
         }
     }
@@ -563,6 +573,7 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         later(ORB_WARNING_TICKS) {
             val npc = spawn(het_npcs.orb, real, scale = false, points = 0.0, passThrough = true)
             graphic(het_spotanims.orb_burst, real)
+            sound(ToaExtraSynths.het_orb_born, roomPlayers())
             orbs += RollingOrb(npc, orb.dx, orb.dz)
         }
     }
@@ -587,6 +598,7 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     private fun burst(orb: RollingOrb) {
         raid.realOf(orb.npc.coords)?.let { graphic(het_spotanims.orb_burst, it) }
+        sound(ToaExtraSynths.het_orb_burst, roomPlayers())
         orbs -= orb
         despawn(orb.npc)
     }

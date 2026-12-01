@@ -1,5 +1,7 @@
 package org.rsmod.content.skills.agility.configs
 
+import org.rsmod.game.type.synth.SynthType
+
 /** A tile. The isle's courses all stand on level 0; the arena is on level 3. */
 data class Tile(val x: Int, val z: Int, val level: Int = 0)
 
@@ -46,6 +48,9 @@ sealed interface Step {
 
     /** Says [text] in the chat box. */
     data class Msg(val text: String) : Step
+
+    /** Plays [synth] [loops] times to the player, [delay] client cycles late. */
+    data class Sound(val synth: SynthType, val loops: Int = 1, val delay: Int = 0) : Step
 }
 
 /**

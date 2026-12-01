@@ -32,19 +32,27 @@ constructor(
     override fun generate(): List<UnpackedNpcType> {
         val external = loadExternalConfigs()
         val derived = loadDerivedAnims().toMutableMap()
+        val sounds = loadNpcSounds().toMutableMap()
         val configured =
             external.map { config ->
-                // Anims set in `npcs.toml` always win over derived ones.
+                // Anims and sounds set in `npcs.toml` always win over derived ones.
                 val fallback = config.npc?.let(derived::remove)
+                val fallbackSounds = config.npc?.let(sounds::remove)
                 config
                     .copy(
                         attackAnim = config.attackAnim ?: fallback?.attack,
                         defendAnim = config.defendAnim ?: fallback?.defend,
                         deathAnim = config.deathAnim ?: fallback?.death,
+                        attackSound = config.attackSound ?: fallbackSounds?.attack,
+                        defendSound = config.defendSound ?: fallbackSounds?.defend,
+                        deathSound = config.deathSound ?: fallbackSounds?.death,
                     )
                     .toCacheType()
             }
-        val unconfigured = derived.map { (name, anims) -> animsOnlyType(name, anims) }
+        val unconfigured =
+            (derived.keys + sounds.keys).map { name ->
+                derivedOnlyType(name, derived[name], sounds[name])
+            }
         val attributes = loadDerivedAttributes().map { (name, set) -> attributesType(name, set) }
         return configured + unconfigured + attributes
     }
@@ -101,12 +109,40 @@ constructor(
         return names.associateWith { DerivedAnims(attack[it], defend[it], death[it]) }
     }
 
-    private fun animsOnlyType(name: String, anims: DerivedAnims): UnpackedNpcType {
+    /**
+     * Attack, defend (hit) and death sounds from `tools/npc-sounds/import_tsps.py`: tsps's sounds
+     * captured on live worlds, then its `guessed_` sections, which give an npc with none the sound
+     * of a captured npc with the same ready and walk seqs. A captured sound wins over a guessed one.
+     */
+    private fun loadNpcSounds(): Map<String, NpcSounds> {
+        val input = InputStreams.readAllBytes<DefaultNpcCacheEnricher>("npc_sounds.toml")
+        val type = object : TypeReference<Map<String, Map<String, Int>>>() {}
+        val map = mapper.readValue(input, type)
+        fun section(key: String): Map<String, Int> =
+            map[key] ?: error("Could not extract `$key` value from input.")
+        // The guessed sections are optional, so they can be dropped in one go.
+        fun sounds(key: String): Map<String, Int> =
+            map[GUESSED_SOUND_PREFIX + key].orEmpty() + section(key)
+        val attack = sounds(SOUND_ATTACK_KEY)
+        val defend = sounds(SOUND_DEFEND_KEY)
+        val death = sounds(SOUND_DEATH_KEY)
+        val names = attack.keys + defend.keys + death.keys
+        return names.associateWith { NpcSounds(attack[it], defend[it], death[it]) }
+    }
+
+    private fun derivedOnlyType(
+        name: String,
+        anims: DerivedAnims?,
+        sounds: NpcSounds?,
+    ): UnpackedNpcType {
         val id = names[name] ?: error("Mapping with name not found: $name")
         val builder = NpcPluginBuilder(name)
-        builder.putSeq(anims.attack, params.attack_anim)
-        builder.putSeq(anims.defend, params.defend_anim)
-        builder.putSeq(anims.death, params.death_anim)
+        builder.putSeq(anims?.attack, params.attack_anim)
+        builder.putSeq(anims?.defend, params.defend_anim)
+        builder.putSeq(anims?.death, params.death_anim)
+        builder.putSynth(sounds?.attack, params.attack_sound)
+        builder.putSynth(sounds?.defend, params.defend_sound)
+        builder.putSynth(sounds?.death, params.death_sound)
         return builder.build(id)
     }
 
@@ -252,10 +288,16 @@ constructor(
         const val DERIVED_ATTACK_KEY: String = "attack_anim"
         const val DERIVED_DEFEND_KEY: String = "defend_anim"
         const val DERIVED_DEATH_KEY: String = "death_anim"
+        const val SOUND_ATTACK_KEY: String = "attack_sound"
+        const val SOUND_DEFEND_KEY: String = "defend_sound"
+        const val SOUND_DEATH_KEY: String = "death_sound"
+        const val GUESSED_SOUND_PREFIX: String = "guessed_"
     }
 }
 
 private data class DerivedAnims(val attack: Int?, val defend: Int?, val death: Int?)
+
+private data class NpcSounds(val attack: Int?, val defend: Int?, val death: Int?)
 
 private data class ExternalNpcConfig(
     val npc: String?,

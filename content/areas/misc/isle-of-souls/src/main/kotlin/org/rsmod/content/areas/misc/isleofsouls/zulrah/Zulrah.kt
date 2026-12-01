@@ -9,16 +9,20 @@ import org.rsmod.api.combat.NpcAttacks
 import org.rsmod.api.combat.NpcImpactListener
 import org.rsmod.api.config.refs.projanims
 import org.rsmod.api.config.refs.spotanims
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.death.NpcDeathEvents
 import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.region.RegionTemplate
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
+import org.rsmod.content.areas.misc.isleofsouls.event.ZulrahExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstance
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
@@ -440,6 +444,7 @@ constructor(
         val dest = run.instance.region.normal[ZulrahArena.spot(phase.spot)]
         zulrah.telejump(collision, dest)
         zulrah.anim(zulrah_seqs.surface)
+        worldRepo.soundArea(dest, ZulrahExtraSynths.rise, 0, 1, 15)
         fight.step = ZulrahStep.Surfacing
         fight.nextAt = now + SURFACE_TICKS
     }
@@ -494,7 +499,19 @@ constructor(
     }
 
     private fun shoot(zulrah: Npc, target: Player, attack: NpcAttack): Int {
-        attacks.attack(zulrah, target, attack, onImpact = venomOnHit)
+        val impact =
+            if (attack === ZulrahAttacks.ranged) ZulrahExtraSynths.ranged_impact
+            else ZulrahExtraSynths.magic_impact
+        attacks.attack(
+            zulrah,
+            target,
+            attack,
+            onImpact =
+                NpcImpactListener { player, hit ->
+                    player.soundSynth(impact)
+                    venom.hitMayEnvenom(player, hit.damage)
+                },
+        )
         return ATTACK_RATE
     }
 
@@ -547,6 +564,9 @@ constructor(
     ): Int {
         val zulrah = fight.zulrah
         zulrah.anim(zulrah_seqs.barrage)
+        for (player in instances.playersIn(run.instance)) {
+            player.soundSynth(BossSynths.zulrah_cloud)
+        }
         for (site in barrage.centres) {
             val centre = run.instance.region.normal[site]
             val flight =
@@ -575,6 +595,9 @@ constructor(
     ): Int {
         val zulrah = fight.zulrah
         zulrah.anim(zulrah_seqs.shoot)
+        for (player in instances.playersIn(run.instance)) {
+            player.soundSynth(BossSynths.zulrah_orb)
+        }
         val wanted = run.instance.region.normal[orb.tile]
         val tile = run.platform.map { it.real }.minByOrNull { chebyshev(it, wanted) } ?: wanted
         val flight =
@@ -630,6 +653,7 @@ constructor(
 
     /** The tail lands: whoever is near the aimed tile (and not beside a pillar) is hurt. */
     private fun whip(run: ZulrahRun, zulrah: Npc, tail: TailStrike) {
+        worldRepo.soundArea(tail.tile, ZulrahExtraSynths.tail_strike, 0, 1, 10)
         val safe = ZulrahArena.tailSafe.map { run.instance.region.normal[it] }
         for (player in instances.playersIn(run.instance)) {
             if (!player.isValidTarget() || chebyshev(player.coords, tail.tile) > TAIL_REACH) {
@@ -704,6 +728,7 @@ constructor(
         }
 
     private fun placeCloud(run: ZulrahRun, centre: CoordGrid, now: Int) {
+        worldRepo.soundArea(centre, ZulrahExtraSynths.cloud_land, 0, 1, 15)
         // A second cloud on the same site is the same loc: it just lasts from now on.
         val existing = run.clouds.indexOfFirst { it.centre == centre }
         if (existing >= 0) {
@@ -733,6 +758,7 @@ constructor(
         npc.hitpoints = SNAKELING_HITPOINTS
         npcRepo.add(npc, LIFETIME)
         npc.anim(zulrah_seqs.snakeling_spawn)
+        worldRepo.soundArea(tile, ZulrahExtraSynths.snakeling_land, 0, 1, 10)
         // It wakes a few ticks after it lands before it first attacks.
         npc.actionDelay = now + SNAKELING_WAKE_TICKS
         run.monsters += npc
@@ -758,6 +784,14 @@ constructor(
         val expired = run.clouds.filter { now >= it.expiresAt }
         for (cloud in expired) {
             cloud.loc?.let { locRepo.del(it, Int.MAX_VALUE) }
+            worldRepo.soundArea(
+                cloud.centre,
+                if (random.of(2) == 0) ZulrahExtraSynths.cloud_gone_a
+                else ZulrahExtraSynths.cloud_gone_b,
+                0,
+                1,
+                15,
+            )
         }
         run.clouds.removeAll(expired.toSet())
         if (run.clouds.isEmpty()) {
@@ -860,6 +894,7 @@ object ZulrahAttacks {
         NpcAttack(
             style = NpcAttackStyle.Ranged,
             anim = zulrah_seqs.shoot,
+            sound = synths.waterwave_cast_and_fire,
             projectile = zulrah_spotanims.ranged_shot,
             projanim = projanims.magic_spell,
             maxHit = MAX_HIT,
@@ -869,6 +904,7 @@ object ZulrahAttacks {
         NpcAttack(
             style = NpcAttackStyle.Magic,
             anim = zulrah_seqs.shoot,
+            sound = synths.firewave_cast_and_fire,
             projectile = zulrah_spotanims.magic_shot,
             projanim = projanims.magic_spell,
             maxHit = MAX_HIT,
@@ -884,6 +920,7 @@ object ZulrahAttacks {
             style = NpcAttackStyle.Melee,
             meleeType = org.rsmod.api.combat.commons.types.MeleeAttackType.Stab,
             anim = zulrah_seqs.snakeling_attack,
+            sound = ZulrahExtraSynths.snakeling_melee,
             maxHit = SNAKELING_MELEE_MAX_HIT,
         )
 
@@ -893,6 +930,7 @@ object ZulrahAttacks {
             anim = zulrah_seqs.snakeling_attack,
             projectile = zulrah_spotanims.snakeling_spell,
             projanim = projanims.magic_spell,
+            sound = ZulrahExtraSynths.ranged_impact,
             maxHit = SNAKELING_MAGIC_MAX_HIT,
         )
 }

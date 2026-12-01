@@ -185,4 +185,12 @@ constructor(private val registry: SpecialAttackRegistry) {
             }
         }
     }
+
+    /**
+     * Sets the sounds a player hears when they make [specWeapon]'s special attack, played after it
+     * succeeds. Weapons that play their own sounds in the attack code are left out of this.
+     */
+    public fun registerSounds(specWeapon: ObjType, vararg sounds: SpecialSound) {
+        registry.addSounds(specWeapon, sounds.toList())
+    }
 }

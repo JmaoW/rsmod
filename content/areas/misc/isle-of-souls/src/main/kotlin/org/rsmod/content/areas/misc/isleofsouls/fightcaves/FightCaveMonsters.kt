@@ -4,6 +4,7 @@ import org.rsmod.api.combat.NpcAttack
 import org.rsmod.api.combat.NpcAttackStyle
 import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.config.refs.projanims
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
 import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.seq.SeqType
 
@@ -104,6 +105,7 @@ object FightCaveAttacks {
         NpcAttack(
             style = NpcAttackStyle.Magic,
             anim = cave_seqs.jad_magic,
+            sound = BossSynths.jad_magic,
             castSpot = cave_spotanims.jad_magic_cast,
             projectile = cave_spotanims.jad_magic_ball,
             projanim = projanims.magic_spell,
@@ -115,6 +117,7 @@ object FightCaveAttacks {
         NpcAttack(
             style = NpcAttackStyle.Ranged,
             anim = cave_seqs.jad_ranged,
+            sound = BossSynths.jad_ranged,
             impactSpot = cave_spotanims.jad_ranged_rock,
             hitDelay = JAD_HIT_DELAY,
             maxHit = 97,
@@ -125,6 +128,7 @@ object FightCaveAttacks {
             style = NpcAttackStyle.Melee,
             meleeType = MeleeAttackType.Crush,
             anim = cave_seqs.jad_melee,
+            sound = BossSynths.jad_melee,
             maxHit = 97,
         )
 

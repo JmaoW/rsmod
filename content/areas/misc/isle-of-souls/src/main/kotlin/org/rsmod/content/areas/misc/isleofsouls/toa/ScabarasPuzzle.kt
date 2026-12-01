@@ -10,6 +10,7 @@ import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.util.PathingEntityCommon
@@ -660,6 +661,8 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val tiles = shuffled(candidates).take(7).toMutableList()
         sound(toa_synths.scabaras_rumbling, chamberPlayers(index))
         sound(toa_synths.scabaras_rockfall, chamberPlayers(index))
+        sound(ToaExtraSynths.scabaras_rock_rumble, chamberPlayers(index))
+        sound(ToaExtraSynths.scabaras_rock_land, chamberPlayers(index), delay = 180)
         for (player in chamberPlayers(index)) {
             raid.realOf(player.coords)?.let { if (it !in tiles) tiles += it }
         }
@@ -866,6 +869,7 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val to = if (at.z < MIDDLE_Z) PASSAGE_NORTH else PASSAGE_SOUTH
         player.abortRoute()
         player.anim(scabaras_seqs.crawl)
+        player.soundSynth(ToaExtraSynths.scabaras_crawl)
         later(1) {
             if (player in roomPlayers()) {
                 PathingEntityCommon.telejump(player, env.collision, raid.regionOf(to))
@@ -880,6 +884,7 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     fun jump(player: Player, to: CoordGrid, facing: Int) {
         player.abortRoute()
         player.anim(scabaras_seqs.jump)
+        player.soundSynth(ToaExtraSynths.scabaras_jump)
         knockback(player, to, facing = facing, cycles = JUMP_CYCLES)
     }
 

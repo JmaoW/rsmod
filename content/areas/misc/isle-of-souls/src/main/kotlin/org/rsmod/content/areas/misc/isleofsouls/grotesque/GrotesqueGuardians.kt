@@ -18,6 +18,7 @@ import org.rsmod.api.player.hit.queueImpactHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.random.GameRandom
@@ -25,6 +26,7 @@ import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.region.RegionTemplate
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstance
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
@@ -328,6 +330,7 @@ constructor(
         run.fight.phase = GuardianPhase.Awakening
         for (player in inside) {
             showStatues(player, false)
+            player.soundSynth(BossSynths.guardians_bell, delay = 20)
         }
         if (quick) {
             run.nextWaveAt = now + 1
@@ -666,6 +669,12 @@ constructor(
             val fall = DEBRIS_FALL_TICKS + random.of(0..DEBRIS_FALL_SPREAD)
             worldRepo.spotanimMap(guardian_spotanims.debris_shadow, tile)
             worldRepo.spotanimMap(guardian_spotanims.debris, tile, delay = (fall - 1) * CYCLES)
+            worldRepo.soundArea(
+                tile,
+                BossSynths.guardians_rockfall,
+                delay = (fall - 1) * CYCLES,
+                radius = 4,
+            )
             fight.debris += GuardianDebris(tile, now + fall)
         }
     }
@@ -1287,6 +1296,7 @@ constructor(
         player.freeze(ticks)
         player.actionDelay = maxOf(player.actionDelay, mapClock.cycle + ticks)
         player.spotanim(guardian_spotanims.stunned)
+        player.soundSynth(BossSynths.guardians_stun)
     }
 
     companion object {

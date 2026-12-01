@@ -1,0 +1,40 @@
+package org.rsmod.content.areas.misc.isleofsouls.event
+
+import org.rsmod.api.type.refs.synth.SynthReferences
+
+/** TobExtra sounds from tsps's captures (see docs/isle_of_souls_audio_plan.md). */
+object TobExtraSynths : SynthReferences() {
+    val bloat_fly_0 = find("tobextra_bloat_fly_0")
+    val bloat_fly_1 = find("tobextra_bloat_fly_1")
+    val bloat_fly_2 = find("tobextra_bloat_fly_2")
+    val bloat_fly_3 = find("tobextra_bloat_fly_3")
+    val bloat_fly_4 = find("tobextra_bloat_fly_4")
+    val bloat_fly_5 = find("tobextra_bloat_fly_5")
+    val bloat_hand = find("cox_vanguard_melee")
+    val bloat_stomp = find("tobextra_bloat_stomp")
+    val nylo_death = find("tobextra_nylo_death")
+    val nylo_support_breaks = find("tobextra_nylo_support_breaks")
+    val nylo_support_falls = find("cox_guardian_crumble")
+    val nylo_rock = find("cox_mine_rock")
+    val xarpus_exhumed_rise = find("tobextra_xarpus_exhumed_rise")
+    val xarpus_orb = find("tobextra_xarpus_orb")
+    val xarpus_absorb = find("tobextra_xarpus_absorb")
+    val xarpus_exhumed_gone = find("tobextra_xarpus_exhumed_gone")
+    val xarpus_pool = find("tobextra_xarpus_pool")
+    val xarpus_stare = find("tobextra_xarpus_stare")
+    val verzik_blast_hit = find("cox_olm_lightning")
+    val verzik_urn_land = find("guardians_rockfall")
+    val verzik_lightning = find("tobextra_verzik_lightning")
+    val verzik_lightning_hit = find("tobextra_verzik_lightning_hit")
+    val verzik_lightning_hit_2 = find("tobextra_verzik_lightning_hit_2")
+    val verzik_purple = find("undead_rot")
+    val verzik_athanatos_land = find("cox_mine_rock")
+    val verzik_athanatos_land_2 = find("tob_verzik_heal")
+    val verzik_globule = find("selfheal")
+    val verzik_poison_burst = find("cox_ice_thaw")
+    val verzik_poison_burst_2 = find("tobextra_verzik_poison_burst_2")
+    val verzik_blood = find("blood_cast")
+    val verzik_green_land = find("tobextra_verzik_green_land")
+    val verzik_tornado_hit = find("giant_rockfall_a")
+    val verzik_bounce_flyback = find("toa_baba_flyback")
+}

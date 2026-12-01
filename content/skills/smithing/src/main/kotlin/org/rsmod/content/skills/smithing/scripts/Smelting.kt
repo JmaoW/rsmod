@@ -3,6 +3,7 @@ package org.rsmod.content.skills.smithing.scripts
 import jakarta.inject.Inject
 import java.util.WeakHashMap
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
@@ -81,6 +82,7 @@ constructor(
         actionDelay = mapClock + SMELT_DELAY
         skillAnimDelay = mapClock + ANIM_INTERVAL
         anim(SmithingSeqs.smelt)
+        soundSynth(synths.skill_smelt)
         opLoc4(loc)
     }
 

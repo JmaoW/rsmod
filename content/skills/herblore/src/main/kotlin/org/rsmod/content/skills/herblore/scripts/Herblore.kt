@@ -2,6 +2,7 @@ package org.rsmod.content.skills.herblore.scripts
 
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
@@ -46,6 +47,16 @@ constructor(
     private val mods: HerbloreModifiers,
     private val random: GameRandom,
 ) : PluginScript() {
+    // Live plays one of four herb cleaning sounds at random (tsps captures).
+    private val cleanSounds by lazy {
+        listOf(
+            synths.skill_herb_clean_1,
+            synths.skill_herb_clean_2,
+            synths.skill_herb_clean_3,
+            synths.skill_herb_clean_4,
+        )
+    }
+
     override fun ScriptContext.startup() {
         for (herb in Herbs.all) {
             onOpHeld1(herb.grimy) { clean(it, herb) }
@@ -77,6 +88,7 @@ constructor(
         if (invReplaceSlot(event.inventory, slot, 1, herb.clean).failure) {
             return
         }
+        soundSynth(random.pick(cleanSounds))
         statAdvance(stats.herblore, herb.cleanXp * xpMods.get(player, stats.herblore))
         mes("You clean the dirt from the ${objTypes[herb.clean].name.lowercase()}.")
         publish(HerbCleaned(player, herb))
@@ -103,6 +115,7 @@ constructor(
     /** Starts the animation and queues the potion that comes out once it has finished. */
     private fun ProtectedAccess.schedule(job: MakeJob) {
         job.recipe.anim?.let { anim(it) }
+        soundSynth(synths.skill_potion_mix)
         weakQueue(HerbloreQueues.make, job.recipe.method.ticks, job)
     }
 

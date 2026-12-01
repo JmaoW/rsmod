@@ -5,10 +5,12 @@ import jakarta.inject.Singleton
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.runClientScript
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.player.ui.ifOpenMainModal
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.events.EventBus
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Player
@@ -288,6 +290,7 @@ constructor(
             button == Button.MEMBER_OPTION -> memberOption(player, party)
             button == Button.CLEAR_ALL && leader -> {
                 party.settings.clear()
+                player.soundSynth(ToaExtraSynths.invocation_clear)
                 refreshViewers(party)
                 openDetails(player)
             }
@@ -321,7 +324,14 @@ constructor(
                 )
             InvocationToggle.NotOffered ->
                 player.mes("That invocation is not available in this event.")
-            else -> refreshViewers(party)
+            is InvocationToggle.On -> {
+                player.soundSynth(ToaExtraSynths.invocation_on)
+                refreshViewers(party)
+            }
+            is InvocationToggle.Off -> {
+                player.soundSynth(ToaExtraSynths.invocation_off)
+                refreshViewers(party)
+            }
         }
     }
 
@@ -437,11 +447,13 @@ constructor(
         }
         if (accept) {
             player.mes("You have accepted ${applicant.displayName} into your party.")
+            applicant.soundSynth(ToaExtraSynths.confirm)
             applicant.mes(
                 "Your application to the party of ${party.leader?.displayName} has been accepted."
             )
         } else {
             player.mes("You have declined the party application from ${applicant.displayName}.")
+            applicant.soundSynth(ToaExtraSynths.decline)
             applicant.mes(
                 "Your application to the party of ${party.leader?.displayName} has been declined."
             )

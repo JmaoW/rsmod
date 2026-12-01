@@ -18,6 +18,7 @@ import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcTint
@@ -1238,8 +1239,17 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             return
         }
         last[quadrant] = now
+        player.soundSynth(
+            when (quadrant) {
+                0 -> ToaExtraSynths.akkha_darkness_hit
+                1 -> ToaExtraSynths.akkha_lightning_hit
+                2 -> ToaExtraSynths.akkha_ice_hit
+                else -> ToaExtraSynths.akkha_fire_hit
+            }
+        )
         when (quadrant) {
             0 -> {
+                player.soundSynth(ToaExtraSynths.akkha_darkness, delay = 30)
                 player.mes("<col=ff3045>You have been consumed by darkness!</col>")
                 dots += Dot(player, fire = false, next = now + 1, remaining = DARKNESS_TICKS)
                 // The darkness also drains every combat stat by 3 (wiki).

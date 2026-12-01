@@ -15,6 +15,7 @@ import org.rsmod.api.player.hit.queueImpactHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
@@ -22,6 +23,7 @@ import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
+import org.rsmod.content.areas.misc.isleofsouls.event.DkExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBossKilled
@@ -453,6 +455,8 @@ constructor(
         shake(run, fight)
         for (player in instances.playersIn(run.instance).filter { it.isValidTarget() }) {
             player.mes(RUMBLE_MESSAGE)
+            player.soundSynth(DkExtraSynths.prayers_a)
+            player.soundSynth(DkExtraSynths.prayers_b)
         }
         fight.volleyAt = mapClock.cycle + VOLLEY_AFTER_ROTATION
     }
@@ -572,9 +576,11 @@ constructor(
             if (spinolyp.visType.id == echo_dk_npcs.submerged.id) {
                 spinolyp.transmog(npcTypes[echo_dk_npcs.spinolyp], Int.MAX_VALUE)
                 worldRepo.spotanimMap(echo_dk_spotanims.surface, spinolyp.coords, delay = 3)
+                worldRepo.soundArea(spinolyp.coords, DkExtraSynths.surface, 0, 1, 10)
             }
             spinolyp.faceSquare(tile)
             spinolyp.anim(dk_seqs.spinolyp_attack)
+            worldRepo.soundArea(spinolyp.coords, DkExtraSynths.volley, 0, 1, 10)
             val proj =
                 ProjAnim.fromBoundsToCoord(
                         spinolyp.bounds(),

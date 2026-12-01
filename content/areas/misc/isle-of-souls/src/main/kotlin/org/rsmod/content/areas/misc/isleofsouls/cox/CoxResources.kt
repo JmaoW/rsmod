@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.random.GameRandom
@@ -17,6 +18,7 @@ import org.rsmod.api.script.onOpLoc4
 import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.areas.misc.isleofsouls.event.CoxSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitType
@@ -150,6 +152,7 @@ constructor(
                 val most = (wc / 12).coerceIn(1, 8)
                 val amount = random.of(1, most).coerceAtMost(KINDLING_CAP - held)
                 invAdd(inv, cox_objs.kindling, amount)
+                soundSynth(CoxSynths.chop_sapling)
                 advance(stats.woodcutting, 30.0 + (wc - 1).coerceAtLeast(0) * 51.5 / 95.0)
                 if (random.of(4) == 0) {
                     val tile = loc.coords
@@ -288,6 +291,7 @@ constructor(
                     .ifEmpty { listOf(CoxHerb.Golpar) }
             val herb = allowed[random.of(allowed.size)]
             invAdd(inv, herb.seed, random.of(1, 3))
+            soundSynth(CoxSynths.res_2442)
             advance(stats.farming, RAKE_XP)
             mes("You find some seeds in the weeds.")
             actionDelay = mapClock + RAKE_TICKS
@@ -307,6 +311,7 @@ constructor(
         }
         val patch = locRepo.findExact(loc.coords, locTypes[cox_locs.patch_empty]) ?: return
         anim(cox_seqs.dibbing)
+        soundSynth(CoxSynths.res_2432)
         invDel(inv, herb.seed, 1)
         locRepo.change(patch, locTypes[herb.stages[0]], Int.MAX_VALUE)
         patches[loc.coords] = Patch(herb, 0, clock.cycle + GROW_TICKS)
@@ -341,6 +346,7 @@ constructor(
             return
         }
         anim(cox_seqs.picking)
+        soundSynth(CoxSynths.pick_blossom)
         invAdd(inv, herb.grimy, 1)
         advance(stats.farming, herb.pickXp)
         // About three herbs a patch (TSPS: three lives), then it is empty again.
@@ -352,6 +358,7 @@ constructor(
             CoxHerb.entries.firstNotNullOfOrNull {
                 locRepo.findExact(loc.coords, locTypes[it.grown])
             } ?: return
+        soundSynth(CoxSynths.res_1470)
         locRepo.change(current, locTypes[cox_locs.patch_empty], Int.MAX_VALUE)
         patches.remove(loc.coords)
     }
@@ -365,6 +372,7 @@ constructor(
             return
         }
         anim(cox_seqs.picking)
+        soundSynth(CoxSynths.res_2437)
         val amount = if (lots) inv.freeSpace() else 1
         invAdd(inv, cox_objs.gourd_vial, amount)
         mes(if (lots) "You pick some gourds from the tree." else "You pick a gourd from the tree.")
@@ -378,6 +386,7 @@ constructor(
             return
         }
         anim(cox_seqs.pickup_table)
+        soundSynth(CoxSynths.res_drink)
         invDel(inv, cox_objs.gourd_vial, count)
         invAdd(inv, cox_objs.gourd_water, count)
         mes("You fill the gourd vials with water.")
@@ -394,6 +403,7 @@ constructor(
             return
         }
         anim(cox_seqs.pickup_table)
+        soundSynth(CoxSynths.tight_keystone)
         for (tool in missing) invAdd(inv, tool, 1)
     }
 
@@ -418,12 +428,14 @@ constructor(
             return
         }
         anim(cox_seqs.net)
+        soundSynth(CoxSynths.res_2623)
         delay(2)
         if (!npc.isSlotAssigned || !success(hunter)) {
             mes("You fail to catch the bat.")
             return
         }
         invAdd(inv, cox_objs.raw_bat[tier], 1)
+        soundSynth(CoxSynths.res_293)
         advance(stats.hunter, BATS[tier].xp)
         val room = raid.roomAt(npc.coords)
         val runtime = room?.let { rooms.runtime(raid, it) } as? CoxBatRoom

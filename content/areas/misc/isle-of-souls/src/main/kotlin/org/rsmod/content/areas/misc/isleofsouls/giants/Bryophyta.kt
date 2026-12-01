@@ -7,10 +7,12 @@ import org.rsmod.api.combat.NpcAttacks
 import org.rsmod.api.combat.NpcImpactListener
 import org.rsmod.api.config.refs.projanims
 import org.rsmod.api.npc.interact.AiPlayerInteractions
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
+import org.rsmod.content.areas.misc.isleofsouls.event.CerberusExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstance
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.game.MapClock
@@ -109,7 +111,16 @@ constructor(
         }
         run.attackAt = now + ATTACK_RATE
         val melee = boss.distanceTo(target) <= MELEE_REACH && random.of(2) == 0
-        attacks.attack(boss, target, if (melee) punch else blast, onImpact = poisonOnHit)
+        attacks.attack(
+            boss,
+            target,
+            if (melee) punch else blast,
+            onImpact =
+                NpcImpactListener { player, hit ->
+                    if (!melee) player.soundSynth(CerberusExtraSynths.bryophyta_impact)
+                    poisonOnHit.onImpact(player, hit)
+                },
+        )
         maybeSummon(run, boss, now)
     }
 

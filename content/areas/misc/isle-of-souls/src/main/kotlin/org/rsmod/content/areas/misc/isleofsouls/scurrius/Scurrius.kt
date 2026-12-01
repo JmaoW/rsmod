@@ -12,10 +12,13 @@ import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.region.RegionTemplate
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
+import org.rsmod.content.areas.misc.isleofsouls.event.ScurriusExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstance
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
@@ -245,6 +248,7 @@ constructor(
     override fun startPlayer(player: Player) {
         player.softTimer(scurrius_timers.tick, 1)
         player.mes("You climb through the broken bars into the rats' lair.")
+        player.soundSynth(ScurriusExtraSynths.climb)
     }
 
     override fun spawnWave(run: ScurriusRun, inside: List<Player>) {
@@ -414,6 +418,7 @@ constructor(
         }
         val boss = fight.boss
         boss.anim(if (fight.bites % 2 == 0) scurrius_seqs.eat_one else scurrius_seqs.eat_two)
+        worldRepo.soundArea(boss.coords, ScurriusExtraSynths.eat, 0, 1, 9)
         if (fight.bites % 2 == 1) {
             val inside = instances.playersIn(run.instance).count { it.isValidTarget() }
             val heal = HEAL_PER_PLAYER * maxOf(1, inside)
@@ -468,11 +473,30 @@ constructor(
             }
             ScurriusAction.Ranged -> {
                 val anim = if (eating) scurrius_seqs.ranged_eating else scurrius_seqs.ranged
-                attacks.attack(boss, target, ScurriusAttacks.fur.copy(anim = anim))
+                attacks.attack(
+                    boss,
+                    target,
+                    ScurriusAttacks.fur.copy(anim = anim),
+                    onImpact =
+                        NpcImpactListener { player, _ ->
+                            player.soundSynth(ScurriusExtraSynths.ranged_impact)
+                        },
+                )
             }
             ScurriusAction.Magic -> {
                 val anim = if (eating) scurrius_seqs.magic_eating else scurrius_seqs.magic
-                attacks.attack(boss, target, ScurriusAttacks.bolt.copy(anim = anim))
+                attacks.attack(
+                    boss,
+                    target,
+                    ScurriusAttacks.bolt.copy(anim = anim),
+                    onImpact =
+                        NpcImpactListener { player, hit ->
+                            player.soundSynth(
+                                if (hit.damage > 0) ScurriusExtraSynths.magic_impact
+                                else ScurriusExtraSynths.splash
+                            )
+                        },
+                )
             }
             ScurriusAction.Bricks -> fallingBricks(run, fight, target, now)
             ScurriusAction.Summon -> summonRats(run, fight, now)
@@ -560,12 +584,17 @@ constructor(
             if (fight.step == ScurriusStep.Eating) scurrius_seqs.stomp_eating
             else scurrius_seqs.stomp
         )
+        for (player in instances.playersIn(run.instance)) {
+            player.soundSynth(BossSynths.scurrius_stomp)
+            player.soundSynth(BossSynths.scurrius_stomp_2)
+        }
         val tiles = HashSet<CoordGrid>()
         tiles += target.coords
         val count = random.of(BRICK_TILES_MIN..BRICK_TILES_MAX)
         repeat(count) { tiles += run.floor[random.of(run.floor.size)] }
         for (tile in tiles) {
             worldRepo.spotanimMap(scurrius_spotanims.bricks, tile)
+            worldRepo.soundArea(tile, ScurriusExtraSynths.debris, 240, 1, 5)
         }
         fight.bricks += FallingBricks(now + BRICKS_DELAY, tiles)
     }
@@ -593,6 +622,9 @@ constructor(
             if (fight.step == ScurriusStep.Eating) scurrius_seqs.summon_eating
             else scurrius_seqs.summon
         )
+        for (player in instances.playersIn(run.instance)) {
+            player.soundSynth(BossSynths.scurrius_summon)
+        }
         if (fight.ratWaves >= RAT_WAVE_LIMIT) {
             return
         }
@@ -705,6 +737,7 @@ object ScurriusAttacks {
     val fur =
         NpcAttack(
             style = NpcAttackStyle.Ranged,
+            sound = BossSynths.scurrius_ranged,
             projectile = scurrius_spotanims.fur_ball,
             projanim = projanims.magic_spell,
             impactSpot = scurrius_spotanims.fur_impact,
@@ -714,6 +747,7 @@ object ScurriusAttacks {
     val bolt =
         NpcAttack(
             style = NpcAttackStyle.Magic,
+            sound = BossSynths.scurrius_magic,
             projectile = scurrius_spotanims.bolt,
             projanim = projanims.magic_spell,
             impactSpot = scurrius_spotanims.bolt_impact,

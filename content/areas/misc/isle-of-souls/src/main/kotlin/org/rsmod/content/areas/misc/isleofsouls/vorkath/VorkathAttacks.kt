@@ -12,9 +12,12 @@ import org.rsmod.api.player.disablePrayers
 import org.rsmod.api.player.hit.queueImpactHit
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
+import org.rsmod.content.areas.misc.isleofsouls.event.VorkathExtraSynths
 import org.rsmod.content.areas.misc.isleofsouls.zulrah.PlayerVenom
 import org.rsmod.content.other.dragonfire.Breath
 import org.rsmod.content.other.dragonfire.Dragonfire
@@ -24,6 +27,7 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.hit.HitType
 import org.rsmod.game.type.proj.ProjAnimType
 import org.rsmod.game.type.spot.SpotanimType
+import org.rsmod.game.type.synth.SynthType
 import org.rsmod.map.CoordGrid
 
 /** Vorkath's standard attacks (OSRS Wiki, "Vorkath/Strategies"). */
@@ -79,14 +83,33 @@ constructor(
     fun standard(npc: Npc, target: Player, attack: VorkathAttack) {
         when (attack) {
             VorkathAttack.Melee -> attacks.attack(npc, target, MELEE)
-            VorkathAttack.Ranged -> attacks.attack(npc, target, RANGED)
-            VorkathAttack.Magic -> attacks.attack(npc, target, MAGIC)
-            VorkathAttack.Dragonfire -> breathe(npc, target, FIERY, null)
-            VorkathAttack.Venom -> breathe(npc, target, VENOMOUS) { venom.envenom(it) }
+            VorkathAttack.Ranged ->
+                shot(
+                    npc,
+                    target,
+                    RANGED,
+                    VorkathExtraSynths.vorkath_ranged_second,
+                    VorkathExtraSynths.vorkath_ranged_impact,
+                )
+            VorkathAttack.Magic ->
+                shot(
+                    npc,
+                    target,
+                    MAGIC,
+                    VorkathExtraSynths.vorkath_magic_second,
+                    VorkathExtraSynths.vorkath_magic_impact,
+                )
+            VorkathAttack.Dragonfire ->
+                breathe(npc, target, FIERY, VorkathExtraSynths.vorkath_fire_impact, null)
+            VorkathAttack.Venom ->
+                breathe(npc, target, VENOMOUS, VorkathExtraSynths.vorkath_venom_impact) {
+                    venom.envenom(it)
+                }
             VorkathAttack.Corrupting ->
-                breathe(npc, target, CORRUPTING) {
+                breathe(npc, target, CORRUPTING, VorkathExtraSynths.vorkath_prayer_impact) {
                     it.disablePrayers()
                     it.mes(PRAYERS_DISABLED)
+                    it.soundSynth(VorkathExtraSynths.vorkath_prayers_disabled, delay = 30)
                 }
             VorkathAttack.Fireball -> error("The fireball is launched with `launchFireball`")
         }
@@ -96,7 +119,34 @@ constructor(
      * A breath of dragonfire: the damage is worked out when it lands, from the protection the
      * player has on then ([Dragonfire.resolve]); [effect] is what the breath does besides burn.
      */
-    private fun breathe(npc: Npc, target: Player, attack: NpcAttack, effect: ((Player) -> Unit)?) {
+    /**
+     * A ranged or magic shot: the second launch sound follows 20 cycles on and the impact sound
+     * comes with the hit (tsps's captures).
+     */
+    private fun shot(
+        npc: Npc,
+        target: Player,
+        attack: NpcAttack,
+        second: SynthType,
+        impact: SynthType,
+    ) {
+        attacks.attack(
+            npc,
+            target,
+            attack,
+            onImpact = NpcImpactListener { player, _ -> player.soundSynth(impact) },
+        )
+        target.soundSynth(second, delay = 20)
+    }
+
+    private fun breathe(
+        npc: Npc,
+        target: Player,
+        attack: NpcAttack,
+        impact: SynthType,
+        effect: ((Player) -> Unit)?,
+    ) {
+        target.soundSynth(VorkathExtraSynths.vorkath_breath_second, delay = 15)
         val burnt = accuracy.rollMagicAccuracy(npc, target, random)
         attacks.attack(
             npc,
@@ -104,6 +154,7 @@ constructor(
             attack,
             onImpact =
                 NpcImpactListener { player, hit ->
+                    player.soundSynth(impact)
                     dragonfire.resolve(player, hit, Breath.Vorkath, burnt)
                     effect?.invoke(player)
                 },
@@ -113,6 +164,7 @@ constructor(
     /** Launches the fireball at [tile]. Returns the ticks until it lands. */
     fun launchFireball(npc: Npc, tile: CoordGrid): Int {
         npc.anim(vorkath_seqs.lob)
+        worldRepo.soundArea(npc.coords, VorkathExtraSynths.vorkath_fireball_launch, 20, 1, 15)
         worldRepo.spotanimMap(vorkath_spotanims.fireball_shadow, tile)
         return flight(npc, tile, vorkath_spotanims.fireball_travel, vorkath_projanims.fireball)
     }
@@ -130,11 +182,13 @@ constructor(
     /** The fireball lands on [tile]. */
     fun fireballLands(tile: CoordGrid) {
         worldRepo.spotanimMap(vorkath_spotanims.fire_impact, tile, height = FIREBALL_IMPACT_HEIGHT)
+        worldRepo.soundArea(tile, VorkathExtraSynths.vorkath_fireball_impact, 0, 1, 12)
     }
 
     /** Spits acid at every one of [tiles]. */
     fun spitAcid(npc: Npc, tiles: List<CoordGrid>) {
         npc.anim(vorkath_seqs.acid)
+        worldRepo.soundArea(npc.coords, VorkathExtraSynths.vorkath_acid_launch, 20, 1, 15)
         for (tile in tiles) {
             worldRepo.projAnim(npc, tile, vorkath_spotanims.acid_travel, vorkath_projanims.acid)
         }
@@ -142,20 +196,29 @@ constructor(
 
     /** One shot of the rapid fire at [tile]. */
     fun rapidShot(npc: Npc, tile: CoordGrid) {
+        worldRepo.soundArea(npc.coords, VorkathExtraSynths.vorkath_rapid_launch, 2, 1, 15)
         worldRepo.projAnim(npc, tile, vorkath_spotanims.rapid_travel, vorkath_projanims.rapid)
     }
 
     fun rapidLands(tile: CoordGrid) {
         worldRepo.spotanimMap(vorkath_spotanims.rapid_impact, tile, height = RAPID_IMPACT_HEIGHT)
+        worldRepo.soundArea(tile, VorkathExtraSynths.vorkath_rapid_impact, 0, 1, 12)
     }
 
     fun rollRapid(): Int = random.of(RAPID_MIN..RAPID_MAX)
 
     fun rollPool(): Int = random.of(POOL_MIN..POOL_MAX)
 
+    /** An acid pool appears on [tile]. */
+    fun poolLands(tile: CoordGrid) {
+        worldRepo.soundArea(tile, VorkathExtraSynths.vorkath_acid_pool, 0, 1, 5)
+    }
+
     /** The icy breath at [target]. Returns the ticks until it lands and freezes them. */
     fun iceBreath(npc: Npc, target: Player): Int {
         npc.anim(vorkath_seqs.breathe)
+        target.soundSynth(BossSynths.vorkath_ice)
+        target.soundSynth(VorkathExtraSynths.vorkath_freeze, delay = 28)
         val flight =
             worldRepo.projAnim(npc, target, vorkath_spotanims.ice_travel, vorkath_projanims.shot)
         target.spotanim(vorkath_spotanims.freeze_impact, delay = flight.durations.clientDelay)
@@ -174,6 +237,8 @@ constructor(
 
     fun explode(tile: CoordGrid) {
         worldRepo.spotanimMap(vorkath_spotanims.spawn_explosion, tile, height = EXPLOSION_HEIGHT)
+        worldRepo.soundArea(tile, VorkathExtraSynths.vorkath_spawn_lands, 0, 1, 16)
+        worldRepo.soundArea(tile, VorkathExtraSynths.vorkath_explosion_2, 22, 1, 16)
     }
 
     /**
@@ -229,6 +294,7 @@ constructor(
             NpcAttack(
                 style = NpcAttackStyle.Melee,
                 anim = vorkath_seqs.melee,
+                sound = BossSynths.vorkath_melee,
                 meleeType = MeleeAttackType.Slash,
                 maxHit = MELEE_MAX,
             )
@@ -237,6 +303,7 @@ constructor(
             NpcAttack(
                 style = NpcAttackStyle.Ranged,
                 anim = vorkath_seqs.breathe,
+                sound = BossSynths.vorkath_ranged,
                 projectile = vorkath_spotanims.ranged_travel,
                 projanim = vorkath_projanims.shot,
                 impactSpot = vorkath_spotanims.ranged_impact,
@@ -247,16 +314,22 @@ constructor(
             NpcAttack(
                 style = NpcAttackStyle.Magic,
                 anim = vorkath_seqs.breathe,
+                sound = BossSynths.vorkath_ranged,
                 projectile = vorkath_spotanims.magic_travel,
                 projanim = vorkath_projanims.shot,
                 impactSpot = vorkath_spotanims.magic_impact,
                 maxHit = MAGIC_MAX,
             )
 
-        private fun breath(travel: SpotanimType, impact: SpotanimType): NpcAttack =
+        private fun breath(
+            travel: SpotanimType,
+            impact: SpotanimType,
+            sound: SynthType,
+        ): NpcAttack =
             NpcAttack(
                 style = NpcAttackStyle.Magic,
                 anim = vorkath_seqs.breathe,
+                sound = sound,
                 projectile = travel,
                 projanim = vorkath_projanims.shot,
                 impactSpot = impact,
@@ -266,8 +339,23 @@ constructor(
                 typeless = true,
             )
 
-        val FIERY = breath(vorkath_spotanims.fire_travel, vorkath_spotanims.fire_impact)
-        val VENOMOUS = breath(vorkath_spotanims.venom_travel, vorkath_spotanims.venom_impact)
-        val CORRUPTING = breath(vorkath_spotanims.corrupt_travel, vorkath_spotanims.corrupt_impact)
+        val FIERY =
+            breath(
+                vorkath_spotanims.fire_travel,
+                vorkath_spotanims.fire_impact,
+                BossSynths.vorkath_dragonfire,
+            )
+        val VENOMOUS =
+            breath(
+                vorkath_spotanims.venom_travel,
+                vorkath_spotanims.venom_impact,
+                BossSynths.vorkath_venom,
+            )
+        val CORRUPTING =
+            breath(
+                vorkath_spotanims.corrupt_travel,
+                vorkath_spotanims.corrupt_impact,
+                BossSynths.vorkath_prayer,
+            )
     }
 }

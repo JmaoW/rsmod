@@ -10,6 +10,7 @@ import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.player.isValidTarget
 import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statBase
@@ -19,6 +20,8 @@ import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpcU
 import org.rsmod.api.spells.MagicSpellRegistry
+import org.rsmod.content.areas.misc.isleofsouls.event.BossSynths
+import org.rsmod.content.areas.misc.isleofsouls.event.CoxSynths
 import org.rsmod.content.areas.misc.isleofsouls.toa.ToaProjAnims
 import org.rsmod.content.skills.mining.scripts.Mining.Companion.pickaxeLevelReq
 import org.rsmod.game.entity.Npc
@@ -189,18 +192,21 @@ constructor(
             return
         }
         anim(cox_seqs.picking)
+        soundSynth(CoxSynths.pick_blossom)
         invAdd(inv, cox_objs.vespula_herb, 1)
     }
 
     private fun ProtectedAccess.feedGrub(npc: Npc) {
         val room = runtime() as? CoxVespula ?: return
         invDel(inv, cox_objs.vespula_herb, 1)
+        soundSynth(CoxSynths.eat)
         room.feed(player, npc)
     }
 
     private fun ProtectedAccess.travel(index: Int) {
         val room = runtime() as? CoxMystics ?: return
         val to = room.portalTile(index)
+        soundSynth(CoxSynths.mystic_portal)
         room.later(2) { room.teleport(player, to) }
     }
 
@@ -337,6 +343,7 @@ class CoxScavengers(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         }
         access.anim(if (rocks) cox_seqs.hammer else cox_seqs.woodcutting)
         access.delay(4)
+        playerSound(player, if (rocks) CoxSynths.seal_hit else CoxSynths.chop_sapling)
         val odds = (raid.scaling.size / 3).coerceIn(5, 20)
         if (!chance(odds)) return
         shortcutCleared = true
@@ -345,6 +352,7 @@ class CoxScavengers(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             current,
             if (rocks) cox_locs.corridor_rocks_cleared else cox_locs.corridor_roots_cleared,
         )
+        areaSound(if (rocks) CoxSynths.mine_rock else CoxSynths.tree_stump, loc.coords, range = 4)
         env.raids.addPoints(raid, player, shortcutLevel * 5)
         player.mes("You clear the way.")
     }
@@ -429,6 +437,9 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             }
             if (planted) return
             tekton.facePlayer(target)
+            if (now % STEP_SOUND_TICKS == 0) {
+                areaSound(CoxSynths.tekton_step, tekton.coords, range = 7)
+            }
             stepToward(tekton, target.coords)
             return
         }
@@ -490,8 +501,10 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                             perTile = 5,
                             type = ToaProjAnims.lob,
                         )
+                    areaSound(CoxSynths.spark, tekton.coords, range = 8)
                     // A spark burns the 3x3 it lands on (wiki).
                     later(land) {
+                        areaSound(CoxSynths.spark_hit, at, range = 8)
                         for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 1) {
                             hurt(p, roll(10, 20))
                         }
@@ -547,6 +560,9 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         const val SPARK_TICKS = 4
         const val HEAL_TICKS = 3
         const val PULSE = 4
+
+        /** He makes a footstep sound this often while walking. */
+        const val STEP_SOUND_TICKS = 4
         const val WAKE_RANGE = 4
         const val RISE_TICKS = 2
         val ANVIL_TICKS = listOf(12, 15, 18, 21)
@@ -614,6 +630,7 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         NpcAttack(
             NpcAttackStyle.Melee,
             anim = cox_seqs.mutt_bite,
+            sound = BossSynths.cox_slam,
             maxHit = scaledMaxHit(CoxScaling.Bases.muttadile_small, 28),
         )
 
@@ -653,6 +670,7 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     NpcAttack(
                         NpcAttackStyle.Melee,
                         anim = cox_seqs.mutt_bite,
+                        sound = BossSynths.cox_slam,
                         maxHit = scaledMaxHit(base, 48),
                     ),
                 )
@@ -678,6 +696,7 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             NpcAttack(
                 NpcAttackStyle.Ranged,
                 anim = cox_seqs.mutt_ranged,
+                sound = BossSynths.cox_spit,
                 projectile = cox_spots.spit,
                 projanim = ToaProjAnims.lob,
                 maxHit = max,
@@ -693,6 +712,7 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             NpcAttack(
                 NpcAttackStyle.Magic,
                 anim = if (anim) cox_seqs.mutt_magic else null,
+                sound = BossSynths.cox_magic_cast,
                 projectile = cox_spots.dragon_fire,
                 projanim = ToaProjAnims.orb,
                 maxHit = max,
@@ -764,7 +784,9 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         tree.hitpoints = treeHp.coerceAtLeast(1)
         player.mes("You hack away some of the meat.")
         env.raids.addPoints(raid, player, TREE_POINTS)
+        playerSound(player, CoxSynths.chop_sapling)
         if (treeHp <= 0) {
+            for (p in roomPlayers()) playerSound(p, CoxSynths.tree_stump)
             despawn(tree)
             for (p in roomPlayers()) p.mes("The meat tree has been cut down.")
         }
@@ -793,6 +815,7 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 NpcAttack(
                     NpcAttackStyle.Melee,
                     anim = cox_seqs.mutt_bite,
+                    sound = BossSynths.cox_slam,
                     maxHit = scaledMaxHit(CoxScaling.Bases.muttadile_large, 48),
                 )
             monster(large, bite, range = 7, speed = 4)
@@ -918,6 +941,7 @@ class CoxVanguards(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         when (role) {
             0 -> {
                 npc.anim(cox_seqs.vanguard_melee)
+                target.soundSynth(BossSynths.cox_vanguard_melee)
                 repeat(3) {
                     strike(
                         npc,
@@ -941,10 +965,20 @@ class CoxVanguards(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                         projectile = spot,
                         projanim = ToaProjAnims.lob,
                         impactSpot = impact,
+                        sound =
+                            if (magic) BossSynths.cox_vanguard_magic
+                            else BossSynths.cox_vanguard_ranged,
                         maxHit = max,
                     ),
                     through = THROUGH,
                     playAnim = false,
+                )
+                // The first lands about two ticks on (tsps: ranged 360, magic 156).
+                areaSound(
+                    if (magic) CoxSynths.spark_hit else CoxSynths.vanguard_ranged_hit,
+                    target.coords,
+                    delay = 60,
+                    range = 8,
                 )
                 // Two more land on tiles near the target (wiki), on whoever stands there.
                 val style = if (magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged
@@ -954,6 +988,11 @@ class CoxVanguards(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                         projectileBy(npc.coords, at, spot, 30, 40, 6, type = ToaProjAnims.lob)
                     later(land) {
                         graphicAt(impact, at)
+                        areaSound(
+                            if (magic) CoxSynths.spark_hit else CoxSynths.vanguard_ranged_hit,
+                            at,
+                            range = 8,
+                        )
                         for (p in fightPlayers()) if (p.coords == at && p !== target) {
                             val damage = roll(0, max)
                             hurt(p, if (prays(p, style)) damage * THROUGH / 100 else damage)
@@ -1161,6 +1200,8 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     private fun wake() {
         state = State.Special
         vasa.anim(cox_seqs.vasa_spawn)
+        areaSound(CoxSynths.vasa_wake, centre(), range = 15)
+        areaSound(CoxSynths.vasa_wake_2, centre(), delay = 15, range = 15)
         later(WAKE_FIRE) { fire = placeLoc(pick3(FIRE), cox_locs.vasa_fire) }
         later(WAKE_SPECIAL) {
             transform(vasa, cox_npcs.vasa_walking)
@@ -1173,7 +1214,12 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         state = State.Special
         vasa.anim(cox_seqs.vasa_stun_spawn)
         later(SPECIAL_TELEPORT) { teleport() }
-        later(SPECIAL_EXPLODE) { if (vasa.isSlotAssigned) vasa.anim(cox_seqs.vasa_attack) }
+        later(SPECIAL_EXPLODE) {
+            if (vasa.isSlotAssigned) {
+                vasa.anim(cox_seqs.vasa_attack)
+                areaSound(CoxSynths.vasa_explode, centre(), range = 15)
+            }
+        }
         later(SPECIAL_BLAST) { explode() }
         later(SPECIAL_AIM) {
             if (!vasa.isSlotAssigned) return@later
@@ -1201,6 +1247,8 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         for (player in near) {
             teleport(player, tileAround(middle, NEAR, NEAR))
             graphicAt(cox_spots.stunned, player.coords, height = 124)
+            playerSound(player, CoxSynths.stun)
+            playerSound(player, CoxSynths.vasa_prayers)
             player.delay = now + STUN_TICKS
             blockPrayers(player, PRAYER_BLOCK, "Vasa Nistirio has blocked your use of prayers.")
             player.mes("Vasa Nistirio has blocked your use of prayers.")
@@ -1211,6 +1259,7 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     private fun explode() {
         if (!vasa.isSlotAssigned) return
         val middle = centre()
+        areaSound(CoxSynths.vasa_blast, middle, delay = 5, range = 15)
         val close = fightPlayers().filter { chebyshev(it.coords, middle) <= 4 }
         if (close.isEmpty() || blast <= 0) return
         val damage = minOf(99, blast / close.size)
@@ -1247,6 +1296,7 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         }
         boulders()
         if (gap(vasa, target.coords) > CRYSTAL_REACH) {
+            stomp()
             stepToward(vasa, target.coords)
             return
         }
@@ -1268,6 +1318,7 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             return
         }
         if (++siphonTicks % 2 == 1) {
+            areaSound(CoxSynths.siphon, centre(), range = 12)
             siphoned += max(1, vasa.baseHitpointsLvl / 100)
             vasa.defenceLvl =
                 minOf(vasa.baseDefenceLvl, vasa.defenceLvl + vasa.baseDefenceLvl / 10 + 1)
@@ -1295,6 +1346,7 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         if (vasa.coords != home) {
             boulders()
             if (++waited < RETURN_LIMIT) {
+                stomp()
                 stepToward(vasa, home.translate(2, 2), keepOff = false)
                 return
             }
@@ -1312,9 +1364,16 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         }
     }
 
+    /** His footsteps: twice a tick, the second a few cycles late. */
+    private fun stomp() {
+        areaSound(CoxSynths.vasa_step, vasa.coords, range = 12)
+        areaSound(CoxSynths.vasa_step, vasa.coords, delay = roll(5, 9), range = 12)
+    }
+
     private fun boulders() {
         if (boulderTicks++ % BOULDER_TICKS != 0) return
         val middle = centre()
+        areaSound(CoxSynths.vasa_boulder, middle, range = 15, loops = fightPlayers().size)
         val max = scaledMaxHit(CoxScaling.Bases.vasa, BOULDER_BASE)
         for (player in fightPlayers()) {
             if (gap(vasa, player.coords) == 0 || chebyshev(player.coords, middle) > BOULDER_RANGE) {
@@ -1334,6 +1393,7 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             later(land) {
                 if (!vasa.isSlotAssigned) return@later
                 graphicAt(cox_spots.vasa_range_impact, at)
+                areaSound(CoxSynths.rock_hit, at, range = 8)
                 for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 1) {
                     val damage = roll(0, max)
                     hurt(p, if (prays(p, NpcAttackStyle.Ranged)) damage / 3 else damage)
@@ -1514,6 +1574,7 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 vespula.facePlayer(target)
                 vespula.anim(cox_seqs.vespula_sting)
                 val at = target.coords
+                areaSound(CoxSynths.vespula_enraged, at, range = 5)
                 later(1) { for (p in fightPlayers()) if (p.coords == at) hurt(p, roll(5, 20)) }
             }
             return
@@ -1529,6 +1590,7 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     NpcAttack(
                         NpcAttackStyle.Ranged,
                         anim = cox_seqs.vespula_sting,
+                        sound = BossSynths.cox_sting,
                         projectile = cox_spots.vespula_poison,
                         projanim = ToaProjAnims.orb,
                         maxHit = scaledMaxHit(CoxScaling.Bases.vespula, 14),
@@ -1545,6 +1607,7 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         val grub = healthy.randomOrNull() ?: return
         vespula.faceNpc(grub.key)
         vespula.anim(cox_seqs.vespula_sting)
+        areaSound(CoxSynths.vespula_sting, grub.key.coords, delay = 15, range = 8)
         grub.value.stung = true
         grub.value.hp = minOf(grub.value.hp, STUNG_HP)
         transform(grub.key, cox_npcs.grub_sickly)
@@ -1604,6 +1667,7 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             if (now >= healAt) {
                 soldiers[soldier] = now + SOLDIER_HEAL_EVERY
                 soldier.spotanim(cox_spots.vespine_heal, height = 200)
+                areaSound(CoxSynths.vespula_heal, soldier.coords, range = 6)
                 heal(portal, SOLDIER_HEAL)
                 heal(vespula, SOLDIER_HEAL)
             }
@@ -1613,6 +1677,7 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 transform(soldier, cox_npcs.soldier_walking)
             } else if (explodeAt != null && now >= explodeAt) {
                 val at = soldier.coords
+                areaSound(CoxSynths.vespula_soldier_death, at, range = 10)
                 for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 3) hurt(p, roll(15, 30))
                 soldiers.remove(soldier)
                 landedSoldiers.remove(soldier)
@@ -1625,6 +1690,7 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         for (player in fightPlayers()) {
             if (gap(portal, player.coords) > PORTAL_REACH) continue
             val prayer = player.stat(stats.prayer)
+            playerSound(player, CoxSynths.siphon)
             if (prayer > 0) {
                 player.statSub(stats.prayer, minOf(prayer, PORTAL_DRAIN), 0)
             } else {
@@ -1692,6 +1758,10 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     "As the link to the Abyss disintegrates, the abyssal creatures perish."
                 )
                 val at = tile(pick3(POTION_TILE))
+                for (soldier in soldiers.keys) {
+                    areaSound(CoxSynths.vespula_soldier_death, soldier.coords, range = 10)
+                }
+                areaSound(CoxSynths.vespula_boil, at, range = 10)
                 for (obj in POTIONS) drop(obj, at)
                 for (other in npcs.toList()) despawn(other)
                 tendrils.forEach(::removeLoc)
@@ -1825,6 +1895,7 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     NpcAttack(
                         NpcAttackStyle.Melee,
                         anim = cox_seqs.guardian_attack,
+                        sound = BossSynths.cox_guardian_melee,
                         maxHit = scaledMaxHit(CoxScaling.Bases.guardian, 20),
                     ),
                     range = 6,
@@ -1860,8 +1931,10 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     heights = 900 to 25,
                     type = ToaProjAnims.lob,
                 )
+            areaSound(CoxSynths.guardian_stomp, npc.coords, range = 6)
             later(land) {
                 graphicAt(cox_spots.rock_splash, at)
+                areaSound(CoxSynths.vanguard_ranged_hit, at, range = 6)
                 val max = scaledMaxHit(CoxScaling.Bases.guardian, 20)
                 for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 1) hurt(p, roll(0, max))
             }
@@ -1883,6 +1956,7 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             val beyond = past[index]
             val back = CoordGrid(2 * row.x - beyond.x, 2 * row.z - beyond.z, row.level)
             for (g in guardians) g.anim(cox_seqs.guardian_sweep)
+            areaSound(CoxSynths.guardian_sweep, row, range = 4)
             player.anim(cox_seqs.knocked_back)
             knockback(player, back, cycles = 10)
             for (g in guardians) {
@@ -1908,6 +1982,7 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         if (npc !in guardians) return
         guardians -= npc
         npc.anim(cox_seqs.guardian_crumble)
+        areaSound(CoxSynths.guardian_crumble, npc.coords, range = 6)
         monsters.remove(npc)
         later(2) {
             transform(
@@ -2019,6 +2094,7 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 NpcAttack(
                     NpcAttackStyle.Ranged,
                     anim = cox_seqs.shaman_ranged,
+                    sound = BossSynths.cox_spit,
                     projectile = cox_spots.spit,
                     projanim = ToaProjAnims.lob,
                     maxHit = scaledMaxHit(CoxScaling.Bases.shaman, 21),
@@ -2048,6 +2124,7 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     )
                 later(land) {
                     graphicAt(cox_spots.acid_splash, at)
+                    areaSound(CoxSynths.shaman_acid, at, range = 8)
                     for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 1) {
                         hurtPoison(p, roll(BLOB_MIN, BLOB_MAX))
                         if (chance(4)) env.poison.poison(p, BLOB_POISON)
@@ -2056,11 +2133,13 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             }
             2 -> {
                 npc.anim(cox_seqs.shaman_jump)
+                areaSound(CoxSynths.shaman_jump_up, npc.coords, range = 8)
                 val at = target.coords
                 later(JUMP_TICKS) {
                     if (!npc.isSlotAssigned) return@later
                     PathingEntityCommon.telejump(npc, env.collision, open(at))
                     npc.anim(cox_seqs.shaman_land)
+                    areaSound(CoxSynths.shaman_jump_down, npc.coords, range = 8)
                     for (p in fightPlayers()) if (gap(npc, p.coords) <= 1) {
                         hurt(p, roll(20, 25))
                         // The jump shakes the camera of those it lands on (TSPS's captures).
@@ -2106,9 +2185,11 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         }
         spawn.resetMovement()
         spawn.anim(cox_seqs.shaman_spawn_explode)
+        areaSound(CoxSynths.shaman_hands, spawn.coords, range = 7)
         later(SPAWN_FUSE) {
             if (!spawn.isSlotAssigned) return@later
             graphicAt(cox_spots.spawn_explode, spawn.coords)
+            areaSound(CoxSynths.rock_hit, spawn.coords, range = 5)
             for (p in fightPlayers()) {
                 val distance = gap(spawn, p.coords)
                 if (distance <= 2) hurt(p, max(SPAWN_MIN, SPAWN_MAX - distance * 5 / 2))
@@ -2134,10 +2215,16 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         if (npc !in shamans) return
         shamans -= npc
         if (shamans.isEmpty()) {
-            later(5) { blockers.forEach { it.anim(cox_seqs.shaman_spawn_explode) } }
+            later(5) {
+                blockers.forEach {
+                    it.anim(cox_seqs.shaman_spawn_explode)
+                    areaSound(CoxSynths.shaman_hands, it.coords, range = 7)
+                }
+            }
             later(8) {
                 blockers.forEach {
                     graphicAt(cox_spots.spawn_explode, it.coords)
+                    areaSound(CoxSynths.rock_hit, it.coords, range = 5)
                     despawn(it)
                 }
                 tendrils.forEach(::removeLoc)
@@ -2249,6 +2336,7 @@ class CoxMystics(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         NpcAttack(
             NpcAttackStyle.Magic,
             anim = cox_seqs.mystic_cast,
+            sound = BossSynths.cox_mystic_fire,
             castSpot = cox_spots.mystic_red,
             projectile = cox_spots.fire_travel,
             projanim = ToaProjAnims.orb,
@@ -2260,6 +2348,7 @@ class CoxMystics(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         NpcAttack(
             NpcAttackStyle.Magic,
             anim = cox_seqs.mystic_cast,
+            sound = BossSynths.cox_mystic_curse,
             castSpot = cox_spots.mystic_purple,
             projectile = cox_spots.curse_travel,
             projanim = ToaProjAnims.orb,
@@ -2276,13 +2365,17 @@ class CoxMystics(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 NpcAttack(
                     NpcAttackStyle.Melee,
                     anim = cox_seqs.mystic_melee,
+                    sound = CoxSynths.mystic_melee,
                     maxHit = scaledMaxHit(CoxScaling.Bases.mystic, 25),
                 ),
             )
             return
         }
         // Protect from Magic about halves them (Strategies).
-        strike(npc, target, if (roll(1, 20) <= 7) vulnerability() else fire(), through = 50)
+        val curse = roll(1, 20) <= 7
+        strike(npc, target, if (curse) vulnerability() else fire(), through = 50)
+        // The landing sound comes with the flight (about 80 cycles, tsps varies it by distance).
+        playerSound(target, if (curse) CoxSynths.mystic_vuln_land else CoxSynths.spark_hit, 80)
     }
 
     override fun onTick() {
