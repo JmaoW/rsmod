@@ -6,6 +6,7 @@ import org.rsmod.api.config.refs.stats
 import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.stat.statBase
+import org.rsmod.api.player.stat.statRestoreAll
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.registry.zone.ZonePlayerActivityBitSet
 import org.rsmod.api.repo.obj.ObjRepository
@@ -18,6 +19,7 @@ import org.rsmod.game.entity.util.PathingEntityCommon
 import org.rsmod.game.map.collision.isZoneValid
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.UnpackedObjType
+import org.rsmod.game.type.stat.StatTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.map.zone.ZoneKey
 import org.rsmod.routefinder.collision.CollisionFlagMap
@@ -51,6 +53,7 @@ constructor(
     private val hud: CoxHud,
     private val objTypes: ObjTypeList,
     private val objRepo: ObjRepository,
+    private val statTypes: StatTypeList,
 ) {
     private val raids = LinkedHashMap<Int, CoxRaid>()
     private var nextId = 1
@@ -120,6 +123,32 @@ constructor(
         }
         eventBus.publish(CoxEvents.RaidBuilt(raid))
         return raid
+    }
+
+    /**
+     * The leader regenerates the layout before the raid begins (the first room's steps): anyone
+     * else inside is put out (wiki) and may come back in to the new one.
+     */
+    fun reload(player: Player): Boolean {
+        val raid = raidOf(player) ?: return false
+        if (raid.started || !raid.isLeader(player)) return false
+        val party = raid.party
+        for (member in raid.active.toList()) {
+            if (member.player === player) continue
+            member.left = true
+            dropRaidItems(member.player, null)
+            move(member.player, CoxTiles.OUTSIDE)
+            hud.close(member.player)
+            member.player.mes("Your leader has reloaded the raid.")
+        }
+        for (member in raid.members) member.left = true
+        moves.removeAll { it.player === player }
+        party.raid = null
+        raid.ended = true
+        eventBus.publish(CoxEvents.RaidEnded(raid))
+        raids.remove(raid.id)
+        build(party) ?: return false
+        return enter(player) == CoxEntry.Entered
     }
 
     /** The leader pressed "Start raid". */
@@ -423,6 +452,8 @@ constructor(
         respawning.remove(player.accountId)
         moves.removeAll { it.player === player }
         dropRaidItems(player, null)
+        // Leaving the raid resets every stat to its base (TSPS): overloads and drains end here.
+        player.statRestoreAll(statTypes.values)
         eventBus.publish(CoxEvents.PlayerLeft(raid, player))
         if (why != CoxExit.LoggedOut && why != CoxExit.Left && raid.contains(player.coords)) {
             move(player, CoxTiles.OUTSIDE)

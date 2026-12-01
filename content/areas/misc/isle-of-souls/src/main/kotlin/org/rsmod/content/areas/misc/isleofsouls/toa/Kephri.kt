@@ -119,7 +119,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     private class OverlordState(val kind: Overlord) {
-        var healTicks = 13
+        var healTicks = 8
         var heals = 0
         var attackTicks = 4
         var chargeDelay = 5
@@ -242,8 +242,15 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     override fun bossBarColours(npc: Npc): List<Int> =
         if (phase < 3) ToaBossBarScripts.SHIELD_COLOURS else ToaBossBarScripts.COLOURS
 
-    /** Every two path levels make her attack a tick faster (wiki). */
-    private fun attackSpeed(): Int = ATTACK_SPEED - minOf(2, pathLevel / 2)
+    /**
+     * She attacks every 6 ticks at every path level (TSPS, all 44 captured fights): the wiki's
+     * "faster" is her fireball's fall, 4 ticks at path levels 0-1, 3 at 2-3 and 2 from 4.
+     */
+    private fun attackSpeed(): Int = ATTACK_SPEED
+
+    private fun fallTicks(): Int = 4 - minOf(2, pathLevel / 2)
+
+    private fun fallFlight(): IntRange = 0..fallTicks() * 30
 
     // Hits and downs
     // ----------------------------------------------------------------------------------------
@@ -438,7 +445,8 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         attackTicks = attackSpeed()
         // The dung strike and the eggs are used only while she is shielded (wiki).
         if (phase < 3 && specialCycle-- == 0) {
-            specialCycle = env.random.of(4, 5)
+            // Three autos, then five between specials, the dung strike first (TSPS's captures).
+            specialCycle = 5
             if (dungNext || agile.size > 4 + teamSize) {
                 dungNext = false
                 prepareDung(boss, players)
@@ -538,7 +546,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             kephri_spotanims.throw_first,
             toa_projanims.volley_rise,
         )
-        later(2) {
+        later(3) {
             if (!isDazed) {
                 bombs(regular = true)
             }
@@ -564,7 +572,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     at,
                     kephri_spotanims.throw_second,
                     toa_projanims.lob,
-                    flight = FIREBALL_FLIGHT,
+                    flight = fallFlight(),
                     heights = FIREBALL_HEIGHTS,
                 )
             } else {
@@ -584,7 +592,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         for (tile in tiles) {
             graphic(kephri_spotanims.telegraph, tile)
         }
-        later(3) {
+        later(if (regular) fallTicks() else FLY_BOMB_FALL) {
             for (tile in tiles) {
                 graphic(kephri_spotanims.bomb_explode, tile)
                 if (!regular) {
@@ -623,7 +631,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 toa_projanims.lob,
             )
         }
-        later(3) {
+        later(EGG_LANDS) {
             if (!isStarted || challengePlayers().isEmpty()) {
                 return@later
             }
@@ -849,8 +857,8 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         if (
             !medic &&
                 pathLevel > 1 &&
-                ++tripleSwarmCycle >=
-                    if (pathLevel > 3) SWARM_SPAWNS.size / 2 else SWARM_SPAWNS.size
+                // Every 8th swarm at path levels 2-3, every 6th from 4 (TSPS's captures).
+                ++tripleSwarmCycle >= if (pathLevel > 3) 6 else 8
         ) {
             tripleSwarmCycle = 0
             for (i in 0 until 3) {
@@ -881,8 +889,9 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             val at = raid.realOf(swarm.npc.coords) ?: continue
             if (max(abs(at.x - CENTRE.x), abs(at.z - CENTRE.z)) <= 3) {
                 if (isDazed) {
+                    // TSPS's fit of about 700 swarm heals: 8-11% of her maximum.
                     val low = if (swarm.medic) 0.18 else 0.08
-                    val high = if (swarm.medic) 0.20 else 0.10
+                    val high = if (swarm.medic) 0.20 else 0.11
                     heal(boss, low + (high - low) * env.random.of(101) / 100.0)
                 }
                 fade(swarm)
@@ -946,7 +955,10 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
     }
 
-    /** The soldier sends a swarm to her every 5 seconds or so, 5-7 times, scaled by its health. */
+    /**
+     * The soldier heals her 8 ticks after it comes and every 6 after (TSPS's captures), 1.5-1.8% of
+     * her maximum scaled by its own health (TSPS's fit).
+     */
     private fun tickSoldier(boss: Npc, npc: Npc, state: OverlordState) {
         if (state.heals >= SOLDIER_HEALS || state.healTicks <= 0) {
             return
@@ -962,7 +974,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             state.healTicks = SOLDIER_HEAL_TICKS
             state.heals++
             val share = npc.hitpoints.toDouble() / npc.baseHitpointsLvl.coerceAtLeast(1)
-            heal(boss, share * (0.05 + 0.02 * env.random.of(101) / 100.0))
+            heal(boss, share * (0.015 + 0.003 * env.random.of(101) / 100.0))
         }
     }
 
@@ -1118,7 +1130,10 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         const val FIREBALL_MAX = 24
         const val FLY_BOMB_BASE = 5
         const val FLY_BOMB_TICKS = 12
-        const val EGG_FUSE = 16
+        /** Eggs land 4 ticks after the throw and go off 15 later (TSPS, 135 samples). */
+        const val EGG_LANDS = 4
+        const val EGG_FUSE = 15
+        const val FLY_BOMB_FALL = 4
         const val HEAL_CAP = 1.15
         const val FIRST_SWARMS = 28
         const val SWARM_GRACE = 20
@@ -1130,8 +1145,8 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         const val SHIELD_DEAD_TICKS = 3
         const val SHIELD_BREAK_TICKS = 6
         const val SOLDIER_MAX = 17
-        const val SOLDIER_HEALS = 7
-        const val SOLDIER_HEAL_TICKS = 8
+        const val SOLDIER_HEALS = Int.MAX_VALUE
+        const val SOLDIER_HEAL_TICKS = 6
         const val SPITTER_MAX = 10
         const val SPITTER_RANGE = 8
         const val SPITTER_POISON = 6

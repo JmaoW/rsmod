@@ -3,9 +3,11 @@ package org.rsmod.content.areas.misc.isleofsouls.tob
 import jakarta.inject.Inject
 import org.rsmod.api.death.PlayerDeathEvents
 import org.rsmod.api.game.process.GameLifecycle
+import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.invtx.invDel
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.script.onApLoc1
 import org.rsmod.api.script.onEvent
@@ -48,6 +50,7 @@ constructor(
     private val npcTypes: NpcTypeList,
     private val objTypes: ObjTypeList,
     private val bankAccess: BankAccess,
+    private val toaRaids: org.rsmod.content.areas.misc.isleofsouls.toa.ToaRaids,
 ) : PluginScript() {
     /** Players in Ver Sinhaza and the party names their HUD last showed. */
     private val inTown = HashMap<Int, String>()
@@ -128,10 +131,23 @@ constructor(
     private suspend fun ProtectedAccess.talkToStranger(npc: Npc) {
         val inTown = VerSinhaza.contains(npc.coords)
         var go = false
+        var shroud = false
         startDialogue(npc) {
             if (inTown) {
                 chatNpc(neutral, "Leaving so soon? The Theatre will still be here, waiting.")
-                go = choice2("Take me back to the isle.", true, "Not yet.", false)
+                when (
+                    choice3(
+                        "Take me back to the isle.",
+                        1,
+                        "What do you have for me?",
+                        2,
+                        "Not yet.",
+                        3,
+                    )
+                ) {
+                    1 -> go = true
+                    2 -> shroud = true
+                }
             } else {
                 chatNpc(
                     neutral,
@@ -140,6 +156,10 @@ constructor(
                 )
                 go = choice2("Take me to Ver Sinhaza.", true, "Not now.", false)
             }
+        }
+        if (shroud) {
+            claimShroud(npc)
+            return
         }
         if (!go) {
             return
@@ -151,6 +171,42 @@ constructor(
             mes("The stranger takes you to Ver Sinhaza.")
             telejump(VerSinhaza.ARRIVAL)
         }
+    }
+
+    /**
+     * Sinhaza shrouds (wiki; Transcript:Mysterious Stranger): the best tier the player's Normal
+     * completions have earned (100, 500, 1,000, 1,500, 2,000), handed over in place of any lower
+     * one carried. The refusal is our wording.
+     */
+    private suspend fun ProtectedAccess.claimShroud(npc: Npc) {
+        val completions = player.vars[tob_varps.completions]
+        val earned = SHROUD_COMPLETIONS.count { completions >= it }
+        if (earned == 0) {
+            startDialogue(npc) {
+                chatNpc(
+                    neutral,
+                    "Come back once you have completed the Theatre ${SHROUD_COMPLETIONS[0]} times. " +
+                        "I may have something for you then.",
+                )
+            }
+            return
+        }
+        val best = tob_objs.shrouds[earned - 1]
+        if (inv.contains(best) || worn.contains(best)) {
+            startDialogue(npc) { chatNpc(neutral, "You already have the best I can offer you.") }
+            return
+        }
+        for (lower in tob_objs.shrouds.take(earned - 1)) {
+            if (inv.contains(lower)) {
+                invDel(inv, lower, 1)
+            }
+        }
+        if (inv.isFull()) {
+            mes("You don't have enough inventory space.")
+            return
+        }
+        invAdd(inv, best, 1)
+        mes("The Mysterious Stranger hands you a cape.")
     }
 
     private suspend fun ProtectedAccess.enterTheatre() {
@@ -170,6 +226,32 @@ constructor(
                 }
             }
             return
+        }
+        // The first time, the death warning (TSPS's capture, worded for the isle: deaths here
+        // keep items).
+        if (player.vars[tob_varps.warned] == 0) {
+            var accept = false
+            startDialogue {
+                mesbox(
+                    "<col=7f0000>Warning:</col> The Theatre of Blood is <col=7f0000>dangerous" +
+                        "</col>. Once you enter, you are at <col=7f0000>risk of death</col>. The " +
+                        "only method of escape is to resign or defeat the Theatre. " +
+                        "<col=7f0000>Teleporting is restricted</col>."
+                )
+                mesbox("You will not see the warning again should you accept.")
+                accept =
+                    choice2(
+                        "Yes, I accept the warning.",
+                        true,
+                        "No, I do not accept it.",
+                        false,
+                        title = "Accept the warning and proceed?",
+                    )
+            }
+            if (!accept) {
+                return
+            }
+            VarPlayerIntMapSetter.set(player, tob_varps.warned, 1)
         }
         val startsRaid = party.raid == null || party.raid?.ended == true
         if (startsRaid && party.isLeader(player)) {
@@ -360,8 +442,15 @@ constructor(
     }
 
     private fun ProtectedAccess.escape() {
+        // The same crystal gets you out of the Tombs of Amascut (TSPS: the raids' 22517).
+        if (toaRaids.raidOf(player) != null) {
+            player.invDel(player.inv, objTypes[tob_objs.escape_crystal], 1)
+            mes("The escape crystal shatters as it carries you out of the Tombs.")
+            toaRaids.leave(player, org.rsmod.content.areas.misc.isleofsouls.toa.ToaExit.Abandoned)
+            return
+        }
         if (raids.raidOf(player) == null) {
-            mes("The crystal can only be used inside the Theatre of Blood.")
+            mes("The crystal can only be used inside the Theatre of Blood or the Tombs of Amascut.")
             return
         }
         player.invDel(player.inv, objTypes[tob_objs.escape_crystal], 1)
@@ -370,6 +459,8 @@ constructor(
     }
 
     private companion object {
+        val SHROUD_COMPLETIONS = listOf(100, 500, 1000, 1500, 2000)
+
         /** The floor ends two tiles short of the treasure room's door (steps between). */
         const val TREASURE_DOOR_RANGE = 2
     }

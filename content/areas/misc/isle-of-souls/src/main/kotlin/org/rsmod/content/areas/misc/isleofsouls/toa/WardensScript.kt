@@ -33,7 +33,10 @@ constructor(
         attackDelays.register { _, target, _ -> if (target.type.id == siphon) 0 else null }
 
         onOpNpc1(wardens_npcs.osmumten) { talkToOsmumten(it.npc) }
-        onOpNpc3(wardens_npcs.osmumten) { first()?.setReady(player) }
+        onOpNpc3(wardens_npcs.osmumten) {
+            val box = first()?.setReady(player)
+            if (box != null) startDialogue { mesbox(box) }
+        }
         onOpLoc1(wardens_locs.crystal) { useCrystal() }
         onOpLoc1(wardens_locs.final_crystal) { useCrystal() }
 

@@ -138,7 +138,9 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     var wave = 0
         private set
 
-    private var waveDelay = 0
+    private var nextWaveCheck = 0
+    private var lastWave = 0
+    private var ending = false
     private var critical = 0
 
     /** Who holds Apmeken's Sight. */
@@ -148,7 +150,8 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     private val arrivals = ArrayList<Player>()
     private var cycleTicks = 0
     private var cycles = 0
-    private var hazardInterval = FIRST_INTERVAL
+    private var judged = 0
+    private var holders = 0
     private var switchSight = false
 
     /** The hazard sensed and waiting to be fixed, if any. */
@@ -178,10 +181,14 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     override fun onStart() {
         wave = 0
-        waveDelay = FIRST_WAVE_DELAY
-        cycleTicks = 2
+        // The first wave 16 ticks in, then a look every 2 ticks (TSPS's captures).
+        nextWaveCheck = now + FIRST_WAVE_DELAY
+        lastWave = now
+        ending = false
+        cycleTicks = SIGHT_DELAY
         cycles = 0
-        hazardInterval = FIRST_INTERVAL
+        judged = 0
+        holders = 0
         hazard = null
         switchSight = false
     }
@@ -193,8 +200,9 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 arrivals += player
             }
         }
-        if (waveDelay > 0 && --waveDelay == 0) {
-            spawnWave()
+        if (now >= nextWaveCheck) {
+            nextWaveCheck = now + NEXT_WAVE_DELAY
+            checkWave()
             if (isCompleted) {
                 return
             }
@@ -276,7 +284,7 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val large = wave >= LARGE_FROM_WAVE
         val kinds = ArrayList(WAVES[wave])
         if (teamSize > 1) {
-            kinds += GROUP_EXTRA[wave]
+            kinds.add(GROUP_EXTRA[wave])
         }
         val tiles = shuffled(SPAWNS.indices.toList())
         for ((index, entry) in kinds.withIndex()) {
@@ -369,27 +377,45 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             npc.anim(apmeken_seqs.explode)
             val real = raid.realOf(npc.coords)
             later(EXPLODE_TICKS) {
-                real?.let { blast(npc, it, maxHit(EXPLODE_BASE)) }
+                real?.let { blast(npc, it, maxHit(env.random.of(BLAST_MIN, BLAST_MAX))) }
                 despawn(npc)
             }
         }
-        if (baboon.critical && wave < WAVES.size) {
+        if (baboon.critical) {
             critical--
-            if (critical == handOver()) {
-                waveDelay = NEXT_WAVE_DELAY
-            }
-        }
-        if (wave >= WAVES.size && baboons.isEmpty()) {
-            waveDelay = NEXT_WAVE_DELAY
         }
     }
 
-    /** How many baboons of a wave may still stand when the next one comes (TSPS). */
-    private fun handOver(): Int =
+    /**
+     * The next wave comes once few enough baboons stand, at least 8 ticks after the last; the room
+     * ends 3 ticks after the last baboon falls (TSPS's fits of the captures).
+     */
+    private fun checkWave() {
+        if (wave >= WAVES.size) {
+            if (baboons.isEmpty() && !ending) {
+                ending = true
+                later(END_DELAY) { if (!isCompleted) complete() }
+            }
+            return
+        }
+        if (wave > 0) {
+            if (now - lastWave < WAVE_MIN_GAP) {
+                return
+            }
+            if (critical > handOver()[wave - 1]) {
+                return
+            }
+        }
+        lastWave = now
+        spawnWave()
+    }
+
+    /** How many baboons may still stand when the next wave comes, by wave (TSPS's fits). */
+    private fun handOver(): IntArray =
         when {
-            wave <= 2 -> 0
-            wave <= 6 -> 1
-            else -> 2
+            teamSize <= 1 -> intArrayOf(2, 2, 2, 2, 2, 2, 3)
+            teamSize < 5 -> intArrayOf(2, 2, 2, 2, 2, 3, 3)
+            else -> intArrayOf(3, 2, 2, 2, 3, 4, 4)
         }
 
     // The baboons' own rules
@@ -446,6 +472,11 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
         val tile = free[env.random.of(free.size)]
         val thrall = spawnBaboon(Kind.Thrall, tile, large = false, critical = false)
+        // Thrall health: 2 x the raid level's factor x a party share (TSPS's fit of 137 kills).
+        val share = THRALL_PARTY_SHARE[(teamSize - 1).coerceIn(0, THRALL_PARTY_SHARE.size - 1)]
+        val hp = Math.round(THRALL_BASE * ToaScaling.raidFactor(raid.raidLevel) * share).toInt()
+        thrall.baseHitpointsLvl = hp.coerceAtLeast(1)
+        thrall.hitpoints = thrall.baseHitpointsLvl
         graphic(apmeken_spotanims.thrall, tile)
         monsters[thrall]?.target = target
     }
@@ -466,15 +497,13 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     /**
-     * A volatile baboon bursts in a 3x3 around it: the damage follows the health it had left (the
-     * wiki compares it with Vorkath's spawn; the 14 base is TSPS), and other baboons caught in it
-     * take the same hit.
+     * A volatile baboon bursts in a 3x3 around it for 17-21 before the raid's factor (TSPS's fit of
+     * 11 captured hits), and other baboons caught in it take the same hit.
      */
     private fun explode(npc: Npc, players: List<Player>) {
         val real = raid.realOf(npc.coords) ?: return
         baboons[npc]?.exploded = true
-        val share = npc.hitpoints.toDouble() / npc.baseHitpointsLvl.coerceAtLeast(1)
-        val damage = (maxHit(EXPLODE_BASE) * share).toInt().coerceAtLeast(1)
+        val damage = maxHit(env.random.of(BLAST_MIN, BLAST_MAX))
         blast(npc, real, damage, players)
         // It counts as killed for the waves (a volatile baboon is a wave's baboon too).
         monsterDied(npc)
@@ -601,12 +630,15 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
         judge(pending, players)
         cycles++
-        if (cycles == if (players.size == 2) 3 else 2) {
+        judged++
+        // The first holder keeps the sight for two hazards, later ones for three; it passes 22
+        // ticks after the judgement. Otherwise the next warning comes 30, 26, 24, then 22 ticks
+        // after each judgement (TSPS's captures).
+        if (players.size > 1 && cycles == if (holders <= 1) 2 else 3) {
             switchSight = true
-            cycleTicks = SIGHT_TICKS
+            cycleTicks = SIGHT_PASSES_AFTER
         } else {
-            hazardInterval = max(MIN_INTERVAL, hazardInterval - 1)
-            cycleTicks = hazardInterval
+            cycleTicks = WARNING_GAPS[minOf(judged, WARNING_GAPS.size) - 1]
         }
         hazard = null
     }
@@ -639,7 +671,8 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             }
         }
         cycles = 0
-        cycleTicks = SIGHT_TICKS
+        holders++
+        cycleTicks = if (previous == null) FIRST_WARNING - SIGHT_DELAY else WARNING_AFTER_SIGHT
         switchSight = false
     }
 
@@ -692,7 +725,7 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 }
             }
         }
-        cycleTicks = HAZARD_TICKS
+        cycleTicks = HAZARD_JUDGED_AFTER
     }
 
     private fun warning(index: Int) =
@@ -719,7 +752,15 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             }
             return
         }
-        val damage = (maxHit(PUNISHMENT) * missed / required.coerceAtLeast(1)).coerceAtLeast(1)
+        // Each kind has its own base, shared out by what was missed (TSPS's fits): vents 20,
+        // roof 22, corruption 13.
+        val base =
+            when (pending) {
+                Hazard.Vents -> VENT_DAMAGE
+                Hazard.Roof -> ROOF_DAMAGE
+                Hazard.Corruption -> CORRUPTION_DAMAGE
+            }
+        val damage = (maxHit(base) * missed / required.coerceAtLeast(1)).coerceAtLeast(1)
         when (pending) {
             Hazard.Vents -> erupt(players, damage, all = true)
             Hazard.Roof -> collapse(players, damage, all = true)
@@ -951,17 +992,20 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 listOf(Kind.Shaman, Kind.Volatile, Kind.Volatile, null, null),
             )
 
-        /** The extra combat baboon a group gets each wave; which one is a guess. */
-        private val GROUP_EXTRA: List<Kind> =
+        /**
+         * The extra baboon a group gets each wave (TSPS's captures, the same for 2 to 8 players;
+         * null is any of the special three).
+         */
+        private val GROUP_EXTRA: List<Kind?> =
             listOf(
-                Kind.Magic,
-                Kind.Melee,
-                Kind.Ranged,
-                Kind.Magic,
                 Kind.Melee,
                 Kind.Ranged,
                 Kind.Magic,
                 Kind.Ranged,
+                Kind.Magic,
+                Kind.Melee,
+                Kind.Shaman,
+                null,
             )
 
         private val SPECIALS = listOf(Kind.Shaman, Kind.Volatile, Kind.Cursed)
@@ -969,11 +1013,13 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val WAVE_COUNT: Int
             get() = WAVES.size
 
-        /** From this wave (0-based) the combat baboons are the large ones; a guess. */
-        const val LARGE_FROM_WAVE = 4
+        /** From the fourth wave the combat baboons are the large ones (the wiki's table). */
+        const val LARGE_FROM_WAVE = 3
 
-        const val FIRST_WAVE_DELAY = 6
-        const val NEXT_WAVE_DELAY = 4
+        const val FIRST_WAVE_DELAY = 16
+        const val NEXT_WAVE_DELAY = 2
+        const val WAVE_MIN_GAP = 8
+        const val END_DELAY = 3
         const val BABOON_POINTS = 1.2
         const val MAX_SMALL = 5
         const val MAX_LARGE = 7
@@ -985,7 +1031,10 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val SHAMAN_THRALLS = 4..5
 
         const val EXPLODE_TICKS = 2
-        const val EXPLODE_BASE = 14
+        const val BLAST_MIN = 17
+        const val BLAST_MAX = 21
+        const val THRALL_BASE = 2.0
+        val THRALL_PARTY_SHARE = doubleArrayOf(1.0, 1.5, 2.4, 3.2, 3.9, 4.4, 5.0, 5.5)
 
         /** The blast's hit on baboons beside it lands the tick after, like the players'. */
         const val BLAST_HIT_DELAY = 1
@@ -997,10 +1046,20 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val POOL_SHAPE = LocShape.CentrepieceStraight
         const val POOL_DAMAGE = 6
 
-        const val SIGHT_TICKS = 30
-        const val HAZARD_TICKS = 30
-        const val FIRST_INTERVAL = 50
-        const val MIN_INTERVAL = 30
+        // TSPS's captures: sight 2 ticks in, the first warning 30 ticks in, judged 20 later, the
+        // next warnings 30, 26, 24 and 22 ticks after each judgement; the sight passes 22 ticks
+        // after a judgement and the next warning is 10 after that.
+        const val SIGHT_DELAY = 2
+        const val FIRST_WARNING = 30
+        const val HAZARD_JUDGED_AFTER = 20
+        val WARNING_GAPS = intArrayOf(30, 26, 24, 22)
+        const val SIGHT_PASSES_AFTER = 22
+        const val WARNING_AFTER_SIGHT = 10
+        const val VENT_DAMAGE = 20
+        const val ROOF_DAMAGE = 22
+        const val CORRUPTION_DAMAGE = 13
+
+        /** A needless fix hurts whoever made it (TSPS kept 22; no capture). */
         const val PUNISHMENT = 22
         const val ROOF_SHAKE_TICKS = 4
         const val POTIONS = 100

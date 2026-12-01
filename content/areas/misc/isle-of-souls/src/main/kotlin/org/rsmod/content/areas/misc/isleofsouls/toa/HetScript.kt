@@ -234,7 +234,7 @@ constructor(
         statAdvance(stats.mining, SEAL_XP)
         room.damageSeal(player, random.of(range))
         soundSynth(toa_synths.het_seal_hit)
-        actionDelay = mapClock + SWING_TICKS
+        actionDelay = mapClock + SEAL_SWING_TICKS
         anim(type.miningAnim)
         if (room.canDestroySeal) {
             opNpc1(seal)
@@ -299,6 +299,9 @@ constructor(
 
     companion object {
         const val SWING_TICKS = 2
+
+        /** After the first swing the seal takes a hit every 3 ticks (wiki, TSPS's capture). */
+        const val SEAL_SWING_TICKS = 3
         const val WALL_XP = 25.0
         const val SEAL_XP = 35.0
     }

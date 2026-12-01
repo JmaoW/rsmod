@@ -156,7 +156,8 @@ class MaidenRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         if (bloodCooldown > 0) {
             bloodCooldown--
         }
-        if (bloodCooldown == 0 && chance(BLOOD_ONE_IN)) {
+        // Blood about 30% of the time she can throw it (TSPS's fit, 86 of 276 attacks).
+        if (bloodCooldown == 0 && env.random.of(100) < BLOOD_PERCENT) {
             throwBlood(boss, targets)
         } else {
             blackstorm(boss, targets)
@@ -171,7 +172,7 @@ class MaidenRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         val from = centre(boss)
         val to = realOf(target.coords) ?: return
         val ticks = projectileBy(from, to, MaidenSpots.shadow, 109, 0, 10, heights = 0 to 0)
-        val max = BLACKSTORM_BASE + (BLACKSTORM_PER * absorbed).toInt()
+        val max = (BLACKSTORM_BASE + BLACKSTORM_PER * absorbed).toInt()
         val attack =
             NpcAttack(NpcAttackStyle.Magic, maxHit = max, alwaysHits = true, hitDelay = ticks)
         strike(boss, target, attack, through = 50, playAnim = false) { victim, hit ->
@@ -202,7 +203,8 @@ class MaidenRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         for (player in targets) {
             realOf(player.coords)?.let { tiles += it to BLOOD_DELAY }
         }
-        val around = realOf(pick(targets).coords)
+        // Two more splats round the furthest of them (wiki, captured).
+        val around = realOf(targets.maxBy { gap(boss, it.coords) }.coords)
         if (around != null) {
             repeat(2) { tiles += around.translate(roll(-2, 2), roll(-2, 2)) to BLOOD_EXTRA_DELAY }
         }
@@ -387,11 +389,11 @@ class MaidenRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         val SPAWN = CoordGrid(3162, 4444, 0)
 
         const val ATTACK_TICKS = 10
-        private const val BLOOD_ONE_IN = 4
+        private const val BLOOD_PERCENT = 30
         private const val BLOOD_COOLDOWN = 2
         private const val BLOOD_DELAY = 20
         private const val BLOOD_EXTRA_DELAY = 45
-        const val BLACKSTORM_BASE = 36
+        const val BLACKSTORM_BASE = 36.5
         const val BLACKSTORM_PER = 3.5
         const val SPLAT_BASE = 10
         const val SPLAT_PER = 2
@@ -400,7 +402,8 @@ class MaidenRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         private const val MAX_BLOOD_SPAWNS = 8
         private const val WANDER_ONE_IN = 3
         private const val WANDER_RADIUS = 4
-        private const val TRAIL_TICKS = 40
+        /** Trails last 29 ticks (TSPS's captures). */
+        private const val TRAIL_TICKS = 29
         private const val TRAIL_MIN = 5
         private const val TRAIL_MAX = 13
         val THRESHOLDS = listOf(70, 50, 30)

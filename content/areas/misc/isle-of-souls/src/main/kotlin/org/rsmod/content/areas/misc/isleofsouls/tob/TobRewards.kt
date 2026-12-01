@@ -196,7 +196,10 @@ constructor(
 
     fun rollRaid(raid: TobRaid) {
         val members = raid.active
+        val overall =
+            (if (raid.endCycle > 0) raid.endCycle else raid.startedCycle) - raid.startedCycle
         for (member in members) {
+            times(member.player, raid.totalTicks, overall)
             countCompletion(member.player)
         }
         val winner = uniqueWinner(raid)
@@ -266,6 +269,28 @@ constructor(
             player.mes("You receive a cabbage, as you did not contribute to the fight.")
         }
         return true
+    }
+
+    /**
+     * The captured lines: the challenge time (the fights) and the overall time, each with " (new
+     * personal best)" or ". Personal best: t".
+     */
+    private fun times(player: Player, challenge: Int, overall: Int) {
+        fun line(label: String, ticks: Int, varp: org.rsmod.game.type.varp.VarpType): String {
+            val previous = player.vars[varp]
+            val record = previous == 0 || ticks < previous
+            if (record) VarPlayerIntMapSetter.set(player, varp, ticks)
+            return "$label: <col=ef1020>${clock(ticks)}</col>" +
+                if (record) " (new personal best)" else ". Personal best: ${clock(previous)}"
+        }
+        player.mes(line("Theatre of Blood completion time", challenge, tob_varps.best_challenge))
+        player.mes(line("Theatre of Blood total completion time", overall, tob_varps.best_overall))
+    }
+
+    private fun clock(ticks: Int): String {
+        val centis = ticks * 60
+        val seconds = centis / 100
+        return "%d:%02d.%02d".format(seconds / 60, seconds % 60, centis % 100)
     }
 
     /** The completion count goes up, with the game's message, and the league's tasks hear of it. */

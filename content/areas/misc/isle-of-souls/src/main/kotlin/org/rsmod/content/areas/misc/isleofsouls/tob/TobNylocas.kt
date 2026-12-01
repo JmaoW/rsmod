@@ -110,72 +110,138 @@ data class NyloSpawn(
     val big: Boolean,
     val aggressive: Boolean,
     val flickers: List<NyloStyle>,
+    val late: NyloStyle? = null,
+    val upper: Boolean = false,
+    val support: String? = null,
 ) {
     companion object {
-        /** `me`/`ra`/`ma`, upper case for a big one, `!` aggressive, `~` then the styles shown. */
+        private val ENTRY =
+            Regex(
+                "^(me|ra|ma)(!?)(?:~(..)(..))?(?:>(..))?(\\^?)(?::(..))?$",
+                RegexOption.IGNORE_CASE,
+            )
+
+        /**
+         * `me`/`ra`/`ma`, upper case for a big one, then `!` aggressive; `~xxyy` shown as xx, as yy
+         * 5 ticks later and its own style 7 ticks later; `>zz` what it turns to 26 ticks in; `^`
+         * the lane's upper tile; `:NE` the support it goes for.
+         */
         fun parse(entry: String): NyloSpawn {
-            val base = entry.substringBefore('~')
-            val shown = entry.substringAfter('~', "")
-            val code = base.replace("!", "")
+            val m = checkNotNull(ENTRY.matchEntire(entry)) { "bad nylocas entry: $entry" }
+            val (code, bang, a, b, late, up, support) = m.destructured
             return NyloSpawn(
                 style = NyloStyle.of(code),
                 big = code == code.uppercase(),
-                aggressive = base.endsWith("!"),
-                flickers = shown.chunked(2).map(NyloStyle::of),
+                aggressive = bang.isNotEmpty(),
+                flickers = if (a.isEmpty()) emptyList() else listOf(a, b).map(NyloStyle::of),
+                late = late.takeIf { it.isNotEmpty() }?.let(NyloStyle::of),
+                upper = up.isNotEmpty(),
+                support = support.takeIf { it.isNotEmpty() }?.uppercase(),
             )
         }
     }
 }
 
-/** The wiki's table of the 31 waves ("Theatre of Blood/Strategies/Nylocas"), lane by lane. */
+/**
+ * The 31 waves as TSPS captured them (16 rooms, every wave fixed down to its tile and support). The
+ * wiki's table ("Theatre of Blood/Strategies/Nylocas") agrees but for wave 7's east nylocas (small,
+ * not big), wave 28's west (me~mema) and wave 31's west (ra~rame).
+ */
 object NylocasWaves {
     class Wave(val east: List<String>, val south: List<String>, val west: List<String>)
 
     val waves =
         listOf(
-            Wave(listOf("me"), listOf("ma"), listOf("ra!")),
-            Wave(listOf("ra"), listOf("me!"), listOf("ma")),
-            Wave(listOf("ma!"), listOf("ra"), listOf("me")),
-            Wave(listOf("me"), listOf("MA"), listOf("ra")),
-            Wave(listOf("ma"), listOf("me"), listOf("RA")),
-            Wave(listOf("ME"), listOf("ra"), listOf("ma")),
-            Wave(listOf("ME"), listOf("ma", "RA!"), listOf()),
-            Wave(listOf("ra"), listOf("me"), listOf("MA!")),
-            Wave(listOf("ma"), listOf(), listOf("RA!", "me")),
-            Wave(listOf("ra!", "RA"), listOf("ra", "ra"), listOf("ra", "ra!")),
-            Wave(listOf("ma!", "ma"), listOf("ma", "ma"), listOf("MA!")),
-            Wave(listOf("me!", "me"), listOf("ME"), listOf("me", "me!")),
-            Wave(listOf("ME!"), listOf("ra", "me"), listOf("ra", "ma!")),
-            Wave(listOf("RA!"), listOf("ma", "ra"), listOf("ma", "me!")),
-            Wave(listOf("ma!", "ra"), listOf("MA"), listOf("me", "ra!")),
-            Wave(listOf("ra~mame"), listOf("ra~mema"), listOf("ra~rama")),
-            Wave(listOf("MA~mame"), listOf("MA~mame"), listOf("MA~mame")),
-            Wave(listOf("RA~rama"), listOf("RA~rama"), listOf("RA!~rama")),
-            Wave(listOf("MA!~mame"), listOf("MA~mame"), listOf("MA~mame")),
-            Wave(listOf("ME~mera"), listOf("ME!~mara"), listOf("ME~mera")),
+            Wave(listOf("me^:NW"), listOf("ma^:NE"), listOf("ra!")),
+            Wave(listOf("ra:SE"), listOf("me!"), listOf("ma^:NE")),
+            Wave(listOf("ma!^"), listOf("ra^:SE"), listOf("me:NE")),
+            Wave(listOf("me:NE"), listOf("MA:SW"), listOf("ra^:NW")),
+            Wave(listOf("ma^:NE"), listOf("me^:SE"), listOf("RA:SW")),
+            Wave(listOf("ME:SE"), listOf("ra:NW"), listOf("ma^:NE")),
+            Wave(listOf("me^:NW"), listOf("ma^:NE", "RA!"), listOf()),
+            Wave(listOf("ra:SE"), listOf("me:NW"), listOf("MA!")),
+            Wave(listOf("ma^:NW"), listOf(), listOf("me:NE", "RA!")),
+            Wave(listOf("ra!^", "RA:NE"), listOf("ra:SW", "ra^:SE"), listOf("ra!", "ra^:NW")),
+            Wave(listOf("ma!^", "ma:NE"), listOf("ma:SW", "ma^:SE"), listOf("MA!")),
+            Wave(listOf("me!^", "me:NE"), listOf("ME:SW"), listOf("me!", "me^:NW")),
+            Wave(listOf("ME!"), listOf("me:SW", "ra^:SE"), listOf("ma!", "ra^:NW")),
+            Wave(listOf("RA!"), listOf("ma^:SE", "ra:SW"), listOf("ma^:NW", "me!")),
+            Wave(listOf("ma!^", "ra:NE"), listOf("MA:SW"), listOf("me^:NW", "ra!")),
+            Wave(listOf("ra~mame>ma:NE"), listOf("ra~mema>ma:SW"), listOf("ra~rama>ma^:NW")),
+            Wave(listOf("MA~mame>me:NE"), listOf("MA~mame>me:SE"), listOf("MA~mame>me:SW")),
+            Wave(listOf("RA~rama>ma:NW"), listOf("RA~rama>ma:SW"), listOf("RA!~rama>ma")),
+            Wave(listOf("MA!~mame>me"), listOf("MA~mame>me:SE"), listOf("MA~mame>me:NE")),
+            Wave(listOf("ME~mera>ra:NE"), listOf("ME!~mara>ra"), listOf("ME~mera>ra:NW")),
             Wave(
-                listOf("ra~rame", "ra!~rame"),
-                listOf("me~mema", "me!~mera"),
-                listOf("ra~mame", "ma~mara"),
+                listOf("ra!~rame>ma", "ra~rame>me^:NE"),
+                listOf("me!~mera>ra", "me~mema>ra^:SE"),
+                listOf("ma~mara>me^:NW", "ra~mame>ma:SW"),
             ),
-            Wave(listOf("ME!~mara"), listOf("me~rama", "me~mara"), listOf("ME~mera")),
-            Wave(listOf("ME~mara"), listOf("ME!~rama"), listOf("me~mara", "ra~rama")),
-            Wave(listOf("ME!"), listOf("MA!"), listOf("ME!~rama")),
-            Wave(listOf("MA~mame"), listOf("RA"), listOf("ME!")),
-            Wave(listOf("MA"), listOf("ME~mema"), listOf("MA!")),
-            Wave(listOf("MA~mame"), listOf("RA!~mema"), listOf("MA")),
             Wave(
-                listOf("ma~mame", "me~rama"),
-                listOf("me~mera", "ra~mame"),
-                listOf("me~mera", "ma!~rame"),
+                listOf("ME!~mara>ra"),
+                listOf("me~mara>ma:SW", "me~rama>ma^:SE"),
+                listOf("ME~mera>ra:SW"),
             ),
-            Wave(listOf("me~mara", "ma!~rame"), listOf("ME"), listOf("ma!~mera", "ra~rame")),
-            Wave(listOf("MA!"), listOf("me~mera", "me~mara"), listOf("RA~rame")),
             Wave(
-                listOf("ma~mara", "ra~rame"),
-                listOf("ra~mema", "ra~mame"),
-                listOf("ma~mera", "ra~rama"),
+                listOf("ME~mara>ra:NE"),
+                listOf("ME!~rama>ma"),
+                listOf("me~mara>ra^:NW", "ra~rama>me:SW"),
             ),
+            Wave(listOf("ME!"), listOf("MA!"), listOf("ME!~rama>ma")),
+            Wave(listOf("MA~mame>me:SE"), listOf("RA:SW"), listOf("ME!")),
+            Wave(listOf("MA:NE"), listOf("ME~mema>ra:SW"), listOf("MA!")),
+            Wave(listOf("MA~mame>me:SE"), listOf("RA!~mema>ma"), listOf("MA:NW")),
+            Wave(
+                listOf("ma~mame>me^:NE", "me~rama>ra:SE"),
+                listOf("me~mera>ma^:SE", "ra~mame>ma:SW"),
+                listOf("ma!~rame>me", "me~mema>ra^:NW"),
+            ),
+            Wave(
+                listOf("ma!~rame>me", "me~mara>ma^:NE"),
+                listOf("ME:SE"),
+                listOf("ma!~mera>ra^", "ra~rame>me:SW"),
+            ),
+            Wave(listOf("MA!"), listOf("me~mara>ma:SW", "me~mera>ma^:SE"), listOf("RA~rame>me:SW")),
+            Wave(
+                listOf("ma~mara>ra^:NE", "ra~rame>me:SE"),
+                listOf("ra~mame>me:SW", "ra~mema>me^:SE"),
+                listOf("ma~mera>ra^:NW", "ra~rame>ma:SW"),
+            ),
+        )
+
+    /** Ticks from each wave to the next, the shortest TSPS captured in Normal Mode. */
+    val gaps =
+        intArrayOf(
+            4,
+            4,
+            4,
+            4,
+            16,
+            4,
+            12,
+            4,
+            12,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4,
+            12,
+            8,
+            12,
+            16,
+            8,
+            12,
+            8,
+            8,
+            8,
+            4,
+            8,
+            4,
+            4,
+            4,
         )
 }
 
@@ -198,14 +264,43 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
      * A tunnel: [start] is its far end (the map's tunnels run x 3280-3289 west, x 3302-3311 east
      * and z 4233-4241 south, two tiles wide), [mouth] where it opens into the room.
      */
-    enum class Lane(val start: CoordGrid, val mouth: CoordGrid, val supports: List<Corner>) {
-        East(CoordGrid(3311, 4248, 0), CoordGrid(3301, 4248, 0), listOf(Corner.NE, Corner.SE)),
-        South(CoordGrid(3295, 4233, 0), CoordGrid(3295, 4243, 0), listOf(Corner.SW, Corner.SE)),
-        West(CoordGrid(3280, 4248, 0), CoordGrid(3290, 4248, 0), listOf(Corner.NW, Corner.SW));
+    enum class Lane(
+        val start: CoordGrid,
+        val upper: CoordGrid,
+        val big: CoordGrid,
+        val mouth: CoordGrid,
+        val supports: List<Corner>,
+    ) {
+        // TSPS's captures: each lane's two tiles (an entry's ^ picks the upper) and where a big
+        // one starts.
+        East(
+            CoordGrid(3310, 4248, 0),
+            CoordGrid(3310, 4249, 0),
+            CoordGrid(3309, 4248, 0),
+            CoordGrid(3301, 4248, 0),
+            listOf(Corner.NE, Corner.SE),
+        ),
+        South(
+            CoordGrid(3295, 4233, 0),
+            CoordGrid(3296, 4233, 0),
+            CoordGrid(3295, 4233, 0),
+            CoordGrid(3295, 4243, 0),
+            listOf(Corner.SW, Corner.SE),
+        ),
+        West(
+            CoordGrid(3281, 4248, 0),
+            CoordGrid(3281, 4249, 0),
+            CoordGrid(3281, 4248, 0),
+            CoordGrid(3290, 4248, 0),
+            listOf(Corner.NW, Corner.SW),
+        );
 
-        /** Where a nylocas of [size] appears: a big one still fits inside the tunnel's end. */
-        fun startFor(size: Int): CoordGrid =
-            if (this == East) start.translate(1 - size, 0) else start
+        fun startFor(spawn: NyloSpawn): CoordGrid =
+            when {
+                spawn.big -> big
+                spawn.upper -> upper
+                else -> start
+            }
     }
 
     enum class Corner(val sw: CoordGrid, val angle: LocAngle, val spots: List<CoordGrid>) {
@@ -233,11 +328,6 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
 
     private class Nylo(val npc: Npc, val spawn: NyloSpawn, val lane: Lane, entered: Boolean) {
         var style: NyloStyle = spawn.flickers.firstOrNull() ?: spawn.style
-        val flickers =
-            ArrayDeque(
-                spawn.flickers.drop(1) +
-                    if (spawn.flickers.isNotEmpty()) listOf(spawn.style) else emptyList()
-            )
         var age = 0
         var attackIn = ATTACK_TICKS
         var entered = entered
@@ -252,6 +342,12 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
         private set
 
     private var waveTicks = 0
+    private var nextGap = FIRST_WAVE_TICKS
+    private var pendingSplits = 0
+    private var vasiliasIn = -1
+
+    /** Players who hit a nylocas in the wrong style can't hurt it again (wiki). */
+    private val locked = HashSet<Pair<Npc, Int>>()
 
     var vasilias: Npc? = null
         private set
@@ -266,11 +362,18 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
     val alive: Int
         get() = nylos.size
 
+    /** Supports: 130 for five, 50 more for each one fewer (TSPS, exact over 16 rooms). */
+    private val supportHitpoints: Int
+        get() = SUPPORT_HITPOINTS + SUPPORT_PER_MISSING * (5 - teamSize).coerceAtLeast(0)
+
     override fun onStart() {
         for (corner in Corner.entries) {
-            val npc = spawn(NylocasNpcs.support, corner.sw, hitpoints = SUPPORT_HITPOINTS)
+            val npc = spawn(NylocasNpcs.support, corner.sw, hitpoints = supportHitpoints)
             supports[corner] = npc
         }
+        waveTicks = 0
+        nextGap = FIRST_WAVE_TICKS
+        vasiliasIn = -1
     }
 
     override fun bar(): TobBar {
@@ -278,7 +381,7 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
             return barOf(it)
         }
         val total = supports.values.sumOf { it.hitpoints.coerceAtLeast(0) }
-        return TobBar.of(TobBar.REGULAR, total, SUPPORT_HITPOINTS * Corner.entries.size)
+        return TobBar.of(TobBar.REGULAR, total, supportHitpoints * Corner.entries.size)
     }
 
     override fun onTick() {
@@ -292,13 +395,24 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
         tickNylos()
         tickSupports()
         if (wave < NylocasWaves.waves.size) {
+            // Each wave's gap is fixed; one stalled by the cap tries again 4 ticks later (TSPS).
             val cap = if (wave + 1 >= CAP_LATE_FROM) CAP_LATE else CAP_EARLY
-            if (++waveTicks >= WAVE_TICKS && nylos.size < cap) {
-                waveTicks = 0
-                spawnWave(NylocasWaves.waves[wave++])
+            if (++waveTicks >= nextGap) {
+                if (nylos.size + pendingSplits >= cap) {
+                    waveTicks = nextGap - WAVE_TICKS
+                } else {
+                    waveTicks = 0
+                    nextGap = NylocasWaves.gaps.getOrElse(wave) { WAVE_TICKS }
+                    spawnWave(NylocasWaves.waves[wave++])
+                }
             }
-        } else if (nylos.isEmpty()) {
-            summonVasilias()
+        } else if (nylos.isEmpty() && pendingSplits == 0) {
+            // Vasilias drops in 16 ticks after the last nylocas (TSPS's captures: 16-18).
+            if (vasiliasIn < 0) {
+                vasiliasIn = VASILIAS_DELAY
+            } else if (--vasiliasIn <= 0) {
+                summonVasilias()
+            }
         }
     }
 
@@ -331,7 +445,7 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
         val npc =
             spawn(
                 type,
-                at ?: lane.startFor(env.npcTypes[type].size),
+                at ?: lane.startFor(spawn),
                 hitpoints = if (spawn.big) BIG_HITPOINTS else SMALL_HITPOINTS,
                 ignoreCollision = at == null,
             )
@@ -358,8 +472,17 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
                 detonate(nylo, players)
                 continue
             }
-            if (nylo.flickers.isNotEmpty() && nylo.age % FLICKER_TICKS == 0) {
-                nylo.style = nylo.flickers.removeFirst()
+            // Flickers: the second style 5 ticks in, its own at 7, a late change at 26 (TSPS).
+            val next =
+                when {
+                    nylo.spawn.flickers.isNotEmpty() && nylo.age == FLICKER_SECOND ->
+                        nylo.spawn.flickers[1]
+                    nylo.spawn.flickers.isNotEmpty() && nylo.age == FLICKER_OWN -> nylo.spawn.style
+                    nylo.spawn.late != null && nylo.age == LATE_FLICKER -> nylo.spawn.late
+                    else -> null
+                }
+            if (next != null && next != nylo.style) {
+                nylo.style = next
                 transform(npc, typeOf(nylo.spawn, nylo.style))
                 monsters[npc]?.let {
                     it.attack = nyloAttack(nylo)
@@ -389,8 +512,14 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
             monster(nylo.npc, nyloAttack(nylo), rangeOf(nylo.style), ATTACK_TICKS)
             return
         }
+        // A nylocas goes for its own support if it stands (TSPS's captures), else one of its
+        // lane's.
+        val own = nylo.spawn.support?.let { name -> Corner.entries.firstOrNull { it.name == name } }
         val standing = nylo.lane.supports.filter { it in supports }
-        val corner = (standing.ifEmpty { supports.keys.toList() }).randomOrNull() ?: return
+        val corner =
+            own?.takeIf { it in supports }
+                ?: (standing.ifEmpty { supports.keys.toList() }).randomOrNull()
+                ?: return
         nylo.corner = corner
         nylo.spot = pick(corner.spots)
     }
@@ -453,8 +582,8 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
         nylo.attackIn = ATTACK_TICKS
         npc.faceSquare(support.coords, support.size, support.size)
         npc.anim(NylocasSeqs.support_attack.getValue(nylo.style))
-        val damage = roll(0, if (nylo.spawn.big) BIG_MAX else SMALL_MAX)
-        support.hitpoints = (support.hitpoints - damage).coerceAtLeast(0)
+        // Every strike takes exactly 1 (TSPS's captures).
+        support.hitpoints = (support.hitpoints - 1).coerceAtLeast(0)
     }
 
     private fun detonate(nylo: Nylo, players: List<Player>) {
@@ -476,13 +605,21 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
         val nylo = nylos.remove(npc) ?: return
         if (nylo.spawn.big) {
             val at = realOf(npc.coords) ?: return
-            repeat(2) { i ->
-                val style = pick(NyloStyle.entries)
-                spawnNylo(
-                    NyloSpawn(style, big = false, aggressive = false, flickers = emptyList()),
-                    nylo.lane,
-                    at.translate(i, 0),
-                )
+            // Two small ones, 5 ticks later, on two corners of its tile (TSPS's captures).
+            pendingSplits += 2
+            later(SPLIT_TICKS) {
+                pendingSplits -= 2
+                if (!isStarted || dying) {
+                    return@later
+                }
+                repeat(2) { i ->
+                    val style = pick(NyloStyle.entries)
+                    spawnNylo(
+                        NyloSpawn(style, big = false, aggressive = false, flickers = emptyList()),
+                        nylo.lane,
+                        at.translate(i, i),
+                    )
+                }
             }
         }
     }
@@ -494,11 +631,19 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
                 npc === vasilias -> vasiliasStyle
                 else -> nylos[npc]?.style ?: return
             }
+        val key = source?.let { npc to it.slotId }
+        if (key != null && key in locked) {
+            hit.damage = 0
+            return
+        }
         if (hit.type == HitType.Typeless || hit.type == style.hitType) {
             return
         }
         val damage = hit.damage
         hit.damage = 0
+        if (npc !== vasilias && key != null) {
+            locked += key
+        }
         if (npc === vasilias && damage > 0 && source != null) {
             hurt(source, damage)
             heal(npc, damage)
@@ -606,6 +751,7 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
 
     companion object {
         const val WAVE_TICKS = 4
+        const val FIRST_WAVE_TICKS = 5
         const val CAP_EARLY = 12
         const val CAP_LATE = 24
         const val CAP_LATE_FROM = 20
@@ -616,15 +762,20 @@ class NylocasRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid,
         private const val SMALL_EXPLODE = 18
         private const val BIG_EXPLODE = 21
         const val ATTACK_TICKS = 3
-        const val LIFE_TICKS = 50
-        private const val FLICKER_TICKS = 4
-        const val SUPPORT_HITPOINTS = 500
+        const val LIFE_TICKS = 52
+        private const val FLICKER_SECOND = 5
+        private const val FLICKER_OWN = 7
+        private const val LATE_FLICKER = 26
+        private const val SPLIT_TICKS = 5
+        const val SUPPORT_HITPOINTS = 130
+        const val SUPPORT_PER_MISSING = 50
+        const val VASILIAS_DELAY = 16
         private const val COLLAPSE_MAX = 50
         const val VASILIAS_MAX = 70
         private const val VASILIAS_THROUGH = 25
         private const val VASILIAS_SPEED = 4
         const val FORM_TICKS = 10
-        private const val VASILIAS_ARRIVAL = 3
+        private const val VASILIAS_ARRIVAL = 2
         val VASILIAS_TILE = CoordGrid(3294, 4247, 0)
     }
 }

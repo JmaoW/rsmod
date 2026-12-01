@@ -99,6 +99,8 @@ class CoxFightTest {
                 runtime.onEntered(alice)
                 runtime.start()
                 repeat(FIGHT_TICKS) {
+                    // Vespula only fights once her portal is under attack.
+                    (runtime as? CoxVespula)?.portalAttacked()
                     advance()
                     deps.raids.tick()
                     deps.rooms.tick()

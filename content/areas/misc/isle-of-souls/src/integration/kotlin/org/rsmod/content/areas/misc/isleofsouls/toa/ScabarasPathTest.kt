@@ -126,7 +126,7 @@ class ScabarasPathTest {
     @Test
     fun GameTestState.`scarabs come to both halves of the room`() = runPuzzle { run, room ->
         room.start()
-        tickRoom(run, ScabarasPuzzleRuntime.SCARAB_FIRST + 1)
+        tickRoom(run, 34)
         assertEquals(2, room.scarabCount)
     }
 

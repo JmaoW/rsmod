@@ -112,6 +112,7 @@ constructor(
                 return@onEvent
             }
             val raid = raids.raidOf(player) ?: return@onEvent
+            raid.member(player)?.let { it.damageTaken += damage }
             if (raid.settings.isActive(Inv.DEADLY_PRAYERS)) {
                 player.statSub(stats.prayer, damage * DEADLY_PRAYER_PERCENT / 100, 0)
             }

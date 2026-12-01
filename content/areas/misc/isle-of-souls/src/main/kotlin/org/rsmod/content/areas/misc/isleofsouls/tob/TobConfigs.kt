@@ -1,9 +1,11 @@
 package org.rsmod.content.areas.misc.isleofsouls.tob
 
+import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.editors.inv.InvEditor
 import org.rsmod.api.type.refs.comp.ComponentReferences
 import org.rsmod.api.type.refs.interf.InterfaceReferences
 import org.rsmod.api.type.refs.inv.InvReferences
+import org.rsmod.api.type.refs.jingle.JingleReferences
 import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
@@ -66,6 +68,31 @@ object TobComponents : ComponentReferences() {
     val supplies_items = find("tob_midway_stores:items")
 }
 
+/** The wave-complete jingle (TSPS's captures; a name added to jingle.sym). */
+object TobJingles : JingleReferences() {
+    val wave_complete = find("tob_wave_complete")
+}
+
+/** The vault's strategy table (TSPS's captures: interface tob_infoboard). */
+object TobInfoBoard : org.rsmod.api.type.refs.interf.InterfaceReferences() {
+    val board = find("tob_infoboard")
+}
+
+object TobInfoBoardComponents : org.rsmod.api.type.refs.comp.ComponentReferences() {
+    val names = (1..6).map { find("tob_infoboard:ch${it}_name") }
+    val times = (1..6).map { find("tob_infoboard:ch${it}_time") }
+    val mvp = find("tob_infoboard:mvp_player")
+    val challenge = find("tob_infoboard:challenge_time_time")
+    val overall = find("tob_infoboard:overall_time_time")
+    val players = (0..4).map { find("tob_infoboard:playername$it") }
+    val deaths = (0..4).map { find("tob_infoboard:deaths$it") }
+    val totalDeaths = find("tob_infoboard:totaldeaths")
+}
+
+object TobInfoBoardLocs : org.rsmod.api.type.refs.loc.LocReferences() {
+    val table = find("tob_dungeon_treasure_room_library_table_a")
+}
+
 object TobInvs : InvReferences() {
     /** What a player's monumental chest holds until it is taken (the loot interface draws it). */
     val chests = find("tob_chests")
@@ -107,7 +134,23 @@ object TobVarBits : VarBitReferences() {
     val list_filter = find("tob_lobby_friends_filter")
 }
 
+/** Server-only Theatre records, saved with the player. Needs `packCache`. */
+internal object TobVarpBuilder : VarpBuilder() {
+    init {
+        build("isle_tob_best_challenge") {}
+        build("isle_tob_best_overall") {}
+        build("isle_tob_warned") {}
+    }
+}
+
 object TobVarps : VarpReferences() {
+    /** Personal bests in ticks: the challenge time (the fights) and the overall time. */
+    val best_challenge = find("isle_tob_best_challenge")
+    val best_overall = find("isle_tob_best_overall")
+
+    /** 1 once the player has accepted the death warning at the entrance. */
+    val warned = find("isle_tob_warned")
+
     /** -1 outside a party, 0 in one: the party list's "My party" button. */
     val my_controller = find("tob_mycontroller")
 
@@ -147,6 +190,9 @@ object TobNpcs : NpcReferences() {
 }
 
 object TobObjs : ObjReferences() {
+    /** Sinhaza shrouds, tiers 1-5 (wiki: 100, 500, 1,000, 1,500 and 2,000 completions). */
+    val shrouds = (1..5).map { find("sinhaza_shroud_tier$it") }
+
     val escape_crystal = find("tob_teleport")
     val dawnbringer = find("verzik_special_weapon")
     val coins = find("coins")

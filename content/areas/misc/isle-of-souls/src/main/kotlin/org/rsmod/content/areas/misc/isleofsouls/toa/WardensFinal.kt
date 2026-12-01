@@ -78,13 +78,18 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     private val insanity: Boolean
         get() = raid.settings.isActive(Inv.INSANITY)
 
-    /** Every overclocking invocation takes a tick off its slams. */
+    /**
+     * Its slams by invocation (TSPS's captures): 7 ticks, Overclocked 5, Overclocked II 4,
+     * Insanity 3.
+     */
     private val attackSpeed: Int
         get() =
-            BASE_SPEED -
-                (if (raid.settings.isActive(Inv.OVERCLOCKED)) 1 else 0) -
-                (if (raid.settings.isActive(Inv.OVERCLOCKED_2)) 1 else 0) -
-                (if (insanity) 1 else 0)
+            when {
+                insanity -> 3
+                raid.settings.isActive(Inv.OVERCLOCKED_2) -> 4
+                raid.settings.isActive(Inv.OVERCLOCKED) -> 5
+                else -> BASE_SPEED
+            }
 
     // Lifecycle
     // ---------------------------------------------------------------------------------------
@@ -820,7 +825,7 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
         val SKULL_THRESHOLDS = intArrayOf(80, 60, 40, 20)
         const val LAST_STAND_PERCENT = 5
-        const val BASE_SPEED = 6
+        const val BASE_SPEED = 7
         const val FLOOR_DAMAGE = 18
         const val PHANTOM_MAX = 20
         const val DEFENCE_FLOOR = 120

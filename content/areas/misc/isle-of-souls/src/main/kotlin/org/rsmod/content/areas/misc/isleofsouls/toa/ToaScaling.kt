@@ -52,6 +52,15 @@ object ToaScaling {
         return ((scaled / step).roundToInt() * step).roundToInt().coerceAtLeast(1)
     }
 
+    /**
+     * The Wardens' core-phase health: the raid level's share is cut by 75% (wiki, 2 September 2022;
+     * TSPS found it exact over 40 captured fights), so 0.1% a raid level instead of 0.4%.
+     */
+    fun coreHitpoints(base: Int, raidLevel: Int, players: Int): Int {
+        val scaled = base * (1.0 + raidLevel / 1000.0) * partyFactor(players)
+        return ((scaled / 10.0).roundToInt() * 10).coerceAtLeast(1)
+    }
+
     /** The multiplier on a monster's attack and defence rolls. */
     fun rollFactor(raidLevel: Int): Double = raidFactor(raidLevel)
 

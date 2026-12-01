@@ -240,7 +240,9 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     override fun onStart() {
         bossBar = zebak
         attackTicks = FIRST_ATTACK
-        bloodTicks = if (raid.settings.isActive(Inv.NOT_JUST_A_HEAD)) attackSpeed * 6 - 1 else -1
+        // Not Just a Head: the first blood spell about 77 ticks in, then every 45; enraged every 8
+        // attacks (TSPS's fit of 13 raids).
+        bloodTicks = if (raid.settings.isActive(Inv.NOT_JUST_A_HEAD)) BLOOD_FIRST else -1
         for (tile in WATER_CROCS) {
             val npc = spawn(zebak_npcs.water_croc, tile, scale = false, points = 0.0)
             crocs += Croc(npc, tile)
@@ -349,7 +351,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             enraged = true
             // A special still queued is dropped (wiki).
             queued.clear()
-            attackSpeed = ENRAGED_SPEED
+            // Enraged he attacks every 4, 3 or 2 ticks by path level (TSPS, 44 captured fights).
+            attackSpeed = ENRAGED_SPEED - minOf(2, pathLevel / 2)
             boss.transmog(env.npcTypes[zebak_npcs.enraged], Int.MAX_VALUE)
             sound(toa_synths.zebak_enrage)
             for (player in challengePlayers()) {
@@ -388,7 +391,7 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             return
         }
         if (!busy && bloodTicks > 0 && --bloodTicks == 0) {
-            bloodTicks = attackSpeed * (if (enraged) 8 else 6) - 1
+            bloodTicks = if (enraged) attackSpeed * 8 else BLOOD_EVERY
             bloodSpell()
         }
         if (--attackTicks > 0) {
@@ -498,7 +501,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     /**
-     * A barrage that always lands, worse for those standing together; he heals twice its damage.
+     * A barrage of 8-11 (wiki) that always lands unless prayed against, worse for those standing
+     * together; he heals about two thirds of it, twice it with Arterial Spray (wiki, captures).
      */
     private fun bloodBarrage(players: List<Player>) {
         val boss = zebak ?: return
@@ -516,7 +520,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 if (victim.vars[varbits.protect_from_magic] == 1) {
                     continue
                 }
-                heal += damage * BARRAGE_HEAL
+                heal +=
+                    if (raid.settings.isActive(Inv.ARTERIAL_SPRAY)) damage * 2 else damage * 2 / 3
                 hurtFlat(victim, damage)
             }
             player.spotanim(zebak_spotanims.blood)
@@ -590,20 +595,23 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     // ------------------------------------------------------------------------------------------
 
     /**
-     * Standing in acid hurts more each tick spent in it (the wiki says it quickly spikes; the ramp
-     * of 2 a tick is a guess on TSPS's 6-10) and poisons for 2. Pools placed last tick hurt from
-     * now.
+     * Acid ramps up (TSPS's fit of about 140 captured hits): 2-6 on the first tick, 2-12 after, and
+     * it is remembered for 30 ticks without a hit. It poisons for 2. Pools placed last tick hurt
+     * from now.
      */
     private fun tickAcid(players: List<Player>) {
         for (player in players) {
             val at = raid.realOf(player.coords) ?: continue
             if (acid[at] != true) {
-                standingIn.remove(player.accountId)
                 continue
             }
-            val ticks = standingIn.merge(player.accountId, 1, Int::plus) ?: 1
-            val low = maxHit(ACID_MIN)
-            hurtFlat(player, env.random.of(low, maxHit(ACID_MAX)) + (ticks - 1) * ACID_RAMP)
+            val last = standingIn[player.accountId]
+            val hot = last != null && now - last <= ACID_MEMORY
+            standingIn[player.accountId] = now
+            hurtFlat(
+                player,
+                env.random.of(maxHit(ACID_MIN), maxHit(if (hot) ACID_HOT else ACID_MAX)),
+            )
             env.poison.poison(player, ACID_POISON)
         }
         for (tile in acid.keys) {
@@ -1306,7 +1314,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         const val MAX_DEFENCE_DRAIN = 20
 
         const val MAX_BITE = 38
-        const val BITE_TICKS = 2
+        /** The bite lands the tick after his animation (TSPS's captures). */
+        const val BITE_TICKS = 1
         const val BITE_THROUGH = 50
         const val MAX_VOLLEY = 16
         const val VOLLEY_SPLIT_TICKS = 4
@@ -1317,16 +1326,19 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         const val WATER_JUMP = 5
         const val WAVE_WIDTH = 21
         const val WAVE_LENGTH = 23
-        const val ACID_MIN = 6
-        const val ACID_MAX = 10
-        const val ACID_RAMP = 2
+        const val ACID_MIN = 2
+        const val ACID_MAX = 6
+        const val ACID_HOT = 12
+        const val ACID_MEMORY = 30
         const val ACID_POISON = 2
-        const val BARRAGE_MIN = 3
-        const val BARRAGE_SPREAD = 2
-        const val BARRAGE_HEAL = 2
+        const val BARRAGE_MIN = 8
+        const val BARRAGE_SPREAD = 3
+        const val BLOOD_FIRST = 77
+        const val BLOOD_EVERY = 45
         const val ROCK_HITPOINTS = 150
         const val ROAR_ROCK_DAMAGE = 50
-        const val JUG_ROLL_TILES = 8
+        /** A pushed jug rolls 11 tiles (TSPS, 45 captured rolls). */
+        const val JUG_ROLL_TILES = 11
         const val BLEED_CHANCE = 4
         const val BLEED_TICKS = 10
         const val BLEED_APPLY_MIN = 5

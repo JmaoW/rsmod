@@ -163,10 +163,11 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
             return
         }
         // The flies leave the Bloat on their own: it plays no animation for them.
+        // They spread to players those it bit can see, up to 6 tiles away (TSPS's captures).
         val bitten = LinkedHashSet(seen)
         for (player in seen) {
             for (other in players) {
-                if (other !== player && near(player, other)) {
+                if (other !== player && near(player, other) && playerSees(player, other)) {
                     bitten += other
                 }
             }
@@ -175,7 +176,7 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
         for (player in bitten) {
             val to = realOf(player.coords) ?: continue
             projectile(from, to, BloatSpots.flies, 0..30, heights = 0 to 0)
-            val damage = roll(1, FLIES_MAX)
+            val damage = roll(FLIES_MIN, FLIES_MAX)
             later(1) {
                 if (player.isSlotAssigned && player in fightPlayers()) {
                     player.spotanim(BloatSpots.fly_impact)
@@ -188,7 +189,17 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
 
     private fun near(a: Player, b: Player): Boolean =
         maxOf(kotlin.math.abs(a.coords.x - b.coords.x), kotlin.math.abs(a.coords.z - b.coords.z)) <=
-            1
+            SPREAD_RANGE
+
+    private fun playerSees(a: Player, b: Player): Boolean =
+        a.coords.level == b.coords.level &&
+            lineValidator.hasLineOfSight(
+                level = a.coords.level,
+                srcX = a.coords.x,
+                srcZ = a.coords.z,
+                destX = b.coords.x,
+                destZ = b.coords.z,
+            )
 
     // Sleeping
     // ------------------------------------------------------------------------------------------
@@ -215,6 +226,8 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
             return
         }
         asleep = false
+        // The first volley of hands comes as it wakes (TSPS's captures).
+        handTicks = handsEvery(npc) - 1
         walkLeft = roll(LATER_WALK.first, LATER_WALK.last) + if (hitWhileAsleep) 0 else UNHIT_EXTRA
         npc.walk(regionOf(CORNERS[corner]))
     }
@@ -228,7 +241,7 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
         }
         handTicks++
         hands?.let { if (handTicks == HANDS_LAND_AFTER) landHands(it) }
-        if (handTicks < HANDS_EVERY) {
+        if (handTicks < handsEvery(npc)) {
             return
         }
         handTicks = 0
@@ -246,6 +259,11 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
             graphic(pick(BloatSpots.flesh), tile)
         }
     }
+
+    /** A volley every 6 ticks, every 4 below 30% (TSPS's fit of 3 raids). */
+    private fun handsEvery(npc: Npc): Int =
+        if (npc.hitpoints * 100 < npc.baseHitpointsLvl * HANDS_FASTER_BELOW) HANDS_EVERY_FAST
+        else HANDS_EVERY
 
     private fun landHands(tiles: List<CoordGrid>) {
         for (player in fightPlayers()) {
@@ -287,11 +305,16 @@ class BloatRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, T
         private const val STOMP_MIN = 40
         private const val STOMP_MAX = 80
         private const val TURN_COOLDOWN = 32
-        private const val TURN_ONE_IN = 20
+        /** Once able, it turns 1 time in 10 (TSPS's fit). */
+        private const val TURN_ONE_IN = 10
+        const val FLIES_MIN = 10
         const val FLIES_MAX = 20
+        private const val SPREAD_RANGE = 6
         private const val HANDS_BELOW = 90
         private const val HANDS_COUNT = 16
-        private const val HANDS_EVERY = 5
+        private const val HANDS_EVERY = 6
+        private const val HANDS_EVERY_FAST = 4
+        private const val HANDS_FASTER_BELOW = 30
         private const val HANDS_LAND_AFTER = 3
         private const val HANDS_MIN = 30
         private const val HANDS_MAX = 50

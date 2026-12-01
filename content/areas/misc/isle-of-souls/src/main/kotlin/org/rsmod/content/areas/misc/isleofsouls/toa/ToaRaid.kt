@@ -53,6 +53,9 @@ class ToaRaid(
 ) {
     val members: MutableList<ToaMember> = ArrayList()
 
+    /** Each won room's challenge time in ticks, for the burial chamber's raid summary. */
+    val roomTicks: MutableMap<ToaRoom, Int> = HashMap()
+
     /** The party leader at the start; the next member leads if they leave. */
     val leader: ToaMember?
         get() = members.firstOrNull { !it.left }

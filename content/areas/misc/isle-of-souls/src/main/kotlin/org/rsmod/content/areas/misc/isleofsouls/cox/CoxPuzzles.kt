@@ -346,7 +346,7 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     if (damage > 0) {
                         victim.mes("<col=ef1020>You have been frozen!</col>")
                         victim.abortRoute()
-                        victim.delay = now + FREEZE_TICKS
+                        victim.freeze(FREEZE_TICKS)
                     }
                 }
             }
@@ -393,7 +393,8 @@ class CoxIceDemon(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         const val KINDLING_POINTS = 36
         const val ATTACK_SPEED = 3
         const val HOSTILE_AFTER = 8
-        const val FREEZE_TICKS = 3
+        /** "You have been frozen!" for 9 ticks, renewed by the next burst (TSPS's captures). */
+        const val FREEZE_TICKS = 9
 
         /**
          * The attacks' flight (TSPS's captures): client cycles 51 to 60 within 3 tiles, else 90.
@@ -610,7 +611,8 @@ class CoxTightrope(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     override fun pointsPerHitpoint(npc: Npc): Int = 0
 
     companion object {
-        const val KEYSTONE_POINTS = 500
+        /** Dispelling the barrier gives 2,000 points (TSPS's capture). */
+        const val KEYSTONE_POINTS = 2000
         val MAGES =
             listOf(
                 listOf(CoordGrid(3285, 5363, 0), CoordGrid(3287, 5363, 0)),

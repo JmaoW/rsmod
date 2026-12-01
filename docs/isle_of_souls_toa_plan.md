@@ -668,3 +668,7 @@ that runs against this server is the one RSProx's RuneLite 1.11.19 loads, from
   (`ToaLootMath.pickTeamUnique`: a normal pick, redone among in-level uniques if the 1 in 50
   misses, fang/Lightbearer below level 50). Event key `toa.teamUniquesFromLevel` (default 0 =
   every raid; Raging Echoes used 500).
+
+### tsps fix pass (2026-11-30)
+
+The fights and rules were brought in line with tsps's captured values the same day. What changed, what was left and why: `docs/isle_of_souls_raids_tsps_comparison.md` ("Status after the fix pass").

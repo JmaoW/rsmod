@@ -110,3 +110,7 @@ New `synth.sym`, `struct.sym` and `varobj.sym` names, the league task struct edi
 10. The Dawnbringer from the skeleton; Verzik's Talk-to, the pillars, phase 2's flight and attacks, phase 3, her death, the treasure room door.
 11. The vault: the chests marked as yours (purple with a unique), the loot interface, the Rewards Chest by the bank for leftovers.
 12. The scythe's hits on a big monster, the staff's spell and heal, charging both, the Avernic defender, the ornament kits and their tasks.
+
+### tsps fix pass (2026-11-30)
+
+The fights and rules were brought in line with tsps's captured values the same day. What changed, what was left and why: `docs/isle_of_souls_raids_tsps_comparison.md` ("Status after the fix pass").

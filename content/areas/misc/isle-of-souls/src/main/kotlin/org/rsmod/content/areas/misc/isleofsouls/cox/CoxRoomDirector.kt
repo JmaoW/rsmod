@@ -107,7 +107,11 @@ constructor(private val rooms: CoxRoomRegistry, private val raids: CoxRaids) : P
             val player = source ?: return@onEvent
             val dealt = minOf(hit.damage, npc.hitpoints)
             if (dealt > 0) {
-                raids.addPoints(runtime.raid, player, dealt * runtime.pointsPerHitpoint(npc))
+                val earned = dealt * runtime.pointsPerHitpoint(npc)
+                val room = (runtime.damagePointsCap - runtime.damagePoints).coerceAtLeast(0)
+                val given = minOf(earned, room)
+                runtime.damagePoints += given
+                raids.addPoints(runtime.raid, player, given)
             }
         }
     }

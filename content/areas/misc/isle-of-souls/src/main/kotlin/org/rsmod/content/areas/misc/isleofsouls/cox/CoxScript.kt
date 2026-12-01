@@ -16,6 +16,7 @@ import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
 import org.rsmod.api.script.onOpLoc1
+import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onPlayerLogout
@@ -67,7 +68,7 @@ constructor(
         onOpLoc1(cox_locs.minecart) {
             mes("The minecart doesn't run while the mountain is closed off.")
         }
-        onOpLoc1(cox_locs.score_board) { mes("No Challenge Mode times have been recorded yet.") }
+        // The score board's Read is the Challenge Timeboard (CoxTimeboardScript).
 
         onOpHeld3(cox_objs.xeric_talisman) { rubTalisman() }
         onOpHeld4(cox_objs.xeric_talisman) {
@@ -87,6 +88,7 @@ constructor(
         onOpLoc1(cox_locs.exit_steps) { leaveBySteps() }
         // The first room's steps are a multi-loc: its ops reach the server on the base loc.
         onOpLoc1(cox_locs.exit_steps_multi) { leaveBySteps() }
+        onOpLoc2(cox_locs.exit_steps_multi) { reloadRaid() }
         onOpLoc1(cox_locs.inside_bank) {
             if (raids.raidOf(player)?.started == true) {
                 mes("The bank chest can only be used before the raid begins.")
@@ -310,6 +312,30 @@ constructor(
         anim(cox_seqs.climb_up)
         delay(1)
         raids.climb(player)
+    }
+
+    private suspend fun ProtectedAccess.reloadRaid() {
+        val raid = raids.raidOf(player) ?: return
+        if (raid.started) {
+            mes("The raid has already begun.")
+            return
+        }
+        if (!raid.isLeader(player)) {
+            mes("Only the party leader can reload the raid.")
+            return
+        }
+        var reload = false
+        startDialogue {
+            reload =
+                choice2(
+                    "Yes, reload the raid.",
+                    true,
+                    "No, keep the existing layout.",
+                    false,
+                    title = "Reload the raid to generate a new layout?",
+                )
+        }
+        if (reload) raids.reload(player)
     }
 
     private suspend fun ProtectedAccess.leaveBySteps() {

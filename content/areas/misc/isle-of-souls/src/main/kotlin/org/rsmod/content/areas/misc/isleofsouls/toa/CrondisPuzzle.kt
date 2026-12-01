@@ -275,10 +275,14 @@ class CrondisPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 player.mes("You fill your container.")
                 player.anim(crondis_seqs.fill)
                 player.soundSynth(toa_synths.crondis_fill)
-                player.runEnergy = (player.runEnergy + RUN_ENERGY_BACK).coerceAtMost(MAX_RUN)
+                // Below half energy a fill gives a quarter back (TSPS's captures).
+                if (player.runEnergy < MAX_RUN / 2) {
+                    player.runEnergy = (player.runEnergy + RUN_ENERGY_BACK).coerceAtMost(MAX_RUN)
+                    player.mes("While you're there, you take a drink of refreshing water!")
+                }
                 setWater(player, 100)
                 swapLoc(waterfall, listOf(crondis_locs.waterfall), crondis_locs.waterfall_dry)
-                dryUntil[waterfall] = now + REFILL_TICKS - (teamSize - 1) * REFILL_PER_PLAYER
+                dryUntil[waterfall] = now + REFILL[teamSize.coerceIn(1, REFILL.size - 1)]
             }
         }
     }
@@ -360,8 +364,8 @@ class CrondisPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         trapCooldown[key] = now + if (spear) 3 else 2
         recentHits.getOrPut(player.accountId) { ArrayDeque() }.addLast(now)
         spill(player)
-        val low = maxHit(base)
-        hurtFlat(player, env.random.of(low, low + TRAP_SPREAD))
+        // Both traps hit 4-7 before the raid's factor (TSPS's fit of 71 captured hits).
+        hurtFlat(player, maxHit(env.random.of(TRAP_MIN, TRAP_MAX)))
         player.statSub(stats.defence, 6, 0)
         player.statSub(stats.agility, 3, 0)
         player.statSub(stats.prayer, 2, 0)
@@ -521,7 +525,10 @@ class CrondisPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     npc.faceSquare(tree.coords, tree.size, tree.size)
                     croc.drinkAt = now + CROC_SPEED
                     npc.anim(crondis_seqs.croc_attack)
-                    watered = (watered - env.random.of(2, 5)).coerceAtLeast(0)
+                    // A bite takes 3-5 from a solo palm, +1.5 and +2 for each extra player (fit).
+                    val extra = teamSize - 1
+                    val bite = env.random.of(3 + extra * 3 / 2, 5 + extra * 2)
+                    watered = (watered - bite).coerceAtLeast(0)
                     updatePalm()
                 }
                 continue
@@ -648,17 +655,21 @@ class CrondisPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         const val WATER_FIRST = 175
         const val WATER_PER_EXTRA = 125
         const val COMPLETION_POINTS = 400
-        const val RUN_ENERGY_BACK = 2_000
+        const val RUN_ENERGY_BACK = 2_500
         const val MAX_RUN = 10_000
-        const val REFILL_TICKS = 128
-        const val REFILL_PER_PLAYER = 18
+        /**
+         * Waterfall refill by party size (TSPS's captures: 1 129, 3 29, 5 19, 6 14, 8 4; 2, 4 and 7
+         * on the line between).
+         */
+        val REFILL = intArrayOf(129, 129, 79, 29, 24, 19, 14, 9, 4)
         const val ACID_INTERVAL = 5
-        const val ACID_BASE = 5
-        const val SPEAR_BASE = 6
-        const val TRAP_SPREAD = 8
+        const val ACID_BASE = 4
+        const val SPEAR_BASE = 4
+        const val TRAP_MIN = 4
+        const val TRAP_MAX = 7
         val CROC_WAVE = 46..50
         const val CROC_RESET_SOONER = 10
-        const val CROC_WAKE_TICKS = 4
+        const val CROC_WAKE_TICKS = 5
         const val CROC_LIMIT = 8
         const val CROC_SPEED = 7
         const val CROC_SIGHT = 3

@@ -239,3 +239,7 @@ Isle portal (2225, 2821) east of ToB's, its return (2225, 2820); the mountain's 
    Mode); the entrance warning; the side panel's Start raid and the overlay's points and timer; a
    turned room's passage; a hole down and the rope back; building storage and both storage
    screens; each room type; the Olm's rising, claws and phase attacks; the chest's Take; Rimor.
+
+### tsps fix pass (2026-11-30)
+
+The fights and rules were brought in line with tsps's captured values the same day. What changed, what was left and why: `docs/isle_of_souls_raids_tsps_comparison.md` ("Status after the fix pass").

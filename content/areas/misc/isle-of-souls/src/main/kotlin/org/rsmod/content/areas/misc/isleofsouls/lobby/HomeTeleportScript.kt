@@ -9,8 +9,10 @@ import org.rsmod.api.script.onIfOverlayButton
 import org.rsmod.content.areas.misc.isleofsouls.configs.lobby_components
 import org.rsmod.content.areas.misc.isleofsouls.configs.lobby_seqs
 import org.rsmod.content.areas.misc.isleofsouls.configs.lobby_spotanims
+import org.rsmod.content.areas.misc.isleofsouls.cox.CoxRaids
 import org.rsmod.content.areas.misc.isleofsouls.gauntlet.Gauntlet
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
+import org.rsmod.content.areas.misc.isleofsouls.tob.TobRaids
 import org.rsmod.game.type.interf.IfButtonOp
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -27,6 +29,8 @@ constructor(
     private val random: GameRandom,
     private val tracker: LeagueTaskTracker,
     private val gauntlet: Gauntlet,
+    private val coxRaids: CoxRaids,
+    private val tobRaids: TobRaids,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         for (button in lobby_components.home_teleports) {
@@ -43,6 +47,15 @@ constructor(
     private suspend fun ProtectedAccess.castHomeTeleport() {
         if (gauntlet.runOf(player) != null) {
             mes("You can't teleport out of the Gauntlet.")
+            return
+        }
+        // Neither raid lets you teleport out (TSPS; the Theatre only by its escape crystal).
+        if (coxRaids.raidOf(player) != null) {
+            mes("You cannot teleport from the Chambers of Xeric.")
+            return
+        }
+        if (tobRaids.raidOf(player) != null) {
+            mes("You can't teleport out of the Theatre of Blood.")
             return
         }
         anim(lobby_seqs.cast_teleport)

@@ -443,7 +443,7 @@ class AkkhaRoomTest {
                 tick(run)
                 most = maxOf(most, run.room.unstableOrbCount)
             }
-            assertTrue(most <= AkkhaRuntime.UNSTABLE_ORBS * 14, "orbs pile up: $most")
+            assertTrue(most <= AkkhaRuntime.UNSTABLE_MAX * 14, "orbs pile up: $most")
         }
 
     @Test

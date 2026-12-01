@@ -263,10 +263,21 @@ class TobFightTest {
                 val melee = hit(HitType.Melee, 10)
                 val ranged = hit(HitType.Ranged, 10)
                 val magic = hit(HitType.Magic, 10)
+                // With no one to lock out, only its own style lands.
                 for (h in listOf(melee, ranged, magic)) {
-                    nylocas.modifyHit(any, h, run.alice)
+                    nylocas.modifyHit(any, h, null)
                 }
-                assertEquals(1, listOf(melee, ranged, magic).count { it.damage > 0 })
+                val hits = listOf(melee, ranged, magic)
+                assertEquals(1, hits.count { it.damage > 0 })
+                // A player who hits it in the wrong style can't damage it again (wiki).
+                val right = hits.indexOfFirst { it.damage > 0 }
+                val types = listOf(HitType.Melee, HitType.Ranged, HitType.Magic)
+                val wrong = hit(types[(right + 1) % 3], 10)
+                nylocas.modifyHit(any, wrong, run.alice)
+                assertEquals(0, wrong.damage)
+                val after = hit(types[right], 10)
+                nylocas.modifyHit(any, after, run.alice)
+                assertEquals(0, after.damage)
             }
         }
 

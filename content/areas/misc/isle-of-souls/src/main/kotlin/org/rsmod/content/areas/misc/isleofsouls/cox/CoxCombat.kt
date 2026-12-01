@@ -1,25 +1,31 @@
 package org.rsmod.content.areas.misc.isleofsouls.cox
 
 import jakarta.inject.Inject
+import kotlin.math.max
 import org.rsmod.api.combat.NpcAttack
 import org.rsmod.api.combat.NpcAttackStyle
 import org.rsmod.api.combat.commons.types.MeleeAttackType
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.player.isValidTarget
+import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statBase
+import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpcU
 import org.rsmod.api.spells.MagicSpellRegistry
 import org.rsmod.content.areas.misc.isleofsouls.toa.ToaProjAnims
+import org.rsmod.content.skills.mining.scripts.Mining.Companion.pickaxeLevelReq
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.util.PathingEntityCommon
 import org.rsmod.game.hit.HitBuilder
+import org.rsmod.game.hit.HitType
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.type.obj.ObjTypeList
@@ -32,12 +38,18 @@ object CoxCombat {
     /** Whether [player]'s spell is a fire spell (by their autocast; set by [CoxCombatScript]). */
     var isFireSpell: (Player) -> Boolean = { false }
 
+    /** Whether [player]'s autocast is a water or ice spell (or Humidify) that douses flames. */
+    var isWaterOrIceSpell: (Player) -> Boolean = { false }
+
     /** The wielded weapon's name, lower case ("" when unarmed). */
     var weaponName: (Player) -> String = { "" }
 
     fun wieldsPickaxe(player: Player): Boolean = weaponName(player).endsWith("pickaxe")
 
     fun wieldsHalberd(player: Player): Boolean = weaponName(player).contains("halberd")
+
+    /** The wielded pickaxe's Mining level (0 for none; set by [CoxCombatScript]). */
+    var pickaxeLevel: (Player) -> Int = { 0 }
 }
 
 /** The combat rooms and scavengers, and the room locs they share (fires, tendrils, crystals). */
@@ -55,8 +67,16 @@ constructor(
             val spell = spells.getAutocastSpell(player.vars[varbits.autocast_spell])
             spell != null && objTypes[spell.obj].name.lowercase().startsWith("fire")
         }
+        CoxCombat.isWaterOrIceSpell = { player ->
+            val spell = spells.getAutocastSpell(player.vars[varbits.autocast_spell])
+            val name = spell?.let { objTypes[it.obj].name.lowercase() } ?: ""
+            name.startsWith("water") || name.startsWith("ice") || name.startsWith("humidify")
+        }
         CoxCombat.weaponName = { player ->
             player.worn[WEAPON_SLOT]?.let { objTypes[it].name.lowercase() } ?: ""
+        }
+        CoxCombat.pickaxeLevel = { player ->
+            player.worn[WEAPON_SLOT]?.let { objTypes[it].pickaxeLevelReq } ?: 0
         }
 
         rooms.register(CoxRoomType.SmallScavengers) { env, raid, room ->
@@ -88,6 +108,10 @@ constructor(
             onOpNpcU(grub, cox_objs.vespula_herb) { feedGrub(it.npc) }
         }
         onOpNpc1(cox_npcs.meat_tree) { chopTree(it.npc) }
+        // The mystics' portals: start to end, end to start, the middle either way (TSPS).
+        onOpLoc1(cox_locs.mystic_portal_start) { travel(2) }
+        onOpLoc1(cox_locs.mystic_portal_end) { travel(0) }
+        onOpLoc1(cox_locs.mystic_portal_middle) { travelFromMiddle() }
 
         coxMonsterDeaths(
             rooms,
@@ -172,6 +196,21 @@ constructor(
         val room = runtime() as? CoxVespula ?: return
         invDel(inv, cox_objs.vespula_herb, 1)
         room.feed(player, npc)
+    }
+
+    private fun ProtectedAccess.travel(index: Int) {
+        val room = runtime() as? CoxMystics ?: return
+        val to = room.portalTile(index)
+        room.later(2) { room.teleport(player, to) }
+    }
+
+    private suspend fun ProtectedAccess.travelFromMiddle() {
+        val room = runtime() as? CoxMystics ?: return
+        var index = -1
+        startDialogue {
+            index = choice2("End of the room", 2, "Start of the room", 0, title = "Choose location")
+        }
+        if (index >= 0) travel(index)
     }
 
     private suspend fun ProtectedAccess.chopTree(npc: Npc) {
@@ -323,15 +362,20 @@ class CoxScavengers(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 // -------------------------------------------------------------------------------------------------
 
 /**
- * Tekton (Wiki, TSPS's captures): immune to ranged, magic does a fifth. Woken, he rises and the
- * fire shuts the way in; he walks to the raiders and swings every 3 ticks (stab, slash or crush, 52
- * at the base scale; 59 enraged). After 9 swings (16 after each repair) he goes back to his anvil
- * for 12-21 ticks, sending sparks (2 a raider every 4 ticks, 10-20 damage) and healing a little
- * every 3 ticks; then he comes back enraged until his 6th swing. Drops 5 stinkhorn mushrooms.
+ * Tekton (Wiki, TSPS's captures): immune to ranged, magic does a fifth. He wakes on a 4-tick pulse
+ * once a raider is within 4 tiles; he rises, the fire shuts the way in and he walks to the raiders,
+ * stomping anyone under him (1-3). In reach he plants himself and swings 3 ticks later (2 enraged),
+ * then every 3, hitting everyone in reach (stab, slash or crush, 52 at the base scale; 59 enraged).
+ * After 9 swings (16 after each repair), or with nobody in reach when a swing is due, he goes back
+ * to his anvil for 12-21 ticks, sending two sparks at each raider every 4 ticks (a 3x3, 10-20) and
+ * healing 1% + 1 every 3 ticks; then he comes back enraged until his 6th swing. Drops 5 stinkhorn.
  */
 class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     CoxRoomRuntime(env, raid, room) {
     private lateinit var tekton: Npc
+    private var woken = false
+    private var walkFrom = 0
+    private var planted = false
     private var swings = 0
     private var limit = FIRST_SWINGS
     private var anvilUntil = -1
@@ -343,53 +387,76 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         tekton =
             spawn(cox_npcs.tekton_waiting, pick3(ANVIL), CoxScaling.Bases.tekton, tekton = true)
         blockExit(listOf(pick3(CRYSTAL)), cox_locs.crystal_orange)
-        bossOwned = tekton
     }
-
-    private var bossOwned: Npc? = null
 
     override fun onEntered(player: Player) {
         if (raid.started && !started) start()
     }
 
-    override fun onStart() {
+    private fun wake() {
+        woken = true
         fire = placeLoc(pick3(FIRE), cox_locs.tekton_fire)
         tekton.anim(cox_seqs.tekton_rise)
         transform(tekton, cox_npcs.tekton_walking)
-        nextSwing = now + 5
+        walkFrom = now + RISE_TICKS
     }
 
     override fun onTick() {
         if (!tekton.isSlotAssigned) return
+        if (!woken) {
+            if (now % PULSE == 0 && fightPlayers().any { gap(tekton, it.coords) <= WAKE_RANGE }) {
+                wake()
+            }
+            return
+        }
         if (anvilUntil > 0) {
             anvil()
             return
         }
+        if (now < walkFrom) return
         val players = fightPlayers()
+        val enraged = enragedSwings > 0
+        if (!planted) {
+            for (player in players) if (gap(tekton, player.coords) == 0) hurt(player, roll(1, 3))
+        }
         val target = players.minByOrNull { gap(tekton, it.coords) } ?: return
-        tekton.facePlayer(target)
-        if (gap(tekton, target.coords) > 1) {
+        val inReach = players.filter { gap(tekton, it.coords) == 1 }
+        if (inReach.isEmpty()) {
+            if (planted && now >= nextSwing) {
+                // Nobody in reach when he looks: back to the anvil (wiki).
+                toAnvil()
+                return
+            }
+            if (planted) return
+            tekton.facePlayer(target)
             stepToward(tekton, target.coords)
             return
         }
-        tekton.resetMovement()
+        if (!planted) {
+            planted = true
+            tekton.resetMovement()
+            transform(
+                tekton,
+                if (enraged) cox_npcs.tekton_fighting_enraged else cox_npcs.tekton_fighting,
+            )
+            tekton.anim(if (enraged) cox_seqs.tekton_stance_enraged else cox_seqs.tekton_stance)
+            nextSwing = now + if (enraged) 2 else SWING_TICKS
+            return
+        }
+        tekton.facePlayer(target)
         if (now < nextSwing) return
-        val enraged = enragedSwings > 0
-        transform(
-            tekton,
-            if (enraged) cox_npcs.tekton_fighting_enraged else cox_npcs.tekton_fighting,
-        )
         nextSwing = now + SWING_TICKS
         val type = pick(listOf(MeleeAttackType.Stab, MeleeAttackType.Slash, MeleeAttackType.Crush))
-        strike(
-            tekton,
-            target,
+        val attack =
             NpcAttack(
                 NpcAttackStyle.Melee,
                 maxHit = scaledMaxHit(CoxScaling.Bases.tekton, if (enraged) 59 else 52),
                 meleeType = type,
-            ),
-        )
+            )
+        // He hits the side in front of him and the side to his right: everyone in reach here.
+        for ((index, player) in inReach.withIndex()) {
+            strike(tekton, player, attack, playAnim = index == 0)
+        }
         if (enraged && --enragedSwings == 0) restat(tekton, CoxScaling.Bases.tekton, tekton = true)
         if (++swings >= limit) {
             swings = 0
@@ -399,19 +466,17 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     }
 
     private fun toAnvil() {
+        planted = false
+        enragedSwings = 0
         tekton.anim(cox_seqs.tekton_to_anvil)
         transform(tekton, cox_npcs.tekton_hammering)
-        tekton.teleportTo(tile(pick3(ANVIL), tekton.size))
+        PathingEntityCommon.telejump(tekton, env.collision, tile(pick3(ANVIL), tekton.size))
         anvilUntil = now + pick(ANVIL_TICKS)
     }
 
-    private fun Npc.teleportTo(at: CoordGrid) {
-        org.rsmod.game.entity.util.PathingEntityCommon.telejump(this, env.collision, at)
-    }
-
     private fun anvil() {
-        val elapsed = anvilUntil - now
-        if (elapsed % SPARK_TICKS == 0) {
+        val left = anvilUntil - now
+        if (left % SPARK_TICKS == 0) {
             for (player in fightPlayers()) {
                 repeat(2) {
                     val at = player.coords.translate(roll(-1, 1), roll(-1, 1))
@@ -422,15 +487,20 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                             cox_spots.meteor,
                             delay = 0,
                             base = 60,
-                            perTile = 0,
+                            perTile = 5,
                             type = ToaProjAnims.lob,
                         )
-                    later(land) { if (player.coords == at) hurt(player, roll(10, 20)) }
+                    // A spark burns the 3x3 it lands on (wiki).
+                    later(land) {
+                        for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 1) {
+                            hurt(p, roll(10, 20))
+                        }
+                    }
                 }
             }
         }
-        if (elapsed % HEAL_TICKS == 0)
-            heal(tekton, (tekton.baseHitpointsLvl / 100).coerceAtLeast(1))
+        // 1% + 1 every 3 ticks, not on his last (TSPS's capture: 85 at 8,400).
+        if (left > 0 && left % HEAL_TICKS == 0) heal(tekton, tekton.baseHitpointsLvl / 100 + 1)
         if (now >= anvilUntil) {
             anvilUntil = -1
             enragedSwings = ENRAGED_SWINGS
@@ -441,19 +511,22 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             )
             transform(tekton, cox_npcs.tekton_walking_enraged)
             tekton.anim(cox_seqs.tekton_rise_enraged)
-            nextSwing = now + 2
+            walkFrom = now + RISE_TICKS
         }
     }
 
+    /** Wiki (Mod Ash): his stats recover 1 per 15 ticks. */
+    override fun restoreTicks(npc: Npc): Int = if (npc === tekton) 15 else 0
+
     override fun modifyHit(npc: Npc, hit: HitBuilder, source: Player?) {
         if (npc !== tekton) return
-        if (!started) {
+        if (!woken) {
             hit.damage = 0
             return
         }
         when (hit.type) {
-            org.rsmod.game.hit.HitType.Ranged -> hit.damage = 0
-            org.rsmod.game.hit.HitType.Magic -> hit.damage /= 5
+            HitType.Ranged -> hit.damage = 0
+            HitType.Magic -> hit.damage /= 5
             else -> Unit
         }
     }
@@ -473,6 +546,9 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         const val SWING_TICKS = 3
         const val SPARK_TICKS = 4
         const val HEAL_TICKS = 3
+        const val PULSE = 4
+        const val WAKE_RANGE = 4
+        const val RISE_TICKS = 2
         val ANVIL_TICKS = listOf(12, 15, 18, 21)
         val ENRAGED_BASE = CoxBase(300, 390, 390, 280, 1, 280, magicDefends = true)
         val ANVIL =
@@ -488,23 +564,29 @@ class CoxTekton(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 // -------------------------------------------------------------------------------------------------
 
 /**
- * Muttadiles (Wiki, TSPS's captures): the small one fights first (bite, spit 28 at the base scale)
- * while the large one waits submerged, firing magic every 6 ticks. When the small one dies the
- * large one crawls out and fights (bite, spit, magic; 72 melee at the base scale). Below half
- * health either eats from the meat tree (3 bites of 15% of its hitpoints) up to three times, unless
- * the raiders have cut the tree down. Each drops 1-3 stinkhorn mushrooms.
+ * Muttadiles (Wiki, TSPS's captures). The small one bites up close (28 at the base scale) and spits
+ * at range (30); the large one waits submerged, its erratic magic (23) picking each raider it sees
+ * 1 time in 3 every 6 ticks. When the small one dies the large one crawls out: up close it bites
+ * (48) or stomps everyone in reach for half again (72); at range it keeps one style (ranged 45,
+ * magic 23) for at least three attacks. Below half health either walks to the meat tree and eats 3
+ * bites of 15% (at most three meals, giving up after 25 ticks), unless the raiders have cut it
+ * down: it has 5 x the party's total Woodcutting (at least 100), a chop lands 20% at level 1 to 78%
+ * at 99 for level / 2 -7 to +3. Each drops 1-3 stinkhorn mushrooms.
  */
 class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     CoxRoomRuntime(env, raid, room) {
     private lateinit var small: Npc
     private lateinit var large: Npc
     private lateinit var tree: Npc
-    private var treeHp = TREE_HP
+    private var treeHp = 100
     private val meals = HashMap<Npc, Int>()
     private var eating: Npc? = null
     private var eatBites = 0
+    private var eatGiveUp = 0
     private var largeOut = false
     private var nextMagic = 0
+    private var largeStyle = NpcAttackStyle.Ranged
+    private var styleLeft = 0
     private val tendrils = ArrayList<LocInfo>()
 
     override fun build() {
@@ -520,14 +602,104 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     override fun onStart() {
         for (t in pick3(TENDRILS)) tendrils += placeLoc(t, cox_locs.mutt_tendrils)
-        val bite =
-            NpcAttack(
-                NpcAttackStyle.Melee,
-                anim = cox_seqs.mutt_bite,
-                maxHit = scaledMaxHit(CoxScaling.Bases.muttadile_small, 28),
-            )
-        monster(small, bite, range = 1, speed = 4)
+        val woodcutting = raid.active.sumOf { it.player.statBase(stats.woodcutting) }
+        treeHp = max(TREE_MIN, TREE_PER_LEVEL * woodcutting)
+        tree.baseHitpointsLvl = treeHp
+        tree.hitpoints = treeHp
+        monster(small, smallBite(), range = 7, speed = 4)
         nextMagic = now + MAGIC_TICKS
+    }
+
+    private fun smallBite() =
+        NpcAttack(
+            NpcAttackStyle.Melee,
+            anim = cox_seqs.mutt_bite,
+            maxHit = scaledMaxHit(CoxScaling.Bases.muttadile_small, 28),
+        )
+
+    override fun swing(monster: CoxMonster, target: Player) {
+        val npc = monster.npc
+        val up = gap(npc, target.coords) == 1
+        if (npc === small) {
+            if (up) {
+                strike(npc, target, smallBite())
+            } else {
+                spit(npc, target, scaledMaxHit(CoxScaling.Bases.muttadile_small, 30))
+            }
+            return
+        }
+        if (npc !== large) return
+        val base = CoxScaling.Bases.muttadile_large
+        if (up) {
+            if (chance(2)) {
+                // The stomp hits everyone in reach for half again its melee (wiki).
+                npc.anim(cox_seqs.mutt_stomp)
+                for (p in fightPlayers()) if (gap(npc, p.coords) <= 1) {
+                    strike(
+                        npc,
+                        p,
+                        NpcAttack(
+                            NpcAttackStyle.Melee,
+                            maxHit = scaledMaxHit(base, 72),
+                            meleeType = MeleeAttackType.Crush,
+                        ),
+                        playAnim = false,
+                    )
+                }
+            } else {
+                strike(
+                    npc,
+                    target,
+                    NpcAttack(
+                        NpcAttackStyle.Melee,
+                        anim = cox_seqs.mutt_bite,
+                        maxHit = scaledMaxHit(base, 48),
+                    ),
+                )
+            }
+            return
+        }
+        if (styleLeft <= 0) {
+            largeStyle = if (chance(2)) NpcAttackStyle.Ranged else NpcAttackStyle.Magic
+            styleLeft = 3
+        }
+        styleLeft--
+        if (largeStyle == NpcAttackStyle.Ranged) {
+            spit(npc, target, scaledMaxHit(base, 45))
+        } else {
+            magic(npc, target, scaledMaxHit(base, 23), anim = true)
+        }
+    }
+
+    private fun spit(npc: Npc, target: Player, max: Int) {
+        strike(
+            npc,
+            target,
+            NpcAttack(
+                NpcAttackStyle.Ranged,
+                anim = cox_seqs.mutt_ranged,
+                projectile = cox_spots.spit,
+                projanim = ToaProjAnims.lob,
+                maxHit = max,
+            ),
+            through = 33,
+        )
+    }
+
+    private fun magic(npc: Npc, target: Player, max: Int, anim: Boolean) {
+        strike(
+            npc,
+            target,
+            NpcAttack(
+                NpcAttackStyle.Magic,
+                anim = if (anim) cox_seqs.mutt_magic else null,
+                projectile = cox_spots.dragon_fire,
+                projanim = ToaProjAnims.orb,
+                maxHit = max,
+            ),
+            through = 33,
+            playAnim = anim,
+        )
     }
 
     override fun onTick() {
@@ -538,18 +710,11 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         driveMonsters()
         if (!largeOut && large.isSlotAssigned && now >= nextMagic) {
             nextMagic = now + MAGIC_TICKS
-            fightPlayers().randomOrNull()?.let { target ->
-                strike(
-                    large,
-                    target,
-                    NpcAttack(
-                        NpcAttackStyle.Magic,
-                        projectile = cox_spots.dragon_fire,
-                        projanim = ToaProjAnims.orb,
-                        maxHit = scaledMaxHit(CoxScaling.Bases.muttadile_large, 25),
-                    ),
-                    playAnim = false,
-                )
+            // Erratic: each raider it sees has a 1 in 3 chance of being picked (wiki).
+            for (target in fightPlayers()) {
+                if (canSee(large, target.coords) && chance(3)) {
+                    magic(large, target, scaledMaxHit(CoxScaling.Bases.muttadile_large, 23), false)
+                }
             }
         }
         for (npc in listOf(small, large)) {
@@ -559,6 +724,7 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             if (treeHp > 0 && eaten < MEALS && npc.hitpoints * 2 < npc.baseHitpointsLvl) {
                 eating = npc
                 eatBites = 0
+                eatGiveUp = now + GIVE_UP_TICKS
                 meals[npc] = eaten + 1
                 monsters[npc]?.scripted = true
                 return
@@ -568,26 +734,34 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     private fun eat() {
         val npc = eating ?: return
-        if (!npc.isSlotAssigned || treeHp <= 0) {
-            monsters[npc]?.scripted = false
-            eating = null
+        if (!npc.isSlotAssigned || treeHp <= 0 || now >= eatGiveUp && eatBites == 0) {
+            stopEating(npc)
             return
         }
+        if (gap(npc, tree.coords) > 1 && eatBites == 0) {
+            stepToward(npc, tree.coords)
+            return
+        }
+        npc.resetMovement()
+        npc.faceNpc(tree)
         npc.anim(cox_seqs.mutt_bite)
         heal(npc, npc.baseHitpointsLvl * 15 / 100)
-        if (++eatBites >= BITES) {
-            monsters[npc]?.scripted = false
-            eating = null
-        }
+        if (++eatBites >= BITES) stopEating(npc)
+    }
+
+    private fun stopEating(npc: Npc) {
+        monsters[npc]?.scripted = false
+        eating = null
     }
 
     fun chop(player: Player) {
         if (treeHp <= 0) return
-        if (!chance(3)) {
-            player.mes("You fail to cut the meat tree.")
-            return
-        }
-        treeHp--
+        val level = player.statBase(stats.woodcutting).coerceIn(1, 99)
+        val odds = 20 + 58 * (level - 1) / 98
+        if (env.random.of(100) >= odds) return
+        val damage = max(1, level / 2 + roll(-7, 3))
+        treeHp = (treeHp - damage).coerceAtLeast(0)
+        tree.hitpoints = treeHp.coerceAtLeast(1)
         player.mes("You hack away some of the meat.")
         env.raids.addPoints(raid, player, TREE_POINTS)
         if (treeHp <= 0) {
@@ -615,15 +789,18 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         later(EMERGE_TICKS) {
             largeOut = true
             transform(large, cox_npcs.mutt_large)
-            val attack =
+            val bite =
                 NpcAttack(
                     NpcAttackStyle.Melee,
                     anim = cox_seqs.mutt_bite,
-                    maxHit = scaledMaxHit(CoxScaling.Bases.muttadile_large, 72),
+                    maxHit = scaledMaxHit(CoxScaling.Bases.muttadile_large, 48),
                 )
-            monster(large, attack, range = 1, speed = 4)
+            monster(large, bite, range = 7, speed = 4)
         }
     }
+
+    /** Wiki (Mod Ash): 1 per 15 ticks. */
+    override fun restoreTicks(npc: Npc): Int = if (npc === small || npc === large) 15 else 0
 
     override fun modifyHit(npc: Npc, hit: HitBuilder, source: Player?) {
         if (npc === large && !largeOut) hit.damage = 0
@@ -631,26 +808,30 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     }
 
     companion object {
-        const val TREE_HP = 10
-        const val TREE_POINTS = 50
+        const val TREE_MIN = 100
+        const val TREE_PER_LEVEL = 5
+        const val TREE_POINTS = 2
         const val MEALS = 3
         const val BITES = 3
+        const val GIVE_UP_TICKS = 25
         const val MAGIC_TICKS = 6
         const val EMERGE_TICKS = 5
         val TREE =
             listOf(CoordGrid(3269, 5320, 0), CoordGrid(3301, 5320, 0), CoordGrid(3350, 5317, 0))
+
+        /** TSPS's captured tiles (the north and east versions; the west one unchecked there). */
         val TENDRILS =
             listOf(
-                listOf(CoordGrid(3279, 5314, 0), CoordGrid(3280, 5314, 0)),
-                listOf(CoordGrid(3311, 5314, 0), CoordGrid(3312, 5314, 0)),
+                listOf(CoordGrid(3279, 5313, 0), CoordGrid(3280, 5313, 0)),
+                listOf(CoordGrid(3311, 5313, 0), CoordGrid(3312, 5313, 0)),
                 listOf(CoordGrid(3343, 5313, 0), CoordGrid(3344, 5313, 0)),
             )
         val CRYSTAL =
             listOf(CoordGrid(3270, 5328, 0), CoordGrid(3308, 5335, 0), CoordGrid(3352, 5327, 0))
         val LARGE =
-            listOf(CoordGrid(3282, 5332, 0), CoordGrid(3314, 5330, 0), CoordGrid(3336, 5330, 0))
+            listOf(CoordGrid(3282, 5332, 0), CoordGrid(3314, 5330, 0), CoordGrid(3337, 5330, 0))
         val SMALL =
-            listOf(CoordGrid(3276, 5328, 0), CoordGrid(3307, 5325, 0), CoordGrid(3344, 5323, 0))
+            listOf(CoordGrid(3279, 5317, 0), CoordGrid(3311, 5317, 0), CoordGrid(3343, 5318, 0))
     }
 }
 
@@ -659,21 +840,30 @@ class CoxMuttadiles(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
 /**
  * Vanguards (Wiki, TSPS's captures): three, one for each style, rising 5 ticks after the party
- * walks in; each attacks every 4 ticks (18 melee, 22 ranged, 22 magic at the base scale). If one
- * falls 40% below another (33.3% once one is dead) all still standing go back into their shells and
- * heal to full. Every 20-36 ticks they shuffle places. All three must die.
+ * walks in; each attacks every 4 ticks, three at a time: the melee one hits its target three times
+ * (18 each at the base scale), the ranged and magic ones (22) fire at their target and two tiles
+ * near it. Protection prayers let a third through. Their balance is checked every 2 ticks: past 40%
+ * between any two (33.3% in parties of five or more) they fall into their shells at once, heal to
+ * full 4 ticks in and stand up 9-13 ticks later, each a spot round from its own (all one way);
+ * otherwise they shuffle the same way, without healing, every 20-36 ticks. In their shells they
+ * can't be hurt (a fatal hit leaves 1) and their drained stats come back. All three must die.
  */
 class CoxVanguards(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     CoxRoomRuntime(env, raid, room) {
     private val guards = ArrayList<Npc>()
+    private val roles = HashMap<Npc, Int>()
     private var nextShuffle = 0
-    private var dead = 0
+    private var shelled = false
+    private var healAt = -1
+    private var standAt = -1
+    private var spin = 1
     private val forms =
         listOf(cox_npcs.vanguard_melee, cox_npcs.vanguard_ranged, cox_npcs.vanguard_magic)
 
     override fun build() {
         for (t in pick3(SPOTS)) guards +=
             spawn(cox_npcs.vanguard_dormant, t, CoxScaling.Bases.vanguard)
+        guards.forEachIndexed { i, npc -> roles[npc] = i }
         blockExit(listOf(pick3(CRYSTAL)))
     }
 
@@ -684,86 +874,185 @@ class CoxVanguards(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     override fun onStart() {
         guards.forEach { it.anim(cox_seqs.vanguard_spawn) }
         later(RISE_TICKS) {
-            guards.forEachIndexed { i, npc ->
-                transform(npc, forms[i])
-                val attack =
-                    when (i) {
-                        0 ->
-                            NpcAttack(
-                                NpcAttackStyle.Melee,
-                                anim = cox_seqs.vanguard_melee,
-                                maxHit = scaledMaxHit(CoxScaling.Bases.vanguard, 18),
-                            )
-                        1 ->
-                            NpcAttack(
-                                NpcAttackStyle.Ranged,
-                                anim = cox_seqs.vanguard_ranged,
-                                projectile = cox_spots.vanguard_range,
-                                projanim = ToaProjAnims.lob,
-                                impactSpot = cox_spots.rock_splash,
-                                maxHit = scaledMaxHit(CoxScaling.Bases.vanguard, 22),
-                            )
-                        else ->
-                            NpcAttack(
-                                NpcAttackStyle.Magic,
-                                anim = cox_seqs.vanguard_magic,
-                                projectile = cox_spots.vanguard_magic,
-                                projanim = ToaProjAnims.lob,
-                                impactSpot = cox_spots.meteor,
-                                maxHit = scaledMaxHit(CoxScaling.Bases.vanguard, 22),
-                            )
-                    }
-                monster(npc, attack, range = if (i == 0) 1 else 10, speed = 4).stationary = i != 0
-            }
+            standUp(firstAttack = FIRST_ATTACK)
             nextShuffle = now + roll(20, 36)
+        }
+    }
+
+    private fun standUp(firstAttack: Int) {
+        shelled = false
+        for (npc in guards) {
+            val role = roles.getValue(npc)
+            transform(npc, forms[role])
+            npc.anim(
+                when (role) {
+                    0 -> cox_seqs.vanguard_rise_melee
+                    1 -> cox_seqs.vanguard_rise_ranged
+                    else -> cox_seqs.vanguard_rise_magic
+                }
+            )
+            val max = scaledMaxHit(CoxScaling.Bases.vanguard, if (role == 0) 18 else 22)
+            val style =
+                when (role) {
+                    0 -> NpcAttackStyle.Melee
+                    1 -> NpcAttackStyle.Ranged
+                    else -> NpcAttackStyle.Magic
+                }
+            val monster =
+                monster(
+                    npc,
+                    NpcAttack(style, maxHit = max),
+                    range = if (role == 0) 1 else 10,
+                    speed = 4,
+                    through = THROUGH,
+                    delay = firstAttack,
+                )
+            monster.stationary = role != 0
+        }
+    }
+
+    override fun swing(monster: CoxMonster, target: Player) {
+        val npc = monster.npc
+        val role = roles[npc] ?: return
+        val max = monster.attack.maxHit ?: 0
+        when (role) {
+            0 -> {
+                npc.anim(cox_seqs.vanguard_melee)
+                repeat(3) {
+                    strike(
+                        npc,
+                        target,
+                        NpcAttack(NpcAttackStyle.Melee, maxHit = max),
+                        through = THROUGH,
+                        playAnim = false,
+                    )
+                }
+            }
+            else -> {
+                val magic = role == 2
+                npc.anim(if (magic) cox_seqs.vanguard_magic else cox_seqs.vanguard_ranged)
+                val spot = if (magic) cox_spots.vanguard_magic else cox_spots.vanguard_range
+                val impact = if (magic) cox_spots.meteor else cox_spots.rock_splash
+                strike(
+                    npc,
+                    target,
+                    NpcAttack(
+                        if (magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged,
+                        projectile = spot,
+                        projanim = ToaProjAnims.lob,
+                        impactSpot = impact,
+                        maxHit = max,
+                    ),
+                    through = THROUGH,
+                    playAnim = false,
+                )
+                // Two more land on tiles near the target (wiki), on whoever stands there.
+                val style = if (magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged
+                repeat(2) {
+                    val at = target.coords.translate(roll(-2, 2), roll(-2, 2))
+                    val land =
+                        projectileBy(npc.coords, at, spot, 30, 40, 6, type = ToaProjAnims.lob)
+                    later(land) {
+                        graphicAt(impact, at)
+                        for (p in fightPlayers()) if (p.coords == at && p !== target) {
+                            val damage = roll(0, max)
+                            hurt(p, if (prays(p, style)) damage * THROUGH / 100 else damage)
+                        }
+                    }
+                }
+            }
         }
     }
 
     override fun onTick() {
+        if (shelled) {
+            tickShells()
+            return
+        }
         driveMonsters()
         val alive = guards.filter { it.isSlotAssigned && it.hitpoints > 0 }
-        if (alive.size >= 2) {
+        if (alive.size >= 2 && now % BALANCE_TICKS == 0) {
             val shares = alive.map { it.hitpoints * 100 / it.baseHitpointsLvl.coerceAtLeast(1) }
-            val limit = if (dead == 0) 40 else 33
-            if (shares.max() - shares.min() >= limit) {
-                for (npc in alive) {
-                    npc.anim(cox_seqs.vanguard_heal)
-                    heal(npc, npc.baseHitpointsLvl)
+            val limit = if (raid.scaling.size >= 5) 33 else 40
+            if (shares.max() - shares.min() > limit) {
+                intoShells(heal = true)
+                return
+            }
+        }
+        if (nextShuffle in 1..now && alive.size >= 2) intoShells(heal = false)
+    }
+
+    private fun intoShells(heal: Boolean) {
+        shelled = true
+        spin = if (chance(2)) 1 else -1
+        for (npc in guards) {
+            monsters.remove(npc)
+            npc.resetMovement()
+            npc.anim(
+                when (roles[npc]) {
+                    0 -> cox_seqs.vanguard_fall_melee
+                    1 -> cox_seqs.vanguard_fall_ranged
+                    else -> cox_seqs.vanguard_fall_magic
                 }
-                for (p in roomPlayers()) p.mes(
-                    "The vanguards retreat into their shells to recover."
-                )
+            )
+            transform(npc, cox_npcs.vanguard_walking)
+            // Retreating into their shells restores their drained stats (wiki).
+            restat(npc, CoxScaling.Bases.vanguard)
+        }
+        healAt = if (heal) now + HEAL_TICKS else -1
+        standAt = now + roll(9, 13)
+    }
+
+    private fun tickShells() {
+        if (healAt in 1..now) {
+            healAt = -1
+            for (npc in guards) {
+                npc.anim(cox_seqs.vanguard_heal)
+                heal(npc, npc.baseHitpointsLvl)
             }
         }
-        if (nextShuffle in 1..now && alive.size >= 2) {
-            nextShuffle = now + roll(20, 36)
-            val spots = shuffled(alive.map { it.coords })
-            alive.forEachIndexed { i, npc ->
-                org.rsmod.game.entity.util.PathingEntityCommon.telejump(
-                    npc,
-                    env.collision,
-                    spots[i],
-                )
-                graphicAt(cox_spots.swirl_high, spots[i])
-            }
+        if (now < standAt) return
+        // Each takes the spot along from its own, all the same way round.
+        val spots = guards.map { it.coords }
+        val count = guards.size
+        guards.forEachIndexed { i, npc ->
+            val to = spots[Math.floorMod(i + spin, count)]
+            PathingEntityCommon.telejump(npc, env.collision, to)
         }
+        standUp(firstAttack = FIRST_ATTACK)
+        nextShuffle = now + roll(20, 36)
+    }
+
+    override fun landing(npc: Npc, hit: org.rsmod.game.hit.Hit, damage: Int): Int {
+        if (npc in guards && shelled) return 0
+        return damage
     }
 
     override fun hitpointsGone(npc: Npc) {
         if (npc !in guards) return
+        if (shelled) {
+            npc.hitpoints = 1
+            return
+        }
         guards -= npc
-        dead++
+        roles.remove(npc)
         despawn(npc)
         if (guards.isEmpty()) complete()
     }
 
     override fun modifyHit(npc: Npc, hit: HitBuilder, source: Player?) {
-        if (npc in guards && npc.visType.id == env.npcTypes[cox_npcs.vanguard_dormant].id)
+        if (npc !in guards) return
+        if (shelled || npc.visType.id == env.npcTypes[cox_npcs.vanguard_dormant].id) {
             hit.damage = 0
+        }
     }
 
     companion object {
         const val RISE_TICKS = 5
+        const val FIRST_ATTACK = 5
+        const val BALANCE_TICKS = 2
+        const val HEAL_TICKS = 4
+        const val THROUGH = 33
         val SPOTS =
             listOf(
                 listOf(
@@ -778,8 +1067,10 @@ class CoxVanguards(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 ),
                 listOf(CoordGrid(3347, 5325, 0), CoordGrid(3341, 5334, 0), CoordGrid(3337, 5325, 0)),
             )
+
+        /** TSPS's captured exit crystal tiles. */
         val CRYSTAL =
-            listOf(CoordGrid(3268, 5327, 0), CoordGrid(3311, 5339, 0), CoordGrid(3350, 5328, 0))
+            listOf(CoordGrid(3267, 5327, 0), CoordGrid(3311, 5339, 0), CoordGrid(3350, 5328, 0))
     }
 }
 
@@ -787,25 +1078,52 @@ class CoxVanguards(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 // -------------------------------------------------------------------------------------------------
 
 /**
- * Vasa Nistirio (Wiki, TSPS's captures): woken, he lights a crystal and walks to it, throwing a
- * boulder at each raider every 3 ticks (ranged, 18 at the base scale). At the crystal he siphons it
- * for 66-67 ticks, healing 1% of his hitpoints every 2 ticks and taking no damage, unless the
- * raiders smash the glowing crystal first. Between crystals a special: everyone beside him is
- * stunned and "Vasa Nistirio has blocked your use of prayers." for 8 ticks, then an explosion round
- * him. Drops 5 endarkened juice.
+ * Vasa Nistirio (Wiki, TSPS's captures). He wakes on a 4-tick pulse once a raider is within 7 tiles
+ * of him, raises the fire at the way in and opens with his special:
+ * - 3 ticks in, the party is teleported, half (always one) beside him, stunned and their prayers
+ *   blocked for 13 ticks, the rest out by the walls; 12 ticks in, the blast deals the total of
+ *   those beside him's hitpoints less 5 each, shared by everyone within 4 tiles (those thrown to
+ *   the walls take nothing with Protect from Magic). He can't be hurt while preparing it.
+ * - Then he lights a crystal and walks to it, throwing a boulder at each raider every 3 ticks (a
+ *   3x3, 18 at the base scale, a third through Protect from Missiles) and stomping anyone under him
+ *   (up to 8 a tick, unless they pray melee).
+ * - At the crystal he siphons, taking no damage: 1% and Defence 10% + 1 every 2 ticks. A 66-67 tick
+ *   timer runs only while he siphons; when it runs out he takes back all he siphoned in one heal,
+ *   goes back to the centre and casts his special again. A crystal felled first loses the healing.
+ * - The crystals are immune to Ranged, take a third from Magic and only the one he siphons can be
+ *   hurt. Drops 5 endarkened juice.
  */
 class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     CoxRoomRuntime(env, raid, room) {
+    private enum class State {
+        Asleep,
+        Special,
+        Aiming,
+        Walking,
+        Siphoning,
+        Returning,
+    }
+
     private lateinit var vasa: Npc
+    private var home = CoordGrid(0, 0, 0)
+    private var state = State.Asleep
     private var crystal: Npc? = null
-    private var siphonUntil = -1
-    private var nextBoulder = 0
-    private var nextSpecial = 0
-    private var crystalIndex = 0
+    private var current = -1
+    private var timer = 0
+    private var siphoned = 0
+    private var siphonTicks = 0
+    private var boulderTicks = 0
+    private var waited = 0
+    private var homeWait = 0
+    private var specialNext = false
+    private var near = emptyList<Player>()
+    private var far = emptyList<Player>()
+    private var blast = 0
     private var fire: LocInfo? = null
 
     override fun build() {
         vasa = spawn(cox_npcs.vasa_dormant, pick3(CENTRE), CoxScaling.Bases.vasa)
+        home = vasa.coords
         blockExit(pick3(EXITS), cox_locs.crystal_purple_small)
     }
 
@@ -813,111 +1131,257 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         if (raid.started && !started) start()
     }
 
-    override fun onStart() {
-        fire = placeLoc(pick3(FIRE), cox_locs.vasa_fire)
-        vasa.anim(cox_seqs.vasa_spawn)
-        transform(vasa, cox_npcs.vasa_walking)
-        nextBoulder = now + 4
-        nextSpecial = now + 30
-        crystalIndex = roll(0, 3)
-        later(6) { siphon() }
-    }
-
-    private fun siphon() {
-        if (completed || !vasa.isSlotAssigned) return
-        val at = pick3(CRYSTALS)[crystalIndex % 4]
-        crystalIndex++
-        crystal = spawn(cox_npcs.vasa_crystal, at, CoxScaling.Bases.glowing_crystal, crystal = true)
-        transform(vasa, cox_npcs.vasa_healing)
-        vasa.anim(cox_seqs.vasa_heal_spawn)
-        siphonUntil = now + roll(66, 67)
-    }
+    private fun centre(): CoordGrid = vasa.coords.translate(2, 2)
 
     override fun onTick() {
-        if (!vasa.isSlotAssigned) return
-        if (siphonUntil > 0) {
-            if ((siphonUntil - now) % 2 == 0)
-                heal(vasa, (vasa.baseHitpointsLvl / 100).coerceAtLeast(1))
-            if (now >= siphonUntil) endSiphon()
+        if (!vasa.isSlotAssigned || vasa.hitpoints <= 0) return
+        if (state == State.Asleep) {
+            if (now % PULSE == 0 && fightPlayers().any { chebyshev(it.coords, centre()) <= 7 }) {
+                wake()
+            }
             return
         }
-        if (now >= nextBoulder) {
-            nextBoulder = now + BOULDER_TICKS
-            for (target in fightPlayers()) {
-                strike(
-                    vasa,
-                    target,
-                    NpcAttack(
-                        NpcAttackStyle.Ranged,
-                        projectile = cox_spots.vasa_range_travel,
-                        projanim = ToaProjAnims.lob,
-                        impactSpot = cox_spots.vasa_range_impact,
-                        maxHit = scaledMaxHit(CoxScaling.Bases.vasa, 18),
-                    ),
-                    playAnim = false,
-                )
+        for (player in fightPlayers()) {
+            if (gap(vasa, player.coords) == 0 && !prays(player, NpcAttackStyle.Melee)) {
+                hurt(player, roll(1, STOMP_MAX))
             }
         }
-        if (now >= nextSpecial) {
-            nextSpecial = now + SPECIAL_TICKS
+        when (state) {
+            State.Aiming -> {
+                boulders()
+                if (now % PULSE == 0) chooseCrystal()
+            }
+            State.Walking -> walking()
+            State.Siphoning -> siphon()
+            State.Returning -> returning()
+            else -> Unit
+        }
+    }
+
+    private fun wake() {
+        state = State.Special
+        vasa.anim(cox_seqs.vasa_spawn)
+        later(WAKE_FIRE) { fire = placeLoc(pick3(FIRE), cox_locs.vasa_fire) }
+        later(WAKE_SPECIAL) {
+            transform(vasa, cox_npcs.vasa_walking)
             special()
         }
     }
 
     private fun special() {
+        if (!vasa.isSlotAssigned) return
+        state = State.Special
         vasa.anim(cox_seqs.vasa_stun_spawn)
-        for (player in fightPlayers()) {
-            if (gap(vasa, player.coords) <= 2) {
-                graphicAt(cox_spots.stunned, player.coords)
-                player.delay = now + 3
-            }
-            player.mes("Vasa Nistirio has blocked your use of prayers.")
-            org.rsmod.api.player.vars.VarPlayerIntMapSetter.set(
-                player,
-                varbits.protect_from_melee,
-                0,
-            )
-            org.rsmod.api.player.vars.VarPlayerIntMapSetter.set(
-                player,
-                varbits.protect_from_missiles,
-                0,
-            )
-            org.rsmod.api.player.vars.VarPlayerIntMapSetter.set(
-                player,
-                varbits.protect_from_magic,
-                0,
-            )
+        later(SPECIAL_TELEPORT) { teleport() }
+        later(SPECIAL_EXPLODE) { if (vasa.isSlotAssigned) vasa.anim(cox_seqs.vasa_attack) }
+        later(SPECIAL_BLAST) { explode() }
+        later(SPECIAL_AIM) {
+            if (!vasa.isSlotAssigned) return@later
+            state = State.Aiming
+            boulderTicks = 0
         }
-        later(8) {
-            if (completed) return@later
-            vasa.anim(cox_seqs.vasa_attack)
-            for (player in fightPlayers()) {
-                if (gap(vasa, player.coords) <= 3) hurt(player, roll(20, 40))
-            }
-        }
-        later(10) { siphon() }
     }
 
-    private fun endSiphon() {
-        siphonUntil = -1
+    private fun teleport() {
+        val raiders = shuffled(fightPlayers().filter { it.stat(stats.hitpoints) > 0 })
+        blast = 0
+        if (raiders.isEmpty()) {
+            near = emptyList()
+            far = emptyList()
+            return
+        }
+        val n = ArrayList<Player>()
+        val f = ArrayList<Player>()
+        n += raiders.first()
+        for (player in raiders.drop(1)) (if (f.size < n.size) f else n) += player
+        near = n
+        far = f
+        val middle = centre()
+        for (player in far) teleport(player, tileAround(middle, FAR_MIN, FAR_MAX))
+        for (player in near) {
+            teleport(player, tileAround(middle, NEAR, NEAR))
+            graphicAt(cox_spots.stunned, player.coords, height = 124)
+            player.delay = now + STUN_TICKS
+            blockPrayers(player, PRAYER_BLOCK, "Vasa Nistirio has blocked your use of prayers.")
+            player.mes("Vasa Nistirio has blocked your use of prayers.")
+            blast += max(0, minOf(99, player.stat(stats.hitpoints)) - 5)
+        }
+    }
+
+    private fun explode() {
+        if (!vasa.isSlotAssigned) return
+        val middle = centre()
+        val close = fightPlayers().filter { chebyshev(it.coords, middle) <= 4 }
+        if (close.isEmpty() || blast <= 0) return
+        val damage = minOf(99, blast / close.size)
+        for (player in close) {
+            if (player in far && prays(player, NpcAttackStyle.Magic)) continue
+            hurt(player, damage)
+        }
+    }
+
+    private fun tileAround(middle: CoordGrid, min: Int, max: Int): CoordGrid {
+        repeat(50) {
+            val at = middle.translate(roll(-max, max), roll(-max, max))
+            if (chebyshev(at, middle) >= min && walkable(at) && inRoom(at)) return at
+        }
+        return open(middle)
+    }
+
+    private fun chooseCrystal() {
+        val choices = (0 until 4).filter { it != current }
+        current = pick(choices)
+        val at = pick3(CRYSTALS)[current]
         crystal?.let { despawn(it) }
-        crystal = null
-        transform(vasa, cox_npcs.vasa_walking)
-        vasa.anim(cox_seqs.vasa_healed)
-        nextSpecial = now + roll(6, 10)
+        crystal = spawn(cox_npcs.vasa_crystal, at, CoxScaling.Bases.glowing_crystal, crystal = true)
+        if (timer <= 0) timer = roll(66, 67)
+        state = State.Walking
+        siphoned = 0
+    }
+
+    private fun walking() {
+        val target = crystal
+        if (target == null || !target.isSlotAssigned || target.hitpoints <= 0) {
+            goHome(special = false)
+            return
+        }
+        boulders()
+        if (gap(vasa, target.coords) > CRYSTAL_REACH) {
+            stepToward(vasa, target.coords)
+            return
+        }
+        vasa.resetMovement()
+        state = State.Siphoning
+        siphonTicks = 0
+        vasa.anim(cox_seqs.vasa_heal_spawn)
+        transform(vasa, cox_npcs.vasa_healing)
+    }
+
+    private fun siphon() {
+        val target = crystal
+        if (target == null || !target.isSlotAssigned || target.hitpoints <= 0) {
+            // A crystal felled first loses what he siphoned.
+            siphoned = 0
+            vasa.anim(cox_seqs.vasa_healed)
+            transform(vasa, cox_npcs.vasa_walking)
+            goHome(special = false)
+            return
+        }
+        if (++siphonTicks % 2 == 1) {
+            siphoned += max(1, vasa.baseHitpointsLvl / 100)
+            vasa.defenceLvl =
+                minOf(vasa.baseDefenceLvl, vasa.defenceLvl + vasa.baseDefenceLvl / 10 + 1)
+        }
+        if (--timer <= 0) {
+            vasa.anim(cox_seqs.vasa_healed)
+            transform(vasa, cox_npcs.vasa_walking)
+            heal(vasa, siphoned)
+            siphoned = 0
+            val gone = target
+            crystal = null
+            later(2) { despawn(gone) }
+            goHome(special = true)
+        }
+    }
+
+    private fun goHome(special: Boolean) {
+        state = State.Returning
+        specialNext = special
+        waited = 0
+        homeWait = 0
+    }
+
+    private fun returning() {
+        if (vasa.coords != home) {
+            boulders()
+            if (++waited < RETURN_LIMIT) {
+                stepToward(vasa, home.translate(2, 2), keepOff = false)
+                return
+            }
+            PathingEntityCommon.telejump(vasa, env.collision, home)
+            waited = 0
+        }
+        if (specialNext) {
+            specialNext = false
+            special()
+            return
+        }
+        if (++homeWait >= 3) {
+            homeWait = 0
+            chooseCrystal()
+        }
+    }
+
+    private fun boulders() {
+        if (boulderTicks++ % BOULDER_TICKS != 0) return
+        val middle = centre()
+        val max = scaledMaxHit(CoxScaling.Bases.vasa, BOULDER_BASE)
+        for (player in fightPlayers()) {
+            if (gap(vasa, player.coords) == 0 || chebyshev(player.coords, middle) > BOULDER_RANGE) {
+                continue
+            }
+            val at = player.coords
+            val land =
+                projectileBy(
+                    middle,
+                    at,
+                    cox_spots.vasa_range_travel,
+                    0,
+                    60,
+                    0,
+                    type = ToaProjAnims.lob,
+                )
+            later(land) {
+                if (!vasa.isSlotAssigned) return@later
+                graphicAt(cox_spots.vasa_range_impact, at)
+                for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 1) {
+                    val damage = roll(0, max)
+                    hurt(p, if (prays(p, NpcAttackStyle.Ranged)) damage / 3 else damage)
+                }
+            }
+        }
     }
 
     override fun monsterDied(npc: Npc) {
-        if (npc === crystal) endSiphon()
+        if (npc === crystal) crystal = null
     }
 
+    /** Wiki (Mod Ash): 1 per 10 ticks on him, 1 per 9 on the crystals. */
+    override fun restoreTicks(npc: Npc): Int =
+        when {
+            npc === vasa -> 10
+            npc === crystal -> 9
+            else -> 0
+        }
+
     override fun modifyHit(npc: Npc, hit: HitBuilder, source: Player?) {
-        if (npc === vasa && (!started || siphonUntil > 0)) hit.damage = 0
+        if (npc === vasa) {
+            if (state == State.Asleep || state == State.Special) {
+                hit.damage = 0
+                source?.mes(
+                    "Vasa Nistirio is preparing a powerful spell and can ignore your puny attack."
+                )
+            } else if (state == State.Siphoning) {
+                hit.damage = 0
+            }
+            return
+        }
+        if (npc === crystal) {
+            when {
+                state != State.Siphoning -> {
+                    hit.damage = 0
+                    source?.mes("The crystal is currently invulnerable to damage.")
+                }
+                hit.type == HitType.Ranged -> hit.damage = 0
+                hit.type == HitType.Magic -> hit.damage /= 3
+            }
+        }
     }
 
     override fun hitpointsGone(npc: Npc) {
         if (npc !== vasa || completed) return
         vasa.anim(cox_seqs.vasa_death)
+        clearPrayerBlocks()
         for (p in roomPlayers()) drop(cox_objs.endarkened_juice, p.coords, 5)
         crystal?.let { despawn(it) }
         later(3) { despawn(vasa) }
@@ -926,8 +1390,24 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     }
 
     companion object {
+        const val PULSE = 4
+        const val WAKE_FIRE = 4
+        const val WAKE_SPECIAL = 5
+        const val SPECIAL_TELEPORT = 3
+        const val SPECIAL_EXPLODE = 8
+        const val SPECIAL_BLAST = 12
+        const val SPECIAL_AIM = 13
+        const val PRAYER_BLOCK = 13
+        const val STUN_TICKS = 6
+        const val NEAR = 3
+        const val FAR_MIN = 10
+        const val FAR_MAX = 14
         const val BOULDER_TICKS = 3
-        const val SPECIAL_TICKS = 40
+        const val BOULDER_BASE = 18
+        const val BOULDER_RANGE = 10
+        const val STOMP_MAX = 8
+        const val CRYSTAL_REACH = 6
+        const val RETURN_LIMIT = 20
         val CRYSTALS =
             listOf(
                 listOf(
@@ -958,7 +1438,7 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         val FIRE =
             listOf(CoordGrid(3279, 5281, 0), CoordGrid(3311, 5281, 0), CoordGrid(3343, 5281, 0))
         val CENTRE =
-            listOf(CoordGrid(3278, 5293, 0), CoordGrid(3309, 5293, 0), CoordGrid(3341, 5294, 0))
+            listOf(CoordGrid(3278, 5293, 0), CoordGrid(3309, 5294, 0), CoordGrid(3341, 5294, 0))
     }
 }
 
@@ -966,30 +1446,42 @@ class CoxVasa(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 // -------------------------------------------------------------------------------------------------
 
 /**
- * Vespula (Wiki, TSPS's captures): she flies over the room (only magic, ranged and halberds reach
- * her), stinging the lux grubs; a drained grub dies and a vespine soldier hatches (healthy again 37
- * ticks later). Medivaemia blossoms (the roots in the room) heal a grub. The abyssal portal is what
- * must die: when it falls everything dies with it ("As the link to the Abyss disintegrates, the
- * abyssal creatures perish."). Hitting the portal enrages her; she stings raiders (14 at the base
- * scale) and lands below 20% health for 33 ticks. The portal fires at raiders every 2 ticks.
+ * Vespula (Wiki, TSPS's captures). She flies over the room (only magic, ranged and halberds reach
+ * her) stinging the lux grubs: a stung grub (125 hitpoints) drops to 71 and loses one a tick, a
+ * medivaemia blossom gives it back 30, and at 0 a vespine soldier hatches (the grub is healthy
+ * again 37 ticks later). Soldiers heal her and the portal 17 every 5 ticks, land at 20% health and
+ * burst 33 ticks later (15-30 within 3 tiles). She isn't aggressive: hit, she answers with ranged
+ * (14 at the base scale, poisoning 1 in 4). Hitting the portal enrages her: she closes the tendrils
+ * and stings anyone in reach for 5-20 every 3 ticks, stomping anyone under her (2-8). From 20%
+ * health she may land each time she's hit, and does at 1 hitpoint, for 33 ticks. While under attack
+ * the portal drains 3 Prayer (3 hitpoints with none) from everyone within 8 tiles of it every 2
+ * ticks. When it falls everything dies with it ("As the link to the Abyss disintegrates, the
+ * abyssal creatures perish.") and it leaves its potions.
  */
 class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     CoxRoomRuntime(env, raid, room) {
+    private class Grub(var hp: Int, var stung: Boolean = false, var regrowAt: Int = -1)
+
     private lateinit var vespula: Npc
     private lateinit var portal: Npc
-    private val grubs = LinkedHashMap<Npc, Int>()
+    private val grubs = LinkedHashMap<Npc, Grub>()
     private var nextSting = 0
-    private var nextPortal = 0
     private var landedUntil = -1
-    private var enraged = false
+    private var portalHitAt = Int.MIN_VALUE / 2
+    private var provokedAt = Int.MIN_VALUE / 2
+    private var tendrilsShut = false
     private val tendrils = ArrayList<LocInfo>()
-    private val soldiers = HashSet<Npc>()
+    private val soldiers = LinkedHashMap<Npc, Int>()
+    private val landedSoldiers = HashMap<Npc, Int>()
+
+    private val enraged: Boolean
+        get() = now - portalHitAt < ENRAGED_TICKS
 
     override fun build() {
         portal = spawn(cox_npcs.vespula_portal, pick3(PORTAL), CoxScaling.Bases.abyssal_portal)
         vespula = spawn(cox_npcs.vespula_flying, pick3(VESPULA), CoxScaling.Bases.vespula)
         for (t in pick3(GRUBS)) grubs[spawn(cox_npcs.grub_healthy, t, hitpoints = GRUB_HP)] =
-            GRUB_HP
+            Grub(GRUB_HP)
         blockExit(pick3(BOILS), cox_locs.vespula_boil)
     }
 
@@ -998,115 +1490,199 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     }
 
     override fun onStart() {
-        for (t in pick3(TENDRILS)) tendrils += placeLoc(t, cox_locs.vespula_tendrils)
         nextSting = now + 4
-        nextPortal = now + 2
     }
 
     override fun onTick() {
         driveMonsters()
-        if (now >= nextPortal) {
-            nextPortal = now + PORTAL_TICKS
-            fightPlayers().randomOrNull()?.let { target ->
-                strike(
-                    portal,
-                    target,
-                    NpcAttack(
-                        NpcAttackStyle.Magic,
-                        projectile = cox_spots.portal_attack,
-                        projanim = ToaProjAnims.orb,
-                        maxHit = 8,
-                        alwaysHits = false,
-                    ),
-                    playAnim = false,
-                )
-            }
-        }
+        tickGrubs()
+        tickSoldiers()
+        if (enraged && now % PORTAL_TICKS == 0) drainPrayer()
         if (landedUntil in 1..now) {
             landedUntil = -1
+            heal(vespula, vespula.baseHitpointsLvl / 10)
             transform(vespula, if (enraged) cox_npcs.vespula_enraged else cox_npcs.vespula_flying)
         }
-        if (now < nextSting || !vespula.isSlotAssigned) return
-        nextSting = now + if (enraged) 3 else 5
-        val target = if (enraged || chance(2)) fightPlayers().randomOrNull() else null
-        if (target != null) {
-            vespula.facePlayer(target)
-            strike(
-                vespula,
-                target,
-                NpcAttack(
-                    NpcAttackStyle.Melee,
-                    anim = cox_seqs.vespula_sting,
-                    maxHit = scaledMaxHit(CoxScaling.Bases.vespula, 14),
-                ),
-            )
+        if (enraged && landedUntil < 0) {
+            for (p in fightPlayers()) if (gap(vespula, p.coords) == 0) hurt(p, roll(2, 8))
+        }
+        if (now < nextSting || !vespula.isSlotAssigned || landedUntil > 0) return
+        if (enraged) {
+            nextSting = now + ENRAGED_STING
+            val target = fightPlayers().filter { gap(vespula, it.coords) <= 1 }.randomOrNull()
+            if (target != null) {
+                vespula.facePlayer(target)
+                vespula.anim(cox_seqs.vespula_sting)
+                val at = target.coords
+                later(1) { for (p in fightPlayers()) if (p.coords == at) hurt(p, roll(5, 20)) }
+            }
             return
         }
-        val grub =
-            grubs.entries.filter { it.key.isSlotAssigned && it.value > 0 }.randomOrNull() ?: return
+        nextSting = now + STING_TICKS
+        if (now - provokedAt < ENRAGED_TICKS) {
+            val target = fightPlayers().randomOrNull()
+            if (target != null) {
+                vespula.facePlayer(target)
+                strike(
+                    vespula,
+                    target,
+                    NpcAttack(
+                        NpcAttackStyle.Ranged,
+                        anim = cox_seqs.vespula_sting,
+                        projectile = cox_spots.vespula_poison,
+                        projanim = ToaProjAnims.orb,
+                        maxHit = scaledMaxHit(CoxScaling.Bases.vespula, 14),
+                    ),
+                    playAnim = true,
+                ) { victim, hit ->
+                    if (hit.damage > 0 && chance(4)) env.poison.poison(victim, 20)
+                }
+                return
+            }
+        }
+        val healthy =
+            grubs.entries.filter { it.key.isSlotAssigned && !it.value.stung && it.value.hp > 0 }
+        val grub = healthy.randomOrNull() ?: return
         vespula.faceNpc(grub.key)
         vespula.anim(cox_seqs.vespula_sting)
-        val left = grub.value - DRAIN
-        grubs[grub.key] = left
-        transform(
-            grub.key,
-            when {
-                left <= 0 -> cox_npcs.grub_dead
-                left * 3 < GRUB_HP -> cox_npcs.grub_infected
-                left * 3 < GRUB_HP * 2 -> cox_npcs.grub_sickly
-                else -> cox_npcs.grub_healthy
-            },
-        )
-        if (left <= 0) hatch(grub.key)
+        grub.value.stung = true
+        grub.value.hp = minOf(grub.value.hp, STUNG_HP)
+        transform(grub.key, cox_npcs.grub_sickly)
+    }
+
+    private fun <T> List<T>.randomOrNull(): T? = if (isEmpty()) null else pick(this)
+
+    private fun tickGrubs() {
+        for ((npc, grub) in grubs) {
+            if (!npc.isSlotAssigned) continue
+            if (grub.regrowAt in 1..now) {
+                grub.regrowAt = -1
+                grub.hp = GRUB_HP
+                grub.stung = false
+                transform(npc, cox_npcs.grub_healthy)
+                continue
+            }
+            if (!grub.stung || grub.hp <= 0) continue
+            grub.hp--
+            transform(
+                npc,
+                when {
+                    grub.hp <= 0 -> cox_npcs.grub_dead
+                    grub.hp * 3 < GRUB_HP -> cox_npcs.grub_infected
+                    else -> cox_npcs.grub_sickly
+                },
+            )
+            if (grub.hp <= 0) {
+                hatch(npc)
+                grub.regrowAt = now + REGROW_TICKS
+            }
+        }
     }
 
     private fun hatch(grub: Npc) {
         graphicAt(cox_spots.vespine_hatch, grub.coords)
-        // The hatched soldier is the flying form (TSPS's captures: npc 7538, attack 7454, death
-        // 7459); the walking form is the one that has landed.
         val soldier =
             spawnAt(cox_npcs.soldier_flying, grub.coords, CoxScaling.Bases.vespine_soldier)
         soldier.anim(cox_seqs.vespine_hatch)
-        soldiers += soldier
+        soldiers[soldier] = now + SOLDIER_HEAL_EVERY
+        val max = if (raid.scaling.challenge) SOLDIER_MAX_CM else SOLDIER_MAX
         monster(
             soldier,
-            NpcAttack(
-                NpcAttackStyle.Melee,
-                anim = cox_seqs.vespula_sting,
-                maxHit = scaledMaxHit(CoxScaling.Bases.vespine_soldier, 14),
-            ),
+            NpcAttack(NpcAttackStyle.Melee, anim = cox_seqs.vespula_sting, maxHit = max),
             range = 1,
             speed = 4,
         )
-        later(REGROW_TICKS) {
-            if (completed || !grub.isSlotAssigned) return@later
-            grubs[grub] = GRUB_HP
-            transform(grub, cox_npcs.grub_healthy)
+    }
+
+    private fun tickSoldiers() {
+        for ((soldier, healAt) in soldiers.toList()) {
+            if (!soldier.isSlotAssigned || soldier.hitpoints <= 0) {
+                soldiers.remove(soldier)
+                landedSoldiers.remove(soldier)
+                continue
+            }
+            if (now >= healAt) {
+                soldiers[soldier] = now + SOLDIER_HEAL_EVERY
+                soldier.spotanim(cox_spots.vespine_heal, height = 200)
+                heal(portal, SOLDIER_HEAL)
+                heal(vespula, SOLDIER_HEAL)
+            }
+            val explodeAt = landedSoldiers[soldier]
+            if (explodeAt == null && soldier.hitpoints * 5 <= soldier.baseHitpointsLvl) {
+                landedSoldiers[soldier] = now + SOLDIER_FUSE
+                transform(soldier, cox_npcs.soldier_walking)
+            } else if (explodeAt != null && now >= explodeAt) {
+                val at = soldier.coords
+                for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 3) hurt(p, roll(15, 30))
+                soldiers.remove(soldier)
+                landedSoldiers.remove(soldier)
+                despawn(soldier)
+            }
         }
     }
 
-    fun feed(player: Player, grub: Npc) {
-        val hp = grubs[grub] ?: return
-        if (hp <= 0) {
+    private fun drainPrayer() {
+        for (player in fightPlayers()) {
+            if (gap(portal, player.coords) > PORTAL_REACH) continue
+            val prayer = player.stat(stats.prayer)
+            if (prayer > 0) {
+                player.statSub(stats.prayer, minOf(prayer, PORTAL_DRAIN), 0)
+            } else {
+                hurt(player, PORTAL_DRAIN)
+            }
+        }
+    }
+
+    fun feed(player: Player, grubNpc: Npc) {
+        val grub = grubs[grubNpc] ?: return
+        if (grub.hp <= 0) {
             player.mes("This grub is beyond help.")
             return
         }
-        grubs[grub] = GRUB_HP
-        transform(grub, cox_npcs.grub_healthy)
+        grub.hp = minOf(GRUB_HP, grub.hp + BLOSSOM_HEAL)
+        if (grub.hp >= GRUB_HP) {
+            grub.stung = false
+            transform(grubNpc, cox_npcs.grub_healthy)
+        }
         player.mes("You feed the grub the blossom.")
     }
 
     override fun modifyHit(npc: Npc, hit: HitBuilder, source: Player?) {
-        if (npc === portal && !enraged) {
-            enraged = true
-            transform(vespula, cox_npcs.vespula_enraged)
-            for (t in tendrils) Unit
+        if (npc in grubs) {
+            hit.damage = 0
+            return
         }
-        val flying = (npc === vespula && landedUntil < 0) || npc in soldiers
-        if (flying && hit.type == org.rsmod.game.hit.HitType.Melee) {
+        if (npc === portal) {
+            portalAttacked()
+            return
+        }
+        val flying =
+            (npc === vespula && landedUntil < 0) || (npc in soldiers && npc !in landedSoldiers)
+        if (flying && hit.type == HitType.Melee) {
             if (source == null || !CoxCombat.wieldsHalberd(source)) hit.damage = 0
         }
-        if (npc in grubs) hit.damage = 0
+        if (npc === vespula) {
+            provokedAt = now
+            // From 20% health she may land each time she's hit (wiki).
+            if (landedUntil < 0 && vespula.hitpoints * 5 <= vespula.baseHitpointsLvl && chance(4)) {
+                land()
+            }
+        }
+    }
+
+    /** The portal was hit: Vespula is enraged and the tendrils close (TSPS's captures). */
+    fun portalAttacked() {
+        portalHitAt = now
+        if (!tendrilsShut) {
+            tendrilsShut = true
+            for (t in pick3(TENDRILS)) tendrils += placeLoc(t, cox_locs.vespula_tendrils)
+        }
+        if (landedUntil < 0) transform(vespula, cox_npcs.vespula_enraged)
+    }
+
+    private fun land() {
+        landedUntil = now + LANDED_TICKS
+        transform(vespula, cox_npcs.vespula_walking)
     }
 
     override fun hitpointsGone(npc: Npc) {
@@ -1115,15 +1691,16 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 for (p in roomPlayers()) p.mes(
                     "As the link to the Abyss disintegrates, the abyssal creatures perish."
                 )
+                val at = tile(pick3(POTION_TILE))
+                for (obj in POTIONS) drop(obj, at)
                 for (other in npcs.toList()) despawn(other)
                 tendrils.forEach(::removeLoc)
                 complete()
             }
             npc === vespula -> {
-                // She can't die before the portal; she lands to recover instead.
-                heal(vespula, vespula.baseHitpointsLvl / 5)
-                landedUntil = now + LANDED_TICKS
-                transform(vespula, cox_npcs.vespula_walking)
+                // She can't die before the portal: at 1 hitpoint she lands (wiki).
+                vespula.hitpoints = 1
+                if (landedUntil < 0) land()
             }
         }
     }
@@ -1131,11 +1708,31 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     override fun onIdle() {}
 
     companion object {
-        const val GRUB_HP = 100
-        const val DRAIN = 25
+        const val GRUB_HP = 125
+        const val STUNG_HP = 71
+        const val BLOSSOM_HEAL = 30
         const val PORTAL_TICKS = 2
+        const val PORTAL_REACH = 8
+        const val PORTAL_DRAIN = 3
         const val LANDED_TICKS = 33
         const val REGROW_TICKS = 37
+        const val ENRAGED_TICKS = 20
+        const val ENRAGED_STING = 3
+        const val STING_TICKS = 5
+        const val SOLDIER_HEAL = 17
+        const val SOLDIER_HEAL_EVERY = 5
+        const val SOLDIER_FUSE = 33
+        const val SOLDIER_MAX = 14
+        const val SOLDIER_MAX_CM = 20
+        val POTIONS =
+            listOf(
+                cox_objs.xerics_aid_strong,
+                cox_objs.xerics_aid_strong,
+                cox_objs.revitalisation_strong,
+                cox_objs.prayer_enhance_strong,
+                cox_objs.overload_strong,
+            )
+
         /** The grubs' south-west tiles (TSPS gives their middles; they are 3 tiles across). */
         val GRUBS =
             listOf(
@@ -1164,16 +1761,20 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 listOf(CoordGrid(3311, 5308, 0), CoordGrid(3312, 5308, 0)),
                 listOf(CoordGrid(3356, 5296, 0), CoordGrid(3356, 5295, 0)),
             )
+
+        /** A tile further in than first thought (TSPS's fit of three recordings). */
         val TENDRILS =
             listOf(
-                listOf(CoordGrid(3279, 5280, 0), CoordGrid(3280, 5280, 0)),
-                listOf(CoordGrid(3311, 5280, 0), CoordGrid(3312, 5280, 0)),
-                listOf(CoordGrid(3343, 5280, 0), CoordGrid(3344, 5280, 0)),
+                listOf(CoordGrid(3279, 5281, 0), CoordGrid(3280, 5281, 0)),
+                listOf(CoordGrid(3311, 5281, 0), CoordGrid(3312, 5281, 0)),
+                listOf(CoordGrid(3343, 5281, 0), CoordGrid(3344, 5281, 0)),
             )
         val PORTAL =
             listOf(CoordGrid(3281, 5300, 0), CoordGrid(3318, 5291, 0), CoordGrid(3339, 5300, 0))
         val VESPULA =
             listOf(CoordGrid(3279, 5288, 0), CoordGrid(3306, 5290, 0), CoordGrid(3339, 5288, 0))
+        val POTION_TILE =
+            listOf(CoordGrid(3281, 5293, 0), CoordGrid(3311, 5293, 0), CoordGrid(3341, 5293, 0))
     }
 }
 
@@ -1181,10 +1782,13 @@ class CoxVespula(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 // -------------------------------------------------------------------------------------------------
 
 /**
- * The Guardians (Wiki, TSPS's captures): two stand in the gap; only pickaxes hurt them, scaled by
- * the Mining level; base hitpoints 151 + the party's average Mining. They swing (20 at the base
- * scale) and stomp (15, a rock falling on the target's tile). Both down: they crumble and the gap
- * opens.
+ * The Guardians (Wiki, TSPS's captures): two stand in the gap; only pickaxes hurt them, the damage
+ * times (50 + Mining + the pickaxe's level, no higher than a dragon pickaxe's) / 150; hitpoints 151
+ * x (1 + team / 2) + the average Mining x team (+50% in Challenge Mode). They swing every 4 ticks
+ * (20 at the base scale) and stomp, 1 in 4 up close and always from further off: a rock falls on
+ * the 3x3 round the tile in front of the guardian towards its target. Stepping on the gap's far row
+ * gets you swept a tile back, hit by each (0-15) for 38 points from each. Both down: they crumble,
+ * each dropping 3-5 of each herb seed, and the gap opens.
  */
 class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     CoxRoomRuntime(env, raid, room) {
@@ -1193,16 +1797,8 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     override fun build() {
         val tiles = pick3(GUARDIANS)
-        val hp =
-            CoxScaling.scale(
-                    CoxScaling.Bases.guardian.copy(hitpoints = 151 + scaling.averageMining),
-                    scaling,
-                )
-                .hitpoints
-        guardians +=
-            spawn(cox_npcs.guardian_left, tiles[0], CoxScaling.Bases.guardian, hitpoints = hp)
-        guardians +=
-            spawn(cox_npcs.guardian_right, tiles[1], CoxScaling.Bases.guardian, hitpoints = hp)
+        guardians += spawn(cox_npcs.guardian_left, tiles[0], CoxScaling.Bases.guardian)
+        guardians += spawn(cox_npcs.guardian_right, tiles[1], CoxScaling.Bases.guardian)
         for (t in pick3(BLOCKED)) blockers += placeLoc(t, cox_locs.invisible_blocker)
     }
 
@@ -1210,16 +1806,18 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         if (raid.started && !started) start()
     }
 
+    /** Wiki: 151 x (1 + team / 2) + average Mining x team; +50% in Challenge Mode. */
+    private fun hitpoints(): Int {
+        val team = scaling.size.coerceAtLeast(1)
+        val hp = 151 * (1 + team / 2) + scaling.averageMining * team
+        return if (scaling.challenge) hp * 3 / 2 else hp
+    }
+
     override fun onStart() {
-        // Hitpoints are set once the raid's scaling (taken at the start) is known.
-        val hp =
-            CoxScaling.scale(
-                    CoxScaling.Bases.guardian.copy(hitpoints = 151 + scaling.averageMining),
-                    scaling,
-                )
-                .hitpoints
+        val hp = hitpoints()
         for (g in guardians) {
             CoxScaling.apply(g, CoxScaling.scale(CoxScaling.Bases.guardian, scaling))
+            spawnedHitpoints += hp - g.baseHitpointsLvl
             g.baseHitpointsLvl = hp
             g.hitpoints = hp
             monster(
@@ -1229,31 +1827,43 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                         anim = cox_seqs.guardian_attack,
                         maxHit = scaledMaxHit(CoxScaling.Bases.guardian, 20),
                     ),
-                    range = 1,
-                    speed = 5,
+                    range = 6,
+                    speed = 4,
                 )
                 .stationary = true
         }
     }
 
     override fun swing(monster: CoxMonster, target: Player) {
-        if (chance(4)) {
-            monster.npc.anim(cox_seqs.guardian_stomp)
-            val at = target.coords
+        val npc = monster.npc
+        if (gap(npc, target.coords) > 1 || chance(4)) {
+            npc.anim(cox_seqs.guardian_stomp)
+            // The tile in front of the guardian towards its target, or the target's own beside it.
+            val centreX = npc.coords.x + npc.size / 2
+            val centreZ = npc.coords.z + npc.size / 2
+            val at =
+                if (gap(npc, target.coords) <= 1) target.coords
+                else
+                    CoordGrid(
+                        centreX + Integer.signum(target.coords.x - centreX) * (npc.size / 2 + 1),
+                        centreZ + Integer.signum(target.coords.z - centreZ) * (npc.size / 2 + 1),
+                        npc.coords.level,
+                    )
             val land =
                 projectileBy(
-                    monster.npc.coords,
+                    at,
                     at,
                     cox_spots.rockfall,
-                    delay = 0,
-                    base = 30,
+                    delay = 15,
+                    base = 15,
                     perTile = 0,
+                    heights = 900 to 25,
                     type = ToaProjAnims.lob,
                 )
             later(land) {
                 graphicAt(cox_spots.rock_splash, at)
-                if (target.coords == at)
-                    hurt(target, roll(0, scaledMaxHit(CoxScaling.Bases.guardian, 15)))
+                val max = scaledMaxHit(CoxScaling.Bases.guardian, 20)
+                for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 1) hurt(p, roll(0, max))
             }
             return
         }
@@ -1262,6 +1872,24 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     override fun onTick() {
         driveMonsters()
+        if (guardians.isEmpty()) return
+        // The far row of the gap: whoever steps on it is swept back a tile (TSPS's captures).
+        val far = pick3(GUARDIANS).drop(2).map { tile(it) }
+        val past = pick3(BLOCKED).map { tile(it) }
+        for (player in fightPlayers()) {
+            val index = far.indexOf(player.coords)
+            if (index < 0) continue
+            val row = far[index]
+            val beyond = past[index]
+            val back = CoordGrid(2 * row.x - beyond.x, 2 * row.z - beyond.z, row.level)
+            for (g in guardians) g.anim(cox_seqs.guardian_sweep)
+            player.anim(cox_seqs.knocked_back)
+            knockback(player, back, cycles = 10)
+            for (g in guardians) {
+                hurt(player, roll(0, KNOCK_BACK_MAX))
+                env.raids.addPoints(raid, player, KNOCK_BACK_POINTS)
+            }
+        }
     }
 
     override fun modifyHit(npc: Npc, hit: HitBuilder, source: Player?) {
@@ -1270,23 +1898,34 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             hit.damage = 0
             return
         }
-        // Scaled by Mining (the Wiki's "Mining multiplier"): full at 99, a little over half at 1.
+        // Wiki: x (50 + Mining + pickaxe level, capped at a dragon pickaxe's 61) / 150.
         val mining = source.stat(stats.mining).coerceIn(1, 99)
-        hit.damage = hit.damage * (50 + mining / 2) / 100
+        val pickaxe = CoxCombat.pickaxeLevel(source).coerceIn(1, DRAGON_PICKAXE)
+        hit.damage = hit.damage * (50 + mining + pickaxe) / 150
     }
 
     override fun hitpointsGone(npc: Npc) {
         if (npc !in guardians) return
         guardians -= npc
         npc.anim(cox_seqs.guardian_crumble)
-        transform(
-            npc,
-            if (npc.type.id == env.npcTypes[cox_npcs.guardian_left].id) cox_npcs.guardian_left_dead
-            else cox_npcs.guardian_right_dead,
-        )
         monsters.remove(npc)
+        later(2) {
+            transform(
+                npc,
+                if (npc.type.id == env.npcTypes[cox_npcs.guardian_left].id)
+                    cox_npcs.guardian_left_dead
+                else cox_npcs.guardian_right_dead,
+            )
+            val at = open(npc.coords)
+            for (seed in listOf(cox_objs.buchu_seed, cox_objs.noxifer_seed, cox_objs.golpar_seed)) {
+                drop(seed, at, roll(3, 5))
+            }
+            for (p in roomPlayers()) p.mes(
+                "The Stone Guardian has crumbled and dropped seeds for all."
+            )
+        }
         if (guardians.isEmpty()) {
-            later(3) {
+            later(5) {
                 blockers.forEach(::removeLoc)
                 complete()
             }
@@ -1294,17 +1933,39 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     }
 
     companion object {
+        const val KNOCK_BACK_MAX = 15
+        const val KNOCK_BACK_POINTS = 38
+        const val DRAGON_PICKAXE = 61
+
+        /** The two guardians, then the gap's far row (TSPS's tiles). */
         val GUARDIANS =
             listOf(
-                listOf(CoordGrid(3276, 5265, 0), CoordGrid(3276, 5269, 0)),
-                listOf(CoordGrid(3312, 5271, 0), CoordGrid(3308, 5271, 0)),
-                listOf(CoordGrid(3344, 5268, 0), CoordGrid(3344, 5272, 0)),
+                listOf(
+                    CoordGrid(3276, 5265, 0),
+                    CoordGrid(3276, 5269, 0),
+                    CoordGrid(3276, 5267, 0),
+                    CoordGrid(3276, 5268, 0),
+                ),
+                listOf(
+                    CoordGrid(3312, 5271, 0),
+                    CoordGrid(3308, 5271, 0),
+                    CoordGrid(3310, 5271, 0),
+                    CoordGrid(3311, 5271, 0),
+                ),
+                listOf(
+                    CoordGrid(3344, 5268, 0),
+                    CoordGrid(3344, 5272, 0),
+                    CoordGrid(3344, 5271, 0),
+                    CoordGrid(3344, 5270, 0),
+                ),
             )
+
+        /** Past the far row, in the same order. */
         val BLOCKED =
             listOf(
                 listOf(CoordGrid(3275, 5267, 0), CoordGrid(3275, 5268, 0)),
-                listOf(CoordGrid(3310, 5273, 0), CoordGrid(3311, 5273, 0)),
-                listOf(CoordGrid(3346, 5271, 0), CoordGrid(3346, 5270, 0)),
+                listOf(CoordGrid(3310, 5270, 0), CoordGrid(3311, 5270, 0)),
+                listOf(CoordGrid(3343, 5271, 0), CoordGrid(3343, 5270, 0)),
             )
     }
 }
@@ -1313,9 +1974,11 @@ class CoxGuardians(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 // -------------------------------------------------------------------------------------------------
 
 /**
- * Lizardman shamans (Wiki, TSPS's captures): four, aggressive; they spit (ranged 24 at the base
- * scale), swipe (melee 24), spit acid that poisons, jump onto a raider's tile and summon spawn that
- * explode. All dead: the blockers by the way on burst.
+ * Lizardman shamans (Wiki, TSPS's captures): 2 at scale 1-4, 3 at 5-9, 4 at 10-14 and 5 from 15.
+ * They leave raiders alone until attacked or within 8 tiles. They spit (ranged 21 at the base
+ * scale), swipe up close (31), throw a poison blob (31-39 on the 3x3 it lands on, poisoning 1 in 4
+ * from 12), jump onto a raider (20-25 on the 3x3) and summon three spawn that chase for 6 ticks and
+ * burst on a 5x5 for 5-10 by distance. All dead: the blockers by the way on burst.
  */
 class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     CoxRoomRuntime(env, raid, room) {
@@ -1323,16 +1986,15 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     private val blockers = ArrayList<Npc>()
     private val tendrils = ArrayList<LocInfo>()
 
-    override fun build() {
-        for (t in pick3(SHAMANS)) {
-            val npc =
-                spawn(
-                    if (chance(2)) cox_npcs.shaman_a else cox_npcs.shaman_b,
-                    t,
-                    CoxScaling.Bases.shaman,
-                )
-            shamans += npc
+    private fun count(): Int =
+        when {
+            scaling.size >= 15 -> 5
+            scaling.size >= 10 -> 4
+            scaling.size >= 5 -> 3
+            else -> 2
         }
+
+    override fun build() {
         for (pair in pick3(BLOCKERS)) for (t in pair) blockers += spawn(cox_npcs.shaman_spawn, t)
     }
 
@@ -1342,8 +2004,16 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     override fun onStart() {
         for (t in pick3(TENDRILS)) tendrils += placeLoc(t, cox_locs.shaman_tendrils)
-        for (npc in shamans) {
-            CoxScaling.apply(npc, CoxScaling.scale(CoxScaling.Bases.shaman, scaling))
+        val tiles = pick3(SHAMANS)
+        repeat(count()) { i ->
+            val t = if (i < tiles.size) tiles[i] else tiles[i % tiles.size].translate(1, 1)
+            val npc =
+                spawn(
+                    if (chance(2)) cox_npcs.shaman_a else cox_npcs.shaman_b,
+                    t,
+                    CoxScaling.Bases.shaman,
+                )
+            shamans += npc
             monster(
                 npc,
                 NpcAttack(
@@ -1351,10 +2021,11 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     anim = cox_seqs.shaman_ranged,
                     projectile = cox_spots.spit,
                     projanim = ToaProjAnims.lob,
-                    maxHit = scaledMaxHit(CoxScaling.Bases.shaman, 24),
+                    maxHit = scaledMaxHit(CoxScaling.Bases.shaman, 21),
                 ),
                 range = 8,
                 speed = 4,
+                aggressive = false,
             )
         }
     }
@@ -1370,16 +2041,16 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                         npc.coords,
                         at,
                         cox_spots.acid,
-                        delay = 30,
-                        base = 120,
-                        perTile = 0,
+                        delay = 61,
+                        base = 90,
+                        perTile = 10,
                         type = ToaProjAnims.lob,
                     )
                 later(land) {
                     graphicAt(cox_spots.acid_splash, at)
-                    if (target.coords == at) {
-                        hurtPoison(target, roll(10, 20))
-                        env.poison.poison(target, POISON)
+                    for (p in fightPlayers()) if (chebyshev(p.coords, at) <= 1) {
+                        hurtPoison(p, roll(BLOB_MIN, BLOB_MAX))
+                        if (chance(4)) env.poison.poison(p, BLOB_POISON)
                     }
                 }
             }
@@ -1388,17 +2059,18 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                 val at = target.coords
                 later(JUMP_TICKS) {
                     if (!npc.isSlotAssigned) return@later
-                    org.rsmod.game.entity.util.PathingEntityCommon.telejump(
-                        npc,
-                        env.collision,
-                        open(at),
-                    )
+                    PathingEntityCommon.telejump(npc, env.collision, open(at))
                     npc.anim(cox_seqs.shaman_land)
-                    for (p in fightPlayers()) if (gap(npc, p.coords) <= 1) hurt(p, roll(15, 25))
+                    for (p in fightPlayers()) if (gap(npc, p.coords) <= 1) {
+                        hurt(p, roll(20, 25))
+                        // The jump shakes the camera of those it lands on (TSPS's captures).
+                        later(1) { Camera.camShake(p, 0, 10, 5, 0) }
+                        later(4) { Camera.camShake(p, 0, 0, 0, 0) }
+                    }
                 }
             }
             3 -> {
-                repeat(roll(1, 3)) {
+                repeat(SPAWNS) {
                     val at = open(target.coords.translate(roll(-2, 2), roll(-2, 2)))
                     val spawn = spawnAt(cox_npcs.shaman_spawn, at)
                     chase(spawn, target, SPAWN_TICKS)
@@ -1412,7 +2084,7 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                         NpcAttack(
                             NpcAttackStyle.Melee,
                             anim = cox_seqs.shaman_melee,
-                            maxHit = scaledMaxHit(CoxScaling.Bases.shaman, 24),
+                            maxHit = scaledMaxHit(CoxScaling.Bases.shaman, 31),
                         ),
                     )
                 } else {
@@ -1421,10 +2093,7 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         }
     }
 
-    /**
-     * A spawn runs at [target] a step a tick for [ticks] ticks, then stops, raises its hands
-     * ([SPAWN_FUSE] ticks) and bursts, hurting everyone within a tile of it.
-     */
+    /** A spawn chases [target] for [ticks] ticks, raises its hands and bursts on a 5x5. */
     private fun chase(spawn: Npc, target: Player, ticks: Int) {
         if (!spawn.isSlotAssigned) return
         if (ticks > 0) {
@@ -1440,12 +2109,24 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
         later(SPAWN_FUSE) {
             if (!spawn.isSlotAssigned) return@later
             graphicAt(cox_spots.spawn_explode, spawn.coords)
-            for (p in fightPlayers()) if (gap(spawn, p.coords) <= 1) hurt(p, roll(5, 15))
+            for (p in fightPlayers()) {
+                val distance = gap(spawn, p.coords)
+                if (distance <= 2) hurt(p, max(SPAWN_MIN, SPAWN_MAX - distance * 5 / 2))
+            }
             despawn(spawn)
         }
     }
 
     override fun onTick() {
+        // They take on anyone within 8 tiles (TSPS's captures).
+        for (npc in shamans) {
+            val monster = monsters[npc] ?: continue
+            if (
+                !monster.provoked && fightPlayers().any { gap(npc, it.coords) <= AGGRESSION_RANGE }
+            ) {
+                monster.provoked = true
+            }
+        }
         driveMonsters()
     }
 
@@ -1469,10 +2150,15 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 
     companion object {
         const val JUMP_TICKS = 3
-        /** How long a spawn chases before it stops to burst, and how long it then takes. */
         const val SPAWN_TICKS = 6
         const val SPAWN_FUSE = 2
-        const val POISON = 6
+        const val SPAWNS = 3
+        const val SPAWN_MIN = 5
+        const val SPAWN_MAX = 10
+        const val BLOB_MIN = 31
+        const val BLOB_MAX = 39
+        const val BLOB_POISON = 12
+        const val AGGRESSION_RANGE = 8
         val SHAMANS =
             listOf(
                 listOf(
@@ -1529,38 +2215,57 @@ class CoxShamans(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
 // -------------------------------------------------------------------------------------------------
 
 /**
- * Skeletal mystics (Wiki, TSPS's captures): three to six (by the party), casting fire (25 at the
- * base scale) or Vulnerability at range and switching to melee (25) when a raider prays against
- * magic up close. All dead: the way on opens.
+ * Skeletal mystics (Wiki, TSPS's captures): 3 at scale 1-2, then one more every 3 up to 12 at 27+.
+ * They leave raiders alone until attacked or within 6 tiles. At range (10) they cast fire (25 at
+ * the base scale) or, 7 times in 20, a damaging Vulnerability; one that can reach a raider praying
+ * against magic swings at them instead (25). All dead: the Mark of Power goes and the portals open
+ * between the room's start, middle and end.
  */
 class CoxMystics(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
     CoxRoomRuntime(env, raid, room) {
     private val mystics = ArrayList<Npc>()
+    private var mark: LocInfo? = null
+
+    override fun build() {
+        mark = placeLoc(pick3(MARK), cox_locs.mystic_mark)
+    }
 
     override fun onEntered(player: Player) {
         if (!raid.started || started) return
-        val count = (3 + raid.scaling.size / 2).coerceAtMost(6)
+        val count = minOf(MAX_MYSTICS, 3 + raid.scaling.size / 3)
         val types = listOf(cox_npcs.mystic_a, cox_npcs.mystic_b, cox_npcs.mystic_c)
-        for (t in pick3(SPAWNS).take(count)) {
+        val tiles = pick3(SPAWNS)
+        repeat(count) { i ->
+            val base = tiles[i % tiles.size]
+            val t = if (i < tiles.size) base else base.translate(i / tiles.size, -(i / tiles.size))
             val npc = spawn(pick(types), t, CoxScaling.Bases.mystic)
             mystics += npc
-            monster(
-                npc,
-                NpcAttack(
-                    NpcAttackStyle.Magic,
-                    anim = cox_seqs.mystic_cast,
-                    castSpot = cox_spots.mystic_red,
-                    projectile = cox_spots.fire_travel,
-                    projanim = ToaProjAnims.orb,
-                    impactSpot = cox_spots.fire_impact,
-                    maxHit = scaledMaxHit(CoxScaling.Bases.mystic, 25),
-                ),
-                range = 8,
-                speed = 4,
-            )
+            monster(npc, fire(), range = RANGE, speed = 4, aggressive = false)
         }
         start()
     }
+
+    private fun fire() =
+        NpcAttack(
+            NpcAttackStyle.Magic,
+            anim = cox_seqs.mystic_cast,
+            castSpot = cox_spots.mystic_red,
+            projectile = cox_spots.fire_travel,
+            projanim = ToaProjAnims.orb,
+            impactSpot = cox_spots.fire_impact,
+            maxHit = scaledMaxHit(CoxScaling.Bases.mystic, 25),
+        )
+
+    private fun vulnerability() =
+        NpcAttack(
+            NpcAttackStyle.Magic,
+            anim = cox_seqs.mystic_cast,
+            castSpot = cox_spots.mystic_purple,
+            projectile = cox_spots.curse_travel,
+            projanim = ToaProjAnims.orb,
+            impactSpot = cox_spots.curse_impact,
+            maxHit = scaledMaxHit(CoxScaling.Bases.mystic, 25),
+        )
 
     override fun swing(monster: CoxMonster, target: Player) {
         val npc = monster.npc
@@ -1576,19 +2281,42 @@ class CoxMystics(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
             )
             return
         }
-        super.swing(monster, target)
+        // Protect from Magic about halves them (Strategies).
+        strike(npc, target, if (roll(1, 20) <= 7) vulnerability() else fire(), through = 50)
     }
 
     override fun onTick() {
+        for (npc in mystics) {
+            val monster = monsters[npc] ?: continue
+            if (
+                !monster.provoked && fightPlayers().any { gap(npc, it.coords) <= AGGRESSION_RANGE }
+            ) {
+                monster.provoked = true
+            }
+        }
         driveMonsters()
     }
 
     override fun monsterDied(npc: Npc) {
         mystics -= npc
-        if (mystics.isEmpty()) complete()
+        if (mystics.isEmpty() && !completed) {
+            mark?.let { removeLoc(it) }
+            mark = null
+            val portals = pick3(PORTALS)
+            placeLoc(portals[0], cox_locs.mystic_portal_start)
+            placeLoc(portals[1], cox_locs.mystic_portal_middle)
+            placeLoc(portals[2], cox_locs.mystic_portal_end)
+            complete()
+        }
     }
 
+    /** Where a portal sends a raider: 0 the start, 1 the middle, 2 the end. */
+    fun portalTile(index: Int): CoordGrid = open(tile(pick3(PORTALS)[index]))
+
     companion object {
+        const val MAX_MYSTICS = 12
+        const val RANGE = 10
+        const val AGGRESSION_RANGE = 6
         val SPAWNS =
             listOf(
                 listOf(
@@ -1615,6 +2343,24 @@ class CoxMystics(env: CoxRoomEnv, raid: CoxRaid, room: CoxPlacement) :
                     CoordGrid(3337, 5268, 0),
                     CoordGrid(3338, 5260, 0),
                 ),
+            )
+
+        /** TSPS's captured tiles: the Mark of Power, and the start, middle and end portals. */
+        val MARK =
+            listOf(CoordGrid(3270, 5264, 0), CoordGrid(3309, 5272, 0), CoordGrid(3348, 5268, 0))
+        val PORTALS =
+            listOf(
+                listOf(
+                    CoordGrid(3278, 5250, 0),
+                    CoordGrid(3284, 5266, 0),
+                    CoordGrid(3271, 5266, 0),
+                ),
+                listOf(
+                    CoordGrid(3311, 5250, 0),
+                    CoordGrid(3308, 5260, 0),
+                    CoordGrid(3307, 5270, 0),
+                ),
+                listOf(CoordGrid(3341, 5255, 0), CoordGrid(3342, 5268, 0), CoordGrid(3348, 5271, 0)),
             )
     }
 }

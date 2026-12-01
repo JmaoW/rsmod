@@ -280,7 +280,11 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     private class WardenState(val warden: Warden) {
         var npc: Npc? = null
-        var percent = 0
+        /** The platform's charge in hundredths of a percent. */
+        var hundredths = 0
+        val percent: Int
+            get() = hundredths / 100
+
         var chargeTicks = 3
         var fullCharges = 0
         var legs = false
@@ -370,7 +374,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 points = ToaPoints.Multiplier.OBELISK,
             )
         for (state in states.values) {
-            state.percent = 0
+            state.hundredths = 0
             state.chargeTicks = 3
             state.fullCharges = 0
             state.legs = false
@@ -404,10 +408,14 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
     }
 
-    /** Osmumten's "Begin": the fight starts once every player in the room is ready. */
-    fun setReady(player: Player) {
+    /**
+     * Osmumten's "Begin": the fight starts once every player in the room is ready. Returns the box
+     * the player then sees (TSPS's captures): the two-minute notice on a new ready-up, the short
+     * one on a repeat, nothing when the fight starts.
+     */
+    fun setReady(player: Player): String? {
         if (stage != Stage.Idle) {
-            return
+            return null
         }
         val fresh = ready.add(player.accountId)
         if (readyDeadline < 0) {
@@ -417,17 +425,15 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val count = inRoom.count { it.accountId in ready }
         if (count >= inRoom.size) {
             start()
-            return
+            return null
         }
-        if (fresh) {
-            for (other in inRoom) {
-                other.mes("$count/${inRoom.size} party members are now ready.")
-            }
+        if (!fresh) {
+            return READY_WAITING
         }
-        player.mes(
-            "The challenge will begin once everyone else in your party is ready or after 2 minutes " +
-                "have passed from the first ready up."
-        )
+        for (other in inRoom) {
+            other.mes("$count/${inRoom.size} party members are now ready.")
+        }
+        return READY_NOTICE
     }
 
     override fun onStart() {
@@ -644,7 +650,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 // the total is what it was (3% every two ticks).
                 charge(
                     states.getValue(orb.warden),
-                    if (raid.settings.isActive(Inv.ANCIENT_HASTE)) ORB_CHARGE * 2 else ORB_CHARGE,
+                    if (raid.settings.isActive(Inv.ANCIENT_HASTE)) ORB_CHARGE_HASTE else ORB_CHARGE,
                 )
                 orb.npc.anim(wardens_seqs.energy_charge)
                 orb.charged = true
@@ -665,10 +671,12 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     private fun chargeWardens() {
         for (state in states.values) {
-            if (state.chargeTicks > 0 && --state.chargeTicks <= 0) {
-                charge(state, PASSIVE_CHARGE)
-                state.chargeTicks = if (raid.settings.isActive(Inv.ANCIENT_HASTE)) 1 else 2
+            if (state.chargeTicks > 0) {
+                state.chargeTicks--
+                continue
             }
+            val haste = raid.settings.isActive(Inv.ANCIENT_HASTE)
+            charge(state, if (haste) PASSIVE_CHARGE_HASTE else PASSIVE_CHARGE)
         }
     }
 
@@ -678,8 +686,8 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         if (phase != 0) {
             return
         }
-        state.percent = minOf(100, state.percent + amount)
-        if (state.percent < 100) {
+        state.hundredths = minOf(10_000, state.hundredths + amount)
+        if (state.hundredths < 10_000) {
             setPlatform(state)
             return
         }
@@ -692,7 +700,8 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             sendBall(state)
         }
         state.fullCharges++
-        state.percent = 0
+        state.hundredths = 0
+        state.chargeTicks = AFTER_SPECIAL
         setPlatform(state)
     }
 
@@ -767,18 +776,28 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 return@later
             }
             val targets = challengePlayers().filter { it in players }
-            val base = maxHit(if (elidinis) ELIDINIS_BALL else TUMEKEN_BALL)
+            val solo = teamSize <= 1
             for (player in targets) {
                 player.spotanim(wardens_spotanims.ball_land)
                 player.soundSynth(toa_synths.wardens_ball_land)
                 val at = raid.realOf(player.coords) ?: continue
-                val others =
+                val near =
                     targets.count { other ->
                         val there = raid.realOf(other.coords) ?: return@count false
-                        other !== player &&
-                            if (elidinis) chebyshev(there, at) <= 1 else chebyshev(there, at) > 0
+                        other !== player && chebyshev(there, at) <= 1
                     }
-                hurtFlat(player, base + base * 3 * others)
+                // TSPS's fit of the captures: Elidinis' ball hits once more for each player
+                // beside you; Tumeken's is a pool, growing with the party, cut to a third for each.
+                if (elidinis) {
+                    val base = maxHit(if (solo) ELIDINIS_BALL_SOLO else ELIDINIS_BALL_PARTY)
+                    repeat(near + 1) { hurtFlat(player, base) }
+                } else {
+                    val pool =
+                        maxHit(TUMEKEN_BALL) * (1.0 + TUMEKEN_BALL_PER_EXTRA * (teamSize - 1))
+                    var damage = pool
+                    repeat(near) { damage /= 3.0 }
+                    hurtFlat(player, damage.toInt())
+                }
             }
         }
     }
@@ -846,7 +865,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         fighting = npc
         npc.anim(wardens_seqs.awake)
         shieldHp = npc.hitpoints
-        realTotal = ToaScaling.hitpoints(EXPOSED_HITPOINTS, raid.raidLevel, teamSize, 0)
+        realTotal = ToaScaling.coreHitpoints(EXPOSED_HITPOINTS, raid.raidLevel, teamSize)
         realHp = realTotal
         down = false
         canAttack = false
@@ -882,6 +901,9 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
     }
 
+    private fun wardenMax(): Int =
+        if (fightingWarden == Warden.Tumeken) MAX_TUMEKEN else MAX_ELIDINIS
+
     /** The Warden's turn: an occasional slam up close, otherwise bolts, divine throws or stone. */
     private fun tickFighting() {
         val npc = fighting ?: return
@@ -889,7 +911,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         if (!canAttack || down || !fightEnabled || now < nextAttack) {
             return
         }
-        nextAttack = now + WARDEN_SPEED
+        nextAttack = now + if (fightingWarden == Warden.Tumeken) TUMEKEN_SPEED else ELIDINIS_SPEED
         val players = challengePlayers()
         val centre = raid.realOf(npc.coords)?.translate(2, 2) ?: return
         val target =
@@ -901,8 +923,8 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             strike(
                 npc,
                 target,
-                NpcAttack(NpcAttackStyle.Melee, maxHit = MAX_WARDEN),
-                through = 15,
+                NpcAttack(NpcAttackStyle.Melee, maxHit = wardenMax()),
+                through = WARDEN_THROUGH,
                 playAnim = false,
             )
             return
@@ -936,10 +958,10 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 player,
                 NpcAttack(
                     if (magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged,
-                    maxHit = MAX_WARDEN,
+                    maxHit = wardenMax(),
                     hitDelay = 4,
                 ),
-                through = 15,
+                through = WARDEN_THROUGH,
                 playAnim = false,
             )
         }
@@ -991,7 +1013,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             }
             for (player in challengePlayers().filter { it in players }) {
                 if (player.vars[prayer] != 1) {
-                    tileHit(player, MAX_WARDEN, 10)
+                    tileHit(player, wardenMax(), 10)
                 }
             }
         }
@@ -1033,8 +1055,8 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     /**
-     * Left alone, the Warden slowly restores its shield (wiki). The wiki gives no numbers: here a
-     * twentieth of it every 5 ticks, starting 10 ticks after the last hit got through.
+     * Left alone, the Warden slowly restores its shield (wiki). The wiki gives no numbers: here
+     * TSPS's 1% every 5 ticks, starting 20 ticks after the last hit got through.
      */
     private fun tickShieldRegen(npc: Npc) {
         if (!canAttack || down || npc.hitpoints >= npc.baseHitpointsLvl) {
@@ -1532,22 +1554,45 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
 
         const val READY_TIMEOUT = 200
+        const val READY_NOTICE =
+            "The challenge will either begin once everyone else in your party is<br>ready or " +
+                "after 2 minutes have passed from the first ready up."
+        const val READY_WAITING =
+            "The challenge will begin once everyone else in your party is ready."
         const val ORB_DAMAGE = 3
 
-        /** A Warden's charge per orb that reaches it, and on its own every two ticks. */
-        const val ORB_CHARGE = 2
-        const val PASSIVE_CHARGE = 1
+        /** A Warden's charge per orb that reaches it, and on its own each tick. */
+        // In hundredths of a percent (TSPS's capture of the bars: 5/3% a tick and 3% an orb;
+        // Ancient Haste 2.43% a tick and about 4% an orb).
+        const val ORB_CHARGE = 300
+        const val ORB_CHARGE_HASTE = 400
+        const val PASSIVE_CHARGE = 167
+        const val PASSIVE_CHARGE_HASTE = 243
+
+        /** No charging for 4 ticks after a special (capture). */
+        const val AFTER_SPECIAL = 4
         const val TRAP_DAMAGE = 11
         const val BALL_TICKS = 12
-        const val ELIDINIS_BALL = 12
-        const val TUMEKEN_BALL = 13
-        const val WARDEN_SPEED = 7
-        const val MAX_WARDEN = 20
+        const val ELIDINIS_BALL_SOLO = 18
+        const val ELIDINIS_BALL_PARTY = 12
+        const val TUMEKEN_BALL = 12
+        const val TUMEKEN_BALL_PER_EXTRA = 0.26
+
+        /** Wiki: Elidinis' Warden attacks every 7 ticks, Tumeken's every 8; max hits 20 and 22. */
+        const val ELIDINIS_SPEED = 7
+        const val TUMEKEN_SPEED = 8
+        const val MAX_ELIDINIS = 20
+        const val MAX_TUMEKEN = 22
+
+        /** TSPS's fit: 17% of the Warden's hit gets through protection. */
+        const val WARDEN_THROUGH = 17
         const val ENTOMB_TICKS = 7
         const val EXPOSED_HITPOINTS = 4500
-        const val SHIELD_REGEN_DELAY = 10
+
+        /** TSPS (the wiki says only that it restores): 1% every 5 ticks after 20 untouched. */
+        const val SHIELD_REGEN_DELAY = 20
         const val SHIELD_REGEN_EVERY = 5
-        const val SHIELD_REGEN_PERCENT = 5
+        const val SHIELD_REGEN_PERCENT = 1
         const val CORE_HITPOINTS = 100
 
         /**

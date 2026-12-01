@@ -271,3 +271,8 @@ class ToaItemsScript @Inject constructor(private val objRepo: ObjRepository) : P
         const val WARD_XP = 260.0
     }
 }
+
+/** The keris partisan of the sun, for its kill heal inside the Tombs. */
+object KerisSunObjs : org.rsmod.api.type.refs.obj.ObjReferences() {
+    val keris_partisan_sun = find("keris_partisan_sun")
+}

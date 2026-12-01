@@ -117,16 +117,14 @@ class HetRoomTest {
     fun GameTestState.`the walls rise when the challenge starts and settle`() = runHetTest { run ->
         run.room.start()
         assertTrue(run.room.isStarted)
-        val layout =
-            HetData.layouts.first { layout -> layout.any { it.piece == HetPiece.MirrorMovable } }
-        // The room picks any of the five; whichever it picked has pieces standing.
-        val standing =
-            HetData.layouts.flatten().count { run.room.placedAt(run.at(it.x, it.z)) != null }
+        // The room picks any of the three; whichever it picked has pieces standing, loose mirrors
+        // included.
+        val standing = run.room.standing.count { run.room.placedAt(run.at(it.x, it.z)) != null }
         assertTrue(standing > 0)
-        assertNotNull(layout)
+        assertTrue(run.room.standing.count { it.piece == HetPiece.MirrorMovable } == 3)
         tick(run, HetPuzzleRuntime.RISE_TICKS + 1)
         val anyRising =
-            HetData.layouts.flatten().any { run.room.placedAt(run.at(it.x, it.z))?.rising == true }
+            HetData.allTiles.any { (x, z) -> run.room.placedAt(run.at(x, z))?.rising == true }
         assertFalse(anyRising)
     }
 
@@ -240,7 +238,7 @@ class HetRoomTest {
             assertFalse(run.room.canDestroySeal)
             assertNull(run.room.sealNpc?.transmog)
             val standing =
-                HetData.layouts.flatten().count { run.room.placedAt(run.at(it.x, it.z)) != null }
+                HetData.allTiles.count { (x, z) -> run.room.placedAt(run.at(x, z)) != null }
             assertTrue(standing > 0)
         }
 
@@ -295,16 +293,18 @@ class HetRoomTest {
     fun GameTestState.`each new layout replaces the last one cleanly`() = runHetTest { run ->
         run.room.start()
         tick(run, HetPuzzleRuntime.RISE_TICKS + 1)
-        val all = HetData.layouts.flatten().map { run.at(it.x, it.z) }.toSet()
-        val seen = HashSet<Int>()
+        val all = HetData.allTiles.map { (x, z) -> run.at(x, z) }.toSet()
+        val seen = HashSet<Set<CoordGrid>>()
         repeat(HetData.layouts.size + 1) { rotation ->
             val standing = all.filter { run.room.placedAt(it) != null }.toSet()
-            val shown =
-                HetData.layouts.indexOfFirst { layout ->
-                    layout.map { run.at(it.x, it.z) }.toSet() == standing
-                }
-            assertTrue(shown >= 0, "rotation $rotation: the pieces standing are not one layout")
-            seen += shown
+            val expected = run.room.standing.map { run.at(it.x, it.z) }.toSet()
+            assertEquals(
+                expected,
+                standing,
+                "rotation $rotation: the pieces standing are not one layout",
+            )
+            // Walls only: the fixed mirror set is drawn each time.
+            seen += run.room.standing.filter { it.shape == 10 }.map { run.at(it.x, it.z) }.toSet()
             // Nothing of an earlier layout is left: no loc, no rubble and no collision.
             for (tile in all - standing) {
                 assertNull(run.room.placedLoc(tile, LocShape.CentrepieceStraight), "$tile")
@@ -314,7 +314,7 @@ class HetRoomTest {
                 assertEquals(0, flags and CollisionFlag.LOC, "rotation $rotation: $tile blocks")
             }
             // Mine one wall, so its rubble has to go with the layout.
-            val soft = HetData.layouts[shown].first { it.piece == HetPiece.BreakInner }
+            val soft = run.room.standing.first { it.piece == HetPiece.BreakInner }
             assertTrue(run.room.breakWall(run.at(soft.x, soft.z)))
             run.room.weaken()
             tick(run, HetPuzzleRuntime.WEAKENED_TICKS + HetPuzzleRuntime.RISE_TICKS + 2)
@@ -335,7 +335,7 @@ class HetRoomTest {
         assertFalse(run.room.canDestroySeal)
         assertEquals(
             0,
-            HetData.layouts.flatten().count { run.room.placedAt(run.at(it.x, it.z)) != null },
+            HetData.allTiles.count { (x, z) -> run.room.placedAt(run.at(x, z)) != null },
         )
     }
 }

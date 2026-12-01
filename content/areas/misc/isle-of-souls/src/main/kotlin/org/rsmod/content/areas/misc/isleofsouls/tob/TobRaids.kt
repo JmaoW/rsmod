@@ -6,6 +6,7 @@ import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varps
 import org.rsmod.api.invtx.invDel
+import org.rsmod.api.player.midiJingle
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statAdd
@@ -351,6 +352,7 @@ constructor(
             return
         }
         raid.totalTicks += ticks
+        raid.roomTicks[room] = ticks
         raid.bar = TobBar.NONE
         val total =
             if (room == TobRoom.Verzik) "" else " Total: <col=ef1020>${time(raid.totalTicks)}</col>"
@@ -359,6 +361,7 @@ constructor(
                 "Duration: <col=ef1020>${time(ticks)}</col>$total"
         for (member in raid.active) {
             member.player.mes(line)
+            member.player.midiJingle(TobJingles.wave_complete)
             restore(member.player)
             if (member.jailed) {
                 release(raid, member, room)
@@ -415,6 +418,15 @@ constructor(
         }
         raid.totalDeaths++
         member.deaths++
+        // Captured wording: the party's death count.
+        player.mes("You have died. Death count: ${raid.totalDeaths}.")
+        for (other in raid.active) {
+            if (other.player !== player) {
+                other.player.mes(
+                    "${player.displayName} has died. Death count: ${raid.totalDeaths}."
+                )
+            }
+        }
         member.deathsIn.merge(room, 1, Int::plus)
         member.deathTile = raid.realOf(player.coords)
         val jails = room.jails.ifEmpty { listOf(room.arrival) }

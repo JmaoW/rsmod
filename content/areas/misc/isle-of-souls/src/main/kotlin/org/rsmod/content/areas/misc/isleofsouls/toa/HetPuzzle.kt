@@ -101,22 +101,22 @@ object HetSpotanims : SpotanimReferences() {
  */
 object HetMining {
     /** Dragon, crystal and third age pickaxes are the top tier (they all need Mining 61 to use). */
-    fun damageRange(miningLevel: Int, pickaxeLevelReq: Int): IntRange =
-        when {
-            pickaxeLevelReq >= 61 ->
+    fun damageRange(miningLevel: Int, pickaxeLevelReq: Int): IntRange {
+        // Mod Ash's formula (Strategies page): 8 / 15 / 17 below 85 / below 99 / 99+ Mining, +2
+        // for dragon or better, -3 below rune, then +0-2.
+        val base =
+            when {
+                miningLevel >= 99 -> 17
+                miningLevel >= 85 -> 15
+                else -> 8
+            } +
                 when {
-                    miningLevel >= 99 -> 19..21
-                    miningLevel >= 85 -> 17..19
-                    else -> 10..12
+                    pickaxeLevelReq >= 61 -> 2
+                    pickaxeLevelReq >= 41 -> 0
+                    else -> -3
                 }
-            pickaxeLevelReq >= 41 ->
-                when {
-                    miningLevel >= 99 -> 17..19
-                    miningLevel >= 85 -> 15..17
-                    else -> 8..10
-                }
-            else -> 5..7
-        }
+        return base..base + 2
+    }
 
     /** The seal health by party size (wiki): raid level and invocations do not change it. */
     val sealHitpoints = intArrayOf(119, 225, 321, 417, 512, 608, 704, 800)
@@ -146,6 +146,11 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     private val vacated = HashSet<CoordGrid>()
     private var seal: Npc? = null
     private var layout = env.random.of(HetData.layouts.size)
+
+    /** The pieces now standing (for tests). */
+    var standing: List<HetTile> = emptyList()
+        private set
+
     private var orbIndex = env.random.of(HetData.orbs.size)
     private var weakenedUntil = 0
     private var risingUntil = 0
@@ -179,8 +184,7 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     override fun onStart() {
         bossBar = seal
         weakenedUntil = 0
-        nextBeam = now + BEAM_INTERVAL
-        nextOrb = now + ORB_INTERVAL
+        nextOrb = now + ORB_FIRST - ORB_WARNING_TICKS
         raiseWalls()
     }
 
@@ -272,10 +276,25 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     /** The next layout rises: players in the way are pushed off. */
     private fun raiseWalls() {
         risingUntil = now + RISE_TICKS
+        // The beam fires 10 ticks after the walls rise, then every 9 (TSPS's captures).
+        nextBeam = now + BEAM_FIRST
         sound(toa_synths.het_walls, roomPlayers())
-        for (tile in HetData.layouts[layout]) {
+        val chosen = HetData.layouts[layout]
+        val extra =
+            shuffled(chosen.others.indices.toList())
+                .take(HetData.extraBreakable(env.random.of(94)))
+                .toSet()
+        val pieces =
+            HetData.tiles(chosen, env.random.of(chosen.mirrorSets.size), extra) {
+                env.random.of(2) == 0
+            }
+        standing = pieces
+        // Dirty fixed mirrors: the party's size less two, at most four (TSPS's captures).
+        val fixed = pieces.filter { it.piece == HetPiece.MirrorFixed }
+        val dirtyOnes = shuffled(fixed).take((teamSize - 2).coerceIn(0, MAX_DIRTY)).toSet()
+        for (tile in pieces) {
             val real = CoordGrid(tile.x, tile.z, 0)
-            val dirty = teamSize > 1 && tile.piece == HetPiece.MirrorFixed && env.random.of(2) == 0
+            val dirty = tile in dirtyOnes
             val placed = Placed(tile.piece, tile.angle, rising = isWall(tile.piece), dirty = dirty)
             tiles[real] = placed
             show(real, placed)
@@ -506,7 +525,7 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             for (player in players) {
                 val real = raid.realOf(player.coords) ?: continue
                 if (real.x == tile.x && real.z == tile.z) {
-                    hurt(player, BEAM_DAMAGE, extra = env.random.of(BEAM_EXTRA + 1))
+                    hurt(player, env.random.of(BEAM_MIN, BEAM_MAX))
                 }
             }
         }
@@ -553,7 +572,7 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             val here = raid.realOf(orb.npc.coords) ?: continue
             val victim = challengePlayers().firstOrNull { raid.realOf(it.coords) == here }
             if (victim != null) {
-                hurt(victim, ORB_DAMAGE, extra = env.random.of(ORB_EXTRA + 1))
+                hurt(victim, env.random.of(ORB_MIN, ORB_MAX))
                 burst(orb)
                 continue
             }
@@ -634,17 +653,27 @@ class HetPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         /** The seal is worth 2.5 room points a point of damage. */
         const val SEAL_POINTS = 2.5
 
-        /** Wiki: after the beam hits the statue the seal can be mined for 15 ticks. */
-        const val WEAKENED_TICKS = 15
+        /**
+         * TSPS's captures: the walls rise again 25 ticks after the strike (cleared at 2), so the
+         * seal can be mined for about 24 ticks.
+         */
+        const val WEAKENED_TICKS = 24
         const val RISE_TICKS = 2
+        const val BEAM_FIRST = 10
         const val BEAM_INTERVAL = 9
+
+        /** Two orbs every 7 ticks from 7 ticks in, each warned 4 ticks before (captures). */
+        const val ORB_FIRST = 7
         const val ORB_INTERVAL = 7
-        const val ORB_WARNING_TICKS = 3
+        const val ORB_WARNING_TICKS = 4
         const val BEAM_HEIGHT = 255
-        const val BEAM_DAMAGE = 5
-        const val BEAM_EXTRA = 3
-        const val ORB_DAMAGE = 5
-        const val ORB_EXTRA = 3
+
+        /** Beam 4-8 and orb 8-12 before the raid's factor (TSPS's fit of about 55 hits). */
+        const val BEAM_MIN = 4
+        const val BEAM_MAX = 8
+        const val ORB_MIN = 8
+        const val ORB_MAX = 12
+        const val MAX_DIRTY = 4
         const val MAX_MIRRORS = 28
     }
 }

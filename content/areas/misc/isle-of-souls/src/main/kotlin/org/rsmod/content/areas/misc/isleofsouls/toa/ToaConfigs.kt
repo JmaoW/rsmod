@@ -44,6 +44,9 @@ object ToaInterfaces : InterfaceReferences() {
     val invocations = find("toa_invocations")
     val scoreboard = find("toa_scoreboard")
     val chests = find("toa_chests")
+
+    /** The burial chamber scoreboard's raid summary (TSPS's captures). */
+    val raid_summary = find("toa_raid_summary")
 }
 
 object ToaComponents : ComponentReferences() {
@@ -57,6 +60,20 @@ object ToaComponents : ComponentReferences() {
     val details_presets = find("toa_partydetails:presets_button_click")
 
     val lobby_names = find("toa_lobby:names")
+
+    val summary_kephri = find("toa_raid_summary:kephri_time")
+    val summary_baba = find("toa_raid_summary:baba_time")
+    val summary_akkha = find("toa_raid_summary:akkha_time")
+    val summary_zebak = find("toa_raid_summary:zebak_time")
+    val summary_wardens = find("toa_raid_summary:wardens_time")
+    val summary_scabaras = find("toa_raid_summary:scabaras_time")
+    val summary_apmeken = find("toa_raid_summary:apmeken_time")
+    val summary_crondis = find("toa_raid_summary:crondis_time")
+    val summary_het = find("toa_raid_summary:het_time")
+    val summary_challenge = find("toa_raid_summary:challenge_total")
+    val summary_overall = find("toa_raid_summary:overall_total")
+    val summary_active = find("toa_raid_summary:active")
+    val summary_raid_level = find("toa_raid_summary:raid_level")
 
     /** The reward interface: its three buttons and the loot grid. */
     val chests_bank = find("toa_chests:bank")
@@ -169,10 +186,14 @@ object ToaLocs : LocReferences() {
      * The lobby: obelisk ("Inspect"), invocation board ("Read"), the way into the tombs and out.
      */
     val grouping_board = find("toa_grouping_board")
+
+    /** The lobby's retrieval chest (TSPS's Retrieval unit). */
+    val retrieval_chest = find("toa_lobby_gravestone_chest")
     val invocation_board = find("toa_invocation_board")
     val lobby_entry = find("toa_lobby_raid_entry")
     val lobby_exit = find("toa_lobby_exit")
     val lobby_scoreboard = find("toa_scoreboard")
+    val vault_scoreboard = find("toa_vault_scoreboard")
 
     /** The lobby's bank camel ("Bank"): a multi-loc, so its ops arrive on the parent. */
     val bank_camel = find("toa_bank_camel_parent")

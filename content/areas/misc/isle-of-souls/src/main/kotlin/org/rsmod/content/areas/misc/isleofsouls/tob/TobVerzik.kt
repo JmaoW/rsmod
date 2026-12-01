@@ -139,7 +139,8 @@ object VerzikSynths : SynthReferences() {
 }
 
 /**
- * Wave 6, Verzik Vitur, in three phases. The leader starts the fight by talking to her.
+ * Wave 6, Verzik Vitur, in three phases. Anyone in the party starts the fight by talking to her
+ * (TSPS's captures).
  * - Phase 1, on her throne: every 14 ticks a blast at everyone she can see (up to 137, half through
  *   Protect from Magic); a player behind a pillar is sheltered and the pillar takes the blast
  *   instead, collapsing on anyone beside it when it breaks. Only the Dawnbringer's special
@@ -195,9 +196,14 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
     private val webs = LinkedHashMap<CoordGrid, Web>()
 
     // Phase 2
-    private var attackCounter = -1
+    private var attackCount = 0
     private var lightnings = 0
     private var healing = false
+    private var nextAttack = 0
+    private var callAt = 1
+    private var called = false
+    private var recall = false
+    private var nextMatomenos = 0
     private var shieldUntil = 0
     private val matomenos = ArrayList<Npc>()
 
@@ -493,72 +499,96 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
                 verzik = npc
                 bossBar = npc
                 ticks = 0
-                attackCounter = -1
+                attackCount = 0
                 lightnings = 0
                 healing = false
+                nextAttack = P2_FIRST_ATTACK
+                callAt = roll(1, 4)
+                called = false
+                recall = false
+                nextMatomenos = 0
                 transition = false
             }
         }
     }
 
+    /**
+     * Phase 2, as TSPS captured it: an attack every 4 ticks, the first 3 in. A slam on anyone
+     * beside her (a stomp on anyone under her) comes first; the first lightning is her sixth attack
+     * and then every fifth, with a 25% chance of another nylocas call after every third (wiki),
+     * unless an Athanatos still lives. The first call comes as attack 1-4. Below 35% she calls
+     * Matomenos every 44 ticks (her next attack 12 after each), and otherwise casts blood 75% of
+     * the time (Mod Ash), lightning half the rest, urns the rest.
+     */
     private fun tickPhase2(npc: Npc) {
-        if (ticks % P2_EVERY != 0) {
-            return
-        }
         val players = fightPlayers()
         if (players.isEmpty()) {
             return
         }
         if (!healing && npc.hitpoints * 100 <= npc.baseHitpointsLvl * HEAL_BELOW) {
             healing = true
-            attackCounter = 0
             callMatomenos(npc)
             return
         }
-        val under = players.filter { gap(npc, it.coords) <= 0 }
-        if (under.isNotEmpty()) {
-            bounce(npc, under)
-            return
-        }
-        if (!healing) {
-            when {
-                attackCounter == 4 -> {
-                    attackCounter = 0
-                    lightnings++
-                    lightning(npc)
-                }
-                attackCounter == -1 || lightnings == 5 -> {
-                    lightnings = 0
-                    attackCounter = 0
-                    npc.anim(VerzikSeqs.p2_attack)
-                    purpleBall(npc)
-                    callNylocas(npc)
-                }
-                else -> {
-                    attackCounter++
-                    urns(npc)
-                }
-            }
-            return
-        }
-        if (attackCounter > 0 && attackCounter % MATOMENOS_EVERY == 0) {
+        if (healing && ticks >= nextMatomenos) {
             callMatomenos(npc)
-        } else {
-            val roll = env.random.of(100)
+            return
+        }
+        if (ticks < nextAttack) {
+            return
+        }
+        nextAttack = ticks + P2_EVERY
+        attackCount++
+        if (slam(npc, players)) {
+            return
+        }
+        if (healing) {
             when {
-                roll >= 25 -> bloodSpell(npc)
-                roll >= 15 -> lightning(npc)
+                env.random.of(100) < 75 -> bloodSpell(npc)
+                env.random.of(2) == 0 -> lightning(npc)
                 else -> urns(npc)
             }
+            return
         }
-        attackCounter++
+        if (
+            attackCount >= FIRST_LIGHTNING && (attackCount - FIRST_LIGHTNING) % LIGHTNING_EVERY == 0
+        ) {
+            lightnings++
+            lightning(npc)
+            if (lightnings % 3 == 0 && env.random.of(4) == 0) {
+                recall = true
+            }
+            return
+        }
+        val athanatosAlive = minions.values.any { it.kind == Kind.Athanatos }
+        if ((!called && attackCount >= callAt) || (recall && !athanatosAlive)) {
+            called = true
+            recall = false
+            npc.anim(VerzikSeqs.p2_attack)
+            purpleBall(npc)
+            callNylocas(npc)
+            return
+        }
+        urns(npc)
     }
 
-    private fun bounce(npc: Npc, players: List<Player>) {
+    /**
+     * Anyone under her is stomped (up to 80, always landing); anyone beside her is slammed most of
+     * the time (up to 50, stunned and thrown three tiles back) (wiki).
+     */
+    private fun slam(npc: Npc, players: List<Player>): Boolean {
+        val under = players.filter { gap(npc, it.coords) <= 0 }
+        val beside = players.filter { gap(npc, it.coords) == 1 }
+        if (under.isEmpty() && (beside.isEmpty() || env.random.of(10) == 0)) {
+            return false
+        }
         npc.anim(VerzikSeqs.p2_bounce)
         sound(VerzikSynths.attack)
         val centre = centre(npc)
-        for (player in players) {
+        for (player in under) {
+            later(1) { hurt(player, roll(0, STOMP_MAX)) }
+        }
+        for (player in beside) {
             player.abortRoute()
             player.freeze(BOUNCE_STUN)
             later(1) {
@@ -566,12 +596,16 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
                 val from = realOf(player.coords) ?: return@later
                 val dx = (from.x - centre.x).sign
                 val dz = (from.z - centre.z).sign.let { if (it == 0 && dx == 0) -1 else it }
-                val to = from.translate(dx * 2, dz * 2)
-                if (room.inArena(to) && walkable(to)) {
-                    knockback(player, to)
+                for (distance in KNOCKBACK downTo 1) {
+                    val to = from.translate(dx * distance, dz * distance)
+                    if (room.inArena(to) && walkable(to)) {
+                        knockback(player, to)
+                        break
+                    }
                 }
             }
         }
+        return true
     }
 
     private fun urns(npc: Npc) {
@@ -672,17 +706,24 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
         val target = fightPlayers().takeIf { it.isNotEmpty() }?.let(::pick) ?: return
         npc.anim(VerzikSeqs.p2_attack)
         val to = realOf(target.coords) ?: return
-        val blocked = prays(target, NpcAttackStyle.Magic)
+        // Up to 45 on everyone within a tile of its target, halved by Protect from Magic (prayed as
+        // it is cast); she heals half of the total (Mod Ash).
+        val prayed = fightPlayers().filter { prays(it, NpcAttackStyle.Magic) }.toSet()
         val flight =
             projectileBy(centre(npc), to, VerzikSpots.blood, 21, 36, 18, heights = 70 to 24)
         later(flight) {
-            if (blocked || target !in fightPlayers()) return@later
-            val damage = roll(0, BLOOD_MAX)
-            if (damage > 0) {
-                target.spotanim(VerzikSpots.blood_land)
-                hurt(target, damage)
-                verzik?.let { heal(it, damage / 2) }
+            if (phase != 2 || transition) return@later
+            var total = 0
+            for (player in fightPlayers()) {
+                val at = realOf(player.coords) ?: continue
+                if (maxOf(abs(at.x - to.x), abs(at.z - to.z)) > BLOOD_REACH) continue
+                val damage = roll(0, BLOOD_MAX).let { if (player in prayed) it / 2 else it }
+                if (damage <= 0) continue
+                player.spotanim(VerzikSpots.blood_land)
+                hurt(player, damage)
+                total += damage
             }
+            verzik?.let { heal(it, total / 2) }
         }
     }
 
@@ -690,6 +731,8 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
         npc.anim(VerzikSeqs.p2_heal)
         sound(VerzikSynths.heal)
         shieldUntil = now + SHIELD_TICKS
+        nextMatomenos = ticks + MATOMENOS_TICKS
+        nextAttack = ticks + AFTER_MATOMENOS
         for (old in matomenos.toList()) {
             if (old.isSlotAssigned && old.hitpoints > 0) {
                 heal(npc, old.hitpoints)
@@ -1277,9 +1320,16 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
         private const val LIGHTNING_LAST_MIN = 45
         private const val LIGHTNING_LAST_MAX = 48
         private const val PURPLE_MAX = 78
-        private const val BLOOD_MAX = 29
+        private const val BLOOD_MAX = 45
+        private const val BLOOD_REACH = 1
+        private const val STOMP_MAX = 80
+        private const val KNOCKBACK = 3
+        private const val P2_FIRST_ATTACK = 3
+        private const val FIRST_LIGHTNING = 6
+        private const val LIGHTNING_EVERY = 5
+        private const val MATOMENOS_TICKS = 44
+        private const val AFTER_MATOMENOS = 12
         private const val SHIELD_TICKS = 5
-        private const val MATOMENOS_EVERY = 7
         private const val NYLO_FUSE = 25
         private val NYLO_FALLOFF = listOf(63, 26, 8)
         private const val ATHANATOS_LIFE = 50
@@ -1309,7 +1359,7 @@ class VerzikRuntime(env: TobRoomEnv, raid: TobRaid, private val objTypes: ObjTyp
         private const val GREEN_SHARE = 74
         private const val TORNADO_MIN = 5
         private const val TORNADO_HEAL = 3
-        private const val TORNADO_RESPAWN = 15
+        private const val TORNADO_RESPAWN = 16
 
         private const val WEAPON_SLOT = 3
         private const val AMMO_SLOT = 13
@@ -1343,11 +1393,6 @@ constructor(
     private suspend fun ProtectedAccess.talkToVerzik(verzik: Npc) {
         val raid = raids.raidOf(player) ?: return
         if (raid.member(player)?.room != TobRoom.Verzik || raids.isStarted(raid, TobRoom.Verzik)) {
-            return
-        }
-        if (!raid.isLeader(player)) {
-            val leader = raid.leader?.player?.displayName ?: "your leader"
-            startDialogue { mesbox("Your leader, $leader, must speak to Verzik.") }
             return
         }
         var begin = false

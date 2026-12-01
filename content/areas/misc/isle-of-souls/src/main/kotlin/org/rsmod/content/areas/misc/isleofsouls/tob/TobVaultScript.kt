@@ -3,6 +3,8 @@ package org.rsmod.content.areas.misc.isleofsouls.tob
 import jakarta.inject.Inject
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.ui.ifOpenMainModal
+import org.rsmod.api.player.ui.ifSetText
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.script.onEvent
@@ -36,8 +38,11 @@ constructor(
     private val rewards: TobRewards,
     private val locRepo: LocRepository,
     private val locTypes: LocTypeList,
+    private val eventBus: org.rsmod.events.EventBus,
+    private val clock: org.rsmod.game.MapClock,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
+        onOpLoc1(TobInfoBoardLocs.table) { readTable() }
         onEvent<TobEvents.RaidWon> {
             rewards.rollRaid(raid)
             val slots = raid.active.map { it.slot % CHESTS.size }.toSet()
@@ -142,5 +147,39 @@ constructor(
                 CoordGrid(3226, 4323, 0) to LocAngle.South,
                 CoordGrid(3240, 4323, 0) to LocAngle.North,
             )
+    }
+
+    /**
+     * The strategy table (TSPS's captures): each wave's name and time, the MVP, the challenge and
+     * overall times, then each member's deaths and the total. The MVP is the most damage after the
+     * loot's death penalty (TSPS; the wiki gives no formula).
+     */
+    private fun ProtectedAccess.readTable() {
+        val raid = raids.raidOf(player) ?: return
+        fun time(ticks: Int?): String {
+            if (ticks == null || ticks <= 0) return "-"
+            val centis = ticks * 60
+            val seconds = centis / 100
+            return "%d:%02d.%02d".format(seconds / 60, seconds % 60, centis % 100)
+        }
+        player.ifOpenMainModal(TobInfoBoard.board, eventBus)
+        val rooms = TobRoom.entries.filter { it != TobRoom.Vault }.take(6)
+        rooms.forEachIndexed { i, room ->
+            player.ifSetText(TobInfoBoardComponents.names[i], room.label)
+            player.ifSetText(TobInfoBoardComponents.times[i], time(raid.roomTicks[room]))
+        }
+        val members = raid.members.take(5)
+        val mvp =
+            members.maxByOrNull { m -> m.damageIn.values.sum() * TobLootMath.standing(m.deaths) }
+        player.ifSetText(TobInfoBoardComponents.mvp, mvp?.player?.displayName ?: "-")
+        player.ifSetText(TobInfoBoardComponents.challenge, time(raid.totalTicks))
+        val end = if (raid.endCycle > 0) raid.endCycle else clock.cycle
+        player.ifSetText(TobInfoBoardComponents.overall, time(end - raid.startedCycle))
+        for (i in 0 until 5) {
+            val m = members.getOrNull(i)
+            player.ifSetText(TobInfoBoardComponents.players[i], m?.player?.displayName ?: "")
+            player.ifSetText(TobInfoBoardComponents.deaths[i], m?.deaths?.toString() ?: "")
+        }
+        player.ifSetText(TobInfoBoardComponents.totalDeaths, members.sumOf { it.deaths }.toString())
     }
 }

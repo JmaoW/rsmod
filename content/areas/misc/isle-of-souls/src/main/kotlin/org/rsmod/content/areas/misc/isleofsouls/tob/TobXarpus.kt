@@ -111,6 +111,12 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
     private var lastTarget: Player? = null
     private var dying = false
 
+    /** Exhumed orbs absorbed: each raises its poison by 1.4% (TSPS's estimate). */
+    private var absorbed = 0
+
+    /** Its health when it rose: the stare comes at a third of it (TSPS, 14 of 14 captures). */
+    private var risenHp = 0
+
     override fun build() {
         val npc = spawn(XarpusNpcs.waiting, SPAWN, scale = true)
         xarpus = npc
@@ -119,7 +125,12 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
 
     override fun onStart() {
         val npc = xarpus ?: return
-        npc.hitpoints = npc.baseHitpointsLvl * START_PERCENT / 100
+        // It begins at the wiki's figure, which is 75% of its real maximum (TSPS: damage dealt in
+        // 11 captured fights adds up to the start plus heals).
+        val start = npc.baseHitpointsLvl
+        npc.baseHitpointsLvl = start * 100 / START_PERCENT
+        npc.hitpoints = start
+        absorbed = 0
         transform(npc, XarpusNpcs.feeding)
         val size = teamSize.coerceIn(1, EXHUMED_COUNT.size - 1)
         exhumedLeft = EXHUMED_COUNT[size]
@@ -225,7 +236,10 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
                 arc = EXHUMED_ARC,
                 target = npc,
             )
-        later((flight - 1).coerceAtLeast(1)) { heal(npc, heal) }
+        later((flight - 1).coerceAtLeast(1)) {
+            heal(npc, heal)
+            absorbed++
+        }
     }
 
     private fun rise(npc: Npc) {
@@ -234,13 +248,19 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         phase = Phase.Poison
         ticks = 0
         lastTarget = null
+        risenHp = npc.hitpoints
     }
+
+    /** What absorbing raised its poison by. */
+    private fun uplift(): Double = 1.0 + ABSORB_UPLIFT * absorbed
+
+    private fun poisonRoll(min: Int, max: Int): Int = (roll(min, max) * uplift()).toInt()
 
     // Poison
     // -------------------------------------------------------------------------------------------
 
     private fun tickPoison(npc: Npc) {
-        if (npc.hitpoints * 100 <= npc.baseHitpointsLvl * COUNTER_BELOW) {
+        if (ticks % SPIT_EVERY == 0 && npc.hitpoints * 3 <= risenHp) {
             startCounter(npc)
             return
         }
@@ -278,7 +298,7 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
             for (player in fightPlayers()) {
                 val at = realOf(player.coords) ?: continue
                 if (maxOf(kotlin.math.abs(at.x - tile.x), kotlin.math.abs(at.z - tile.z)) <= 1) {
-                    hurtPoison(player, roll(SPLAT_MIN, SPLAT_MAX))
+                    hurtPoison(player, poisonRoll(SPLAT_MIN, SPLAT_MAX))
                 }
             }
             if (!first) {
@@ -306,7 +326,7 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         for (player in fightPlayers()) {
             val at = realOf(player.coords) ?: continue
             if (at in pools) {
-                hurtPoison(player, roll(POOL_MIN, POOL_MAX))
+                hurtPoison(player, poisonRoll(POOL_MIN, POOL_MAX))
             }
             if (gap(npc, player.coords) == 0) {
                 projectile(centre(npc), at, XarpusSpots.pebbles, 0..20, heights = 40 to 24)
@@ -343,7 +363,9 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         }
         val at = realOf(source.coords) ?: return
         if (staring?.contains(at) == true && source in fightPlayers()) {
-            hurtPoison(source, roll(COUNTER_MIN, COUNTER_MAX))
+            // Raised by 40% of what absorbing raised its stats (Mod Ash).
+            val raise = 1.0 + ABSORB_UPLIFT * absorbed * 0.4
+            hurtPoison(source, (roll(COUNTER_MIN, COUNTER_MAX) * raise).toInt())
         }
     }
 
@@ -379,9 +401,12 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         const val START_PERCENT = 75
 
         /** By party size (index 1 to 8): exhumed, heal per tick, ticks between them. */
-        val EXHUMED_COUNT = intArrayOf(0, 7, 8, 12, 15, 18, 20, 22, 24)
-        val EXHUMED_HEAL = intArrayOf(0, 20, 16, 12, 9, 6, 5, 4, 4)
-        val EXHUMED_EVERY = intArrayOf(0, 13, 8, 8, 4, 4, 3, 3, 3)
+        // TSPS's captures for 2-4 players (and the wiki's 12 and 15); 1 and 5 its estimates; 6-8
+        // extended by guess.
+        val EXHUMED_COUNT = intArrayOf(0, 7, 9, 12, 15, 18, 20, 22, 24)
+        val EXHUMED_HEAL = intArrayOf(0, 20, 16, 12, 9, 8, 7, 6, 6)
+        val EXHUMED_EVERY = intArrayOf(0, 12, 8, 8, 4, 4, 3, 3, 3)
+        const val ABSORB_UPLIFT = 0.014
         private const val EXHUMED_LIFE = 11
         private const val EXHUMED_RISING = 3
 
@@ -396,7 +421,10 @@ class XarpusRuntime(env: TobRoomEnv, raid: TobRaid) : TobRoomRuntime(env, raid, 
         private const val POOL_MIN = 4
         private const val POOL_MAX = 8
         private const val UNDER_MAX = 9
-        const val COUNTER_BELOW = 25
+        /**
+         * Kept for reference: the stare comes at a third of its risen health, not the wiki's 25%.
+         */
+        const val COUNTER_BELOW = 33
         private const val TURN_TICKS = 8
         const val COUNTER_MIN = 50
         const val COUNTER_MAX = 75

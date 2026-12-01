@@ -496,8 +496,9 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                 )
                 for (player in players) {
                     if (raid.realOf(player.coords) == tile) {
-                        val damage = maxHit(MAX_SLAM) * (10 - distance) / 10 + env.random.of(5)
-                        hurtFlat(player, damage)
+                        // By ring out from the middle: 24, 15, 10, 6 (TSPS's fit of 9 hits).
+                        val ring = SLAM_RINGS[distance.coerceAtMost(SLAM_RINGS.size - 1)]
+                        hurtFlat(player, env.random.of(1, maxHit(ring)))
                     }
                 }
             }
@@ -510,7 +511,8 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
     /** Rocks fall on every player's tile, and a debris pile on each side of the arena. */
     private fun dropRubble(boss: Npc) {
         val speed = minOf(2, pathLevel / 2)
-        rubbleTicks = 6 - speed * 2
+        // Rocks land 6 ticks after the mark at path levels 0-1, 4 from level 2 (captures).
+        rubbleTicks = if (pathLevel >= 2) 4 else 6
         rockTiles.clear()
         for (player in challengePlayers()) {
             player.soundSynth(toa_synths.baba_rubble)
@@ -637,13 +639,30 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
      * and the cover pays for it (debris 10, a sarcophagus 30, a baboon 12 for each player).
      */
     private fun landRock(players: List<Player>) {
-        val damage = maxHit(MAX_ROCK)
+        // Solo it hits for 39 (Near-Reality); in a party 24 with no one near, half of that beside
+        // another player (TSPS's fits of captured hits).
+        val solo = players.size <= 1
         for (player in players) {
             player.spotanim(baba_spotanims.rock_impact, height = 50)
             player.soundSynth(toa_synths.baba_rock_impact)
-            if (!takeCover(player)) {
-                hurtFlat(player, damage)
+            if (takeCover(player)) {
+                continue
             }
+            if (solo) {
+                hurtFlat(player, maxHit(MAX_ROCK))
+                continue
+            }
+            val at = raid.realOf(player.coords)
+            val shared =
+                players.any { other ->
+                    val there = raid.realOf(other.coords)
+                    other !== player &&
+                        at != null &&
+                        there != null &&
+                        max(abs(there.x - at.x), abs(there.z - at.z)) <= 1
+                }
+            val damage = maxHit(MAX_ROCK_PARTY)
+            hurtFlat(player, if (shared) damage / 2 else damage)
         }
         var debrisBroken = false
         for (side in 0..1) {
@@ -775,7 +794,7 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                 }
             }
         }
-        for (tile in shuffled(tiles).take(SKULLS_PER_VOLLEY)) {
+        for (tile in shuffled(tiles).take(env.random.of(2, SKULLS_PER_VOLLEY))) {
             projectile(sarcophagus.tile, tile, baba_spotanims.skull, projanims.magic_spell)
             later(2) {
                 graphic(baba_spotanims.skull_impact, tile, delay = 5)
@@ -935,7 +954,7 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                 continue
             }
             removeLoc(at, LocShape.GroundDecor)
-            hurtFlat(player, maxHit(MAX_PEEL))
+            hurtFlat(player, maxHit(env.random.of(MAX_PEEL - 1, MAX_PEEL + 1)))
             player.mes("You slip and fall on a banana skin!")
             player.anim(baba_seqs.player_slip)
             player.spotanim(baba_spotanims.slip, height = 124)
@@ -970,11 +989,12 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                 clearRockfall()
                 boss.transmog(env.npcTypes[baba_npcs.digging], Int.MAX_VALUE)
             }
+        // Ten sets, a set every 8 ticks (6 with Boulderdash), the boulders rolling 2 ticks after
+        // each throw (TSPS's captures).
         val dash = raid.settings.isActive(Inv.BOULDERDASH)
-        val waves = if (dash) BOULDERDASH_WAVES else BOULDER_WAVES
-        repeat(waves) {
+        repeat(BOULDER_WAVES) { index ->
             steps +=
-                Step(2) {
+                Step(if (index == 0) 2 else if (dash) 4 else 6) {
                     for (start in BOULDER_STARTS) {
                         env.worldRepo.projAnim(
                             boss,
@@ -988,7 +1008,7 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                     cracked = (cracked + env.random.of(5) - 2).coerceIn(0, BOULDER_STARTS.size - 1)
                 }
             steps +=
-                Step(if (dash) 5 else 6) {
+                Step(2) {
                     for ((index, start) in BOULDER_STARTS.withIndex()) {
                         rollBoulder(start, index == cracked)
                     }
@@ -1095,7 +1115,7 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                     player.anim(baba_seqs.player_knocked)
                     player.soundSynth(toa_synths.baba_collision)
                     knockback(player, CoordGrid(max(PIT_WALL_X, pushTo), at.z, Z), facing = EAST)
-                    hurtFlat(player, maxHit(MAX_COLLISION))
+                    hurtFlat(player, maxHit(env.random.of(MAX_COLLISION, MAX_COLLISION_HIGH)))
                 }
             }
             for (index in baboons.indices) {
@@ -1241,12 +1261,14 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
         const val ROCKFALL_AT = 3
         const val ROCK_THROW_TICKS = 13
         const val ROCK_IMPACT_TICKS = 7
-        const val BABOON_RESPAWN = 325
+        /** Baboons every 150 ticks (TSPS's captures, 3 repeats). */
+        const val BABOON_RESPAWN = 150
         const val BABOON_RETRY = 10
         const val BABOON_SHOTS = 3
         const val BABOON_SARCOPHAGUS_HIT = 20
         const val SARCOPHAGUS_HEALTH = 100
-        const val SARCOPHAGUS_INTERVAL = 4
+        /** An open sarcophagus shoots every 3 ticks, 2-3 skulls a time (TSPS's captures). */
+        const val SARCOPHAGUS_INTERVAL = 3
         const val SKULLS_PER_VOLLEY = 3
         const val RUBBLE_SIZE = 3
         const val RUBBLE_HEALTH = 10
@@ -1254,17 +1276,20 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
         const val COVER_SARCOPHAGUS = 30
         const val COVER_BABOON = 12
         const val BOULDER_WAVES = 10
-        const val BOULDERDASH_WAVES = 15
         const val PEEL_STUN_TICKS = 5
         const val DEATH_TICKS = 4
 
         const val MAX_MELEE = 24
-        const val MAX_SLAM = 17
+        val SLAM_RINGS = intArrayOf(24, 15, 10, 6)
         const val MAX_RUBBLE = 19
         const val MAX_ROCK = 39
+        const val MAX_ROCK_PARTY = 24
+        /** Boulder collisions 14-21 before the raid's factor (TSPS's fit). */
         const val MAX_COLLISION = 14
+        const val MAX_COLLISION_HIGH = 21
         const val MAX_SKULL = 8
-        const val MAX_PEEL = 8
+        /** Banana peels 6 +- 1 before the raid's factor (TSPS's fit of 8 hits). */
+        const val MAX_PEEL = 6
         const val MAX_BABOON = 12
     }
 }

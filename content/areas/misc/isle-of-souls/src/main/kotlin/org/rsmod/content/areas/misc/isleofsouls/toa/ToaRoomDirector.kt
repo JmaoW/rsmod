@@ -90,6 +90,7 @@ class ToaRoomDirector @Inject constructor(private val rooms: ToaRoomRegistry) : 
             val dealt = minOf(hit.damage, npc.hitpoints)
             if (dealt > 0) {
                 runtime.damageDealt(player, npc, dealt)
+                runtime.lastHitBy[npc] = player
             }
         }
     }

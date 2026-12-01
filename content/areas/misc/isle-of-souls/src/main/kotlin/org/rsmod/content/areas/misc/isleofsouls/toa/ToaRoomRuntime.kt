@@ -20,6 +20,8 @@ import org.rsmod.api.player.output.soundSynth
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statAdd
 import org.rsmod.api.player.stat.statBase
+import org.rsmod.api.player.stat.statBoost
+import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
@@ -204,6 +206,7 @@ abstract class ToaRoomRuntime(protected val env: ToaRoomEnv, val raid: ToaRaid, 
         }
         stage = Stage.Completed
         val ticks = now - startCycle
+        raid.roomTicks.merge(room, ticks, Int::plus)
         scheduled.clear()
         bossBar = null
         onComplete()
@@ -798,13 +801,35 @@ abstract class ToaRoomRuntime(protected val env: ToaRoomEnv, val raid: ToaRaid, 
      * A monster of the room died (the death script has it play its death and leave the world): the
      * room forgets it, then [monsterDied] lets the room react.
      */
+    /** The player whose damage last landed on each npc (for kill effects). */
+    val lastHitBy: MutableMap<Npc, Player> = HashMap()
+
     fun died(npc: Npc) {
         if (npc !in npcs) {
             return
         }
         npcs -= npc
         monsters.remove(npc)
+        lastHitBy.remove(npc)?.let(::kerisSunHeal)
         monsterDied(npc)
+    }
+
+    /**
+     * The keris partisan of the sun inside the Tombs (wiki): a kill heals whoever landed it by 12,
+     * up to 12 over their base, for 5 Prayer; nothing below 5 Prayer or already at the cap.
+     */
+    private fun kerisSunHeal(player: Player) {
+        val weapon = player.worn[WEAPON_SLOT] ?: return
+        if (weapon.id != KerisSunObjs.keris_partisan_sun.id) {
+            return
+        }
+        val base = player.statBase(stats.hitpoints)
+        val current = player.stat(stats.hitpoints)
+        if (player.stat(stats.prayer) < KERIS_PRAYER || current >= base + KERIS_HEAL) {
+            return
+        }
+        player.statSub(stats.prayer, KERIS_PRAYER, 0)
+        player.statBoost(stats.hitpoints, minOf(KERIS_HEAL, base + KERIS_HEAL - current), 0)
     }
 
     open fun monsterDied(npc: Npc) {}
@@ -1001,6 +1026,9 @@ abstract class ToaRoomRuntime(protected val env: ToaRoomEnv, val raid: ToaRaid, 
     }
 
     companion object {
+        private const val WEAPON_SLOT = 3
+        private const val KERIS_HEAL = 12
+        private const val KERIS_PRAYER = 5
         /** A room npc never expires on its own; the room removes them. */
         const val LIFETIME = 100_000
 

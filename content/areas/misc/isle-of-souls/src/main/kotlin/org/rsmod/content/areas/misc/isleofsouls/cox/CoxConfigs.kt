@@ -238,6 +238,7 @@ object CoxLocs : LocReferences() {
     val vespula_boil_burst = find("raids_vespula_boil_burst")
     val mystic_mark = find("raids_skeletalmystics_symbol")
     val mystic_portal_start = find("raids_mystics_portal_start")
+    val mystic_portal_middle = find("raids_mystics_portal_middle")
     val mystic_portal_end = find("raids_mystics_portal_end")
     val invisible_blocker = find("invisible_type8_blocking")
     val corridor_rocks = find("raids_corridor_rocks")
@@ -369,6 +370,10 @@ object CoxObjs : ObjReferences() {
     val raw_bat = (0..6).map { find("raids_bat${it}_raw") }
     val cooked_bat = (0..6).map { find("raids_bat${it}_cooked") }
     val keystone = find("raids_tightrope_keystone")
+    val xerics_aid_strong = find("raids_vial_xericaid_strong_4")
+    val revitalisation_strong = find("raids_vial_revitalisation_strong_4")
+    val prayer_enhance_strong = find("raids_vial_prayer_strong_4")
+    val overload_strong = find("raids_vial_overload_strong_4")
     val grubs = find("raids_thievingchest_grubs")
     val vespula_herb = find("raids_vespula_herb")
     val plank = find("raids_plank")

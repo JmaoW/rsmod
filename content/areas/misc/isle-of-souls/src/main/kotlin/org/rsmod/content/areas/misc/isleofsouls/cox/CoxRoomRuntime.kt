@@ -13,6 +13,7 @@ import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.npc.hit.healHitpoints
 import org.rsmod.api.player.hit.queueHit
 import org.rsmod.api.player.isValidTarget
+import org.rsmod.api.player.output.mes
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
@@ -137,6 +138,19 @@ abstract class CoxRoomRuntime(
 
     open fun landing(npc: Npc, hit: Hit, damage: Int): Int = damage
 
+    /** The hitpoints of everything the room has spawned: the base of its damage-points cap. */
+    var spawnedHitpoints: Int = 0
+
+    /** Damage points the room has given so far. */
+    var damagePoints: Int = 0
+
+    /**
+     * The room's cap on damage points: 5 a hitpoint of its monsters, +5% (TSPS's estimate; the wiki
+     * only says points come from damage).
+     */
+    val damagePointsCap: Int
+        get() = spawnedHitpoints * POINTS_PER_HP * 105 / 100
+
     /** Points a hitpoint of damage to [npc] is worth (5 by default; 0 for none). */
     open fun pointsPerHitpoint(npc: Npc): Int = POINTS_PER_HP
 
@@ -168,6 +182,8 @@ abstract class CoxRoomRuntime(
     }
 
     fun tick() {
+        tickPrayerBlocks()
+        tickStatRestore()
         if (scheduled.isNotEmpty()) {
             val due = scheduled.filter { it.first <= now }
             scheduled.removeAll(due.toSet())
@@ -179,6 +195,82 @@ abstract class CoxRoomRuntime(
         }
         if (started) onTick() else onIdle()
     }
+
+    // Prayer blocks
+    // ---------------------------------------------------------------------------------------------
+
+    private val prayerBlocks = HashMap<Player, Pair<Int, String>>()
+
+    /**
+     * Turns [player]'s protection prayers off and keeps them off for [ticks] ticks; turning one
+     * back on in that time gets [line].
+     */
+    fun blockPrayers(player: Player, ticks: Int, line: String) {
+        prayerBlocks[player] = (now + ticks) to line
+        dropProtection(player)
+    }
+
+    fun clearPrayerBlocks() = prayerBlocks.clear()
+
+    fun dropProtection(player: Player) {
+        for (varbit in
+            listOf(
+                varbits.protect_from_melee,
+                varbits.protect_from_missiles,
+                varbits.protect_from_magic,
+            )) {
+            org.rsmod.api.player.vars.VarPlayerIntMapSetter.set(player, varbit, 0)
+        }
+        player.overheadIcon = null
+    }
+
+    private fun tickPrayerBlocks() {
+        if (prayerBlocks.isEmpty()) return
+        val iterator = prayerBlocks.entries.iterator()
+        while (iterator.hasNext()) {
+            val (player, block) = iterator.next()
+            if (now >= block.first || !player.isSlotAssigned) {
+                iterator.remove()
+                continue
+            }
+            val praying =
+                player.vars[varbits.protect_from_melee] == 1 ||
+                    player.vars[varbits.protect_from_missiles] == 1 ||
+                    player.vars[varbits.protect_from_magic] == 1
+            if (praying) {
+                dropProtection(player)
+                player.mes(block.second)
+            }
+        }
+    }
+
+    /**
+     * How many ticks [npc] takes to restore a drained (or lowered boosted) combat stat by 1, or 0
+     * for never. The wiki (Mod Ash) gives each boss its own rate.
+     */
+    open fun restoreTicks(npc: Npc): Int = 0
+
+    private fun tickStatRestore() {
+        for (npc in npcs) {
+            val every = restoreTicks(npc)
+            if (every <= 0 || now % every != 0 || !npc.isSlotAssigned) continue
+            npc.attackLvl = step(npc.attackLvl, npc.baseAttackLvl)
+            npc.strengthLvl = step(npc.strengthLvl, npc.baseStrengthLvl)
+            npc.defenceLvl = step(npc.defenceLvl, npc.baseDefenceLvl)
+            npc.rangedLvl = step(npc.rangedLvl, npc.baseRangedLvl)
+            npc.magicLvl = step(npc.magicLvl, npc.baseMagicLvl)
+        }
+    }
+
+    private fun step(current: Int, base: Int): Int =
+        when {
+            current < base -> current + 1
+            current > base -> current - 1
+            else -> current
+        }
+
+    /** The tiles between [a] and [b] the long way (Chebyshev distance). */
+    fun chebyshev(a: CoordGrid, b: CoordGrid): Int = max(abs(a.x - b.x), abs(a.z - b.z))
 
     /** Every tick after the encounter is done (resources keep growing, for one). */
     open fun onAfter() {}
@@ -251,6 +343,7 @@ abstract class CoxRoomRuntime(
             npc.baseHitpointsLvl = hitpoints
             npc.hitpoints = hitpoints
         }
+        spawnedHitpoints += npc.baseHitpointsLvl
         env.npcRepo.add(npc, LIFETIME)
         npcs += npc
         return npc

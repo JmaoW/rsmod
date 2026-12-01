@@ -164,7 +164,12 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     // ---------------------------------------------------------------------------------------
 
     override fun build() {
-        rotation = shuffled(Puzzle.entries.toList())
+        // One side holds memory and obelisks, the other lights and addition, each pair in either
+        // order (TSPS: all 44 captured rooms fit, and all 8 arrangements occur).
+        val pairA = shuffled(listOf(Puzzle.Memory, Puzzle.Pillar))
+        val pairB = shuffled(listOf(Puzzle.Light, Puzzle.Sum))
+        val (west, east) = if (env.random.of(2) == 0) pairA to pairB else pairB to pairA
+        rotation = listOf(west[0], east[0], west[1], east[1])
         matchNorth = shuffled((0 until 9).toList())
         matchSouth = shuffled((0 until 9).toList())
         val light = baseOf(Puzzle.Light)
@@ -244,7 +249,7 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         sumGoal = env.random.of(SUM_MIN, SUM_MAX)
         sum = 0
         setSumGlows(false)
-        scarabTicks = SCARAB_FIRST
+        scarabTicks = scarabTiming().first
         for ((dx, dz) in MEMORY_OFFSETS) {
             setPlate(baseOf(Puzzle.Memory).translate(dx, dz), null)
         }
@@ -339,8 +344,9 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     override fun onTick() {
         if (--scarabTicks <= 0) {
-            scarabTicks = SCARAB_INTERVAL
-            val wanted = (teamSize + 1) / 2
+            scarabTicks = scarabTiming().second
+            // One a path each wave, up to the party's size alive on a path (TSPS's captures).
+            val wanted = teamSize
             val south = scarabs.values.count { it }
             val north = scarabs.size - south
             if (north < wanted) {
@@ -350,14 +356,7 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 spawnScarab(south = true)
             }
         }
-        if (
-            !isSolved(Puzzle.Pillar) &&
-                obeliskIndex in 1..4 &&
-                obeliskTimeout > 0 &&
-                --obeliskTimeout == 0
-        ) {
-            resetObelisks()
-        }
+        // The obelisk order has no idle timeout (TSPS: no capture reverts without a wrong strike).
         val shown = sequenceShown
         val seq = sequence
         if (!isSolved(Puzzle.Memory) && shown >= 0 && seq != null) {
@@ -590,6 +589,15 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     // Obelisks
     // ------------------------------------------------------------------------------------------
 
+    /** The first scarab wave and the wave interval by party size (TSPS's captures). */
+    private fun scarabTiming(): Pair<Int, Int> =
+        when {
+            teamSize <= 2 -> 33 to 27
+            teamSize == 3 -> 21 to 15
+            teamSize <= 5 -> 20 to 14
+            else -> 19 to 13
+        }
+
     private fun resetObelisks() {
         obeliskIndex = 0
         obeliskTimeout = 0
@@ -658,11 +666,11 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         for (tile in tiles) {
             graphic(ScabarasSpotanims.rockfall, tile)
         }
-        later(5) {
+        // The rocks land 6 ticks after the marks, for 14-15 before the raid's factor (TSPS).
+        later(6) {
             for (player in challengePlayers()) {
                 if (raid.realOf(player.coords) in tiles) {
-                    val low = maxHit(7)
-                    hurtFlat(player, env.random.of(low, low + 6))
+                    hurtFlat(player, maxHit(env.random.of(14, 15)))
                 }
             }
         }
@@ -755,7 +763,8 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     /** Rocks fall on the tile [player] stands on (a map graphic, as the plugin expects). */
     private fun smallRockfall(player: Player) {
-        hurtFlat(player, maxHit(6))
+        // A wrong memory plate or sum: 4-6 before the raid's factor (TSPS's fit).
+        hurtFlat(player, maxHit(env.random.of(4, 6)))
         player.soundSynth(toa_synths.scabaras_sum_fail)
         val at = raid.realOf(player.coords)
         if (at != null) {
@@ -932,8 +941,6 @@ class ScabarasPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
         const val SCARAB_MAX_HIT = 6
         const val SCARAB_RANGE = 8
-        const val SCARAB_FIRST = 30
-        const val SCARAB_INTERVAL = 10
         const val FLIP_DAMAGE = 20
         const val FLIP_TICKS = 4
         const val OBELISK_TIMEOUT = 5

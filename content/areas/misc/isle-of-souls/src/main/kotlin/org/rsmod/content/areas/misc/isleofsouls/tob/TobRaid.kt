@@ -77,6 +77,9 @@ class TobRaid(val id: Int, val region: Region, val startedCycle: Int) {
     /** Ticks spent in each room's fight, added up as the rooms are won. */
     var totalTicks: Int = 0
 
+    /** Each won room's fight time, for the vault's strategy table. */
+    val roomTicks: MutableMap<TobRoom, Int> = HashMap()
+
     var failed: Boolean = false
     var won: Boolean = false
     var ended: Boolean = false

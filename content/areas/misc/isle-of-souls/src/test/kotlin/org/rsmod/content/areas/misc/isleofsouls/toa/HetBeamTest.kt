@@ -115,8 +115,15 @@ class HetBeamTest {
 
     @Test
     fun `the layouts only use real pieces and keep clear of the caster and the seal`() {
-        assertEquals(5, HetData.layouts.size)
-        for (layout in HetData.layouts) {
+        assertEquals(3, HetData.layouts.size)
+        val all =
+            HetData.layouts.flatMap { layout ->
+                layout.mirrorSets.indices.map { set ->
+                    HetData.tiles(layout, set, layout.others.indices.toSet())
+                }
+            }
+        assertEquals(12, all.size)
+        for (layout in all) {
             assertTrue(layout.isNotEmpty())
             val tiles = layout.map { it.x to it.z }
             assertEquals(tiles.size, tiles.toSet().size, "a tile holds two pieces")

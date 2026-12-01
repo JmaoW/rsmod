@@ -69,6 +69,13 @@ constructor(
         onOpLoc1(toa_locs.pyramid_entry) { telejump(ToaLobby.ENTRANCE) }
 
         onOpLoc1(toa_locs.grouping_board) { board.openList(player) }
+        // Deaths keep items on the isle, so nothing is ever waiting here.
+        onOpLoc1(toa_locs.retrieval_chest) {
+            mes(
+                "The chest is empty. Anything you lose in the Tombs on the isle is kept, so it " +
+                    "never needs to retrieve your items."
+            )
+        }
         onOpLoc1(toa_locs.invocation_board) {
             player.ifOpenMainModal(toa_interfaces.invocations, eventBus)
         }

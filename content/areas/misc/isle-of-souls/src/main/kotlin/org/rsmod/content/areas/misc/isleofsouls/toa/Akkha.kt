@@ -466,9 +466,10 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     }
 
     /**
-     * Six attacks and then a special as the seventh; five and the sixth with Stay Vigilant (wiki).
+     * Seven attacks and then a special; five with Stay Vigilant (TSPS's captures of the June 2025
+     * rework: 7 autos in 234/03280, 5 under Stay Vigilant in 235/00844, 03429, 03431).
      */
-    private fun specialEvery(): Int = if (settings.isActive(Inv.STAY_VIGILANT)) 6 else 7
+    private fun specialEvery(): Int = if (settings.isActive(Inv.STAY_VIGILANT)) 6 else 8
 
     /**
      * Every special is followed by a change of style. With Stay Vigilant he may also change after
@@ -757,7 +758,7 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             anim = akkha_seqs.ranged,
             projectile = akkha_spotanims.ranged_travel,
             projanim = projanims.arrow,
-            maxHit = MAX_STYLE,
+            maxHit = MAX_RANGED_MAGIC,
         )
 
     private val magicAttack =
@@ -767,7 +768,7 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             projectile = akkha_spotanims.magic_travel,
             projanim = projanims.magic_spell,
             impactSpot = akkha_spotanims.magic_impact,
-            maxHit = MAX_STYLE,
+            maxHit = MAX_RANGED_MAGIC,
         )
 
     /** Melee hits his target and anyone beside them in his reach. */
@@ -1187,7 +1188,8 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     private fun tickUnstable() {
         if (unstableTicks > 0 && --unstableTicks <= 0) {
             unstableTicks = UNSTABLE_INTERVAL
-            repeat(UNSTABLE_ORBS) {
+            // Batches of 3-6 since the June 2025 rework (TSPS, 20 captured batches).
+            repeat(env.random.of(UNSTABLE_MIN, UNSTABLE_MAX)) {
                 val path = AkkhaData.orbPaths[env.random.of(AkkhaData.orbPaths.size)]
                 rollUnstableOrb(CoordGrid(path.x, path.z, Z), path.direction)
             }
@@ -1239,7 +1241,7 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         when (quadrant) {
             0 -> {
                 player.mes("<col=ff3045>You have been consumed by darkness!</col>")
-                dots += Dot(player, fire = false, next = now + 1, remaining = 4)
+                dots += Dot(player, fire = false, next = now + 1, remaining = DARKNESS_TICKS)
                 // The darkness also drains every combat stat by 3 (wiki).
                 for (stat in DARKNESS_DRAINS) {
                     player.statSub(stat, DARKNESS_DRAIN, 0)
@@ -1285,7 +1287,11 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             if (now < dot.next) {
                 continue
             }
-            dot.player.queueHit(1, HitType.Typeless, if (dot.fire) FIRE_DAMAGE else DARKNESS_DAMAGE)
+            dot.player.queueHit(
+                1,
+                HitType.Typeless,
+                if (dot.fire) FIRE_DAMAGE else maxHit(DARKNESS_DAMAGE).coerceAtLeast(1),
+            )
             if (dot.fire) {
                 dot.player.soundSynth(toa_synths.akkha_burn)
                 dot.next = now + 2
@@ -1494,10 +1500,11 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         const val SHADOW_TIMER = 50
         const val TRAIL_TICKS = 22
         const val TRAIL_ACTIVE_TICKS = 20
-        const val TRAIL_ORB_LIFE = 8
+        const val TRAIL_ORB_LIFE = 7
         const val DETONATION_TICKS = 10
         const val UNSTABLE_INTERVAL = 3
-        const val UNSTABLE_ORBS = 6
+        const val UNSTABLE_MIN = 3
+        const val UNSTABLE_MAX = 6
         const val FINAL_SHARE_PERCENT = 20
         const val ICE_TICKS = 24
         const val LIGHTNING_LOCKOUT = 5
@@ -1505,6 +1512,11 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         const val WANDER_RANGE = 5
 
         const val MAX_STYLE = 22
+
+        /**
+         * TSPS's estimate from his stats (ranged 100, +40): the wiki only says melee is hardest.
+         */
+        const val MAX_RANGED_MAGIC = 18
         const val MAX_QUADRANT = 14
         const val MAX_TRAIL = 13
         const val MAX_DETONATION = 15
@@ -1515,7 +1527,9 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         const val RANGED_THROUGH = 15
         const val MAGIC_THROUGH = 15
 
-        const val DARKNESS_DAMAGE = 5
+        /** Darkness: 2 a tick before the raid's factor, for 5 ticks (TSPS's fit of captures). */
+        const val DARKNESS_DAMAGE = 2
+        const val DARKNESS_TICKS = 5
         /** The burn hits for 5 (wiki). */
         const val FIRE_DAMAGE = 5
         const val DARKNESS_DRAIN = 3

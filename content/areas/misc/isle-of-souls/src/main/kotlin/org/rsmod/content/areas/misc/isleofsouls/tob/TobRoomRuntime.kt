@@ -647,7 +647,7 @@ abstract class TobRoomRuntime(protected val env: TobRoomEnv, val raid: TobRaid, 
         )
     }
 
-    private val lineValidator by lazy { LineValidator(env.collision) }
+    protected val lineValidator by lazy { LineValidator(env.collision) }
 
     fun diagonal(npc: Npc, coords: CoordGrid): Boolean {
         val sw = npc.coords

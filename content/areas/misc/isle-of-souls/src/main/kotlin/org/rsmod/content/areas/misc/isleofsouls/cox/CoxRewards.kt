@@ -45,7 +45,13 @@ import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 /** A common reward: its cache name, and the points one of it costs (131,071 / its most). */
-class CoxCommon(val name: String, val perItem: Int, val noted: Boolean = true)
+class CoxCommon(
+    val name: String,
+    val perItem: Int,
+    val noted: Boolean = true,
+    val seed: String? = null,
+    val perSeed: Int = 0,
+)
 
 /** The numbers behind the ancient chest (Wiki, "Ancient chest" and "Chambers of Xeric"). */
 object CoxLootMath {
@@ -89,29 +95,29 @@ object CoxLootMath {
             CoxCommon("soulrune", 20, noted = false),
             CoxCommon("rune_arrow", 14, noted = false),
             CoxCommon("dragon_arrow", 202, noted = false),
-            CoxCommon("unidentified_toadflax", 568),
-            CoxCommon("unidentified_ranarr", 950),
-            CoxCommon("unidentified_irit", 463),
-            CoxCommon("unidentified_avantoe", 290),
-            CoxCommon("unidentified_kwuarm", 334),
-            CoxCommon("unidentified_snapdragon", 1131),
-            CoxCommon("unidentified_cadantine", 334),
-            CoxCommon("unidentified_lantadyme", 298),
-            CoxCommon("unidentified_dwarf_weed", 240),
-            CoxCommon("unidentified_torstol", 978),
-            CoxCommon("silver_ore", 6),
-            CoxCommon("coal", 6),
+            CoxCommon("unidentified_toadflax", 624, seed = "toadflax_seed", perSeed = 8),
+            CoxCommon("unidentified_ranarr", 949, seed = "ranarr_seed", perSeed = 7),
+            CoxCommon("unidentified_irit", 194, seed = "irit_seed", perSeed = 8),
+            CoxCommon("unidentified_avantoe", 388, seed = "avantoe_seed", perSeed = 8),
+            CoxCommon("unidentified_kwuarm", 453, seed = "kwuarm_seed", perSeed = 8),
+            CoxCommon("unidentified_snapdragon", 1560, seed = "snapdragon_seed", perSeed = 7),
+            CoxCommon("unidentified_cadantine", 397, seed = "cadantine_seed", perSeed = 8),
+            CoxCommon("unidentified_lantadyme", 296, seed = "lantadyme_seed", perSeed = 8),
+            CoxCommon("unidentified_dwarf_weed", 240, seed = "dwarf_weed_seed", perSeed = 8),
+            CoxCommon("unidentified_torstol", 978, seed = "torstol_seed", perSeed = 7),
+            CoxCommon("silver_ore", 20),
+            CoxCommon("coal", 20),
             CoxCommon("gold_ore", 44),
             CoxCommon("mithril_ore", 32),
             CoxCommon("adamantite_ore", 166),
             CoxCommon("runite_ore", 2016),
             CoxCommon("uncut_sapphire", 189),
             CoxCommon("uncut_emerald", 144),
-            CoxCommon("uncut_ruby", 250),
+            CoxCommon("uncut_ruby", 242),
             CoxCommon("uncut_diamond", 508),
             CoxCommon("lizardman_fang", 28, noted = false),
             CoxCommon("blankrune_high", 2),
-            CoxCommon("hosidius_saltpetre", 12),
+            CoxCommon("hosidius_saltpetre", 28),
             CoxCommon("plank_teak", 96),
             CoxCommon("plank_mahogany", 238),
             CoxCommon("lovakengj_dynamite_fused", 54),
@@ -282,7 +288,11 @@ constructor(
             val common = CoxLootMath.COMMONS[index]
             var type = obj(common.name) ?: return@mapNotNull null
             val count = CoxLootMath.amount(common, points.coerceAtLeast(1))
-            // A third of the herb rolls are seeds (Wiki): not modelled, the herbs always come.
+            // A third of the herb rolls come as seeds, 7 or 8 herbs a seed (Wiki).
+            val seed = common.seed?.let(::obj)
+            if (seed != null && pick(3) == 0) {
+                return@mapNotNull seed to (count / common.perSeed).coerceAtLeast(1)
+            }
             if (common.noted) type = items.noted(type) ?: type
             type to count
         }
