@@ -1,7 +1,7 @@
 package org.rsmod.content.areas.misc.isleofsouls.cox
 
-import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.editors.inv.InvEditor
+import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.refs.comp.ComponentReferences
 import org.rsmod.api.type.refs.interf.InterfaceReferences
 import org.rsmod.api.type.refs.inv.InvReferences
@@ -604,6 +604,9 @@ object CoxSpots : SpotanimReferences() {
  */
 internal object CoxGuideNpcEdits : NpcEditor() {
     init {
-        edit(cox_npcs.mountain_guide_temple) { op3 = "Travel" }
+        edit(cox_npcs.mountain_guide_temple) {
+            op1 = "Talk-to"
+            op3 = "Travel"
+        }
     }
 }

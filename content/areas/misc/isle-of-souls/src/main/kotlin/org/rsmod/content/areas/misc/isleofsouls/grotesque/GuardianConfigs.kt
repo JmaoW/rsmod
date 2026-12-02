@@ -313,7 +313,10 @@ internal object GuardianVarpBuilder : VarpBuilder() {
 internal object GuardianNpcEdits : NpcEditor() {
     init {
         // Raulyn's travel option up the tower (see SlayerTowerScript).
-        edit(guardian_npcs.raulyn) { op2 = "Travel" }
+        edit(guardian_npcs.raulyn) {
+            op1 = "Talk-to"
+            op2 = "Travel"
+        }
 
         val fighters =
             listOf(
