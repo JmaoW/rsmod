@@ -9,14 +9,11 @@
   <component name="ChangeListManager">
     <list default="true" id="2aee2278-fd6e-4b6f-9ead-ef058dbac139" name="Changes" comment="Lots of changes">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/api/net/src/main/kotlin/org/rsmod/api/net/rsprot/handlers/CloseModalHandler.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/net/src/main/kotlin/org/rsmod/api/net/rsprot/handlers/CloseModalHandler.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/ui/PlayerInterfaceExtensions.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/ui/PlayerInterfaceExtensions.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/integration/kotlin/org/rsmod/content/areas/misc/isleofsouls/collectionlog/CollectionLogTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/integration/kotlin/org/rsmod/content/areas/misc/isleofsouls/collectionlog/CollectionLogTest.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogScript.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/interfaces/settings/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/settings/build.gradle.kts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/interfaces/settings/src/main/kotlin/org/rsmod/content/interfaces/settings/scripts/SettingsSideScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/settings/src/main/kotlin/org/rsmod/content/interfaces/settings/scripts/SettingsSideScript.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/other/login/src/integration/kotlin/org/rsmod/content/other/login/TabKeybindsTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/other/login/src/integration/kotlin/org/rsmod/content/other/login/TabKeybindsTest.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/other/login/src/main/kotlin/org/rsmod/content/other/login/LoginScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/other/login/src/main/kotlin/org/rsmod/content/other/login/LoginScript.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tools/wiki/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/tools/wiki/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/wiki/assets/bosses.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/assets/bosses.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/wiki/assets/skills.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/assets/skills.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/wiki/assets/wiki.css" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/assets/wiki.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/wiki/data/bosses.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/data/bosses.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -175,7 +172,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "copilot.chat.legacySessionMetadata.migrated": "true",
-    "git-widget-placeholder": "isle-travel-npc-options",
+    "git-widget-placeholder": "isle-of-souls/team-bank-simultaneous",
     "kotlin-language-version-configured": "true",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
@@ -188,7 +185,7 @@
     "settings.editor.selected.configurable": "preferences.language.Kotlin.scripting"
   }
 }]]></component>
-  <component name="RunManager" selected="PowerShell.admin-panel.ps1">
+  <component name="RunManager" selected="PowerShell.build.ps1 (1)">
     <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
       <module name="rsmod" />
       <option name="filePath" />
@@ -212,8 +209,8 @@
     </configuration>
     <recent_temporary>
       <list>
-        <item itemvalue="PowerShell.admin-panel.ps1" />
         <item itemvalue="PowerShell.build.ps1 (1)" />
+        <item itemvalue="PowerShell.admin-panel.ps1" />
         <item itemvalue="PowerShell.build.ps1" />
         <item itemvalue="PowerShell.admin-panel.ps1 (1)" />
         <item itemvalue="PowerShell.admin-panel.ps1" />
