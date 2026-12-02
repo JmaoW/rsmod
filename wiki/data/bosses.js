@@ -8,6 +8,8 @@
 //   id          page address: boss.html?b=<id>, and the key into bosses-generated.js "pages"
 //   name        shown name
 //   group       "bosses", "raids" or "planned"
+//   icons       boss icon keys (wiki/assets/bosses/<key>.png, from tools/wiki/gen_boss_icons.py);
+//               leave out for [id]. A page with several fights also shows each fight id's icon, if it has one.
 //   tracker     the content tracker rows it takes its build and test state from (data/content.js)
 //   built       false for a boss that is not in the league yet (tagged "Not in the league yet")
 //   summary     one line for the Bosses page
@@ -234,7 +236,7 @@ window.ISLE_BOSSES = {
       osrs: "Scurrius"
     },
     {
-      id: "giants", name: "Obor and Bryophyta", group: "bosses", tracker: ["Obor and Bryophyta"],
+      id: "giants", name: "Obor and Bryophyta", group: "bosses", icons: ["obor", "bryophyta"], tracker: ["Obor and Bryophyta"],
       summary: "The hill giant and moss giant bosses, behind their gates, with their key chests.",
       intro: [
         "Obor (the hill giant boss) and Bryophyta (the moss giant boss), each in a lair of your own. Kill the boss, then open the chest with a key for its loot."
@@ -279,7 +281,7 @@ window.ISLE_BOSSES = {
       osrs: "Obor"
     },
     {
-      id: "dagannoth_kings", name: "Dagannoth Kings", group: "bosses", tracker: ["Dagannoth Kings"],
+      id: "dagannoth_kings", name: "Dagannoth Kings", group: "bosses", icons: ["dagannoth_rex", "dagannoth_prime", "dagannoth_supreme"], tracker: ["Dagannoth Kings"],
       summary: "Rex, Prime and Supreme in their lair, each weak to a different style, with the spinolyps.",
       intro: [
         "The three Dagannoth Kings in a copy of their lair for your team. Each king is weak to one style and fights with another, so the usual way is to take them one at a time."
@@ -323,7 +325,7 @@ window.ISLE_BOSSES = {
       osrs: "Dagannoth Kings"
     },
     {
-      id: "wilderness", name: "Wilderness bosses", group: "bosses", tracker: ["Wilderness bosses"],
+      id: "wilderness", name: "Wilderness bosses", group: "bosses", icons: ["callisto", "venenatis", "vetion"], tracker: ["Wilderness bosses"],
       pvp: "wildernessBossLairs",
       summary: "Callisto, Venenatis and Vet'ion, and their smaller versions Artio, Spindel and Calvar'ion.",
       intro: [
@@ -394,7 +396,7 @@ window.ISLE_BOSSES = {
       osrs: "Callisto"
     },
     {
-      id: "god_wars", name: "God Wars Dungeon", group: "bosses", tracker: ["God Wars Dungeon"],
+      id: "god_wars", name: "God Wars Dungeon", group: "bosses", icons: ["kreearra", "graardor", "zilyana", "kril"], tracker: ["God Wars Dungeon"],
       summary: "Kree'arra, General Graardor, Commander Zilyana and K'ril Tsutsaroth, with their bodyguards.",
       intro: [
         "The four generals of the God Wars Dungeon, each with three bodyguards, behind the doors of their strongholds. The followers in the dungeon attack you unless you wear an item of their god."
@@ -534,7 +536,7 @@ window.ISLE_BOSSES = {
       osrs: "The Inferno"
     },
     {
-      id: "toa", name: "Tombs of Amascut", group: "raids", tracker: ["Tombs of Amascut"],
+      id: "toa", name: "Tombs of Amascut", group: "raids", icons: ["toa", "toa_expert"], tracker: ["Tombs of Amascut"],
       summary: "The full raid for your party: four paths, the Wardens, invocations and loot points.",
       intro: [
         "The Tombs of Amascut in a copy of its own for your party: all four paths (Het, Apmeken, Crondis, Scabaras) with their bosses, the Wardens, the invocations and raid level, supplies and the vault."
@@ -616,7 +618,7 @@ window.ISLE_BOSSES = {
       osrs: "Theatre of Blood"
     },
     {
-      id: "cox", name: "Chambers of Xeric", group: "raids", tracker: ["Chambers of Xeric"],
+      id: "cox", name: "Chambers of Xeric", group: "raids", icons: ["cox", "cox_cm"], tracker: ["Chambers of Xeric"],
       summary: "Normal and Challenge Mode, random layouts, the full prep and the Great Olm.",
       intro: [
         "The Chambers of Xeric on the real Mount Quidamortem, in a copy of its own for your party. Normal raids get a random layout from the main game's patterns: two floors of combat rooms, puzzles, scavengers and resource rooms, then the Great Olm. Challenge Mode is the fixed three-floor layout with every room."
@@ -659,7 +661,7 @@ window.ISLE_BOSSES = {
       osrs: "Chambers of Xeric"
     },
     {
-      id: "gauntlet", name: "The Gauntlet", group: "raids", tracker: ["The Gauntlet"],
+      id: "gauntlet", name: "The Gauntlet", group: "raids", icons: ["gauntlet", "corrupted_gauntlet"], tracker: ["The Gauntlet"],
       pvp: "soulWarsArena",
       summary: "Normal and Corrupted, as a duo: gather, craft crystal gear, then fight the Hunllef.",
       intro: [

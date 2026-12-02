@@ -35,7 +35,7 @@
 
   // Skills-tab icons from the cache (tools/wiki/gen_skill_icons.py), one per skill the page covers.
   function icons(skill) {
-    return '<span class="skill-icons">' + (skill.icons || [skill.id]).map(function (n) {
+    return '<span class="head-icons">' + (skill.icons || [skill.id]).map(function (n) {
       return '<img src="assets/skills/' + esc(n) + '.png" alt="" width="25" height="25">';
     }).join("") + "</span>";
   }
@@ -67,9 +67,9 @@
       sec.appendChild(el("h2", null, esc(g.name)));
       var grid = el("div", "skill-grid");
       skills.forEach(function (s) {
-        var tile = el(s.page ? "a" : "div", "skill-tile" + (s.page ? "" : " soon"));
+        var tile = el(s.page ? "a" : "div", "skill-tile centred-tile" + (s.page ? "" : " soon"));
         if (s.page) tile.href = "skill.html?s=" + encodeURIComponent(s.id);
-        tile.innerHTML = "<h3>" + icons(s) + esc(s.name) + "</h3>" +
+        tile.innerHTML = "<h3>" + esc(s.name) + "</h3>" + icons(s) +
           (s.page ? "" : '<div class="tile-foot"><span class="tag">' + esc(s.soon || "Page coming") + "</span></div>");
         grid.appendChild(tile);
       });
@@ -212,7 +212,7 @@
     var gen = G.skills[skill.id] || {};
 
     var html = '<p class="crumbs"><a href="skills.html">Skills</a> &rsaquo; ' + esc(skill.name) + "</p>" +
-      '<div class="page-head"><h1>' + icons(skill) + esc(skill.name) + "</h1>" +
+      '<div class="page-head centred-head"><h1>' + esc(skill.name) + "</h1>" + icons(skill) +
       '<div class="skill-state">' +
       (skill.osrs ? '<a href="' + OSRS + encodeURIComponent(skill.osrs) + '" target="_blank" rel="noopener">OSRS Wiki: ' + esc(skill.osrs) + "</a>" : "") +
       "</div></div>";

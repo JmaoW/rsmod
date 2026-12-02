@@ -380,6 +380,14 @@ a.skill-tile:hover { border-color: var(--accent); }
 .skill-icons { display: inline-flex; gap: 2px; flex: none; }
 .skill-icons img { image-rendering: pixelated; display: block; }
 .page-head h1 .skill-icons img { width: 38px; height: 38px; }
+.fight h3 { display: flex; align-items: center; gap: 6px; }
+/* Boss and skill tiles and page heads: title centred on its own line, icons centred under it. */
+.centred-tile, .centred-head { text-align: center; }
+.centred-tile h3, .centred-head h1 { display: block; }
+.head-icons { display: flex; justify-content: center; gap: 4px; margin: 2px 0 8px; }
+.head-icons img { image-rendering: pixelated; display: block; }
+.centred-head .head-icons img { width: 38px; height: 38px; }
+.centred-head .skill-state, .centred-tile .tile-foot { justify-content: center; }
 .tile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .tile-foot .tag { font-size: 12px; color: var(--ink-3); }
 .tile-state { display: flex; align-items: center; gap: 10px; flex: 1; justify-content: flex-end; min-width: 150px; }

@@ -45,6 +45,16 @@ lists them in `icons: [...]` in `skills.js` (Melee). Only needed again if the ca
 python tools/wiki/gen_skill_icons.py
 ```
 
+**Boss icons**: `gen_boss_icons.py` writes the hiscore boss icons (the 25 x 25 sprites RuneLite's hiscore
+panel shows, `SpriteID.IconBoss25x25`) to `wiki/assets/bosses/<key>.png`, keyed by boss page id or
+fight id. A page shows its own id's icon, or the keys in `icons: [...]` in `bosses.js` (Dagannoth
+Kings); a page with several fights also shows each fight's icon by its heading. Add a key to
+`SPRITES` for a new boss. Only needed again if the cache changes.
+
+```bash
+python tools/wiki/gen_boss_icons.py
+```
+
 ## Relics
 
 `gen_relics.py` writes `wiki/data/relics-generated.js` and the relic icons in `wiki/assets/relics/`:

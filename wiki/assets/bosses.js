@@ -56,6 +56,16 @@
     return Object.keys(G.dropMultiplier || {}).sort(function (a, b) { return a - b; });
   }
 
+  // Hiscore boss icons from the cache (tools/wiki/gen_boss_icons.py). A key with no icon file drops out.
+  function icons(keys, cls) {
+    return '<span class="' + (cls || "skill-icons") + '">' + keys.map(function (n) {
+      return '<img src="assets/bosses/' + esc(n) + '.png" alt="" width="25" height="25" onerror="var s=this.parentNode;this.remove();if(!s.children.length)s.remove()">';
+    }).join("") + "</span>";
+  }
+
+  // A page's icons, on their own centred line under its title.
+  function pageIcons(p) { return icons(p.icons || [p.id], "head-icons"); }
+
   // ------------------------------------------------------------------ index page
 
   // The echo version of a boss has its own page, boss.html?b=<id>_echo.
@@ -64,9 +74,9 @@
   }
 
   function tile(p, href) {
-    var t = el(p.built === false && !href ? "div" : "a", "skill-tile" + (p.built === false ? " soon" : ""));
+    var t = el(p.built === false && !href ? "div" : "a", "skill-tile centred-tile" + (p.built === false ? " soon" : ""));
     t.href = href || "boss.html?b=" + encodeURIComponent(p.id);
-    t.innerHTML = "<h3>" + esc(p.name) + "</h3>" +
+    t.innerHTML = "<h3>" + esc(p.name) + "</h3>" + pageIcons(p) +
       (p.built === false ? '<div class="tile-foot"><span class="tag">Not in the league yet</span></div>' : "");
     return t;
   }
@@ -129,9 +139,10 @@
     return html + (notes ? '<ul class="bullets stat-notes">' + notes + "</ul>" : "");
   }
 
-  function fightHtml(f) {
+  function fightHtml(f, i, all) {
     var gen = G.fights[f.id] || {};
-    var html = '<div class="fight" id="f-' + esc(f.id) + '">' + (f.name ? "<h3>" + esc(f.name) + "</h3>" : "");
+    var html = '<div class="fight" id="f-' + esc(f.id) + '">' +
+      (f.name ? "<h3>" + (all.length > 1 ? icons([f.id]) : "") + esc(f.name) + "</h3>" : "");
     html += statsHtml(gen.stats);
     if (gen.hpBySize && gen.hpBySize.length) {
       html += "<p class='muted'>Hitpoints by party size:</p>" + dataTable(["Party size", "Head", "Each claw"], gen.hpBySize.map(function (r) {
@@ -279,7 +290,7 @@
     document.title = e.name + " · The Nest RSPS wiki";
     var html = '<p class="crumbs"><a href="bosses.html">Bosses</a> &rsaquo; ' + esc(group ? group.name : "") +
       ' &rsaquo; <a href="boss.html?b=' + encodeURIComponent(parent.id) + '">' + esc(parent.name) + "</a> &rsaquo; " + esc(e.name) + "</p>" +
-      '<div class="page-head"><h1>' + esc(e.name) + "</h1></div>";
+      '<div class="page-head centred-head"><h1>' + esc(e.name) + "</h1>" + pageIcons(parent) + "</div>";
     html += section("overview", "Overview", "<p>" + rich(e.text) + "</p>");
     if (t && t.tertiary && t.tertiary.length) {
       html += section("drops", "Planned drops", "<p>" + t.tertiary.map(function (r) { return esc(r.item) + " " + esc(r.text); }).join(", ") +
@@ -320,7 +331,7 @@
     var group = H.groups.filter(function (g) { return g.id === page.group; })[0];
 
     var html = '<p class="crumbs"><a href="bosses.html">Bosses</a> &rsaquo; ' + esc(group ? group.name : "") + " &rsaquo; " + esc(page.name) + "</p>" +
-      '<div class="page-head"><h1>' + esc(page.name) + "</h1>" +
+      '<div class="page-head centred-head"><h1>' + esc(page.name) + "</h1>" + pageIcons(page) +
       '<div class="skill-state">' + (built ? "" : '<span class="tag">Not in the league yet</span>') +
       (page.osrs ? '<a href="' + OSRS + encodeURIComponent(page.osrs.replace(/ /g, "_")) + '" target="_blank" rel="noopener">OSRS Wiki: ' + esc(page.osrs) + "</a>" : "") +
       "</div></div>";
