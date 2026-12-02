@@ -73,23 +73,30 @@ constructor(private val locRepo: LocRepository, private val locTypes: LocTypeLis
     /**
      * Puts [edits] on the map: the removed locs are taken away first, then the added ones are
      * placed. Runs once, after the other scripts have placed their own locs.
+     *
+     * `packCache` bakes most edits into the map files (`MapEditBake`), so a removed loc may already
+     * be gone and an added one already there; both are left as they are. Spawning a loc over the
+     * same map loc would only send it to players again when they get close.
      */
     fun applySaved(edits: MapEdits = MapEditsFile.load()) {
         applied = true
         added.clear()
         removed.clear()
         var missing = 0
+        var baked = 0
         for (loc in edits.removed) {
             if (isLive(loc)) {
                 locRepo.del(loc, Int.MAX_VALUE)
             } else {
                 missing++
-                logger.warn { "Map editor: removed loc is not on the map any more: $loc" }
+                logger.debug { "Map editor: removed loc is not on the map (baked?): $loc" }
             }
             removed += loc
         }
         for (loc in edits.added) {
-            if (!locRepo.add(loc, Int.MAX_VALUE)) {
+            if (isLive(loc)) {
+                baked++
+            } else if (!locRepo.add(loc, Int.MAX_VALUE)) {
                 logger.warn { "Map editor: could not place $loc" }
             }
             added += loc
@@ -99,7 +106,8 @@ constructor(private val locRepo: LocRepository, private val locTypes: LocTypeLis
         }
         logger.info {
             "Map editor: placed ${edits.added.size} and removed ${edits.removed.size} locs " +
-                "($missing removed locs were already gone) from ${MapEditsFile.path}"
+                "($baked placed and $missing removed were already so in the map files) from " +
+                "${MapEditsFile.path}"
         }
     }
 

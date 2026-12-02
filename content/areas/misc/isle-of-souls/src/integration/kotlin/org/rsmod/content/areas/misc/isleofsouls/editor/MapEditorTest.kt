@@ -12,6 +12,7 @@ import org.rsmod.api.config.refs.components
 import org.rsmod.api.inv.HeldOpScript
 import org.rsmod.api.inv.LocUOpScript
 import org.rsmod.api.player.ui.IfOverlayButton
+import org.rsmod.api.registry.loc.LocRegistry
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.starter.StarterLocs
@@ -23,6 +24,7 @@ import org.rsmod.game.loc.LocShape
 import org.rsmod.game.type.interf.IfButtonOp
 import org.rsmod.game.type.mod.ModLevelTypeList
 import org.rsmod.map.CoordGrid
+import org.rsmod.map.zone.ZoneKey
 
 class MapEditorTest {
     class Deps
@@ -31,6 +33,7 @@ class MapEditorTest {
         val editor: MapEditor,
         val commands: CheatCommandMap,
         val modLevels: ModLevelTypeList,
+        val locReg: LocRegistry,
     )
 
     private fun GameTestState.runEditorTest(body: GameTestScope.(Deps, Path) -> Unit) {
@@ -176,6 +179,26 @@ class MapEditorTest {
             assertEquals(listOf(wheel), locsOn(START.translate(3, 3)))
             assertTrue(deps.editor.applied)
             assertEquals(MapEdits(listOf(wheel), listOf(removed)), deps.editor.edits())
+        }
+
+    @Test
+    fun GameTestState.`edits already baked into the map files are left as they are`() =
+        runEditorTest { deps, file ->
+            // After packCache the map files hold the placed loc and no longer hold the removed one.
+            val baked = placeMapLoc(START.translate(3, 3), StarterLocs.spinning_wheel)
+            val added = LocInfo(baked.layer, baked.coords, baked.entity)
+            val removed = MapEditor.loc(locTypes[StarterLocs.furnace].id, START, 10, 0)
+            MapEditsFile.save(MapEdits(listOf(added), listOf(removed)), { null }, file)
+
+            deps.editor.applySaved(MapEditsFile.load(file))
+
+            assertEquals(listOf(added), locsOn(added.coords))
+            assertTrue(
+                deps.locReg.findAllSpawned(ZoneKey.from(added.coords)).none(),
+                "the baked loc is not spawned over itself",
+            )
+            assertTrue(deps.editor.isPlacedByEditor(added))
+            assertEquals(MapEdits(listOf(added), listOf(removed)), deps.editor.edits())
         }
 
     @Test

@@ -5,6 +5,7 @@ import org.openrs2.cache.Cache
 import org.rsmod.api.cache.Js5Archives
 import org.rsmod.api.cache.enricher.map.area.AreaCacheEnricher
 import org.rsmod.api.cache.enricher.map.area.EnrichedAreaConfig
+import org.rsmod.api.cache.enricher.map.loc.MapEditBake
 import org.rsmod.api.cache.enricher.map.loc.MapLocEnricher
 import org.rsmod.api.cache.enricher.map.loc.MapLocSpawn
 import org.rsmod.api.cache.enricher.map.tile.MapTileRuleEnricher
@@ -45,8 +46,10 @@ constructor(
      * client is served from its own cache, so the packer calls this for that cache too.
      */
     public fun encodeClientMaps(dest: Cache) {
+        // Planned before anything is written: it reads the unedited map to tell map locs apart.
+        val edits = MapEditBake.plan(dest, xteaMap)
         MapTileRuleEnricher.encodeAll(dest, tileRules)
-        MapLocEnricher.encodeAll(dest, mapLocs, xteaMap)
+        MapLocEnricher.encodeAll(dest, mapLocs + edits.adds, xteaMap, edits.removals)
     }
 
     /**

@@ -61,6 +61,25 @@ loc onto a tile whose layer is taken removes what was there, says so, and `::und
 Each entry has the loc's debug name beside its id, so the file can be read and edited by hand
 while the server is off.
 
+## Baked into the map files at `packCache`
+
+A loc the server places is only sent to a player once they are about three zones (24-31 tiles)
+away, so it pops into view as they walk up, while trees and other map locs are drawn across the
+whole scene. To avoid that, `./gradlew packCache` writes the edits into the map files of both the
+server's and the client's cache (`MapEditBake` in `api/cache-enricher`, called from
+`CacheEnrichmentMaps.encodeClientMaps`):
+
+- every `added` loc is written in, and every `removed` loc that is in the vanilla map files is
+  taken out;
+- left to the server: removals of locs a script places (they are not in the map files: the farm's
+  patches, compost bin and fountain, the prayer altar), and placements of those same loc types,
+  since those scripts track their locs at runtime.
+
+The server still applies the file at startup and skips what the map already matches, so the file
+works the same before and after a pack. Edits made in game show at once as before (spawned), and
+are baked at the next `packCache`. Until then, deleting a baked placement, or undoing a baked
+removal, lasts only until the server restarts; run `packCache` after such a change.
+
 ## Scripts that draw round other locs (the farm)
 
 Some locs are drawn by a script round other locs, from positions written in Kotlin: the farm's
@@ -82,16 +101,16 @@ with the editor leaves players coming out at the old spot. Move it in `IsleFarm.
 ## Limits
 
 - Only the main map: tiles in instances (raids, boss lairs, the Gauntlet) are refused.
-- Locs are placed by the server, not written into the cache's map files. The client does not draw
-  server-placed locs on a level above the player, and roofs placed this way never hide when you
-  walk inside (see the arena hut notes). Things that must show from below would need baking into
-  the map files with `MapLocEnricher` at `packCache`; that step is not built.
+- Until `packCache` bakes them (see above), placed locs are spawned by the server: the client
+  does not draw those on a level above the player, and roofs placed that way never hide when you
+  walk inside (see the arena hut notes). Roof hiding also needs the terrain's roof flag, which the
+  bake does not set.
 - Rotating a loc that is not square (for example 2x1) keeps its south-west tile, so it can look
   shifted: nudge it back.
 - Undo lists are per player and only last until the server restarts; the saved file does not.
   An undo is refused if someone has edited the same loc since.
-- If the map loc behind a `removed` entry is gone (cache changed), the server logs a warning at
-  startup and keeps the entry.
+- If the map loc behind a `removed` entry is gone (baked, or the cache changed), the server keeps
+  the entry and counts it in its startup log line.
 
 ## Engine change
 
