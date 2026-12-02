@@ -36,14 +36,14 @@ object EchoSolLook {
 }
 
 /**
- * One of Sol Heredit (Echo)'s uniques: its odds, the kill that promises it, its bit in the varp.
+ * One of Sol Heredit (Echo)'s uniques: guaranteed on a kill until the player has had it ([bit]),
+ * then a 1 in [odds] roll on each kill.
  */
-class EchoSolUnique(val obj: () -> ObjType, val odds: Int, val promisedKill: Int, val bit: Int)
+class EchoSolUnique(val obj: () -> ObjType, val odds: Int, val bit: Int)
 
-/** The wiki's drop lines: the spear 1 in 5 (promised on kill 10), the bracers 1 in 7 (kill 14). */
 object EchoSolUniques {
-    val SPEAR = EchoSolUnique({ echo_sol_objs.spear }, odds = 5, promisedKill = 10, bit = 1)
-    val BRACERS = EchoSolUnique({ echo_sol_objs.bracers }, odds = 7, promisedKill = 14, bit = 2)
+    val SPEAR = EchoSolUnique({ echo_sol_objs.spear }, odds = 5, bit = 1)
+    val BRACERS = EchoSolUnique({ echo_sol_objs.bracers }, odds = 7, bit = 2)
     val ALL = listOf(SPEAR, BRACERS)
 }
 

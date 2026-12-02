@@ -37,6 +37,27 @@ class TabKeybindsTest {
         }
 
     @Test
+    fun GameTestState.`esc closes interfaces by default`() =
+        runGameTest(LoginScript::class) {
+            // 0 = Esc closes interfaces; 1 is the "Esc does not close" choice.
+            check(player.vars[varbits.keybinding_esc_to_close] == 0) {
+                "Esc does not close interfaces by default."
+            }
+        }
+
+    @Test
+    fun GameTestState.`login forces esc closing back on`() =
+        runGameTest(LoginScript::class) {
+            val saved = Player()
+            saved.setVarBit(varbits.keybinding_esc_to_close, 1)
+            registerPlayer(player = saved)
+
+            check(saved.vars[varbits.keybinding_esc_to_close] == 0) {
+                "Saved Esc-does-not-close value survived login."
+            }
+        }
+
+    @Test
     fun GameTestState.`existing hotkeys are left alone`() =
         runGameTest(LoginScript::class) {
             val custom = Player()

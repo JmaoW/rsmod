@@ -103,8 +103,9 @@ constructor(
      * The extras of the echo boss pair (cache `leagues_echo_bosses`, wiki): a Corrupted Hunllef
      * kill always gives the Tirannwn echo orb (the event's rule; the cache's rate is 1 in 15), but
      * not to a player who already has one, as it is never used up; a Corrupted Hunllef (Echo) kill
-     * has a 1 in 15 crystal blessing, always on the 30th kill for a player who has not had one from
-     * it. The kill count is the one at the chest, so a player who leaves the 30th kill's reward
+     * always gives the crystal blessing to a player who has not had one from it yet, and a 1 in 15
+     * roll (`pick`) to a player who has. Every player in the run is rewarded, so each gets it on
+     * their own kill. The kill count is the one at the chest, so a player who leaves the reward
      * until later still gets it.
      */
     fun echoExtras(
@@ -125,9 +126,7 @@ constructor(
                 emptyList()
             }
         }
-        val had = player.vars[echo_hunllef_varps.blessing] != 0
-        val promised = !had && player.vars[echo_hunllef_varps.kills] >= BLESSING_PROMISED_KILL
-        if (!promised && pick(BLESSING_ODDS) != 0) {
+        if (player.vars[echo_hunllef_varps.blessing] != 0 && pick(BLESSING_ODDS) != 0) {
             return emptyList()
         }
         VarPlayerIntMapSetter.set(player, echo_hunllef_varps.blessing, 1)
@@ -295,9 +294,8 @@ constructor(
         /** Added to the reward code for a Corrupted Hunllef (Echo) kill. */
         private const val ECHO_BIT = 16
 
-        /** `leagues_echo_bosses`: the Echo's blessing. */
+        /** `leagues_echo_bosses`: the Echo's blessing, 1 in 15 once a player has had one. */
         const val BLESSING_ODDS = 15
-        const val BLESSING_PROMISED_KILL = 30
 
         /** The seeds: the wiki's list of drops that the league's drop-rate relics boost. */
         private val BOOSTED: Set<Int>

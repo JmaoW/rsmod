@@ -9,6 +9,7 @@ import org.rsmod.api.player.stat.craftingLvl
 import org.rsmod.api.player.stat.runecraftingLvl
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpc2
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onOpNpc4
 import org.rsmod.api.shops.Shops
@@ -45,6 +46,7 @@ class Abyss @Inject constructor(private val sites: RunecraftSites, private val s
         onOpNpc4(RunecraftNpcs.mage_of_zamorak) { enterAbyss() }
 
         onOpNpc1(RunecraftNpcs.dark_mage) { talkToDarkMage(it.npc) }
+        onOpNpc2(RunecraftNpcs.dark_mage) { goHome() }
         onOpNpc3(RunecraftNpcs.dark_mage) {
             mes("The Dark Mage smiles. Your pouches never wear out here, so they need no repairs.")
         }

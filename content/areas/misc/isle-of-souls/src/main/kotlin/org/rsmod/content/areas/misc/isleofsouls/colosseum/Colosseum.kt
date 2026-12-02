@@ -709,9 +709,8 @@ constructor(
     }
 
     /**
-     * Sol Heredit (Echo)'s uniques go into [member]'s chest with the wave 12 loot (wiki): the
-     * Sunlight spear 1 in 5 and the Sunlit bracers 1 in 7, and the 10th and 14th kill always give
-     * the spear and the bracers to a player who has not had them from him yet.
+     * Sol Heredit (Echo)'s uniques go into [member]'s chest with the wave 12 loot: the Sunlight
+     * spear and the Sunlit bracers, every kill, to each player who has not had them from him yet.
      */
     private fun echoRewards(member: ColosseumMember) {
         val player = member.player
@@ -720,8 +719,8 @@ constructor(
         player.mes("Your ${EchoSolLook.NAME} kill count is: <col=ff0000>$kills</col>.")
         var had = player.vars[echo_sol_varps.uniques]
         for (unique in EchoSolUniques.ALL) {
-            val promised = kills == unique.promisedKill && had and unique.bit == 0
-            if (promised || world.roll(unique.odds) == 0) {
+            val owned = had and unique.bit != 0
+            if (!owned || world.roll(unique.odds) == 0) {
                 member.rewards.merge(listOf(ColosseumItem(unique.obj(), 1)))
                 had = had or unique.bit
             }

@@ -1,14 +1,12 @@
 // Renders the Relics page (relics.html) from data/relics.js (hand-written), data/relics-generated.js
 // (thresholds, multipliers and icons, from the game code and event settings), data/skills.js (which
-// skill pages mention each relic) and data/content.js (build and test state).
+// skill pages mention each relic).
 (function () {
   "use strict";
 
   var H = window.ISLE_RELICS;
   var G = window.ISLE_RELICS_GEN;
   var S = window.ISLE_SKILLS;
-  var C = window.ISLE_CONTENT;
-  var TESTED_LABEL = { no: "Not tested", issues: "Issues", passed: "Passed" };
   var COMBAT = "Attack, Strength, Defence, Hitpoints, Ranged, Prayer and Magic";
 
   function esc(s) {
@@ -36,22 +34,6 @@
   function relicInfo(r) {
     var h = (H.relics && H.relics[r.name]) || {};
     return { gen: r, hand: h, name: h.name || r.name, id: slug(h.name || r.name) };
-  }
-
-  function trackerItem(name) {
-    if (!C || !C.sections || !name) return null;
-    for (var i = 0; i < C.sections.length; i++) {
-      var hit = C.sections[i].items.filter(function (it) { return it.name === name; })[0];
-      if (hit) return hit;
-    }
-    return null;
-  }
-
-  function stateLine(it) {
-    if (!it) return "";
-    return '<span class="built"><span class="bar"><span class="' + (it.built >= 100 ? "done" : "") + '" style="width:' + it.built +
-      '%"></span></span><span class="num">' + it.built + "%</span></span>" +
-      '<span class="pill ' + it.tested + '">' + TESTED_LABEL[it.tested] + "</span>";
   }
 
   // Skill pages that list this relic (data/skills.js), plus any skill ids the relic names itself.
@@ -125,11 +107,10 @@
 
   function relicCard(info) {
     var h = info.hand, r = info.gen;
-    var tr = trackerItem(h.tracker);
     var head = '<div class="relic-head">' +
       (r.icon ? '<img class="relic-icon" src="' + esc(r.icon) + '" alt="" width="64" height="64">' : "") +
       "<div><h3>" + esc(info.name) + "</h3>" + (h.summary ? '<p class="relic-sum">' + rich(h.summary) + "</p>" : "") +
-      '<div class="relic-state">' + (h.soon ? '<span class="tag">' + esc(h.soon) + "</span>" : stateLine(tr)) + "</div></div></div>";
+      (h.soon ? '<div class="relic-state"><span class="tag">' + esc(h.soon) + "</span></div>" : "") + "</div></div>";
     var body = "";
     if (h.item) body += '<p class="relic-item"><span class="k">You get</span> <b>' + esc(h.item.name) + "</b>. " + rich(h.item.text) + "</p>";
     if (h.effects && h.effects.length) {

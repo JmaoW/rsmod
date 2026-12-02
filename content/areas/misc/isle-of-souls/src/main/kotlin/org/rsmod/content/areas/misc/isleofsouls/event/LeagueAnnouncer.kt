@@ -114,12 +114,19 @@ constructor(
     }
 
     /**
-     * Announces a drop if it is [boosted] by the relics' drop rate, is a pet, or [obj] is on the
-     * configured list. [LeagueEventScript] calls this for everything a monster's drop table hands
-     * out. Pets get their own line. The giants' keys are boosted so they drop more often, but they
-     * are not worth a broadcast unless they are on the configured list.
+     * Announces a drop if it is [boosted] by the relics' drop rate, is a pet, is an echo boss's
+     * unique ([echoUnique], always announced), or [obj] is on the configured list.
+     * [LeagueEventScript] calls this for everything a monster's drop table hands out. Pets get
+     * their own line. The giants' keys are boosted so they drop more often, but they are not worth
+     * a broadcast unless they are on the configured list.
      */
-    fun drop(player: Player, obj: ObjType, count: Int, boosted: Boolean = false) {
+    fun drop(
+        player: Player,
+        obj: ObjType,
+        count: Int,
+        boosted: Boolean = false,
+        echoUnique: Boolean = false,
+    ) {
         val type = objTypes[obj]
         val pet = LeaguePets.isPet(type.name) || LeaguePets.isPetObj(type.id)
         val quiet = type.internalName?.lowercase() in QUIET_BOOSTED_DROPS
@@ -128,7 +135,8 @@ constructor(
             // duplicate), so the drop itself says nothing.
             return
         } else if (
-            config.announcesDrop(boosted && !quiet, pet = false) ||
+            echoUnique ||
+                config.announcesDrop(boosted && !quiet, pet = false) ||
                 config.announcesDrop(type.internalName)
         ) {
             broadcast(AnnouncementMessages.drop(who(player), type.name, count))

@@ -102,6 +102,10 @@ constructor(
         onEvent<Smithing.ItemSmithed> { onSmith(player, obj, bar, quantity) }
         onEvent<Fletching.ItemFletched> { onFletch(player, product, quantity) }
         onEvent<Burying.BoneBuried> { onBury(player, bone) }
+        onEvent<Burying.AshScattered> {
+            tracker.complete(player, TASK_SCATTER_ASHES)
+            checkMilestones(player, stats.prayer)
+        }
         onEvent<Herblore.HerbCleaned> { onClean(player, herb) }
         onEvent<Herblore.PotionMade> { onMake(player, potion, bonusDose) }
         onEvent<Drinking.PotionDrunk> { onDrink(player, potion) }
@@ -989,6 +993,7 @@ constructor(
         const val TASK_RESTORE_5_PRAYER = 94
         const val TASK_STRENGTH_AND_REFLEXES = 95
         const val TASK_BURY_BONES = 97
+        const val TASK_SCATTER_ASHES = 1783
         const val TASK_BURY_DRAGON_BONES = 188
         const val TASK_PROTECT_FROM_MELEE = 387
         const val TASK_SACRIFICE_BONES = 969

@@ -6,8 +6,6 @@
 
   var H = window.ISLE_SKILLS;
   var G = window.ISLE_SKILLS_GEN || { skills: {}, areas: {}, entrances: {} };
-  var C = window.ISLE_CONTENT;
-  var TESTED_LABEL = { no: "Not tested", issues: "Issues", passed: "Passed" };
   var OSRS = "https://oldschool.runescape.wiki/w/";
 
   function esc(s) {
@@ -42,38 +40,6 @@
     }).join("") + "</span>";
   }
 
-  // ------------------------------------------------------------------ tracker state
-
-  function trackerItems(skill) {
-    if (!C || !C.sections) return [];
-    var out = [];
-    C.sections.forEach(function (s) {
-      s.items.forEach(function (it) {
-        if ((skill.tracker || []).indexOf(it.name) !== -1) out.push(it);
-      });
-    });
-    return out;
-  }
-
-  function state(skill) {
-    var items = trackerItems(skill);
-    if (!items.length) return null;
-    var built = Math.round(items.reduce(function (n, it) { return n + it.built; }, 0) / items.length);
-    var tested = items.some(function (it) { return it.tested === "issues"; }) ? "issues"
-      : items.every(function (it) { return it.tested === "passed"; }) ? "passed" : "no";
-    return { built: built, tested: tested };
-  }
-
-  function bar(pct) {
-    return '<span class="bar"><span class="' + (pct >= 100 ? "done" : "") + '" style="width:' + pct + '%"></span></span>';
-  }
-
-  function stateLine(st) {
-    if (!st) return "";
-    return '<span class="built">' + bar(st.built) + '<span class="num">' + st.built + "%</span></span>" +
-      '<span class="pill ' + st.tested + '">' + TESTED_LABEL[st.tested] + "</span>";
-  }
-
   // ------------------------------------------------------------------ league rates
 
   function ratesHtml(compact) {
@@ -101,12 +67,10 @@
       sec.appendChild(el("h2", null, esc(g.name)));
       var grid = el("div", "skill-grid");
       skills.forEach(function (s) {
-        var st = state(s);
         var tile = el(s.page ? "a" : "div", "skill-tile" + (s.page ? "" : " soon"));
         if (s.page) tile.href = "skill.html?s=" + encodeURIComponent(s.id);
-        tile.innerHTML = "<h3>" + icons(s) + esc(s.name) + "</h3><p>" + rich(s.summary) + "</p>" +
-          '<div class="tile-foot">' + (s.page ? "" : '<span class="tag">' + esc(s.soon || "Page coming") + "</span>") +
-          '<span class="tile-state">' + stateLine(st) + "</span></div>";
+        tile.innerHTML = "<h3>" + icons(s) + esc(s.name) + "</h3>" +
+          (s.page ? "" : '<div class="tile-foot"><span class="tag">' + esc(s.soon || "Page coming") + "</span></div>");
         grid.appendChild(tile);
       });
       sec.appendChild(grid);
@@ -246,11 +210,10 @@
     }
     document.title = skill.name + " · The Nest RSPS wiki";
     var gen = G.skills[skill.id] || {};
-    var st = state(skill);
 
     var html = '<p class="crumbs"><a href="skills.html">Skills</a> &rsaquo; ' + esc(skill.name) + "</p>" +
-      '<div class="page-head"><h1>' + icons(skill) + esc(skill.name) + "</h1><p>" + rich(skill.summary) + "</p>" +
-      '<div class="skill-state">' + stateLine(st) +
+      '<div class="page-head"><h1>' + icons(skill) + esc(skill.name) + "</h1>" +
+      '<div class="skill-state">' +
       (skill.osrs ? '<a href="' + OSRS + encodeURIComponent(skill.osrs) + '" target="_blank" rel="noopener">OSRS Wiki: ' + esc(skill.osrs) + "</a>" : "") +
       "</div></div>";
     if (skill.notice) html += '<div class="notice">' + rich(skill.notice) + "</div>";
@@ -260,7 +223,6 @@
     if (gen.targets) nav.push(["loot", "Loot"]);
     if (skill.gear && skill.gear.length) nav.push(["gear", "Gear and shops"]);
     if (skill.relics && skill.relics.length) nav.push(["relics", "Relics"]);
-    if (skill.differences && skill.differences.length) nav.push(["diff", "Different from OSRS"]);
     nav.push(["tasks", "League tasks"]);
     html += '<nav class="toc">' + nav.map(function (n) { return '<a href="#' + n[0] + '">' + esc(n[1]) + "</a>"; }).join("") + "</nav>";
 
@@ -289,10 +251,6 @@
         return '<dt><a href="relics.html#' + anchor + '">' + esc(r.name) + '</a> <span class="muted">tier ' + r.tier +
           "</span></dt><dd>" + rich(r.text) + "</dd>";
       }).join("") + "</dl>");
-    }
-    if (skill.differences && skill.differences.length) {
-      html += section("diff", "Different from OSRS", "<ul class='bullets'>" +
-        skill.differences.map(function (d) { return "<li>" + rich(d) + "</li>"; }).join("") + "</ul>");
     }
     html += section("tasks", "League tasks", tasksHtml(gen));
     html += '<p class="footer">Tables, places and tasks generated from the game code on ' + esc(G.generated || "?") +

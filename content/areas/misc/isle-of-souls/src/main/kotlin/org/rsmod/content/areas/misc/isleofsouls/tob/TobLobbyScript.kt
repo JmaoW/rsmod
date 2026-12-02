@@ -18,6 +18,7 @@ import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpc2
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.content.areas.misc.isleofsouls.standFacing
@@ -60,6 +61,8 @@ constructor(
         onOpNpc1(tob_npcs.stranger_talk) { talkToStranger(it.npc) }
         // The theatre's own stranger is a multi-npc: its ops reach the server on the base type.
         onOpNpc1(tob_npcs.stranger) { talkToStranger(it.npc) }
+        onOpNpc2(tob_npcs.stranger_talk) { crossWith(it.npc) }
+        onOpNpc2(tob_npcs.stranger) { crossWith(it.npc) }
 
         onOpLoc1(tob_locs.notice_board) { board.openList(player) }
         onIfPauseButton(tob_components.party_list_buttons) { board.clickList(player, comsub) }
@@ -161,10 +164,14 @@ constructor(
             claimShroud(npc)
             return
         }
-        if (!go) {
-            return
+        if (go) {
+            crossWith(npc)
         }
-        if (inTown) {
+    }
+
+    /** The stranger's own travel option: to Ver Sinhaza from the isle, back from the town. */
+    private fun ProtectedAccess.crossWith(npc: Npc) {
+        if (VerSinhaza.contains(npc.coords)) {
             mes("The stranger takes you back to the isle.")
             telejump(TobIsle.RETURN)
         } else {

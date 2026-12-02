@@ -1,6 +1,7 @@
 package org.rsmod.content.areas.misc.isleofsouls.gauntlet
 
 import jakarta.inject.Inject
+import kotlin.math.sign
 import org.rsmod.api.death.PlayerDeathEvents
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.player.output.mes
@@ -56,10 +57,10 @@ constructor(
         onOpLoc1(gauntlet_locs.exit_hm) { askToExit() }
         onOpLoc2(gauntlet_locs.exit_hm) { gauntlet.leave(player, GauntletExit.Exit) }
 
-        onOpLoc1(gauntlet_locs.barrier) { askToPass() }
-        onOpLoc2(gauntlet_locs.barrier) { pass() }
-        onOpLoc1(gauntlet_locs.barrier_hm) { askToPass() }
-        onOpLoc2(gauntlet_locs.barrier_hm) { pass() }
+        onOpLoc1(gauntlet_locs.barrier) { askToPass(it.loc.coords) }
+        onOpLoc2(gauntlet_locs.barrier) { pass(it.loc.coords) }
+        onOpLoc1(gauntlet_locs.barrier_hm) { askToPass(it.loc.coords) }
+        onOpLoc2(gauntlet_locs.barrier_hm) { pass(it.loc.coords) }
         onOpLoc5(gauntlet_locs.barrier_escape) { escape() }
         onOpLoc5(gauntlet_locs.barrier_escape_hm) { escape() }
 
@@ -234,7 +235,7 @@ constructor(
         }
     }
 
-    private suspend fun ProtectedAccess.askToPass() {
+    private suspend fun ProtectedAccess.askToPass(barrier: CoordGrid) {
         val go =
             choice2(
                 "Yes, I'm ready.",
@@ -245,23 +246,74 @@ constructor(
                     "Start the boss fight now? There's no turning back, and your team comes too.",
             )
         if (go) {
-            pass()
+            pass(barrier)
         }
     }
 
-    /** Through the barrier: the fight begins and everyone in the maze is taken to it. */
-    private fun ProtectedAccess.pass() {
+    /**
+     * Through the barrier at [barrier]: the fight begins, the rest of the team is taken to the
+     * Hunllef's room, and the player who passed walks through the door to it.
+     */
+    private suspend fun ProtectedAccess.pass(barrier: CoordGrid) {
         val run = gauntlet.runOf(player) ?: return
-        if (run.stage == GauntletStage.Prep) {
-            gauntlet.startBossPhase(run, forced = false)
+        if (run.stage != GauntletStage.Prep) {
+            return
         }
+        val index = run.members.indexOfFirst { it === player }
+        // The team is taken to the tile the passer walks in on, not to their own arena tiles.
+        val beyond = beyondBarrier(barrier)
+        gauntlet.startBossPhase(run, forced = false, walker = player, entry = beyond)
+        walkThroughBarrier(barrier, beyond, run.arenaTile(index))
     }
+
+    /** The tile on the far side of [barrier] from the player, the way they walk through it. */
+    private fun ProtectedAccess.beyondBarrier(barrier: CoordGrid): CoordGrid {
+        val dx = (barrier.x - coords.x).sign
+        val dz = (barrier.z - coords.z).sign
+        return CoordGrid(barrier.x + dx, barrier.z + dz, coords.level)
+    }
+
+    /**
+     * Steps onto the barrier's tile and onto [beyond], then walks the way to [dest] as the engine
+     * routes it. The barrier is entered straight from the side the player stands on, so the first
+     * two steps are exact moves (what is in the way of a doorway does not stop them).
+     */
+    private suspend fun ProtectedAccess.walkThroughBarrier(
+        barrier: CoordGrid,
+        beyond: CoordGrid,
+        dest: CoordGrid,
+    ) {
+        val dx = (barrier.x - coords.x).sign
+        val dz = (barrier.z - coords.z).sign
+        var from = coords
+        for (to in listOf(barrier, beyond)) {
+            exactMove(from, to, 0, WALK_CYCLES, exactDirection(dx, dz))
+            delay(1)
+            from = to
+        }
+        walk(dest)
+    }
+
+    private fun exactDirection(dx: Int, dz: Int): Int =
+        when {
+            dx > 0 && dz == 0 -> 1536
+            dx < 0 && dz == 0 -> 512
+            dz > 0 && dx == 0 -> 1024
+            dz < 0 && dx == 0 -> 0
+            dx > 0 && dz > 0 -> 1280
+            dx > 0 -> 1792
+            dz > 0 -> 768
+            else -> 256
+        }
 
     private fun ProtectedAccess.escape() {
         gauntlet.leave(player, GauntletExit.Escape)
     }
 
     companion object {
+        /** Client cycles an exact step takes (a tick's walk), as the agility courses use. */
+        const val WALK_CYCLES = 30
+
         /** The portal's south-west tile on the isle, 6 wide, facing north. */
         val PORTAL = CoordGrid(2122, 2889, 0)
         val PORTAL_ANGLE = LocAngle.South

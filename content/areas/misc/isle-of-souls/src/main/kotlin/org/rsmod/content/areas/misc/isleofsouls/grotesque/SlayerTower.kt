@@ -10,6 +10,7 @@ import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpc2
 import org.rsmod.content.areas.misc.isleofsouls.instances.EnterResult
 import org.rsmod.game.entity.Npc
 import org.rsmod.map.CoordGrid
@@ -48,6 +49,7 @@ constructor(private val guardians: GrotesqueGuardians, private val echo: EchoGro
     PluginScript() {
     override fun ScriptContext.startup() {
         onOpNpc1(guardian_npcs.raulyn) { talkToRaulyn(it.npc) }
+        onOpNpc2(guardian_npcs.raulyn) { goUp() }
 
         onOpLoc1(guardian_locs.tower_door) { doorsShut() }
         onOpLoc1(guardian_locs.tower_door_mirror) { doorsShut() }
@@ -95,6 +97,11 @@ constructor(private val guardians: GrotesqueGuardians, private val echo: EchoGro
                 else -> return@startDialogue
             }
         }
+        goUp()
+    }
+
+    /** Raulyn's own travel option: takes the player up into the tower without the talk. */
+    private fun ProtectedAccess.goUp() {
         if (player.coords.level == RAULYN_LEVEL) {
             telejump(SlayerTower.arrival)
             mes(ARRIVAL_MESSAGE)

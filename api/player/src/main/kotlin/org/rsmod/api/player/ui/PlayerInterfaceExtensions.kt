@@ -214,6 +214,13 @@ public fun Player.ifCloseModals(eventBus: EventBus) {
     // This gives us an iterable copy of the entries, so we are safe to modify `ui.modals` while
     // closing them.
     val modalEntries = ui.modals.entries()
+    // TEMP DEBUG (bank search): remove after diagnosis.
+    if (modalEntries.any()) {
+        System.err.println(
+            "[DEBUG-CLOSE] ifCloseModals ${username} modals=${ui.modals} from:\n" +
+                Throwable().stackTrace.take(6).joinToString("\n") { "    $it" },
+        )
+    }
     for ((key, value) in modalEntries) {
         val interf = UserInterface(value)
         val target = Component(key)

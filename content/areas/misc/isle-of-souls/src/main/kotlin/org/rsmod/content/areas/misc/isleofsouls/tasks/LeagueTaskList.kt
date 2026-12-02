@@ -327,6 +327,7 @@ internal object LeagueTaskList {
             LeagueTask(94, LeagueTier.Easy, "Restore 5 Prayer Points at an Altar"),
             LeagueTask(95, LeagueTier.Easy, "Superhuman Strength and Improved Reflexes"),
             LeagueTask(97, LeagueTier.Easy, "Bury Some Bones"),
+            LeagueTask(1783, LeagueTier.Easy, "Scatter Some Ashes"),
             LeagueTask(188, LeagueTier.Medium, "Bury Some Wyvern or Dragon Bones"),
             LeagueTask(387, LeagueTier.Medium, "Use the Protect from Melee Prayer"),
             LeagueTask(969, LeagueTier.Medium, "Sacrifice Some Bones at the Chaos Temple"),

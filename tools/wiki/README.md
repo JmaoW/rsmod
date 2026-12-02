@@ -74,14 +74,3 @@ and the Great Olm's hitpoints by party size), drop tables with league rates, the
 category, where the entrance is and the league tasks. A new page needs an entry in `FIGHTS` and
 `PAGES` here and its hand-written half in `wiki/data/bosses.js`.
 
-## Pets
-
-`gen_pets.py` writes `wiki/data/pets-generated.js` from the game's pet table
-(`tools/pets/gen_pets.py`):
-
-```bash
-python -I tools/wiki/gen_pets.py
-```
-
-Where each pet comes from on the isle is hand-written in its `SOURCES`; add a pet there when the
-content that gives it is built.

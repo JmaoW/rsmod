@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Execution
+import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.death.NpcDeathEvents
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
@@ -37,6 +39,7 @@ class SlayerRelicHolder @Inject constructor(engine: SlayerEngine, superiors: Sla
     }
 }
 
+@Execution(ExecutionMode.SAME_THREAD)
 class LeagueSlayerRelicsTest {
     private val engine
         get() = SlayerRelicHolder.heldEngine

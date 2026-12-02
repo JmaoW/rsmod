@@ -12,6 +12,7 @@ import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc3
 import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpc2
 import org.rsmod.api.script.onOpNpcU
 import org.rsmod.content.areas.misc.isleofsouls.pets.Pets
 import org.rsmod.content.areas.misc.isleofsouls.standFacing
@@ -64,6 +65,13 @@ constructor(
                 talkToMinimus(it.npc)
             } else {
                 takeDown(it.npc)
+            }
+        }
+        onOpNpc2(colosseum_npcs.minimus_lobby) {
+            if (ColosseumArena.inLobby(it.npc.coords)) {
+                talkToMinimus(it.npc)
+            } else {
+                straightDown()
             }
         }
         onOpNpcU(colosseum_npcs.minimus_lobby, colosseum_objs.quiver_uncharged) {
@@ -147,9 +155,14 @@ constructor(
             go = choice2("Take me to the Colosseum.", true, "Not now.", false)
         }
         if (go) {
-            mes("Minimus takes you down to the Colosseum.")
-            telejump(ColosseumArena.lobbyArrival)
+            straightDown()
         }
+    }
+
+    /** Minimus's own travel option: takes the player down to the lobby without the question. */
+    private fun ProtectedAccess.straightDown() {
+        mes("Minimus takes you down to the Colosseum.")
+        telejump(ColosseumArena.lobbyArrival)
     }
 
     /** The transcript's first meeting (which opens the tunnel) and the questions after it. */

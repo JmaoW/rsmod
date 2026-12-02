@@ -32,7 +32,6 @@ import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromiseScript
-import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueEchoTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueKillTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
@@ -587,11 +586,6 @@ class GrotesqueGuardiansTest {
         runGuardianTest(echo = true) { deps, alice, bob ->
             val nothing = DropTable("echo")
             deps.dropTables.replaceAll(mapOf(guardian_npcs.dawn_spawn.id to nothing))
-            VarPlayerIntMapSetter.set(
-                alice,
-                guardian_varps.echo_kills,
-                EchoPromises.GROTESQUE_GUARDIANS.promisedKill - 1,
-            )
             val run = echoFight(deps, alice)
             val fight = checkNotNull(run.echo)
             val dusk = fight.dusk
@@ -606,7 +600,7 @@ class GrotesqueGuardiansTest {
             var ticks = 0
             until("the kill is counted", alice, bob, timeout = 12) {
                 ticks++
-                alice.vars[guardian_varps.echo_kills] == 50
+                alice.vars[guardian_varps.echo_kills] == 1
             }
             assertTrue(ticks >= EchoGrotesqueGuardians.DUSK_GONE_TICKS - 1, "after $ticks ticks")
             assertNull(fight.dawn, "Dawn is gone")

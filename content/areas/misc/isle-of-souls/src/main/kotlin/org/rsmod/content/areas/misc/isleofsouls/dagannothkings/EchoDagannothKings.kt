@@ -28,6 +28,7 @@ import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBossKilled
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBosses
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoParticipantRewards
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.events.EventBus
 import org.rsmod.game.MapClock
@@ -817,6 +818,7 @@ constructor(
     private val objRepo: ObjRepository,
     private val npcDeath: NpcDeath,
     private val eventBus: EventBus,
+    private val participants: EchoParticipantRewards,
 ) {
     fun give(
         run: DkRun,
@@ -829,6 +831,13 @@ constructor(
         val promise = EchoPromises.DAGANNOTH_KINGS
         EchoPromises.countKill(hero, promise)
         eventBus.publish(EchoBossKilled(hero, EchoBosses.DAGANNOTH_KINGS))
+        // Everyone else who hit the kings gets their uniques too (the hero's come from the roll).
+        for (uuid in damage.keys) {
+            val player = playerOf(uuid, inside) ?: continue
+            if (player !== hero) {
+                participants.giveMissing(player, promise, died, dropAt)
+            }
+        }
         val type = echo_dk_npcs.uniques
         val table = dropTables[type] ?: return
         // The holder stands for the source of the roll (boosts and the promise know it).
@@ -859,12 +868,14 @@ constructor(
     /** The player who did the most damage to the three, if they are still about. */
     private fun heroOf(damage: Map<Long?, Int>, inside: List<Player>): Player? {
         for ((uuid, _) in damage.entries.sortedByDescending { it.value }) {
-            val player =
-                inside.firstOrNull { it.uuid == uuid } ?: players.firstOrNull { it.uuid == uuid }
+            val player = playerOf(uuid, inside)
             if (player != null) {
                 return player
             }
         }
         return null
     }
+
+    private fun playerOf(uuid: Long?, inside: List<Player>): Player? =
+        inside.firstOrNull { it.uuid == uuid } ?: players.firstOrNull { it.uuid == uuid }
 }

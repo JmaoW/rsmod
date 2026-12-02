@@ -52,6 +52,17 @@ class LeaguePrayerTasksTest {
         }
 
     @Test
+    fun GameTestState.`scattering an ash completes the scatter task but not the bury task`() =
+        runGameTest(LeagueSkillTasks::class) {
+            assertFalse(done(1783))
+
+            eventBus.publish(Burying.AshScattered(player, obj("abyssal_ashes")))
+
+            assertTrue(done(1783))
+            assertFalse(done(97))
+        }
+
+    @Test
     fun GameTestState.`burying dragon or wyvern bones completes the dragon bones task`() =
         runGameTest(LeagueSkillTasks::class) {
             eventBus.publish(Burying.BoneBuried(player, obj("big_bones")))

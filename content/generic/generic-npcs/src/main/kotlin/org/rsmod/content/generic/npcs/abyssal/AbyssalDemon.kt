@@ -63,7 +63,10 @@ constructor(
 
     private fun teleportPlayer(demon: Npc, player: Player) {
         val dest = freeTileAround(demon.coords) ?: return
+        // A teleport drops the player's target. Without it the player would stop attacking the demon.
+        val interaction = player.interaction
         PathingEntityCommon.telejump(player, collision, dest)
+        player.interaction = interaction
         demon.anim(abyssal_seqs.teleport)
         player.spotanim(abyssal_spotanims.teleport)
     }

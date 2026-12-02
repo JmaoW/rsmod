@@ -292,13 +292,13 @@ frame base, so the normal animations drive it (not yet seen in a client).
   not boosted. Only the normal type, so the echo (which inherits) never drops it. Add the type to
   `EchoOrbPromises.ALL` for the 10th-kill promise. Chest bosses put the orb in the chest (Sol,
   Hunllef: every win, unless one is in the pack or bank).
-- **The promised unique:** add an `EchoPromise` to `tasks/EchoPromises.kt` (name, echo type, kill
-  count varp, "had it" varp, unique, promised kill): `EchoPromiseScript` counts the hero's kills,
-  tells the kill count, guarantees the unique on the promised kill (`NpcDropEvents.Modify.guaranteed`)
-  and remembers a unique once received. Two uniques (KBD, DKs) need two promises or a small
-  extension (Sol's `EchoSolUniques` shows a list with bits). `EchoPromise.more` now lists extra
-  uniques promised on the same kill, each with its own "had it" varp (the King Black Dragon (Echo)
-  uses it; the Dagannoth Kings can too). Chest bosses do it in their reward code.
+- **The guaranteed unique:** add an `EchoPromise` to `tasks/EchoPromises.kt` (name, echo type, kill
+  count varp, "had it" varp, unique). Every kill guarantees the unique to each player who has not had one
+  from the echo yet: the hero through the roll (`EchoPromiseScript` on `NpcDropEvents.Modify`), and everyone
+  else who took part (`npc.heroPoints`) through `EchoParticipantRewards` when the echo dies (for the holder
+  npcs, `EchoDkRewards` and `EchoGuardianRewards` do it). A unique that comes from a roll sets its "had it"
+  varp. Two uniques (KBD, DKs) take `more` on the same promise, each with its own "had it" varp. Chest
+  bosses do it in their reward code (Sol: every kill, each member; Hunllef's blessing: every run).
 
 ### Tasks
 - Add the echo to `EchoBosses.all` in `tasks/LeagueEchoTasks.kt` with the **next bit** (0 Cerberus,

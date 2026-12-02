@@ -114,14 +114,6 @@
     "shape" : 10,
     "angle" : 0
   }, {
-    "loc" : "farming_celastrus_patch_1",
-    "id" : 34629,
-    "x" : 2200,
-    "z" : 2967,
-    "level" : 0,
-    "shape" : 10,
-    "angle" : 3
-  }, {
     "loc" : "farming_tree_patch_6",
     "id" : 33732,
     "x" : 2202,
@@ -129,50 +121,53 @@
     "level" : 0,
     "shape" : 10,
     "angle" : 0
-  },
-  {
-    "loc" : "soul_wars_bankchest",
-    "id" : 40473,
-    "x" : 2155,
-    "z" : 2805,
-    "level" : 0,
-    "shape" : 10,
-    "angle" : 2
-  },
-  {
+  }, {
     "loc" : "soul_wars_bankchest",
     "id" : 40473,
     "x" : 2215,
     "z" : 2783,
     "level" : 0,
     "shape" : 10,
-    "angle" : 2
-  },
-  {
+    "angle" : 3
+  }, {
     "loc" : "soul_wars_bankchest",
     "id" : 40473,
-    "x" : 2112,
-    "z" : 2928,
+    "x" : 2155,
+    "z" : 2805,
     "level" : 0,
     "shape" : 10,
-    "angle" : 2
-  },
-  {
+    "angle" : 3
+  }, {
     "loc" : "soul_wars_bankchest",
     "id" : 40473,
-    "x" : 2072,
-    "z" : 2936,
+    "x" : 2094,
+    "z" : 2898,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 1
+  }, {
+    "loc" : "soul_wars_bankchest",
+    "id" : 40473,
+    "x" : 2138,
+    "z" : 2995,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 1
+  }, {
+    "loc" : "soul_wars_bankchest",
+    "id" : 40473,
+    "x" : 2191,
+    "z" : 2966,
     "level" : 0,
     "shape" : 10,
     "angle" : 0
-  },
-  {
-    "loc" : "soul_wars_bankchest",
-    "id" : 40473,
-    "x" : 2120,
-    "z" : 2912,
+  }, {
+    "loc" : "farming_celastrus_patch_1",
+    "id" : 34629,
+    "x" : 2190,
+    "z" : 2960,
     "level" : 0,
     "shape" : 10,
-    "angle" : 2
+    "angle" : 3
   } ]
 }

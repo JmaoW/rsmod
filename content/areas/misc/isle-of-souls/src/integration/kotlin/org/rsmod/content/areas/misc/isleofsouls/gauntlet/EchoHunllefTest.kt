@@ -559,26 +559,18 @@ class EchoHunllefTest {
                 listOf(echo_hunllef_objs.orb.id),
                 objs(rewards.echoExtras(alice, done, hm, echo = false, ownsOrb = false) { 0 }),
             )
-            // Guaranteed (the event's rule): an unlucky roll still gives it.
-            assertEquals(
-                listOf(echo_hunllef_objs.orb.id),
-                objs(rewards.echoExtras(alice, done, hm, echo = false, ownsOrb = false) { 1 }),
-            )
             assertTrue(rewards.echoExtras(alice, done, hm, false, ownsOrb = true) { 0 }.isEmpty())
             assertTrue(
                 rewards.echoExtras(alice, done, GauntletMode.Regular, false, false) { 0 }.isEmpty()
             )
 
-            // The blessing: unlucky rolls give nothing until the 30th kill.
-            VarPlayerIntMapSetter.set(alice, echo_hunllef_varps.kills, 29)
-            assertTrue(rewards.echoExtras(alice, done, hm, true, false) { 1 }.isEmpty())
-            VarPlayerIntMapSetter.set(alice, echo_hunllef_varps.kills, 30)
+            // The blessing: guaranteed on the first kill; once had, only the 1 in 15 roll gives
+            // one.
             assertEquals(
                 listOf(echo_hunllef_objs.blessing.id),
                 objs(rewards.echoExtras(alice, done, hm, true, false) { 1 }),
             )
             assertEquals(1, alice.vars[echo_hunllef_varps.blessing])
-            // Once had, only the roll can give another.
             assertTrue(rewards.echoExtras(alice, done, hm, true, false) { 1 }.isEmpty())
             assertEquals(1, rewards.echoExtras(alice, done, hm, true, false) { 0 }.size)
         }

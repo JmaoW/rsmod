@@ -31,14 +31,12 @@ import org.rsmod.api.player.bonus.WornBonuses
 import org.rsmod.api.player.quiver
 import org.rsmod.api.player.righthand
 import org.rsmod.api.player.stat.hitpoints
-import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromiseScript
-import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueEchoTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueKillTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
@@ -510,11 +508,6 @@ class EchoKalphiteQueenTest {
             fight.step = KalphiteStep.Molting
             val table = DropTable("test", always = listOf(DropStack(objTypes[objs.bones], 1, 1)))
             deps.dropTables.replaceAll(mapOf(echo_kalphite_npcs.crawling.id to table))
-            VarPlayerIntMapSetter.set(
-                alice,
-                echo_kalphite_varps.kills,
-                EchoPromises.KALPHITE_QUEEN.promisedKill - 1,
-            )
             val centre = boss.coords.translate(2, 2)
             boss.heroPoints(alice, 5)
             boss.hitpoints = 0
@@ -522,7 +515,7 @@ class EchoKalphiteQueenTest {
             until("the kill is counted", alice, bob, timeout = 60) {
                 deps.tracker.isComplete(alice, 1790)
             }
-            assertEquals(40, alice.vars[echo_kalphite_varps.kills])
+            assertEquals(1, alice.vars[echo_kalphite_varps.kills])
             advance(ticks = 15)
             val dropped = objRepo.findAll(centre).map { it.type }.toList()
             assertTrue(echo_kalphite_objs.blowpipe.id in dropped, "the blowpipe: $dropped")

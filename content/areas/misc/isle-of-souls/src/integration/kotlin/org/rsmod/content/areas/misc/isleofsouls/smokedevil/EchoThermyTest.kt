@@ -25,7 +25,6 @@ import org.rsmod.api.hit.plugin.NpcHitScript
 import org.rsmod.api.hit.plugin.PlayerHitScript
 import org.rsmod.api.npc.queueDeath
 import org.rsmod.api.player.stat.hitpoints
-import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
@@ -34,7 +33,6 @@ import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.smokedevil.EchoThermy.Companion.distance
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromiseScript
-import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueEchoTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueKillTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
@@ -357,16 +355,11 @@ class EchoThermyTest {
     // Its death --------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`its 50th kill gives the devil's element and counts the echo tasks`() =
+    fun GameTestState.`its kill gives the devil's element and counts the echo tasks`() =
         runEchoTest { deps, alice ->
             val (run, boss) = ringUp(deps, alice)
             val table = DropTable("test", always = listOf(DropStack(objTypes[objs.bones], 1, 1)))
             deps.dropTables.replaceAll(mapOf(thermy_npcs.echo_boss.id to table))
-            VarPlayerIntMapSetter.set(
-                alice,
-                echo_thermy_varps.kills,
-                EchoPromises.THERMY.promisedKill - 1,
-            )
             val centre = boss.coords.translate(2, 2)
             boss.heroPoints(alice, 5)
             boss.hitpoints = 0
@@ -374,7 +367,7 @@ class EchoThermyTest {
             until("the kill is counted", alice, timeout = 60) {
                 deps.tracker.isComplete(alice, 1790)
             }
-            assertEquals(EchoPromises.THERMY.promisedKill, alice.vars[echo_thermy_varps.kills])
+            assertEquals(1, alice.vars[echo_thermy_varps.kills])
             val dropped = objRepo.findAll(centre).map { it.type }.toList()
             assertTrue(EchoThermyObjs.devils_element.id in dropped, "the element: $dropped")
             assertEquals(1, alice.vars[echo_thermy_varps.element])

@@ -26,14 +26,12 @@ import org.rsmod.api.npc.queueDeath
 import org.rsmod.api.player.lefthand
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.player.stat.stat
-import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
 import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromiseScript
-import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueEchoTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueKillTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
@@ -454,17 +452,12 @@ class EchoKingBlackDragonTest {
     // Its death --------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`its 50th kill gives both uniques and counts the echo tasks`() =
+    fun GameTestState.`each kill gives both uniques and counts the echo tasks`() =
         runEchoTest { deps, alice, bob ->
             val run = quietRun(deps, alice, bob)
             val boss = checkNotNull(run.boss)
             val table = DropTable("test", always = listOf(DropStack(objTypes[objs.bones], 1, 1)))
             deps.dropTables.replaceAll(mapOf(echo_kbd_npcs.boss.id to table))
-            VarPlayerIntMapSetter.set(
-                alice,
-                echo_kbd_varps.kills,
-                EchoPromises.KING_BLACK_DRAGON.promisedKill - 1,
-            )
             val centre = boss.coords.translate(2, 2)
             boss.heroPoints(alice, 5)
             boss.hitpoints = 0
@@ -472,7 +465,7 @@ class EchoKingBlackDragonTest {
             until("the kill is counted", alice, bob, timeout = 60) {
                 deps.tracker.isComplete(alice, 1790)
             }
-            assertEquals(50, alice.vars[echo_kbd_varps.kills])
+            assertEquals(1, alice.vars[echo_kbd_varps.kills])
             advance(ticks = 5)
             val dropped = objRepo.findAll(centre).map { it.type }.toList()
             assertTrue(echo_kbd_objs.khopesh.id in dropped, "the khopesh: $dropped")

@@ -12,6 +12,7 @@ import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.script.advanced.onAdvanceStat
 import org.rsmod.api.script.onCommand
 import org.rsmod.api.script.onEvent
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueLevelTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskCompleted
 import org.rsmod.plugin.scripts.PluginScript
@@ -54,7 +55,8 @@ constructor(
 
         onEvent<NpcDropEvents.Rolled> {
             for (drop in drops) {
-                announcer.drop(hero, drop.obj, drop.count, drop.boosted)
+                val echoUnique = EchoPromises.isUnique(npc.type.id, drop.obj)
+                announcer.drop(hero, drop.obj, drop.count, drop.boosted, echoUnique)
             }
         }
 

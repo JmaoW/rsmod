@@ -27,7 +27,6 @@ import org.rsmod.api.inv.LocUOpScript
 import org.rsmod.api.npc.queueDeath
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.hitpoints
-import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
@@ -38,7 +37,6 @@ import org.rsmod.api.weapons.WeaponRegistry
 import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromiseScript
-import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueEchoTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueHesporiTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueKillTasks
@@ -458,21 +456,16 @@ class HesporiTest {
 
     @Test
     fun GameTestState
-        .`the Echo's 30th kill promises Nature's reprisal, given when it is cleared`() =
+        .`the Echo guarantees Nature's reprisal to its killer, given when it is cleared`() =
         runHesporiTest { deps, alice ->
             val (run, boss) = echo(deps, alice)
             val table = DropTable("test", always = listOf(DropStack(objTypes[objs.bones], 1, 1)))
             deps.dropTables.replaceAll(mapOf(hespori_npcs.echo_boss.id to table))
-            VarPlayerIntMapSetter.set(
-                alice,
-                hespori_varps.echo_kills,
-                EchoPromises.HESPORI.promisedKill - 1,
-            )
             boss.heroPoints(alice, 5)
             boss.hitpoints = 0
             boss.queueDeath()
             until("it is dead", alice) { deps.farms.hesporiDefeated(alice) && run.boss == null }
-            assertEquals(EchoPromises.HESPORI.promisedKill, alice.vars[hespori_varps.echo_kills])
+            assertEquals(1, alice.vars[hespori_varps.echo_kills])
             assertEquals(1, alice.vars[hespori_varps.echo_dead])
             assertTrue(deps.tracker.isComplete(alice, 1790), "an echo boss")
             assertTrue(deps.tracker.isComplete(alice, LeagueHesporiTasks.TASK_ECHO_KILL))

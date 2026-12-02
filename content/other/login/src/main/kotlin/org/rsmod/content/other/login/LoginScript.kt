@@ -20,6 +20,7 @@ import org.rsmod.api.player.output.runClientScript
 import org.rsmod.api.player.startInvTransmit
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.vars.boolVarBit
+import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.player.vars.resyncVar
 import org.rsmod.api.realm.Realm
 import org.rsmod.api.script.onEvent
@@ -50,6 +51,8 @@ constructor(
     private var Player.hideRoofs by boolVarBit(varbits.option_hide_rooftops)
     private var Player.shiftClickDrop by boolVarBit(varbits.desktop_shiftclickdrop_enabled)
     private var Player.ammoPicking by boolVarBit(varbits.take_ammo_toggle)
+    // 1 = Esc does not close interfaces (client `keybinding_esc_click` flips it), 0 = Esc closes them.
+    private var Player.escapeDisablesClose by intVarBit(varbits.keybinding_esc_to_close)
 
     override fun ScriptContext.startup() {
         onEvent<SessionStateEvent.EngineLogin>(0L) { player.engineLogin() }
@@ -95,6 +98,9 @@ constructor(
         // The same goes for "Ammo-picking behaviour" (off in vanilla): on, picked-up ammo goes onto
         // the same ammo in the ammo slot, and darts into a blowpipe holding the same darts.
         ammoPicking = true
+        // Esc closing interfaces is on by default. Same stopgap as above: the saved value may be
+        // stale, so Esc is forced back to closing interfaces on every login.
+        escapeDisablesClose = 0
         // Vanilla fills the tab keys in when an account is created.
         TabKeybinds.applyDefaults(this)
         for (varp in transmitVars) {

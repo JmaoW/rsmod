@@ -32,7 +32,6 @@ import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.masteries.LeagueMasteryTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromiseScript
-import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueEchoTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueKillTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
@@ -336,17 +335,12 @@ class EchoCerberusRunTest {
     // Death ------------------------------------------------------------------------------------
 
     @Test
-    fun GameTestState.`killing her counts the echo tasks and the 50th kill gives the dogsword`() =
+    fun GameTestState.`killing her counts the echo tasks and gives the dogsword to a new owner`() =
         runEchoTest { deps, alice, bob ->
             val run = runWithSitter(deps, alice, bob)
             val boss = wake(deps, run, alice, bob)
             val table = DropTable("test", always = listOf(DropStack(objTypes[objs.bones], 1, 1)))
             deps.dropTables.replaceAll(mapOf(cerberus_npcs.echo_boss.id to table))
-            VarPlayerIntMapSetter.set(
-                alice,
-                echo_cerberus_varps.kills,
-                EchoPromises.CERBERUS.promisedKill - 1,
-            )
             val centre = boss.coords.translate(2, 2)
             boss.heroPoints(alice, 5)
             boss.hitpoints = 0
@@ -354,12 +348,12 @@ class EchoCerberusRunTest {
             until("the kill is counted", alice, bob, timeout = 60) {
                 deps.tracker.isComplete(alice, UNIQUE_1)
             }
-            assertEquals(EchoPromises.CERBERUS.promisedKill, alice.vars[echo_cerberus_varps.kills])
+            assertEquals(1, alice.vars[echo_cerberus_varps.kills])
             assertTrue(deps.tracker.isComplete(bob, UNIQUE_1), "the team's task")
             assertTrue(deps.masteries.isComplete(alice, 7), "Defeat an Echo Boss")
             assertFalse(deps.tracker.isComplete(alice, UNIQUE_2), "only one echo boss so far")
             val dropped = objRepo.findAll(centre).map { it.type }.toList()
-            assertTrue(cerberus_objs.dogsword.id in dropped, "the promised dogsword: $dropped")
+            assertTrue(cerberus_objs.dogsword.id in dropped, "the guaranteed dogsword: $dropped")
             assertEquals(1, alice.vars[echo_cerberus_varps.dogsword], "and it is remembered")
             until("she sits down again", alice, bob, timeout = 60) {
                 run.phase == CerberusPhase.Asleep && run.sitter != null
@@ -369,24 +363,19 @@ class EchoCerberusRunTest {
         }
 
     @Test
-    fun GameTestState.`the 50th kill gives no dogsword to a player who already had one`() =
+    fun GameTestState.`a kill gives no dogsword to a player who already had one`() =
         runEchoTest { deps, alice, bob ->
             val run = runWithSitter(deps, alice, bob)
             val boss = wake(deps, run, alice, bob)
             val table = DropTable("test", always = listOf(DropStack(objTypes[objs.bones], 1, 1)))
             deps.dropTables.replaceAll(mapOf(cerberus_npcs.echo_boss.id to table))
-            VarPlayerIntMapSetter.set(
-                alice,
-                echo_cerberus_varps.kills,
-                EchoPromises.CERBERUS.promisedKill - 1,
-            )
             VarPlayerIntMapSetter.set(alice, echo_cerberus_varps.dogsword, 1)
             val centre = boss.coords.translate(2, 2)
             boss.heroPoints(alice, 5)
             boss.hitpoints = 0
             boss.queueDeath()
             until("the kill is counted", alice, bob, timeout = 60) {
-                alice.vars[echo_cerberus_varps.kills] == EchoPromises.CERBERUS.promisedKill
+                alice.vars[echo_cerberus_varps.kills] == 1
             }
             advance(ticks = 2)
             val dropped = objRepo.findAll(centre).map { it.type }.toList()

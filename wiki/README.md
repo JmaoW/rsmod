@@ -23,9 +23,6 @@ The player wiki for The Nest RSPS league. Plain HTML, no build step.
 - `data/bosses.js`: the hand-written half of the boss pages (getting there, team rules, fights, loot)
 - `data/bosses-generated.js`: the generated half (stats, drops at league rates, collection log,
   entrances, tasks). Do not edit; re-run `python tools/wiki/gen_bosses.py` after changing a boss
-- `pets.html`: every pet, its source on the isle, its looks, and Probita
-- `data/pets-generated.js`: the pets page's data. Do not edit; re-run
-  `python -I tools/wiki/gen_pets.py`
 - `assets/`: shared styles and scripts
 
 ## Updating the tracker

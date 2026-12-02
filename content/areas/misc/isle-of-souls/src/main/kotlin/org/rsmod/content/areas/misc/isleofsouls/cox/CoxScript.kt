@@ -58,6 +58,7 @@ constructor(
         onOpNpc1(cox_npcs.mountain_guide) { talkToGuide(it.npc) }
         onOpNpc3(cox_npcs.mountain_guide) { travel(it.npc.coords) }
         onOpNpc1(cox_npcs.mountain_guide_temple) { talkToGuide(it.npc) }
+        onOpNpc3(cox_npcs.mountain_guide_temple) { travel(it.npc.coords) }
 
         onOpLoc1(cox_locs.recruiting_board) { board.openBoard(player) }
         onIfPauseButton(cox_components.list_buttons) { board.clickBoard(player, comsub) }

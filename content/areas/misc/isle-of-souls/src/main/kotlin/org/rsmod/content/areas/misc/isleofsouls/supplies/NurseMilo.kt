@@ -2,17 +2,23 @@ package org.rsmod.content.areas.misc.isleofsouls.supplies
 
 import jakarta.inject.Inject
 import kotlin.math.ceil
+import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varps
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.stat.statRestoreAll
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpc2
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.content.areas.misc.isleofsouls.event.EventSettings
 import org.rsmod.content.areas.misc.isleofsouls.standFacing
+import org.rsmod.content.skills.herblore.configs.PoisonCure
+import org.rsmod.content.skills.herblore.configs.VenomCure
+import org.rsmod.content.skills.herblore.scripts.SicknessTreatment
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.map.Direction
@@ -36,6 +42,7 @@ constructor(
     private val npcRepo: NpcRepository,
     private val npcTypes: NpcTypeList,
     private val objTypes: ObjTypeList,
+    private val sickness: SicknessTreatment,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onGameStartup {
@@ -43,7 +50,18 @@ constructor(
             npcRepo.add(npc, Int.MAX_VALUE)
         }
         onOpNpc1(supply_npcs.nurse_milo) { talk(it.npc) }
+        onOpNpc2(supply_npcs.nurse_milo) { heal(player) }
         onOpNpc3(supply_npcs.nurse_milo) { collect(player) }
+    }
+
+    /**
+     * Restores [player]'s hitpoints and prayer to their base levels and cures any poison and venom.
+     * Free, and not limited by the ration timer.
+     */
+    fun heal(player: Player) {
+        player.statRestoreAll(listOf(stats.hitpoints, stats.prayer))
+        sickness.treat(player, PoisonCure.Cure, VenomCure.Cure)
+        player.mes("Nurse Milo tends to you. You feel restored.")
     }
 
     private suspend fun ProtectedAccess.talk(npc: Npc) {

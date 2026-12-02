@@ -32,6 +32,7 @@ import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceType
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBossKilled
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBosses
+import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoParticipantRewards
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.waves.WaveState
 import org.rsmod.events.EventBus
@@ -1233,11 +1234,21 @@ constructor(
     private val objRepo: ObjRepository,
     private val npcDeath: NpcDeath,
     private val eventBus: EventBus,
+    private val players: PlayerList,
+    private val participants: EchoParticipantRewards,
 ) {
     fun give(hero: Player, died: Npc, dropAt: CoordGrid) {
         val promise = EchoPromises.GROTESQUE_GUARDIANS
         EchoPromises.countKill(hero, promise)
         eventBus.publish(EchoBossKilled(hero, EchoBosses.GROTESQUE_GUARDIANS))
+        // Everyone else who damaged Dusk (Echo) gets its uniques too (the hero's come from the
+        // roll).
+        for (entry in died.heroPoints.toMutableList()) {
+            val player = players.firstOrNull { it.uuid == entry.uuid } ?: continue
+            if (player !== hero) {
+                participants.giveMissing(player, promise, died, dropAt)
+            }
+        }
         val type = guardian_npcs.dawn_spawn
         val table = dropTables[type] ?: return
         // The holder stands for the source of the roll (boosts and the promise know it).

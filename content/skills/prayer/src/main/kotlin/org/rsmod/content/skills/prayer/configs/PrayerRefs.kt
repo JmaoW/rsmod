@@ -2,6 +2,7 @@ package org.rsmod.content.skills.prayer.configs
 
 import org.rsmod.api.type.refs.queue.QueueReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
+import org.rsmod.api.type.refs.synth.SynthReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
 
 internal object PrayerSeqs : SeqReferences() {
@@ -13,6 +14,11 @@ internal object PrayerSeqs : SeqReferences() {
 
     /** The anim used for offering bones on an altar. */
     val offer = find("human_cooking")
+}
+
+internal object PrayerSynths : SynthReferences() {
+    /** The sound of ashes being scattered into the wind. */
+    val scatter = find("runecraft_ash_scatter")
 }
 
 internal object PrayerSpotanims : SpotanimReferences() {

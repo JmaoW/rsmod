@@ -481,9 +481,17 @@ constructor(
 
     /**
      * Ends the preparation: through the barrier, or when the time runs out. Everyone still inside
-     * is taken to the Hunllef's room together. Returns `false` if the phase had already begun.
+     * is taken to the Hunllef's room together. [walker], the player who passed the barrier, is not
+     * moved here: they walk through the door themselves ([GauntletScript]). The others go to
+     * [entry] (the tile just past the barrier) when given, else to their arena tiles. Returns
+     * `false` if the phase had already begun.
      */
-    fun startBossPhase(run: GauntletRun, forced: Boolean): Boolean {
+    fun startBossPhase(
+        run: GauntletRun,
+        forced: Boolean,
+        walker: Player? = null,
+        entry: CoordGrid? = null,
+    ): Boolean {
         if (run.stage != GauntletStage.Prep) {
             return false
         }
@@ -493,7 +501,9 @@ constructor(
         for ((index, member) in run.members.withIndex()) {
             VarPlayerIntMapSetter.set(member, gauntlet_varbits.boss_started, 1)
             member.runClientScript(TIMER_END_SCRIPT)
-            PathingEntityCommon.telejump(member, collision, run.arenaTile(index))
+            if (member !== walker) {
+                PathingEntityCommon.telejump(member, collision, entry ?: run.arenaTile(index))
+            }
             if (forced) {
                 member.mes("You have run out of time, and are taken to face the Hunllef.")
             }

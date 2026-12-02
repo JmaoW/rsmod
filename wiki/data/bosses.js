@@ -28,7 +28,7 @@
 // come from the event settings.
 
 window.ISLE_BOSSES = {
-  updated: "2026-11-29",
+  updated: "2026-12-02",
   intro: [
     "Bosses are fought as a team: most put your team in a private copy of the lair, so you never wait for another team. Kills count for the whole team's tasks.",
     "Drop rates on these pages are the main game's. Drops marked <b>boosted</b> get the league's relic drop boost on top, shown in their own columns."

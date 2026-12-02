@@ -26,7 +26,6 @@ import org.rsmod.api.hit.plugin.PlayerHitScript
 import org.rsmod.api.npc.hit.modifier.NpcHitModifier
 import org.rsmod.api.npc.hit.queueHit
 import org.rsmod.api.player.stat.hitpoints
-import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.testing.GameTestState
@@ -35,7 +34,6 @@ import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
 import org.rsmod.content.areas.misc.isleofsouls.instances.InstanceTargetScope
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromiseScript
-import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueEchoTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueKillTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
@@ -519,23 +517,18 @@ class EchoDagannothKingsTest {
         }
 
     @Test
-    fun GameTestState.`the 50th kill gives both uniques to the top damage`() =
+    fun GameTestState.`every kill gives both uniques to the top damage`() =
         runEchoTest { deps, alice, bob ->
             val run = echoRun(deps, alice, bob)
-            // Nothing rolled: the promise alone gives the two.
+            // Nothing rolled: the guarantee alone gives the two.
             val nothing = DropTable("uniques")
             deps.dropTables.replaceAll(mapOf(echo_dk_npcs.uniques.id to nothing))
-            VarPlayerIntMapSetter.set(
-                alice,
-                echo_dk_varps.kills,
-                EchoPromises.DAGANNOTH_KINGS.promisedKill - 1,
-            )
             val supreme = run.king(DkKing.Supreme)
             val centre = supreme.coords.translate(1, 1)
             supreme.heroPoints(alice, 500)
             deps.hit(supreme, alice, EchoDkLook.HITPOINTS)
             until("the kill is counted", alice, bob, timeout = 30) {
-                alice.vars[echo_dk_varps.kills] == 50
+                alice.vars[echo_dk_varps.kills] == 1
             }
             advance(ticks = 3)
             val dropped = objRepo.findAll(centre).map { it.type }.toList()

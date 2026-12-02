@@ -1,13 +1,11 @@
-// Renders the Bosses index (bosses.html) and the boss pages (boss.html?b=<id>) from data/bosses.js
-// (hand-written), data/bosses-generated.js (from the game code) and data/content.js (build and test
-// state).
+// Renders the Bosses index (bosses.html) and the boss pages (boss.html?b=<id>, and the echo version
+// of a boss at boss.html?b=<id>_echo) from data/bosses.js (hand-written) and data/bosses-generated.js
+// (from the game code).
 (function () {
   "use strict";
 
   var H = window.ISLE_BOSSES;
   var G = window.ISLE_BOSSES_GEN || { fights: {}, pages: {}, entrances: {}, settings: {}, dropMultiplier: {} };
-  var C = window.ISLE_CONTENT;
-  var TESTED_LABEL = { no: "Not tested", issues: "Issues", passed: "Passed" };
   var OSRS = "https://oldschool.runescape.wiki/w/";
   var S = G.settings || {};
 
@@ -54,61 +52,26 @@
     return e;
   }
 
-  // ------------------------------------------------------------------ tracker state
-
-  function trackerItem(name) {
-    var found = null;
-    ((C && C.sections) || []).forEach(function (s) {
-      s.items.forEach(function (it) { if (it.name === name) found = it; });
-    });
-    return found;
-  }
-
-  function state(names) {
-    var items = (names || []).map(trackerItem).filter(Boolean);
-    if (!items.length) return null;
-    var built = Math.round(items.reduce(function (n, it) { return n + it.built; }, 0) / items.length);
-    var tested = items.some(function (it) { return it.tested === "issues"; }) ? "issues"
-      : items.every(function (it) { return it.tested === "passed"; }) ? "passed" : "no";
-    return { built: built, tested: tested };
-  }
-
-  function bar(pct) {
-    return '<span class="bar"><span class="' + (pct >= 100 ? "done" : "") + '" style="width:' + pct + '%"></span></span>';
-  }
-
-  function stateLine(st) {
-    if (!st) return "";
-    return '<span class="built">' + bar(st.built) + '<span class="num">' + st.built + "%</span></span>" +
-      '<span class="pill ' + st.tested + '">' + TESTED_LABEL[st.tested] + "</span>";
-  }
-
   function tiers() {
     return Object.keys(G.dropMultiplier || {}).sort(function (a, b) { return a - b; });
   }
 
-  function boostLine() {
-    var t = tiers();
-    if (!t.length) return "";
-    return "League drop boost: drops marked <b>boosted</b> are " + t.map(function (k) {
-      return "<b>" + G.dropMultiplier[k] + "x</b> as likely once you pick a tier " + k + " relic";
-    }).join(", ") + " (the higher one replaces the lower).";
-  }
-
   // ------------------------------------------------------------------ index page
 
-  function tile(p, href, extra) {
-    var st = state(p.tracker);
+  // The echo version of a boss has its own page, boss.html?b=<id>_echo.
+  function echoHref(p) {
+    return "boss.html?b=" + encodeURIComponent(p.id + "_echo");
+  }
+
+  function tile(p, href) {
     var t = el(p.built === false && !href ? "div" : "a", "skill-tile" + (p.built === false ? " soon" : ""));
     t.href = href || "boss.html?b=" + encodeURIComponent(p.id);
-    t.innerHTML = "<h3>" + esc(extra ? extra.name : p.name) + "</h3><p>" + rich(extra ? extra.text : p.summary) + "</p>" +
-      '<div class="tile-foot">' + (p.built === false || extra ? '<span class="tag">Not in the league yet</span>' : "") +
-      '<span class="tile-state">' + stateLine(extra ? state([extra.tracker]) : st) + "</span></div>";
+    t.innerHTML = "<h3>" + esc(p.name) + "</h3>" +
+      (p.built === false ? '<div class="tile-foot"><span class="tag">Not in the league yet</span></div>' : "");
     return t;
   }
 
   function renderIndex() {
-    document.getElementById("intro").innerHTML = paras(H.intro) + "<p>" + boostLine() + "</p>";
     var root = document.getElementById("groups");
     H.groups.forEach(function (g) {
       var pages = H.pages.filter(function (p) { return p.group === g.id; });
@@ -124,9 +87,8 @@
     if (echoes.length) {
       var sec = el("section", "skill-group");
       sec.appendChild(el("h2", null, "Echo bosses"));
-      sec.appendChild(el("p", "muted", "Harder versions of normal bosses, reached with the echo orb the normal boss drops. None is built yet; each is described on its normal boss's page."));
       var grid = el("div", "skill-grid");
-      echoes.forEach(function (p) { grid.appendChild(tile(p, "boss.html?b=" + encodeURIComponent(p.id) + "#echo", p.echo)); });
+      echoes.forEach(function (p) { grid.appendChild(tile(p, echoHref(p))); });
       sec.appendChild(grid);
       root.appendChild(sec);
     }
@@ -244,7 +206,6 @@
     var fights = (page.fights || []).filter(function (f) { return ((G.fights[f.id] || {}).tables || []).length; });
     var html = paras(page.loot);
     if (!fights.length) return html;
-    html += "<p class='muted'>" + boostLine() + " Chances are per roll, from the main game's drop tables. Bold items are on the collection log.</p>";
     html += uniquesHtml(fights);
     html += "<h3>Full drop tables</h3>";
     fights.forEach(function (f) {
@@ -305,17 +266,27 @@
       ? "<p class='muted'>Faded slots don't come from the drop tables above.</p>" : "");
   }
 
-  function echoHtml(page, gen) {
-    var e = page.echo;
-    var st = state([e.tracker]);
-    var html = '<p class="echo-head"><b>' + esc(e.name) + '</b> <span class="tag">Not in the league yet</span> ' + stateLine(st) + "</p>" +
-      "<p>" + rich(e.text) + "</p>";
+  function echoLink(page) {
+    return '<p>The harder echo version of this boss is <a href="' + echoHref(page) + '">' + esc(page.echo.name) + "</a>.</p>";
+  }
+
+  // The echo version's own page: what it is, and the drops planned for it.
+  function renderEcho(root, parent) {
+    var e = parent.echo;
+    var gen = G.pages[parent.id] || {};
     var t = gen.echo;
+    var group = H.groups.filter(function (g) { return g.id === parent.group; })[0];
+    document.title = e.name + " · The Nest RSPS wiki";
+    var html = '<p class="crumbs"><a href="bosses.html">Bosses</a> &rsaquo; ' + esc(group ? group.name : "") +
+      ' &rsaquo; <a href="boss.html?b=' + encodeURIComponent(parent.id) + '">' + esc(parent.name) + "</a> &rsaquo; " + esc(e.name) + "</p>" +
+      '<div class="page-head"><h1>' + esc(e.name) + "</h1></div>";
+    html += section("overview", "Overview", "<p>" + rich(e.text) + "</p>");
     if (t && t.tertiary && t.tertiary.length) {
-      html += "<p class='muted'>Planned drops: " + t.tertiary.map(function (r) { return esc(r.item) + " " + esc(r.text); }).join(", ") +
-        (t.inherits && t.inherits.length ? ", on top of the normal " + esc(t.inherits[0].join(", ")) + " table." : ".") + "</p>";
+      html += section("drops", "Planned drops", "<p>" + t.tertiary.map(function (r) { return esc(r.item) + " " + esc(r.text); }).join(", ") +
+        (t.inherits && t.inherits.length ? ", on top of the normal " + esc(t.inherits[0].join(", ")) + " table." : ".") + "</p>");
     }
-    return html;
+    html += '<p class="footer">Text last edited ' + esc(H.updated) + ".</p>";
+    root.innerHTML = html;
   }
 
   function tasksHtml(ts) {
@@ -337,6 +308,8 @@
     var root = document.getElementById("boss");
     var id = new URLSearchParams(location.search).get("b");
     var page = H.pages.filter(function (p) { return p.id === id; })[0];
+    var echoOf = page ? null : H.pages.filter(function (p) { return p.echo && p.id + "_echo" === id; })[0];
+    if (echoOf) { renderEcho(root, echoOf); return; }
     if (!page) {
       root.innerHTML = '<div class="page-head"><h1>Boss not found</h1><p>There is no boss page called that. <a href="bosses.html">Back to Bosses</a>.</p></div>';
       return;
@@ -344,12 +317,11 @@
     document.title = page.name + " · The Nest RSPS wiki";
     var gen = G.pages[page.id] || {};
     var built = page.built !== false;
-    var st = state(page.tracker);
     var group = H.groups.filter(function (g) { return g.id === page.group; })[0];
 
     var html = '<p class="crumbs"><a href="bosses.html">Bosses</a> &rsaquo; ' + esc(group ? group.name : "") + " &rsaquo; " + esc(page.name) + "</p>" +
-      '<div class="page-head"><h1>' + esc(page.name) + "</h1><p>" + rich(page.summary) + "</p>" +
-      '<div class="skill-state">' + (built ? "" : '<span class="tag">Not in the league yet</span>') + stateLine(st) +
+      '<div class="page-head"><h1>' + esc(page.name) + "</h1>" +
+      '<div class="skill-state">' + (built ? "" : '<span class="tag">Not in the league yet</span>') +
       (page.osrs ? '<a href="' + OSRS + encodeURIComponent(page.osrs.replace(/ /g, "_")) + '" target="_blank" rel="noopener">OSRS Wiki: ' + esc(page.osrs) + "</a>" : "") +
       "</div></div>";
     if (page.notice) html += '<div class="notice">' + rich(page.notice) + "</div>";
@@ -370,7 +342,6 @@
     if (built && hasDrops) nav.push(["drops", "Loot"]);
     if (gen.clog && gen.clog.length) nav.push(["clog", "Collection log"]);
     if (page.echo) nav.push(["echo", "Echo version"]);
-    if (page.differences) nav.push(["diff", "Different from OSRS"]);
     if (built) nav.push(["tasks", "League tasks"]);
     html += '<nav class="toc">' + nav.map(function (n) { return '<a href="#' + n[0] + '">' + esc(n[1]) + "</a>"; }).join("") + "</nav>";
 
@@ -387,10 +358,7 @@
     }
     if (built && hasDrops) html += section("drops", "Loot", dropsHtml(page, gen));
     if (gen.clog && gen.clog.length) html += section("clog", "Collection log", clogHtml(gen, page));
-    if (page.echo) html += section("echo", "Echo version", echoHtml(page, gen));
-    if (page.differences) {
-      html += section("diff", "Different from OSRS", "<ul class='bullets'>" + page.differences.map(function (d) { return "<li>" + rich(d) + "</li>"; }).join("") + "</ul>");
-    }
+    if (page.echo) html += section("echo", "Echo version", echoLink(page));
     if (built) html += section("tasks", "League tasks", tasksHtml(gen.tasks));
     html += '<p class="footer">Stats, drops, places and tasks generated from the game code on ' + esc(G.generated || "?") +
       ". Text last edited " + esc(H.updated) + ".</p>";
