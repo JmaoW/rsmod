@@ -77,4 +77,24 @@ class TeamBankStoreTest {
             parseError("""{"teams":{"1":{"layout":[0],"items":{"0":[995,-1,0]}}}}"""),
         )
     }
+
+    @Test
+    fun `item claims survive a round trip and empty ones are dropped`() {
+        val store = sample()
+        store.setClaim(1, 25373, "bob", owed = true)
+        store.setClaim(1, 25373, "alice", owed = true)
+        store.setClaim(2, 25374, "carol", owed = true)
+        store.setClaim(2, 25374, "carol", owed = false)
+
+        val parsed = TeamBankStore.parse(store.toJson())
+
+        assertEquals(setOf("alice", "bob"), parsed.claimants(1, 25373))
+        assertEquals(emptySet<String>(), parsed.claimants(2, 25374))
+    }
+
+    @Test
+    fun `a file without claims still loads`() {
+        val json = """{ "teams": { "1": { "layout": [0], "items": {} } } }"""
+        assertEquals(emptySet<String>(), TeamBankStore.parse(json).claimants(1, 25373))
+    }
 }

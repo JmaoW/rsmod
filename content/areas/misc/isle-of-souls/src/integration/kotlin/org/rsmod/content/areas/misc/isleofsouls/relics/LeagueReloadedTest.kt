@@ -64,8 +64,8 @@ class LeagueReloadedTest {
     fun GameTestState.`relic items count the reloaded pick`() = runGameTest {
         player.reachTier4(tier4Card = 10)
         player.choose(4)
-        val tools = LeagueRelicTools(relics, objTypes)
-        assertTrue(tools.isChosen(player, RelicItem.CornerCutter))
-        assertTrue(tools.isChosen(player, RelicItem.FriendlyForager))
+        for (relic in listOf(RelicItem.CornerCutter, RelicItem.FriendlyForager)) {
+            assertTrue(relics.has(player, relic.tier, relic.option), relic.name)
+        }
     }
 }

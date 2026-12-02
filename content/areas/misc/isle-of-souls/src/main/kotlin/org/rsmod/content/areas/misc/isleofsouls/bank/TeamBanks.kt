@@ -13,6 +13,7 @@ import org.rsmod.api.player.ui.ifClose
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.teams.Team
+import org.rsmod.content.areas.misc.isleofsouls.teams.TeamRoster
 import org.rsmod.content.interfaces.bank.BankPeers
 import org.rsmod.content.interfaces.bank.BankTab
 import org.rsmod.events.EventBus
@@ -91,6 +92,24 @@ constructor(
 
     /** Whether [inventory] is a team's shared bank. */
     fun isShared(inventory: Inventory): Boolean = live.values.any { it.inv === inventory }
+
+    /**
+     * The members of [team] owed their own copy of [obj] (see [claim]). Anyone who has since left
+     * the team is left out.
+     */
+    fun claimants(team: Team, obj: Int): List<String> =
+        store.claimants(team.id, obj).filter { it in team.members }
+
+    /**
+     * Records whether [player], a member of [team], is owed their own copy of [obj]. The relic
+     * items use this so the copies teammates keep in the shared bank are told apart: one copy in
+     * the bank only covers one member. Saved with the banks.
+     */
+    fun claim(team: Team, player: Player, obj: Int, owed: Boolean) {
+        if (store.setClaim(team.id, obj, TeamRoster.normalize(player.username), owed)) {
+            save()
+        }
+    }
 
     /**
      * Makes [player]'s bank match their team: the team's shared bank if they are on one, their own

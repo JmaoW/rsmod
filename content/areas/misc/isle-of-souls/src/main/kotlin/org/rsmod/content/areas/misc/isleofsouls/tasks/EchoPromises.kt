@@ -11,13 +11,13 @@ import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onEvent
 import org.rsmod.content.areas.misc.isleofsouls.cerberus.cerberus_npcs
-import org.rsmod.content.areas.misc.isleofsouls.event.LeagueAnnouncer
 import org.rsmod.content.areas.misc.isleofsouls.cerberus.cerberus_objs
 import org.rsmod.content.areas.misc.isleofsouls.cerberus.echo_cerberus_varps
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.EchoDkLook
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.echo_dk_npcs
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.echo_dk_objs
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.echo_dk_varps
+import org.rsmod.content.areas.misc.isleofsouls.event.LeagueAnnouncer
 import org.rsmod.content.areas.misc.isleofsouls.grotesque.EchoGuardianLook
 import org.rsmod.content.areas.misc.isleofsouls.grotesque.guardian_npcs
 import org.rsmod.content.areas.misc.isleofsouls.grotesque.guardian_objs

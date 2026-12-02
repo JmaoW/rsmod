@@ -17,10 +17,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.rsmod.api.config.refs.interfaces
 import org.rsmod.api.config.refs.invs
+import org.rsmod.api.config.refs.objs
 import org.rsmod.api.player.ui.ifClose
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
+import org.rsmod.content.areas.misc.isleofsouls.relics.LeagueRelicTools
+import org.rsmod.content.areas.misc.isleofsouls.relics.RelicItem
+import org.rsmod.content.areas.misc.isleofsouls.relics.RelicVarBits
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.teams.TeamMembership
 import org.rsmod.content.generic.locs.banks.BankChest
@@ -56,6 +60,7 @@ class TeamBankTest {
         val access: BankAccess,
         val invTypes: InvTypeList,
         val eventBus: EventBus,
+        val tools: LeagueRelicTools,
     )
 
     private val chestCoords = CoordGrid(0, 50, 50, 34, 31)
@@ -431,4 +436,94 @@ class TeamBankTest {
         val saved = TeamBankStore.parse(Files.readString(dir.resolve(TeamBanks.FILE)))
         assertEquals(6, saved[1]!!.layout[BankTab.Tab1.index])
     }
+
+    private val harpoon = objs.league_trailblazer_harpoon
+
+    /** Picks Animal Wrangler for [player] and runs the relic item grant, as choosing it does. */
+    private fun GameTestScope.chooseWrangler(deps: Deps, player: Player) {
+        val relic = RelicItem.AnimalWrangler
+        VarPlayerIntMapSetter.set(player, RelicVarBits.selection[relic.tier], relic.option)
+        grant(deps, player)
+    }
+
+    private fun GameTestScope.grant(deps: Deps, player: Player) {
+        player.withProtectedAccess { with(deps.tools) { grantMissing() } }
+    }
+
+    private fun Inventory.harpoons(): Int = indices.count { this[it]?.id == harpoon.id }
+
+    /** Moves [player]'s harpoon from their inventory into the bank. */
+    private fun Deps.bankHarpoon(player: Player) {
+        val slot = player.inv.indices.first { player.inv[it]?.id == harpoon.id }
+        player.inv[slot] = null
+        val bank = bankOf(player)
+        val stacked = bank.indices.firstOrNull { bank[it]?.id == harpoon.id }
+        if (stacked != null) {
+            val obj = bank[stacked]!!
+            bank[stacked] = InvObj(obj.id, obj.count + 1)
+        } else {
+            bank[bank.indices.first { bank[it] == null }] = InvObj(harpoon.id, 1)
+        }
+    }
+
+    private fun Deps.bankedHarpoons(player: Player): Int =
+        bankOf(player).indices.sumOf { slot ->
+            bankOf(player)[slot]?.takeIf { it.id == harpoon.id }?.count ?: 0
+        }
+
+    @Test
+    fun GameTestState.`a teammate's banked relic item does not stop yours being given`() =
+        runBankTest { deps, alice, bob, _ ->
+            chooseWrangler(deps, bob)
+            deps.bankHarpoon(bob)
+
+            chooseWrangler(deps, alice)
+
+            assertEquals(1, alice.inv.harpoons())
+            assertEquals(1, deps.bankedHarpoons(alice), "bob's copy stays in the bank")
+        }
+
+    @Test
+    fun GameTestState.`an offline teammate's banked relic item is still theirs`() =
+        runBankTest { deps, alice, bob, _ ->
+            chooseWrangler(deps, bob)
+            deps.bankHarpoon(bob)
+            unregisterPlayer(bob)
+
+            chooseWrangler(deps, alice)
+
+            assertEquals(1, alice.inv.harpoons())
+        }
+
+    @Test
+    fun GameTestState.`your own banked relic item still counts as yours`() =
+        runBankTest { deps, alice, bob, _ ->
+            chooseWrangler(deps, bob)
+            deps.bankHarpoon(bob)
+            chooseWrangler(deps, alice)
+            deps.bankHarpoon(alice)
+
+            // Logging in again, both copies in the bank: nobody gets another.
+            grant(deps, alice)
+            grant(deps, bob)
+
+            assertEquals(0, alice.inv.harpoons())
+            assertEquals(0, bob.inv.harpoons())
+            assertEquals(2, deps.bankedHarpoons(alice))
+        }
+
+    @Test
+    fun GameTestState.`a teammate who drops the relic gives up their claim`() =
+        runBankTest { deps, alice, bob, _ ->
+            chooseWrangler(deps, bob)
+            deps.bankHarpoon(bob)
+            VarPlayerIntMapSetter.set(bob, RelicVarBits.selection[0], 0)
+            grant(deps, bob)
+            unregisterPlayer(bob)
+
+            chooseWrangler(deps, alice)
+
+            assertEquals(0, alice.inv.harpoons(), "bob's spare in the bank is alice's to take")
+            assertEquals(1, deps.bankedHarpoons(alice))
+        }
 }

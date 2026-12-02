@@ -116,9 +116,9 @@ object NurseMiloLook {
 }
 
 /**
- * Renames A'abla to Nurse Milo, gives her a pale skin and sets her options: "Talk-to" (op1),
- * "Heal" (op2, see [NurseMilo]) and "Collect" (op3, her rations). The type is A'abla's own, so the
- * A'abla that the world spawns place at Emir's Arena becomes Nurse Milo too. Needs `packCache`.
+ * Renames A'abla to Nurse Milo, gives her a pale skin and sets her options: "Talk-to" (op1), "Heal"
+ * (op2, see [NurseMilo]) and "Collect" (op3, her rations). The type is A'abla's own, so the A'abla
+ * that the world spawns place at Emir's Arena becomes Nurse Milo too. Needs `packCache`.
  */
 internal object NurseMiloNpcEdits : NpcEditor() {
     init {
