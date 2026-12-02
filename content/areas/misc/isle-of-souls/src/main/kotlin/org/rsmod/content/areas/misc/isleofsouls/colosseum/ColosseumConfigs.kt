@@ -444,6 +444,8 @@ object ColosseumQueues : QueueReferences() {
  */
 internal object ColosseumNpcEdits : NpcEditor() {
     init {
+        // Minimus's travel option on the isle (see ColosseumLobbyScript).
+        edit(colosseum_npcs.minimus_lobby, null) { op2 = "Travel" }
         edit(colosseum_npcs.berserker, colosseum_seqs.berserker_defend, passThru = true)
         edit(colosseum_npcs.seer, colosseum_seqs.seer_defend, passThru = true)
         edit(colosseum_npcs.archer, colosseum_seqs.archer_defend, passThru = true)

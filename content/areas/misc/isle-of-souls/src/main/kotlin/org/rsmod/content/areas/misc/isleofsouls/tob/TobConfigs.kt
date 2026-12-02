@@ -1,6 +1,7 @@
 package org.rsmod.content.areas.misc.isleofsouls.tob
 
 import org.rsmod.api.type.builders.varp.VarpBuilder
+import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.editors.inv.InvEditor
 import org.rsmod.api.type.refs.comp.ComponentReferences
 import org.rsmod.api.type.refs.interf.InterfaceReferences
@@ -203,4 +204,15 @@ object TobSeqs : SeqReferences() {
     /** The dead's stance in the jail (RuneLite's TOB_PURGATORY_STANCE). */
     val purgatory = find("tob_purgatory_stance")
     val open_chest = find("human_openchest")
+}
+
+/**
+ * Both Mysterious Strangers: op2 crosses between the isle and Ver Sinhaza (see [TobLobbyScript]).
+ * Needs `packCache`.
+ */
+internal object TobStrangerNpcEdits : NpcEditor() {
+    init {
+        edit(tob_npcs.stranger_talk) { op2 = "Travel" }
+        edit(tob_npcs.stranger) { op2 = "Travel" }
+    }
 }

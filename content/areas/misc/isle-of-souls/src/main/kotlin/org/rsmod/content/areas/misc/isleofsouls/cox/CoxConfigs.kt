@@ -1,5 +1,6 @@
 package org.rsmod.content.areas.misc.isleofsouls.cox
 
+import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.editors.inv.InvEditor
 import org.rsmod.api.type.refs.comp.ComponentReferences
 import org.rsmod.api.type.refs.interf.InterfaceReferences
@@ -595,4 +596,14 @@ object CoxSpots : SpotanimReferences() {
     val olm_crystal_explode = find("olm_crystal_explode")
     val olm_swap = (0..3).map { find("olm_playerswap_$it") }
     val olm_central_shatter = find("raids_olm_central_shattercrystal")
+}
+
+/**
+ * The Mountain Guide at the temple: its op3 travels as the guide on the mountain does (see
+ * [CoxScript]). Needs `packCache`.
+ */
+internal object CoxGuideNpcEdits : NpcEditor() {
+    init {
+        edit(cox_npcs.mountain_guide_temple) { op3 = "Travel" }
+    }
 }

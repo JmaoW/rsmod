@@ -10,6 +10,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statRestoreAll
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.npc.NpcRepository
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc2
@@ -50,6 +51,10 @@ constructor(
             npcRepo.add(npc, Int.MAX_VALUE)
         }
         onOpNpc1(supply_npcs.nurse_milo) { talk(it.npc) }
+        // Heal is op2, and the engine reads any op2 npc as attackable: without this, clicking Heal
+        // from within attack range (ranged, magic, or a long weapon) hits her instead. Walk to her
+        // and heal once touched, as the op trigger does.
+        onApNpc2(supply_npcs.nurse_milo) { apRange(-1) }
         onOpNpc2(supply_npcs.nurse_milo) { heal(player) }
         onOpNpc3(supply_npcs.nurse_milo) { collect(player) }
     }
