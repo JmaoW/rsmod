@@ -586,6 +586,15 @@ object EventSettingsKeys {
                 json(EventSettings.DEFAULT_AUTOSAVE_REQUEST_DELAY),
                 "How soon a save asked for by an event (a drop, a task) happens.",
             ),
+            SettingField(
+                "teamBankSimultaneous",
+                "Teammates bank at the same time",
+                WORLD,
+                SettingKind.Flag,
+                "true",
+                "Off: one teammate in the team bank at a time (\"is using this bank\"). " +
+                    "Players already in keep their screen open.",
+            ),
         )
 
     private fun supply(

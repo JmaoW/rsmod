@@ -94,14 +94,28 @@ Everyone on a team uses one bank. Booths, chests, bankers and the auto-banking r
 without knowing, because the team's members are simply given the same bank inventory. Players on no
 team keep their own bank.
 
-- **One at a time.** The bank screen addresses items by slot, and slots shift as items come and go,
-  so two people inside it would click each other's items. If a teammate has the bank open (or it is
-  still tidying itself after they closed it), you get "<name> is using this bank right now." and it
-  does not open. This is `BankAccess` in the bank module and applies to any bank inventory that more
-  than one player holds. Items auto-banked by a relic still arrive while a teammate is in it.
+- **Together (default) or one at a time.** `teamBankSimultaneous` in `event-settings.json` (live
+  reload, admin panel group World) decides. It is pushed to `BankAccess.sharedUse` in the bank
+  module, which applies to any bank inventory more than one player holds.
+  - **On:** teammates may all be in the bank, or at a deposit box, at once. The bank screen
+    addresses items by slot and slots shift as items come and go, so the bank module guards it:
+    a withdraw is matched by the item clicked, not just the slot (a moved item is found where it is
+    now; a taken one gives "That item is no longer in the bank."), withdraw-X looks the item up again
+    after the amount is typed, a drag whose slots no longer hold what the player saw is refused
+    ("That item has moved."), and the tidy-up that runs after closing waits until the last person
+    is out.
+  - **Off:** if a teammate has the bank open (or it is still tidying itself after they closed it),
+    you get "<name> is using this bank right now." and it does not open. Players already inside
+    when it is switched off keep their screen.
+  - Items auto-banked by a relic arrive either way.
 - **Tab layout.** How many items each tab holds is a per-player setting, but it describes the shared
-  slots, so whoever opens the bank is given the layout the last user left (their live one if they
-  are online, otherwise the saved one). A selected tab that no longer exists falls back to Main.
+  slots. Every bank or deposit-box action hands the actor's tab sizes to everyone else in the bank
+  (`BankPeers`), and whoever comes in takes the sizes of someone already there. When nobody is in,
+  the opener gets the layout the last user left (their live one if they are online, otherwise the
+  saved one). Using an item on a deposit box counts as a moment in the bank for this. A selected tab
+  that no longer exists falls back to Main. Known gap: when a teammate's change removes or reorders
+  tabs, someone viewing a later tab can find themselves on a different tab (only an emptied one
+  falls back to Main).
 - **Saving.** The team bank is saved to `team-banks.json` when someone closes the bank or logs out,
   and by a timer every few seconds when anything changed (relics add items with no bank screen open).
   A rolling backup, at most one per ten minutes, is kept as `team-banks.bak.json`. The normal player
@@ -113,7 +127,9 @@ team keep their own bank.
   items in their personal bank, that bank becomes the team bank. Any later member's personal items
   stay in the database but cannot be reached in game (a warning is logged).
 - **Known gap.** Opening the bank through the bank tutor's tutorial is covered, but anything new
-  that opens `bank_main` directly instead of through `BankAccess` would skip the one-at-a-time check.
+  that opens `bank_main` directly instead of through `BankAccess` would skip the one-at-a-time check
+  (when it is on). New code that changes the bank's tab sizes outside `BankInvScript` and the
+  deposit box must call `BankPeers.shareLayout` afterwards.
 
 ## Team instances
 

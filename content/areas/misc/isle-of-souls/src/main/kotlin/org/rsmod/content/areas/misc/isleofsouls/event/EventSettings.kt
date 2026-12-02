@@ -32,6 +32,7 @@ import org.rsmod.content.skills.farming.FarmingSettings
  *   "gauntletShardMultiplier": 10.0,
  *   "gauntletNodesDeplete": false,
  *   "autosave": { "intervalTicks": 200, "requestDelayTicks": 50 },
+ *   "teamBankSimultaneous": true,
  *   "pvp": { "soulWarsArena": false, "revenantCaves": false, "wildernessBossLairs": false,
  *            "escapeCaves": false },
  *   "colosseum": { "mode": "full", "shortenedWaves": [1, 4, 7, 10, 12], "bankChestGlory": 0,
@@ -69,6 +70,11 @@ class EventSettings(
     val farmingGrowthMultiplier: Double = DEFAULT_FARMING_MULTIPLIER,
     val autosaveIntervalTicks: Int = DEFAULT_AUTOSAVE_INTERVAL,
     val autosaveRequestDelayTicks: Int = DEFAULT_AUTOSAVE_REQUEST_DELAY,
+    /**
+     * Whether teammates may be in their shared team bank at the same time (`false`: one at a time,
+     * the "is using this bank" message). Pushed to `BankAccess.sharedUse`.
+     */
+    val teamBankSimultaneous: Boolean = true,
     /** Where players may fight each other; every area is off unless the file turns it on. */
     val pvp: PvpSettings = PvpSettings(),
     /** The Tombs of Amascut: how many paths a raid needs, and the unique chance multiplier. */
@@ -169,6 +175,7 @@ class EventSettings(
                         "gauntletShardMultiplier",
                         "gauntletNodesDeplete",
                         "autosave",
+                        "teamBankSimultaneous",
                         "pvp",
                         "toa",
                         "tob",
@@ -230,6 +237,7 @@ class EventSettings(
                 autosaveRequestDelayTicks =
                     autosave.whole("requestDelayTicks", atLeast = 1, path = "autosave")
                         ?: DEFAULT_AUTOSAVE_REQUEST_DELAY,
+                teamBankSimultaneous = root.flag("teamBankSimultaneous") ?: true,
                 pvp = pvp.pvpSettings(),
                 toa = toa.toaSettings(),
                 tob = tob.tobSettings(),

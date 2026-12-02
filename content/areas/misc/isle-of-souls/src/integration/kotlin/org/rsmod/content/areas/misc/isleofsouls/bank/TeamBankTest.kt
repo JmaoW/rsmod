@@ -292,29 +292,65 @@ class TeamBankTest {
             assertThrows(IllegalStateException::class.java) { deps.banks.load(dir) }
         }
 
+    /** Runs [block] with shared banks set to [on], putting the global switch back afterwards. */
+    private inline fun withSharedUse(on: Boolean, block: () -> Unit) {
+        val before = BankAccess.sharedUse
+        BankAccess.sharedUse = on
+        try {
+            block()
+        } finally {
+            BankAccess.sharedUse = before
+        }
+    }
+
+    @Test
+    fun GameTestState.`with simultaneous banking both teammates can be in the bank at once`() =
+        runBankTest { deps, alice, bob, _ ->
+            withSharedUse(on = true) {
+                val chest = placeChest()
+                stand(alice, chest, -1)
+                stand(bob, chest, 1)
+
+                openChest(deps, bob, chest)
+                openChest(deps, alice, chest)
+
+                assertTrue(bob.bankIsOpen())
+                assertTrue(alice.bankIsOpen())
+            }
+        }
+
     @Test
     fun GameTestState.`a bank chest opens the team bank for the first teammate only`() =
         runBankTest { deps, alice, bob, carol ->
-            val chest = placeChest()
-            stand(alice, chest, -1)
-            stand(bob, chest, 1)
-            stand(carol, chest, 1)
-
-            openChest(deps, bob, chest)
-            assertTrue(bob.bankIsOpen())
-
-            // alice is the test's main player, so the message to her is the one the harness
-            // records, and it clears sent messages every tick: check straight after the first.
-            alice.opLoc1(chest)
-            advance(ticks = 1)
-            assertMessageSent("bob is using this bank right now.", alice)
-            advance(ticks = 2)
-            assertFalse(alice.bankIsOpen())
-
-            // A player with their own bank is not held up by anyone else's.
-            openChest(deps, carol, chest)
-            assertTrue(carol.bankIsOpen())
+            withSharedUse(on = false) { firstTeammateOnly(deps, alice, bob, carol) }
         }
+
+    private fun GameTestScope.firstTeammateOnly(
+        deps: Deps,
+        alice: Player,
+        bob: Player,
+        carol: Player,
+    ) {
+        val chest = placeChest()
+        stand(alice, chest, -1)
+        stand(bob, chest, 1)
+        stand(carol, chest, 1)
+
+        openChest(deps, bob, chest)
+        assertTrue(bob.bankIsOpen())
+
+        // alice is the test's main player, so the message to her is the one the harness
+        // records, and it clears sent messages every tick: check straight after the first.
+        alice.opLoc1(chest)
+        advance(ticks = 1)
+        assertMessageSent("bob is using this bank right now.", alice)
+        advance(ticks = 2)
+        assertFalse(alice.bankIsOpen())
+
+        // A player with their own bank is not held up by anyone else's.
+        openChest(deps, carol, chest)
+        assertTrue(carol.bankIsOpen())
+    }
 
     @Test
     fun GameTestState.`the other teammate can open it once the first has closed it`() =

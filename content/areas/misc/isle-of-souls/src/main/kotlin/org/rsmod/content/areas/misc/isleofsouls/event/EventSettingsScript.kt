@@ -12,6 +12,7 @@ import org.rsmod.content.areas.misc.isleofsouls.fightcaves.FightCaveSettings
 import org.rsmod.content.areas.misc.isleofsouls.gauntlet.GauntletNode
 import org.rsmod.content.areas.misc.isleofsouls.revenant.ether_objs
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
+import org.rsmod.content.interfaces.bank.BankAccess
 import org.rsmod.content.skills.farming.FarmingSettings
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -65,6 +66,7 @@ class EventSettingsScript @Inject constructor(private val autosave: AutosaveSett
             "gauntlet nodes deplete ${settings.gauntletNodesDeplete}, " +
             "farming ${settings.farmingGrowthMultiplier}x, " +
             "autosave ${settings.autosaveIntervalTicks}/${settings.autosaveRequestDelayTicks}, " +
+            "team bank ${if (settings.teamBankSimultaneous) "together" else "one at a time"}, " +
             "pvp ${settings.pvp}, " +
             "supplies ${settings.supplies}"
 
@@ -79,6 +81,7 @@ class EventSettingsScript @Inject constructor(private val autosave: AutosaveSett
             FarmingSettings.growthMultiplier = settings.farmingGrowthMultiplier
             autosave.interval = settings.autosaveIntervalTicks
             autosave.requestDelay = settings.autosaveRequestDelayTicks
+            BankAccess.sharedUse = settings.teamBankSimultaneous
         }
     }
 }

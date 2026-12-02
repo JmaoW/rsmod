@@ -26,6 +26,7 @@ import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onIfModalDrag
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerQueue
+import org.rsmod.content.interfaces.bank.BankPeers
 import org.rsmod.content.interfaces.bank.BankTab
 import org.rsmod.content.interfaces.bank.QuantityMode
 import org.rsmod.content.interfaces.bank.alwaysPlacehold
@@ -86,22 +87,55 @@ constructor(
     private val wornBonuses: WornBonuses,
     private val weaponSpeeds: WeaponSpeeds,
     private val enumResolver: EnumTypeMapResolver,
+    private val bankPeers: BankPeers,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onPlayerLogin { player.setDefaultCapacity() }
 
-        onIfModalButton(bank_components.side_inventory) { sideInvOp(it.comsub, it.op) }
-        onIfModalButton(bank_components.main_inventory) { mainInvOp(it.comsub, it.op) }
-        onIfModalButton(bank_components.worn_inventory) { wornInvOp(it.comsub, it.op) }
-        onIfModalButton(bank_components.deposit_inventory) { depositInv() }
-        onIfModalButton(bank_components.deposit_worn) { depositWorn() }
-        onIfModalButton(bank_components.tabs) { selectTab(it.comsub, it.op) }
-        onIfModalButton(bank_components.incinerator_confirm) { incinerate(it.comsub, it.obj) }
-        onIfModalDrag(bank_components.tabs) { dragTab(it) }
+        // Every handler that can change the bank's slots or tab sizes ends with `shareLayout`, so a
+        // teammate in the same shared bank keeps describing the slots the same way.
+        onIfModalButton(bank_components.side_inventory) {
+            sideInvOp(it.comsub, it.op)
+            shareLayout()
+        }
+        onIfModalButton(bank_components.main_inventory) {
+            mainInvOp(it.comsub, it.op, it.obj)
+            shareLayout()
+        }
+        onIfModalButton(bank_components.worn_inventory) {
+            wornInvOp(it.comsub, it.op)
+            shareLayout()
+        }
+        onIfModalButton(bank_components.deposit_inventory) {
+            depositInv()
+            shareLayout()
+        }
+        onIfModalButton(bank_components.deposit_worn) {
+            depositWorn()
+            shareLayout()
+        }
+        onIfModalButton(bank_components.tabs) {
+            selectTab(it.comsub, it.op)
+            shareLayout()
+        }
+        onIfModalButton(bank_components.incinerator_confirm) {
+            incinerate(it.comsub, it.obj)
+            shareLayout()
+        }
+        onIfModalDrag(bank_components.tabs) {
+            dragTab(it)
+            shareLayout()
+        }
         onIfModalDrag(bank_components.side_inventory) { dragSideInv(it) }
-        onIfModalDrag(bank_components.main_inventory) { dragMainInv(it) }
+        onIfModalDrag(bank_components.main_inventory) {
+            dragMainInv(it)
+            shareLayout()
+        }
         onIfModalDrag(bank_components.worn_inventory) { dragSideInv(it) }
-        onIfModalDrag(bank_components.main_inventory, bank_components.tabs) { dragIntoTab(it) }
+        onIfModalDrag(bank_components.main_inventory, bank_components.tabs) {
+            dragIntoTab(it)
+            shareLayout()
+        }
 
         val wornComponents = enumResolver[bank_enums.worn_component_map].filterValuesNotNull()
         for ((slot, component) in wornComponents) {
@@ -111,15 +145,49 @@ constructor(
         onPlayerQueue(bank_queues.bank_compress) { compressBank() }
     }
 
-    private suspend fun ProtectedAccess.mainInvOp(slot: Int, op: IfButtonOp) {
+    private suspend fun ProtectedAccess.mainInvOp(
+        slot: Int,
+        op: IfButtonOp,
+        clicked: UnpackedObjType?,
+    ) {
         if (op == IfButtonOp.Op10) {
             objExamine(bank, slot)
             return
         }
-        mainInvWithdraw(slot, op)
+        mainInvWithdraw(slot, op, clicked?.id)
     }
 
-    private suspend fun ProtectedAccess.mainInvWithdraw(slot: Int, op: IfButtonOp) {
+    /**
+     * The slot that holds the obj the player clicked ([clicked]) in [slot] of the bank.
+     *
+     * In a bank several players share, a teammate can withdraw or move items between this player's
+     * screen being drawn and their click arriving, so the slot alone could now hold something else.
+     * The click is matched by obj instead: the slot clicked if it still holds that obj, otherwise
+     * wherever that obj sits now, otherwise `null` (it is gone). When the click carries no obj (the
+     * client always sends one for an item; only tests leave it out) the slot is trusted.
+     */
+    private fun ProtectedAccess.clickedObjSlot(slot: Int, clicked: Int?): Int? {
+        if (clicked == null) {
+            return slot
+        }
+        if (slot in bank.indices && bank[slot]?.id == clicked) {
+            return slot
+        }
+        val moved = bank.indexOfFirst { it?.id == clicked }
+        return if (moved != -1) moved else null
+    }
+
+    private fun ProtectedAccess.clickedObjGone(slot: Int) {
+        mes("That item is no longer in the bank.")
+        resendSlot(bank, slot)
+    }
+
+    private suspend fun ProtectedAccess.mainInvWithdraw(
+        clickedSlot: Int,
+        op: IfButtonOp,
+        clicked: Int?,
+    ) {
+        var slot = clickedObjSlot(clickedSlot, clicked) ?: return clickedObjGone(clickedSlot)
         val obj = bank[slot] ?: return resendSlot(bank, 0)
         val objType = objTypes[obj]
         if (objType.isPlaceholder) {
@@ -153,6 +221,11 @@ constructor(
                 IfButtonOp.Op9 -> obj.count
                 else -> throw IllegalStateException("Invalid main inv op: $op")
             }
+        if (op == IfButtonOp.Op6) {
+            // Typing the amount takes a while; a teammate may have moved or taken the obj
+            // meanwhile.
+            slot = clickedObjSlot(slot, obj.id) ?: return clickedObjGone(slot)
+        }
         val transaction =
             invMoveFromSlot(
                 from = bank,
@@ -581,6 +654,11 @@ constructor(
     private fun ProtectedAccess.dragMainInv(drag: IfModalDrag) {
         val fromSlot = drag.selectedSlot ?: return resendSlot(bank, 0)
         val intoSlot = drag.targetSlot ?: return resendSlot(bank, 0)
+        if (!dragStillMatches(drag, fromSlot, intoSlot)) {
+            mes("That item has moved.")
+            resendSlot(bank, fromSlot)
+            return
+        }
         val fromTab = BankTab.forSlot(this, fromSlot) ?: return resendSlot(bank, fromSlot)
 
         // Intercept drag buttons that target tab "extended" slots. These are special subcomponents
@@ -604,6 +682,30 @@ constructor(
 
         val intoTab = BankTab.forSlot(this, intoSlot) ?: BankTab.Main
         dragMainInv(fromTab, fromSlot, intoTab, intoSlot)
+    }
+
+    /**
+     * Whether the slots of a drag inside the bank still hold what the player saw when they dragged.
+     * In a shared bank a teammate may have moved things in the meantime; a drag is then refused
+     * rather than redirected, since where the player meant to put the obj is no longer clear. An
+     * obj the drag does not carry (an empty target, or a test that leaves it out) is not checked;
+     * it can arrive as `null` or as an id that is no obj (tests send -1), so both are skipped.
+     */
+    private fun ProtectedAccess.dragStillMatches(
+        drag: IfModalDrag,
+        fromSlot: Int,
+        intoSlot: Int,
+    ): Boolean {
+        val selected = drag.selectedObj?.takeIf(objTypes::containsKey)
+        if (selected != null && (fromSlot !in bank.indices || bank[fromSlot]?.id != selected)) {
+            return false
+        }
+        // Targets past the bank's slots are the tabs' "extended" slots, which hold nothing.
+        val target = drag.targetObj?.takeIf(objTypes::containsKey)
+        if (target != null && intoSlot in bank.indices && bank[intoSlot]?.id != target) {
+            return false
+        }
+        return true
     }
 
     private fun ProtectedAccess.dragMainInvExtendedSlot(
@@ -1059,6 +1161,11 @@ constructor(
     }
 
     private fun ProtectedAccess.compressBank() {
+        // The tidy-up after closing moves slots. In a shared bank a teammate still looking at it
+        // would have them shift under their cursor, so it waits: the last one out tidies instead.
+        if (bankPeers.of(player).isNotEmpty()) {
+            return
+        }
         for (tab in BankTab.entries) {
             val slots = tab.slotRange(this)
             compressTabObjs(tab)
@@ -1099,6 +1206,11 @@ constructor(
 
     private fun ProtectedAccess.setBanksideExtraOps() {
         player.setBanksideExtraOps(objTypes)
+    }
+
+    /** Hands this player's tab sizes to anyone else in the same shared bank (see [BankPeers]). */
+    private fun ProtectedAccess.shareLayout() {
+        bankPeers.shareLayout(player)
     }
 
     private fun ProtectedAccess.setBankWornBonuses() {
@@ -1191,6 +1303,7 @@ constructor(
             )
         if (confirmation) {
             access.removePlaceholders()
+            access.shareLayout()
         }
     }
 
@@ -1233,6 +1346,7 @@ constructor(
             val formatCount = if (completed == 1) "bank filler" else "bank fillers"
             access.mes("You add $completed $formatCount to your bank.")
             targetTab.increaseSize(access, completed)
+            access.shareLayout()
         }
     }
 

@@ -10,12 +10,11 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import org.rsmod.api.config.refs.interfaces
 import org.rsmod.api.config.refs.invs
 import org.rsmod.api.player.ui.ifClose
-import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.teams.Team
+import org.rsmod.content.interfaces.bank.BankPeers
 import org.rsmod.content.interfaces.bank.BankTab
-import org.rsmod.content.interfaces.bank.configs.BankVarBits
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.InvObj
@@ -33,12 +32,13 @@ import org.rsmod.game.type.util.UncheckedType
  * - **Saving.** The normal player save writes the bank into each player's own row, so those copies
  *   would drift apart. The team bank is saved on its own, to `team-banks.json`, and that file is
  *   what is loaded. See [save].
- * - **One at a time.** The bank screen addresses items by slot, so two people in the same bank
- *   would click each other's items by mistake. The bank module's `BankAccess` refuses to open a
- *   bank another player is already using; nothing here has to do that.
+ * - **Together or one at a time.** The event setting `teamBankSimultaneous` (pushed to the bank
+ *   module's `BankAccess.sharedUse`) decides whether teammates may be in the bank at once. The bank
+ *   module makes that safe on its own (clicks matched by obj, tab sizes handed around by
+ *   `BankPeers`, tidy-up held for the last one out); nothing here has to do it.
  * - **Tab layout.** How many items each tab holds is kept in per-player varbits, but it describes
- *   the shared slots. So when someone opens the bank, they are given the layout of whoever used it
- *   last (see [onOpen]).
+ *   the shared slots. While someone is in the bank, `BankPeers` hands their layout to whoever comes
+ *   in. When nobody is, the opener is given the layout of whoever used it last (see [onOpen]).
  *
  * Players who are not on a team keep their own bank. Everything here runs on the game thread.
  */
@@ -259,22 +259,10 @@ constructor(
         return TeamBankData(bank.layout, objs)
     }
 
-    private fun readLayout(player: Player): List<Int> =
-        BankTab.entries.map { player.vars[it.sizeVarBit] }
+    private fun readLayout(player: Player): List<Int> = BankPeers.layoutOf(player)
 
-    /**
-     * Sets [player]'s tab sizes to [layout]. A tab that no longer exists cannot stay selected, or
-     * the bank would open on an empty tab.
-     */
     private fun writeLayout(player: Player, layout: List<Int>) {
-        for (tab in BankTab.entries) {
-            VarPlayerIntMapSetter.set(player, tab.sizeVarBit, layout.getOrElse(tab.index) { 0 })
-        }
-        val selected = player.vars[BankVarBits.selected_tab]
-        val tab = BankTab.entries.firstOrNull { it.varValue == selected }
-        if (tab != null && !tab.isMainTab && layout.getOrElse(tab.index) { 0 } == 0) {
-            VarPlayerIntMapSetter.set(player, BankVarBits.selected_tab, BankTab.Main.varValue)
-        }
+        BankPeers.applyLayout(player, layout)
     }
 
     private fun List<Int>.padded(): List<Int> = List(TABS) { getOrElse(it) { 0 } }

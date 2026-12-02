@@ -13,6 +13,7 @@ import org.rsmod.api.script.onIfModalDrag
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.content.interfaces.bank.BankAccess
 import org.rsmod.content.interfaces.bank.BankEvents
+import org.rsmod.content.interfaces.bank.BankPeers
 import org.rsmod.content.interfaces.bank.DepositQuantity
 import org.rsmod.content.interfaces.bank.configs.bank_queues
 import org.rsmod.content.interfaces.bank.configs.deposit_components
@@ -43,6 +44,7 @@ class DepositBoxScript
 constructor(
     private val bankScript: BankInvScript,
     private val bankAccess: BankAccess,
+    private val bankPeers: BankPeers,
     private val objTypes: ObjTypeList,
     private val eventBus: EventBus,
 ) : PluginScript() {
@@ -56,14 +58,27 @@ constructor(
         onIfOpen(deposit_interfaces.deposit_box) { player.onDepositBoxOpen() }
         onIfClose(deposit_interfaces.deposit_box) { player.onDepositBoxClose() }
 
-        onIfModalButton(comps.inventory) { invOp(it.comsub, it.op) }
+        // Deposits change the bank's tab sizes, which a teammate in the same shared bank needs too.
+        onIfModalButton(comps.inventory) {
+            invOp(it.comsub, it.op)
+            bankPeers.shareLayout(player)
+        }
         onIfModalDrag(comps.inventory) { drag -> with(bankScript) { dragSideInv(drag) } }
         for ((wornSlot, component) in comps.worn_slots) {
-            onIfModalButton(component) { wornOp(wornSlot, it.op) }
+            onIfModalButton(component) {
+                wornOp(wornSlot, it.op)
+                bankPeers.shareLayout(player)
+            }
         }
 
-        onIfModalButton(comps.deposit_inventory) { depositInventory() }
-        onIfModalButton(comps.deposit_worn) { depositWorn() }
+        onIfModalButton(comps.deposit_inventory) {
+            depositInventory()
+            bankPeers.shareLayout(player)
+        }
+        onIfModalButton(comps.deposit_worn) {
+            depositWorn()
+            bankPeers.shareLayout(player)
+        }
         onIfModalButton(comps.deposit_lootingbag) { mes("You have nothing to deposit.") }
 
         onIfModalButton(comps.quantity_1) { quantityMode = DepositQuantity.One }
@@ -75,6 +90,7 @@ constructor(
 
     private fun Player.onDepositBoxOpen() {
         eventBus.publish(BankEvents.Opened(this))
+        bankPeers.adoptLayout(this)
         setBanksideExtraOps(objTypes)
         ifSetEvents(
             deposit_components.inventory,

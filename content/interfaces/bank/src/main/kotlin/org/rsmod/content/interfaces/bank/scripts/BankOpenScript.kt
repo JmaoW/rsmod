@@ -16,6 +16,7 @@ import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.content.interfaces.bank.BankEvents
+import org.rsmod.content.interfaces.bank.BankPeers
 import org.rsmod.content.interfaces.bank.bankCapacity
 import org.rsmod.content.interfaces.bank.configs.bank_components
 import org.rsmod.content.interfaces.bank.configs.bank_comsubs
@@ -45,6 +46,7 @@ constructor(
     private val wornBonuses: WornBonuses,
     private val weaponSpeeds: WeaponSpeeds,
     private val eventBus: EventBus,
+    private val bankPeers: BankPeers,
 ) : PluginScript() {
     private val Player.bank
         get() = invMap.getOrPut(invTypes[invs.bank])
@@ -60,8 +62,13 @@ constructor(
     private fun Player.onBankOpen() {
         eventBus.publish(BankEvents.Opened(this))
 
+        // A teammate already in a shared bank has the live tab sizes, which beat anything a
+        // listener of the event handed over.
+        bankPeers.adoptLayout(this)
+
         // After the event: listeners may have just set the tab sizes.
         syncMainTabSize(bank)
+        bankPeers.shareLayout(this)
 
         if (!disableIfEvents) {
             val capacityIncrease = bank_constants.purchasable_capacity

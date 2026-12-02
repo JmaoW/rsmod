@@ -15,10 +15,14 @@ import org.rsmod.game.type.inv.InvTypeList
  * The one place a bank is opened from the world (booths, chests, bankers).
  *
  * A bank is normally one player's own inventory, so nobody else can be in it. Some content hands
- * several players the very same bank inventory (a shared team bank). The bank screen addresses
- * items by slot number and shifts slots around as items come and go, so two players in it at once
- * would click each other's items by mistake. This refuses to open a bank another player is still
- * using, and does nothing for an ordinary bank because nobody else holds it.
+ * several players the very same bank inventory (a shared team bank). Whether they may be in it at
+ * the same time is [sharedUse]:
+ * - **On:** everyone may. The bank screen copes: a click is matched by the obj clicked rather than
+ *   the slot alone, tab sizes are handed to everyone in the bank after each change ([BankPeers]),
+ *   and the tidy-up on closing waits for the last one out.
+ * - **Off:** one at a time. This refuses to open a bank another player is still using.
+ *
+ * Either way it does nothing for an ordinary bank, because nobody else holds it.
  */
 class BankAccess
 @Inject
@@ -35,8 +39,14 @@ constructor(private val players: PlayerList, private val invTypes: InvTypeList) 
         return players.firstOrNull { it !== player && it.invMap[type] === bank && it.usesBank() }
     }
 
-    /** Sends the "in use" message and returns `true` if another player is using [access]'s bank. */
+    /**
+     * Sends the "in use" message and returns `true` if another player is using [access]'s bank and
+     * shared banks are one at a time ([sharedUse] off).
+     */
     fun blocked(access: ProtectedAccess): Boolean {
+        if (sharedUse) {
+            return false
+        }
         val user = otherUser(access.player) ?: return false
         access.player.mes(inUse(user))
         return true
@@ -60,5 +70,13 @@ constructor(private val players: PlayerList, private val invTypes: InvTypeList) 
     private fun inUse(user: Player): String {
         val name = user.displayName.ifBlank { user.username }
         return "$name is using this bank right now."
+    }
+
+    companion object {
+        /**
+         * Whether players sharing a bank inventory may use it at the same time. Off (one at a time)
+         * unless content turns it on; the Isle of Souls sets it from `event-settings.json`.
+         */
+        @Volatile var sharedUse: Boolean = false
     }
 }
