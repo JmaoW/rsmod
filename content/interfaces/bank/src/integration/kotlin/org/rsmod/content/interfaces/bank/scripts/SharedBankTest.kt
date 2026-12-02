@@ -125,13 +125,14 @@ class SharedBankTest {
             bank[1] = InvObj(first, 10)
             player.bankTabSizeMain = 2
 
-            // The player saw `first` in slot 0 and dragged it onto slot 1.
+            // The player saw `first` in slot 0 and dragged it onto slot 1. The client swaps its own
+            // screen first and reports the result: the dragged obj as the target's.
             player.ifButtonD(
                 bank_components.main_inventory,
                 fromComsub = 0,
                 intoComsub = 1,
-                fromObj = first,
-                intoObj = second,
+                fromObj = second,
+                intoObj = first,
             )
             advance()
 
@@ -149,17 +150,52 @@ class SharedBankTest {
             bank[1] = InvObj(second, 10)
             player.bankTabSizeMain = 2
 
+            // As the client sends it after swapping its own screen: the objs already swapped.
             player.ifButtonD(
                 bank_components.main_inventory,
                 fromComsub = 0,
                 intoComsub = 1,
-                fromObj = first,
-                intoObj = second,
+                fromObj = second,
+                intoObj = first,
             )
             advance()
 
             assertEquals(InvObj(second, 10), bank[0])
             assertEquals(InvObj(first, 10), bank[1])
+        }
+
+    @Test
+    fun GameTestState.`an insert-mode drag as the client sends it goes ahead`() =
+        runGameTest(BankInvScript::class) {
+            val (first, second) = twoStackables()
+            val third = firstObjType {
+                it.isStackable &&
+                    !it.isCert &&
+                    !it.isPlaceholder &&
+                    it.id != first.id &&
+                    it.id != second.id
+            }
+            val (bank, _) = shareBankWith(this, "bob")
+            bank[0] = InvObj(first, 10)
+            bank[1] = InvObj(second, 10)
+            bank[2] = InvObj(third, 10)
+            player.bankTabSizeMain = 3
+            player.insertMode = true
+
+            // Insert mode slides the others left on the client's screen before it sends the drag:
+            // slot 0 now shows `second` and the target slot shows the dragged `first`.
+            player.ifButtonD(
+                bank_components.main_inventory,
+                fromComsub = 0,
+                intoComsub = 2,
+                fromObj = second,
+                intoObj = first,
+            )
+            advance()
+
+            assertEquals(InvObj(second, 10), bank[0])
+            assertEquals(InvObj(third, 10), bank[1])
+            assertEquals(InvObj(first, 10), bank[2])
         }
 
     @Test

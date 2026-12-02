@@ -685,27 +685,30 @@ constructor(
     }
 
     /**
-     * Whether the slots of a drag inside the bank still hold what the player saw when they dragged.
+     * Whether the slot a drag inside the bank starts from still holds the obj the player dragged.
      * In a shared bank a teammate may have moved things in the meantime; a drag is then refused
-     * rather than redirected, since where the player meant to put the obj is no longer clear. An
-     * obj the drag does not carry (an empty target, or a test that leaves it out) is not checked;
-     * it can arrive as `null` or as an id that is no obj (tests send -1), so both are skipped.
+     * rather than redirected, since where the player meant to put the obj is no longer clear.
+     *
+     * The client rearranges its own bank screen (swap or insert) before it sends the drag, and
+     * reads the objs from the rearranged slots. So the drag's objs describe the result: the dragged
+     * obj arrives as [IfModalDrag.targetObj] (it now sits in the target slot) and
+     * [IfModalDrag.selectedObj] is whatever slid into the start slot. Only the dragged obj is
+     * checked, because the rest depends on the mode. Seen in an RSProx capture on 2026-12-02 for
+     * every bank-to-bank drag in both modes; drags onto a tab are not rearranged first.
+     *
+     * A drag that carries no obj (`null`, or an id that is no obj: tests send -1) is not checked,
+     * nor one onto a tab's "extended" slot past the bank's slots, whose objs were never captured.
      */
     private fun ProtectedAccess.dragStillMatches(
         drag: IfModalDrag,
         fromSlot: Int,
         intoSlot: Int,
     ): Boolean {
-        val selected = drag.selectedObj?.takeIf(objTypes::containsKey)
-        if (selected != null && (fromSlot !in bank.indices || bank[fromSlot]?.id != selected)) {
-            return false
+        if (intoSlot !in bank.indices) {
+            return true
         }
-        // Targets past the bank's slots are the tabs' "extended" slots, which hold nothing.
-        val target = drag.targetObj?.takeIf(objTypes::containsKey)
-        if (target != null && intoSlot in bank.indices && bank[intoSlot]?.id != target) {
-            return false
-        }
-        return true
+        val dragged = drag.targetObj?.takeIf(objTypes::containsKey) ?: return true
+        return fromSlot in bank.indices && bank[fromSlot]?.id == dragged
     }
 
     private fun ProtectedAccess.dragMainInvExtendedSlot(
