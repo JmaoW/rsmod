@@ -7,6 +7,7 @@ import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.obj.ObjRepository
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc3
@@ -74,6 +75,7 @@ constructor(
                 straightDown()
             }
         }
+        onApNpc2(colosseum_npcs.minimus_lobby) { apRange(-1) }
         onOpNpcU(colosseum_npcs.minimus_lobby, colosseum_objs.quiver_uncharged) {
             exchangeQuiver(it.npc)
         }

@@ -25,6 +25,7 @@ import org.rsmod.api.player.stat.thievingLvl
 import org.rsmod.api.player.torso
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.obj.ObjRepository
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc2
 import org.rsmod.api.script.onOpNpc3
@@ -87,7 +88,10 @@ constructor(
             val target = PickpocketTargets.forNpc(type) ?: continue
             when (val op = target.opIndex(type) + 1) {
                 1 -> onOpNpc1(type) { pickpocket(it.npc, target, op) }
-                2 -> onOpNpc2(type) { pickpocket(it.npc, target, op) }
+                2 -> {
+                    onOpNpc2(type) { pickpocket(it.npc, target, op) }
+                    onApNpc2(type) { apRange(-1) }
+                }
                 3 -> onOpNpc3(type) { pickpocket(it.npc, target, op) }
                 4 -> onOpNpc4(type) { pickpocket(it.npc, target, op) }
                 5 -> onOpNpc5(type) { pickpocket(it.npc, target, op) }

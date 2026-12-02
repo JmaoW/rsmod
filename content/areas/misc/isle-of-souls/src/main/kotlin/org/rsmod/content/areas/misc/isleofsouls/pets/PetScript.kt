@@ -7,6 +7,7 @@ import org.rsmod.api.player.events.FollowerCall
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld5
@@ -81,7 +82,10 @@ constructor(
             }
         when (op) {
             1 -> onOpNpc1(form.npc) { action(it.npc) }
-            2 -> onOpNpc2(form.npc) { action(it.npc) }
+            2 -> {
+                onOpNpc2(form.npc) { action(it.npc) }
+                onApNpc2(form.npc) { apRange(-1) }
+            }
             3 -> onOpNpc3(form.npc) { action(it.npc) }
             4 -> onOpNpc4(form.npc) { action(it.npc) }
             5 -> onOpNpc5(form.npc) { action(it.npc) }

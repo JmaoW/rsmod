@@ -10,6 +10,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.script.onApLoc1
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onIfModalButton
@@ -63,6 +64,8 @@ constructor(
         onOpNpc1(tob_npcs.stranger) { talkToStranger(it.npc) }
         onOpNpc2(tob_npcs.stranger_talk) { crossWith(it.npc) }
         onOpNpc2(tob_npcs.stranger) { crossWith(it.npc) }
+        onApNpc2(tob_npcs.stranger_talk) { apRange(-1) }
+        onApNpc2(tob_npcs.stranger) { apRange(-1) }
 
         onOpLoc1(tob_locs.notice_board) { board.openList(player) }
         onIfPauseButton(tob_components.party_list_buttons) { board.clickList(player, comsub) }

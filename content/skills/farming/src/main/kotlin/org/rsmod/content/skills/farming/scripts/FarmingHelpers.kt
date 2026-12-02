@@ -6,6 +6,7 @@ import org.rsmod.api.config.refs.stats
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onCommand
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onOpLocU
@@ -63,6 +64,7 @@ class FarmingHelpers @Inject constructor(private val farms: Farms) : PluginScrip
 
         onOpNpc1(GARDENER) { talkToGardener(it.npc) }
         onOpNpc2(GARDENER) { pay(it.npc) }
+        onApNpc2(GARDENER) { apRange(-1) }
 
         onCommand("farmkit") {
             modLevel = modlevels.admin

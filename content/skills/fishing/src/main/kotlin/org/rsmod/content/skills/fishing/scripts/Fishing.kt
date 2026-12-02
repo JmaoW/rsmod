@@ -11,6 +11,7 @@ import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.righthand
 import org.rsmod.api.player.stat.fishingLvl
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc2
 import org.rsmod.api.script.onOpNpc3
@@ -59,6 +60,7 @@ constructor(
             val spot = spotMethods(type.name, type.op, type.id) ?: continue
             onOpNpc1(type) { attempt(it.npc, spot.first, FIRST_SLOT) }
             onOpNpc2(type) { fish(it.npc, spot.first, FIRST_SLOT) }
+            onApNpc2(type) { apRange(-1) }
             val second = spot.second ?: continue
             onOpNpc3(type) { attempt(it.npc, second, SECOND_SLOT) }
             onOpNpc4(type) { fish(it.npc, second, SECOND_SLOT) }

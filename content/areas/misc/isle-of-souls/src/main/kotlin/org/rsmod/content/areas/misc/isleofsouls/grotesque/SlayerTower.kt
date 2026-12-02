@@ -6,6 +6,7 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpLocU
@@ -50,6 +51,7 @@ constructor(private val guardians: GrotesqueGuardians, private val echo: EchoGro
     override fun ScriptContext.startup() {
         onOpNpc1(guardian_npcs.raulyn) { talkToRaulyn(it.npc) }
         onOpNpc2(guardian_npcs.raulyn) { goUp() }
+        onApNpc2(guardian_npcs.raulyn) { apRange(-1) }
 
         onOpLoc1(guardian_locs.tower_door) { doorsShut() }
         onOpLoc1(guardian_locs.tower_door_mirror) { doorsShut() }

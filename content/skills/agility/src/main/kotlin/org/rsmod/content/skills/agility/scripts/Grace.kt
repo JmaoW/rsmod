@@ -6,6 +6,7 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.npc.NpcRepository
+import org.rsmod.api.script.onApNpc2
 import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc2
@@ -59,6 +60,7 @@ constructor(
         }
         onOpNpc1(GraceNpcs.grace) { talkTo(it.npc) }
         onOpNpc2(GraceNpcs.grace) { player.openShop(it.npc) }
+        onApNpc2(GraceNpcs.grace) { apRange(-1) }
         onOpNpc3(GraceNpcs.grace) { player.openShop(it.npc) }
         onOpNpc4(GraceNpcs.grace) { viewLaps(player) }
         onOpNpc5(GraceNpcs.grace) { toggleCounter(player) }
