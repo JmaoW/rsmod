@@ -2,12 +2,14 @@ package org.rsmod.content.interfaces.settings.scripts
 
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.interfaces
+import org.rsmod.api.player.output.ClientScripts.chatDefaultRestoreInput
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessLauncher
 import org.rsmod.api.player.ui.ifCloseSub
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.vars.enumVarBit
+import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.api.script.onIfOverlayButton
 import org.rsmod.api.utils.vars.VarEnumDelegate
@@ -36,6 +38,13 @@ constructor(
 
         onIfOverlayButton(setting_components.settings_open) { player.selectAllSettings() }
         onIfOverlayButton(setting_components.close_button) { player.closeAllSettings() }
+
+        // The all-settings screen's search bar (and `settings_init` when it reopens mid-search)
+        // calls `chatdefault_stopinput`, which sets varc 11. Nothing on the client clears it when
+        // the screen closes: the server is expected to run `chatdefault_restoreinput`. While varc
+        // 11 stays set, every chatbox prompt starts with `if_close`, so the bank's search closed
+        // the bank, until the next login reset the varc.
+        onIfClose(interfaces.settings) { chatDefaultRestoreInput(player) }
     }
 
     private fun Player.updateIfEvents() {

@@ -249,11 +249,14 @@ class CollectionLogTest {
             deps.screens.openLog(player)
             advance()
             assertTrue(scripts(4084).isEmpty())
+            assertTrue(scripts(CHATDEFAULT_RESTOREINPUT).isEmpty())
 
             player.ifButton(clog_components.log_close)
             advance()
 
             assertEquals(listOf(1), scripts(4084).single().values.toList())
+            // Sent on its own too, in case the search-close script stops on the closed log.
+            assertEquals(1, scripts(CHATDEFAULT_RESTOREINPUT).size)
         }
 
     @Test
@@ -277,4 +280,9 @@ class CollectionLogTest {
             assertTrue(player.ui.containsOverlay(clog_interfaces.overview))
             assertFalse(player.ui.containsOverlay(interfaces.collection))
         }
+
+    private companion object {
+        /** `[clientscript,chatdefault_restoreinput]`. */
+        const val CHATDEFAULT_RESTOREINPUT = 2158
+    }
 }

@@ -39,8 +39,8 @@ class TabKeybindsTest {
     @Test
     fun GameTestState.`esc closes interfaces by default`() =
         runGameTest(LoginScript::class) {
-            // 0 = Esc closes interfaces; 1 is the "Esc does not close" choice.
-            check(player.vars[varbits.keybinding_esc_to_close] == 0) {
+            // 1 = Esc closes interfaces (what `[proc,toplevel_keypress]` checks); 0 = it does not.
+            check(player.vars[varbits.keybinding_esc_to_close] == 1) {
                 "Esc does not close interfaces by default."
             }
         }
@@ -49,10 +49,10 @@ class TabKeybindsTest {
     fun GameTestState.`login forces esc closing back on`() =
         runGameTest(LoginScript::class) {
             val saved = Player()
-            saved.setVarBit(varbits.keybinding_esc_to_close, 1)
+            saved.setVarBit(varbits.keybinding_esc_to_close, 0)
             registerPlayer(player = saved)
 
-            check(saved.vars[varbits.keybinding_esc_to_close] == 0) {
+            check(saved.vars[varbits.keybinding_esc_to_close] == 1) {
                 "Saved Esc-does-not-close value survived login."
             }
         }

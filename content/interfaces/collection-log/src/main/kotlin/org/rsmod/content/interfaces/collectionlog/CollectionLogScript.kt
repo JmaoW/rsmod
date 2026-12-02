@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import org.rsmod.api.config.refs.interfaces
 import org.rsmod.api.death.NpcDeathEvents
 import org.rsmod.api.drops.NpcDropEvents
+import org.rsmod.api.player.output.ClientScripts
 import org.rsmod.api.player.output.runClientScript
 import org.rsmod.api.player.startInvTransmit
 import org.rsmod.api.script.onEvent
@@ -46,7 +47,13 @@ constructor(
         // and only ending the search undoes that. Closing the log mid-search would leave the
         // chatbox deaf, so end it: `collection_toggle_search` with 1 runs the client's own
         // search-close path (restores the chatbox input, clears the flags, hides the keyboard).
-        onIfClose(interfaces.collection) { player.runClientScript(TOGGLE_SEARCH, CLOSE_SEARCH) }
+        // That script reads the log's own components first, and by now the client has been told
+        // to close the log, so `chatdefault_restoreinput` is also run on its own: it touches no
+        // components, so the chatbox gets its input back even if the search-close script stops.
+        onIfClose(interfaces.collection) {
+            ClientScripts.chatDefaultRestoreInput(player)
+            player.runClientScript(TOGGLE_SEARCH, CLOSE_SEARCH)
+        }
         for ((index, tab) in clog_components.tabs.withIndex()) {
             onIfOverlayButton(tab) { screens.selectTab(player, index) }
         }
