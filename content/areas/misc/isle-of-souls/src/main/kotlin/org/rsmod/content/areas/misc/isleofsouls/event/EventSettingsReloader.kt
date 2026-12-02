@@ -26,6 +26,8 @@ data class EventReloadResult(
     val unknownKeys: List<String> = emptyList(),
     /** What the reload did beyond swapping the numbers, in plain words. */
     val notes: List<String> = emptyList(),
+    /** The lines broadcast to everyone online about the changes ([SettingBroadcasts]). */
+    val broadcasts: List<String> = emptyList(),
 ) {
     val applied: Boolean
         get() = error == null
@@ -44,7 +46,8 @@ data class EventReloadResult(
  * the standings, leader and scoreboard files.
  *
  * The whole file is parsed before anything changes, so a bad file leaves the running settings as
- * they were.
+ * they were. Changes players notice are broadcast to everyone online ([SettingBroadcasts]), unless
+ * there was no earlier file to compare with.
  */
 class EventSettingsReloader
 @Inject
@@ -59,6 +62,7 @@ constructor(
     private val membership: TeamMembership,
     private val standings: LeagueStandings,
     private val scoreboard: LeagueScoreboard,
+    private val announcer: LeagueAnnouncer,
 ) {
     private val logger = InlineLogger()
 
@@ -85,9 +89,13 @@ constructor(
                 return EventReloadResult(error = reason ?: "the file could not be parsed")
             }
 
-        val changes = EventSettingsKeys.diff(EventSettings.appliedTree, parsed.tree)
+        val baseline = EventSettings.appliedTree
+        val changes = EventSettingsKeys.diff(baseline, parsed.tree)
         val notes = apply(parsed, changes)
         EventSettings.appliedTree = parsed.tree
+        // With no baseline every key looks new, which would announce the whole file.
+        val broadcasts = if (baseline == null) emptyList() else SettingBroadcasts.lines(changes)
+        broadcasts.forEach(announcer::broadcast)
         logger.info {
             "Reloaded event-settings.json: ${changes.size} change(s)" +
                 changes.joinToString(prefix = if (changes.isEmpty()) "" else ": ") {
@@ -99,6 +107,7 @@ constructor(
             changes = changes,
             unknownKeys = parsed.event.unknownKeys,
             notes = notes,
+            broadcasts = broadcasts,
         )
     }
 

@@ -888,6 +888,7 @@ $("event-save").addEventListener("click", async () => {
   if (reload) {
     if (reload.error) box.push(h("div", { class: "result bad", text: "The server did not apply it: " + reload.error }));
     for (const note of reload.notes || []) box.push(h("div", { class: "result warn", text: note }));
+    for (const line of reload.broadcasts || []) box.push(h("div", { class: "result", text: "Broadcast: " + line.replace(/<[^>]*>/g, "") }));
   }
   $("event-result").replaceChildren(...box);
   eventData.text = text;

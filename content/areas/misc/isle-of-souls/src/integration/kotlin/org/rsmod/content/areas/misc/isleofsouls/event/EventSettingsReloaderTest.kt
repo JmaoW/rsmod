@@ -123,6 +123,7 @@ class EventSettingsReloaderTest {
                 result.changes.first { it.path == "colosseum.mode" }.timing,
             )
             assertTrue(result.notes.any { it.contains("Base XP rate") })
+            assertTrue(result.broadcasts.any { it.contains("Pets are now 2x as likely (was 1x).") })
         }
 
     @Test
@@ -148,6 +149,7 @@ class EventSettingsReloaderTest {
 
         assertNull(again.error)
         assertTrue(again.changes.isEmpty())
+        assertTrue(again.broadcasts.isEmpty())
     }
 
     @Test
