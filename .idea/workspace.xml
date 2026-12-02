@@ -9,80 +9,14 @@
   <component name="ChangeListManager">
     <list default="true" id="2aee2278-fd6e-4b6f-9ead-ef058dbac139" name="Changes" comment="Lots of changes">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/admin-panel.ps1" beforeDir="false" afterPath="$PROJECT_DIR$/admin-panel.ps1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/events/interact/LocEvents.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/events/interact/LocEvents.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/interact/LocUInteractions.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/interact/LocUInteractions.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/api/script/src/main/kotlin/org/rsmod/api/script/LocScriptEventExtensions.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/script/src/main/kotlin/org/rsmod/api/script/LocScriptEventExtensions.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/integration/kotlin/org/rsmod/content/areas/misc/isleofsouls/farm/IsleFarmTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/integration/kotlin/org/rsmod/content/areas/misc/isleofsouls/farm/IsleFarmTest.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/integration/kotlin/org/rsmod/content/areas/misc/isleofsouls/starter/StarterTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/integration/kotlin/org/rsmod/content/areas/misc/isleofsouls/starter/StarterTest.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/colosseum/ColosseumArena.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/colosseum/ColosseumArena.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/colosseum/ColosseumConfigs.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/colosseum/ColosseumConfigs.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/colosseum/ColosseumLobbyScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/colosseum/ColosseumLobbyScript.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/cox/CoxConfigs.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/cox/CoxConfigs.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/cox/CoxScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/cox/CoxScript.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/dagannothkings/DagannothKings.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/dagannothkings/DagannothKings.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/dungeons/Dungeon.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/dungeons/Dungeon.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/farm/IsleFarm.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/farm/IsleFarm.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/farm/IsleFarmScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/farm/IsleFarmScript.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/magic/IsleTeleportDestinations.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/magic/IsleTeleportDestinations.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/pets/Probita.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/pets/Probita.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/starter/StarterConfigs.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/starter/StarterConfigs.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/starter/StarterScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/starter/StarterScript.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/supplies/NurseMilo.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/supplies/NurseMilo.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/thieving/IsleThievingSpawns.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/thieving/IsleThievingSpawns.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tob/TobConfigs.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tob/TobConfigs.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tob/TobLayout.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tob/TobLayout.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tob/TobLobbyScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tob/TobLobbyScript.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/vorkath/Vorkath.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/vorkath/Vorkath.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/osrs-npc-spawns/src/main/resources/org/rsmod/content/areas/misc/osrsnpcspawns/surface.toml" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/osrs-npc-spawns/src/main/resources/org/rsmod/content/areas/misc/osrsnpcspawns/surface.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/areas/misc/osrs-npc-spawns/src/main/resources/org/rsmod/content/areas/misc/osrsnpcspawns/underground.toml" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/osrs-npc-spawns/src/main/resources/org/rsmod/content/areas/misc/osrsnpcspawns/underground.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/skills/runecraft/src/integration/kotlin/org/rsmod/content/skills/runecraft/scripts/RunecraftWorldTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/skills/runecraft/src/integration/kotlin/org/rsmod/content/skills/runecraft/scripts/RunecraftWorldTest.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/skills/runecraft/src/main/kotlin/org/rsmod/content/skills/runecraft/scripts/Abyss.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/skills/runecraft/src/main/kotlin/org/rsmod/content/skills/runecraft/scripts/Abyss.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/skills/runecraft/src/main/kotlin/org/rsmod/content/skills/runecraft/scripts/RunecraftSites.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/skills/runecraft/src/main/kotlin/org/rsmod/content/skills/runecraft/scripts/RunecraftSites.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/content/skills/runecraft/src/main/kotlin/org/rsmod/content/skills/runecraft/scripts/RunecraftSpawns.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/skills/runecraft/src/main/kotlin/org/rsmod/content/skills/runecraft/scripts/RunecraftSpawns.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_colosseum_plan.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_colosseum_plan.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_cox_plan.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_cox_plan.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_dagannoth_kings.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_dagannoth_kings.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_dungeons_plan.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_dungeons_plan.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_farming_plan.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_farming_plan.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_global_supplies.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_global_supplies.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_pets_plan.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_pets_plan.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_tob_plan.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_tob_plan.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_vorkath.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_vorkath.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/engine/game/src/main/kotlin/org/rsmod/game/entity/Npc.kt" beforeDir="false" afterPath="$PROJECT_DIR$/engine/game/src/main/kotlin/org/rsmod/game/entity/Npc.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/server/admin-panel/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/server/admin-panel/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/server/admin-panel/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/server/admin-panel/build.gradle.kts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/server/admin-panel/src/main/kotlin/org/rsmod/server/admin/AdminPanel.kt" beforeDir="false" afterPath="$PROJECT_DIR$/server/admin-panel/src/main/kotlin/org/rsmod/server/admin/AdminPanel.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/server/admin-panel/src/main/resources/panel/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/server/admin-panel/src/main/resources/panel/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/server/admin-panel/src/main/resources/panel/panel.js" beforeDir="false" afterPath="$PROJECT_DIR$/server/admin-panel/src/main/resources/panel/panel.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/client/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/tools/client/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/client/build.ps1" beforeDir="false" afterPath="$PROJECT_DIR$/tools/client/build.ps1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/client/client.properties" beforeDir="false" afterPath="$PROJECT_DIR$/tools/client/client.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/client/config/jav_config.template" beforeDir="false" afterPath="$PROJECT_DIR$/tools/client/config/jav_config.template" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/client/installer/IsleOfSouls.iss" beforeDir="false" afterPath="$PROJECT_DIR$/tools/client/installer/TheNest.iss" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/client/src/launcher/isleofsouls/launcher/Main.java" beforeDir="false" afterPath="$PROJECT_DIR$/tools/client/src/launcher/isleofsouls/launcher/Main.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/dungeons/audit.py" beforeDir="false" afterPath="$PROJECT_DIR$/tools/dungeons/audit.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/spawns/exclusions.txt" beforeDir="false" afterPath="$PROJECT_DIR$/tools/spawns/exclusions.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/spawns/last_report.txt" beforeDir="false" afterPath="$PROJECT_DIR$/tools/spawns/last_report.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tools/wiki/gen_bosses.py" beforeDir="false" afterPath="$PROJECT_DIR$/tools/wiki/gen_bosses.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/assets/bosses.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/assets/bosses.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/assets/skills.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/assets/skills.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/boss.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/boss.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/bosses.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/bosses.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/data/bosses-generated.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/data/bosses-generated.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/data/bosses.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/data/bosses.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/data/content.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/data/content.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/data/play.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/data/play.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/data/relics.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/data/relics.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/data/skills.js" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/data/skills.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/pets.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/pets.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/play.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/play.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/relics.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/relics.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/skill.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/skill.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/skills.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/skills.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wiki/tracker.html" beforeDir="false" afterPath="$PROJECT_DIR$/wiki/tracker.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/net/src/main/kotlin/org/rsmod/api/net/rsprot/handlers/CloseModalHandler.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/net/src/main/kotlin/org/rsmod/api/net/rsprot/handlers/CloseModalHandler.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/ui/PlayerInterfaceExtensions.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/ui/PlayerInterfaceExtensions.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/integration/kotlin/org/rsmod/content/areas/misc/isleofsouls/collectionlog/CollectionLogTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/integration/kotlin/org/rsmod/content/areas/misc/isleofsouls/collectionlog/CollectionLogTest.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogScript.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/interfaces/settings/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/settings/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/interfaces/settings/src/main/kotlin/org/rsmod/content/interfaces/settings/scripts/SettingsSideScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/settings/src/main/kotlin/org/rsmod/content/interfaces/settings/scripts/SettingsSideScript.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/other/login/src/integration/kotlin/org/rsmod/content/other/login/TabKeybindsTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/other/login/src/integration/kotlin/org/rsmod/content/other/login/TabKeybindsTest.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/other/login/src/main/kotlin/org/rsmod/content/other/login/LoginScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/other/login/src/main/kotlin/org/rsmod/content/other/login/LoginScript.kt" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -128,6 +62,11 @@
     </system>
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="fix/admin-panel-imports" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="MarkdownSettingsMigration">
@@ -236,7 +175,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "copilot.chat.legacySessionMetadata.migrated": "true",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "isle-travel-npc-options",
     "kotlin-language-version-configured": "true",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
@@ -249,7 +188,7 @@
     "settings.editor.selected.configurable": "preferences.language.Kotlin.scripting"
   }
 }]]></component>
-  <component name="RunManager" selected="PowerShell.build.ps1 (1)">
+  <component name="RunManager" selected="PowerShell.admin-panel.ps1">
     <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
       <module name="rsmod" />
       <option name="filePath" />
@@ -273,9 +212,9 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="PowerShell.admin-panel.ps1" />
         <item itemvalue="PowerShell.build.ps1 (1)" />
         <item itemvalue="PowerShell.build.ps1" />
-        <item itemvalue="PowerShell.admin-panel.ps1" />
         <item itemvalue="PowerShell.admin-panel.ps1 (1)" />
         <item itemvalue="PowerShell.admin-panel.ps1" />
       </list>
