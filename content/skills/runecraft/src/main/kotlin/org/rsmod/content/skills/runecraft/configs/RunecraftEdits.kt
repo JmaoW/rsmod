@@ -115,7 +115,11 @@ internal object RuneShopEdits : InvEditor() {
 internal object RuneShopNpcEdits : NpcEditor() {
     init {
         // The Dark Mage's travel option back to the Mage (see Abyss).
-        edit(RunecraftNpcs.dark_mage) { op2 = "Travel" }
+        edit(RunecraftNpcs.dark_mage) {
+            op1 = "Talk-to"
+            op2 = "Travel"
+            op3 = "Repair"
+        }
 
         edit(RunecraftNpcs.mage_of_zamorak) {
             param[ShopParams.shop_sell_percentage] = 1000

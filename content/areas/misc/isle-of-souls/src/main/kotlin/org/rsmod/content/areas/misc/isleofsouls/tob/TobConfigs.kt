@@ -1,8 +1,8 @@
 package org.rsmod.content.areas.misc.isleofsouls.tob
 
 import org.rsmod.api.type.builders.varp.VarpBuilder
-import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.editors.inv.InvEditor
+import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.refs.comp.ComponentReferences
 import org.rsmod.api.type.refs.interf.InterfaceReferences
 import org.rsmod.api.type.refs.inv.InvReferences
@@ -212,7 +212,13 @@ object TobSeqs : SeqReferences() {
  */
 internal object TobStrangerNpcEdits : NpcEditor() {
     init {
-        edit(tob_npcs.stranger_talk) { op2 = "Travel" }
-        edit(tob_npcs.stranger) { op2 = "Travel" }
+        edit(tob_npcs.stranger_talk) {
+            op1 = "Talk-to"
+            op2 = "Travel"
+        }
+        edit(tob_npcs.stranger) {
+            op1 = "Talk-to"
+            op2 = "Travel"
+        }
     }
 }
