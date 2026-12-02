@@ -870,7 +870,7 @@ $("event-preview").addEventListener("click", async () => {
   }
 });
 
-$("event-save").addEventListener("click", async () => {
+async function saveEventSettings() {
   const text = buildEventText();
   let check;
   try {
@@ -878,7 +878,11 @@ $("event-save").addEventListener("click", async () => {
   } catch (e) {
     return toast(e.message, true);
   }
-  if (check.error) return $("event-result").replaceChildren(h("div", { class: "result bad", text: "Not saved: " + check.error }));
+  if (check.error) {
+    // Toasted too: the floating Save button is often far from the result box.
+    toast("Not saved: " + check.error, true);
+    return $("event-result").replaceChildren(h("div", { class: "result bad", text: "Not saved: " + check.error }));
+  }
   if (!check.changes.length) return toast("Nothing changed.");
   if (check.rescales && !confirm("This recalculates every team's points, including points already earned. Save?")) return;
   const result = await act(api("/api/settings/event", { text }));
@@ -894,7 +898,20 @@ $("event-save").addEventListener("click", async () => {
   eventData.text = text;
   $("event-text").value = text;
   if (!$("event-raw").checked) renderEventForm();
-});
+}
+
+// Two Save buttons: the one under the form and one that floats beside it while scrolling.
+const eventSaveButtons = [$("event-save"), $("event-save-float")];
+for (const button of eventSaveButtons) {
+  button.addEventListener("click", async () => {
+    for (const b of eventSaveButtons) b.disabled = true;
+    try {
+      await saveEventSettings();
+    } finally {
+      for (const b of eventSaveButtons) b.disabled = false;
+    }
+  });
+}
 
 // ---- Realms ----
 
