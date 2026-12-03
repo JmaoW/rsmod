@@ -117,21 +117,41 @@ window.ISLE_RELICS = {
     // ------------------------------------------------------------------ tier 3
     "Clue Compass": {
       tracker: "Clue Compass (tier 3)",
-      soon: "Not in the league yet",
-      summary: "Planned: teleport to boss entrances and other named places on the isle.",
-      effects: ["Planned: an item that teleports you to boss entrances and other named places on the isle. The list isn't decided yet."]
+      summary: "Teleport to any boss, raid or minigame, or into any slayer dungeon.",
+      effects: [
+        "The clue compass's Teleport option asks for a heading (Bosses, Raids and minigames, Slayer dungeons), then the place.",
+        "Bosses: Zulrah, Vorkath, the Dagannoth Kings, the Kalphite Queen, the King Black Dragon, Scurrius, Obor, Bryophyta, Cerberus, the Grotesque Guardians, the Thermonuclear smoke devil, Hespori, the God Wars Dungeon and the six Wilderness boss lairs.",
+        "Raids and minigames: the Chambers of Xeric, the Theatre of Blood, the Tombs of Amascut, the Fight Cave, the Inferno, the Gauntlet and the Fortis Colosseum.",
+        "Slayer dungeons: you land inside each of the isle's dungeons, where its entrance would take you.",
+        "Last-destination takes you straight back to the last place you chose.",
+        "Free, no cooldown, and it works anywhere: in combat, in the Wilderness and inside instances. It teleports like a normal spell."
+      ],
+      notes: ["The Inferno needs what the inner city of Mor Ul Rek needs: a fire cape with you, or one already given to TzHaar-Ket-Keh."]
     },
     "Bank Heist": {
       tracker: "Bank Heist (tier 3)",
-      soon: "Not in the league yet",
-      summary: "Planned: teleport to the banks on the isle.",
-      effects: ["Planned: an item that teleports you to the banks, bank chests and deposit boxes on the isle."]
+      summary: "Teleport to any bank you can reach from the isle.",
+      effects: [
+        "The banker's briefcase's Teleport option lists every bank: the Soul Wars lobby, the Mining Guild, Mor Ul Rek and its inner city, Ver Sinhaza, Mount Quidamortem, the Tombs of Amascut lobby, the Fortis Colosseum lobby and the Gauntlet lobby's deposit box.",
+        "Last-destination takes you straight back to the last bank you chose.",
+        "Free, no cooldown, and it works anywhere: in combat, in the Wilderness and inside instances. It teleports like a normal spell."
+      ],
+      notes: ["The Mining Guild still needs 60 Mining, and the inner city of Mor Ul Rek a fire cape (or one given to TzHaar-Ket-Keh)."]
     },
     "Fairy's Flight": {
       tracker: "Fairy's Flight (tier 3)",
-      soon: "Not in the league yet",
-      summary: "Planned: teleport to named places on the isle.",
-      effects: ["Planned: an item that teleports you to named places around the isle. The list isn't decided yet."]
+      summary: "Teleport to the isle's skilling spots.",
+      effects: [
+        "The fairy mushroom's Teleport option asks for a heading, then the place.",
+        "Mining and Runecraft: the isle mine, the Mining Guild, the rune essence mine and the Abyss.",
+        "Woodcutting: the maples, both yew groves and the teak and mahogany trees.",
+        "Fishing: all five fishing shores.",
+        "Hunter: chinchompas, copper longtails and crimson swifts.",
+        "Other skills: the farm, the furnace and anvil, the cooking fires, the three thieving ruins and the general store, the Brimhaven Agility Arena and the chaos altar.",
+        "Last-destination takes you straight back to the last place you chose.",
+        "Free, no cooldown, and it works anywhere: in combat, in the Wilderness and inside instances. It teleports like a normal spell."
+      ],
+      notes: ["The Mining Guild still needs 60 Mining."]
     },
 
     // ------------------------------------------------------------------ tier 4

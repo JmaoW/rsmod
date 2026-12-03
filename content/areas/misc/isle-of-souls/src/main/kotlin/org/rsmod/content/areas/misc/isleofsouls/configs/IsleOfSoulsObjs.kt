@@ -11,6 +11,15 @@ object IsleOfSoulsObjs : ObjReferences() {
     /** Handed out by the Friendly Forager relic. */
     val foragers_pouch = find("foragers_pouch")
 
+    /** Clue compass, handed out by the Clue Compass relic. */
+    val clue_compass = find("league_clue_compass_teleport")
+
+    /** Banker's briefcase, handed out by the Bank Heist relic. */
+    val bankers_briefcase = find("league_bank_heist_teleport")
+
+    /** Fairy mushroom, handed out by the Fairy's Flight relic. */
+    val fairy_mushroom = find("league_trailblazer_fairys_flight_teleport")
+
     /** Crystal of echoes, handed out by the Total Recall relic. */
     val crystal_of_echoes = find("league_trailblazer_last_recall_teleport")
 

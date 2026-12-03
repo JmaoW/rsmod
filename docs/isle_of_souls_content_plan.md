@@ -73,7 +73,7 @@ The order matters because early items unblock everything after them (section 9).
 | Teams | Done, 64 tests pass, **not yet tried in a real client**: roster file, shared tasks/points/bank/loot, rankings, freeze, announcements, scoreboard |
 | Instances | `TeamInstances` done, **not yet tried in a real client** (no real content uses it yet) |
 | Skills | Mining, woodcutting, fishing, cooking, firemaking, smithing, fletching and prayer built and wired to tasks; gem cutting partly |
-| Relics | 17 of 23 relics have effects (2026-11-03); left: the three tier 3 teleports, Treasure Arbiter, Pocket Kingdom, Overgrown |
+| Relics | 22 of 23 relics have effects (2026-12-02); left: Pocket Kingdom |
 | Combat content | Combat engine exists, but there are **no drop tables, no combat NPC content, no bosses and no two-player NPC targeting** |
 | Combat masteries | Screen, unlock rules, points and the 10 mastery tasks (state only) are built and tested; **no combat effects yet** (section 3.6) |
 
@@ -172,7 +172,7 @@ a repick; tier 3 teleports become island teleports.
 | 2 | Corner Cutter | Done 2026-10-09: greaves running XP, always succeed, double laps and 25% bonus, marks with 10,000 coins | Check in client |
 | 2 | Friendly Forager | Done: herbs from mining, woodcutting, fishing and (2026-10-09) hunting | Check in client |
 | 2 | Dodgy Deals | Done 2026-10-09: area pickpocket, 100% success, auto-repeat, noted loot, 3x pouches, stalls never empty | Check in client |
-| 3 | Clue Compass, Bank Heist, Fairy's Flight | Nothing (clues built 2026-11-26) | Island teleports (destinations in section 5). There are no treasure trails, so the Compass cannot teleport to clue steps: **(proposed)** it teleports to boss entrances and other named places on the isle |
+| 3 | Clue Compass, Bank Heist, Fairy's Flight | Done 2026-12-02: Compass = bosses, raids/minigames, slayer dungeons; Heist = every reachable bank; Flight = skilling spots. Free, no cooldown, usable anywhere, Last-destination on all three | `packCache`, check in client (menus, worn options, relic text) |
 | 3 | Passives | Done: 2x combat XP; 2026-10-11 5x Slayer points, free Bigger and Badder, superiors 1 in 50 | Check in client |
 | 4 | Golden God | Done 2026-10-08: free, +15%, 65% kept, repeating alchemy; 20,000 coins on an altar for dragon bone XP; noted shop purchases through the shop's Noted items button | Check in client |
 | 4 | Reloaded | Done 2026-11-03: one extra relic from tiers 1-3, in the client's `selection_other` varbits | Check in client |
@@ -610,7 +610,7 @@ Bankers, cows, sheep, ducks and generic people exist in `content/generic/generic
   edits show up in the client.
 - [ ] **P0** Walk the whole isle in the client: collision, banks, trees/rocks/fishing spots,
   altars (prayer, runecraft), agility course, farming patches, build sites, boss entrances.
-- [ ] **P1** Teleport destination list for the tier 3 relics: a list of named places on the isle
+- [x] **P1** (2026-12-02, `TeleportRelicPlaces`) Teleport destination list for the tier 3 relics: a list of named places on the isle
   (banks, mines, forest, bay, boss entrances). No discovery or unlocking.
 - [ ] **P1** Area unlocks: **(decided) none** (section 5.1).
 - [ ] **P1** Masteries screen: now part of the combat masteries work (section 3.6).

@@ -12,7 +12,8 @@ Tier layout and point thresholds match `RelicData.kt` (cache struct data).
 How to use this doc: every relic has a **Mini-league change** line. Fill it in as we decide.
 The **Status** line is the current state in rsmod as of 2026-10-05 (from the project notes),
 with the stale ones brought up to date on 2026-11-27 (the tier 1 and 4 passives, Corner Cutter).
-Still not built on 2026-11-27: Clue Compass, Bank Heist, Fairy's Flight and Pocket Kingdom.
+Still not built on 2026-11-27: Clue Compass, Bank Heist, Fairy's Flight and Pocket Kingdom. The three
+teleport relics were built on 2026-12-02 (`LeagueTeleportRelics`, places in `TeleportRelicPlaces`).
 
 Legend for status: ✅ implemented, 🟡 partly implemented, ❌ not implemented.
 
@@ -151,8 +152,13 @@ robbery counts every npc of the same target within five tiles of the one clicked
 - Cannot teleport to unlocked areas.
 - Must be unlocked in a bank.
 
-**Status:** ❌
-**Mini-league change:** _TBD_
+**Status:** ✅ Built 2026-12-02. Check in client.
+**Mini-league change:** no treasure trails, so the compass teleports to the way into every boss, raid
+and minigame, or into any slayer dungeon. Its Teleport asks for a heading first: Bosses (Zulrah,
+Vorkath, Dagannoth Kings, Kalphite Queen, King Black Dragon, Scurrius, Obor, Bryophyta, Cerberus,
+Grotesque Guardians, Thermonuclear smoke devil, Hespori, God Wars Dungeon, the six Wilderness lairs),
+Raids and minigames (CoX, ToB, ToA, Fight Cave, Inferno, Gauntlet, Colosseum) and Slayer dungeons (the
+arrival tile of each isle dungeon). "Current-step" is gone. Shared rules (user, 2026-12-02): the item works anywhere (in combat, in the Wilderness, inside instances), is free with no cooldown and teleports like a normal spell (standard animation, 3 ticks). "Teleport" opens the list, "Last-destination" goes back to the last pick (saved in an `isle_relic_last_*` varp); both work from the pack and worn. A place that needs a level or an item to walk into still needs it (Mining Guild 60 Mining, Mor Ul Rek's inner city a fire cape or the sacrifice). Relic descriptions and item options rewritten through struct/obj edits (needs `packCache`).
 
 ### Bank Heist
 - Receive a banker's briefcase: teleport to any deposit box, bank or bank chest.
@@ -160,8 +166,10 @@ robbery counts every npc of the same target within five tiles of the one clicked
 - Cannot teleport to unlocked areas.
 - Must be unlocked in a bank.
 
-**Status:** ❌
-**Mini-league change:** _TBD_
+**Status:** ✅ Built 2026-12-02. Check in client.
+**Mini-league change:** every bank reachable from the isle: Soul Wars lobby, Mining Guild, Mor Ul Rek
+(outer and inner city), Ver Sinhaza, Mount Quidamortem, ToA lobby, Colosseum lobby and the Gauntlet
+lobby's deposit box. Same rules as the Clue Compass.
 
 ### Fairy's Flight
 - Receive a fairy mushroom: teleport to any fairy ring, spirit tree or tool leprechaun.
@@ -170,8 +178,13 @@ robbery counts every npc of the same target within five tiles of the one clicked
 - Ignores wilderness teleport restrictions.
 - Must be unlocked in a bank.
 
-**Status:** ❌
-**Mini-league change:** _TBD_
+**Status:** ✅ Built 2026-12-02. Check in client.
+**Mini-league change:** the isle's skilling spots, under headings: Mining and Runecraft (isle mine,
+Mining Guild, rune essence mine, the Abyss), Woodcutting (maples, two yew groves, teak and mahogany),
+Fishing (five shores), Hunter (chinchompas, copper longtails, crimson swifts) and Other skills (farm,
+furnace and anvil, cooking fires, three thieving ruins and the general store, Brimhaven Agility Arena,
+chaos altar). No Tree Gnome Village. The mushroom's worn fairy ring/spirit tree/leprechaun options are
+blanked. Same rules as the Clue Compass.
 
 ---
 
@@ -384,8 +397,8 @@ Starting points for the next pass; none of these are decided.
 3. **Tier 1 toggles.** Do the auto-smelt, auto-cut, auto-burn and auto-fletch toggles stay, given
    there's no smithing, crafting, firemaking or fletching content wired up yet?
 4. **Reloaded.** Keep as a repick, or swap it for a different tier 4 effect?
-5. **Teleport relics (tier 3).** The wiki versions rely on unlocked areas and wilderness
-   restrictions, neither of which exists on the isle yet. What should they do instead?
+5. **Teleport relics (tier 3).** Decided and built 2026-12-02: banks, boss/raid/dungeon ways in, and
+   skilling spots (see tier 3).
 6. **Tier thresholds.** Do the point thresholds (0 / 750 / 1,500 / 2,500 / 5,000 / 8,000 / 16,000 /
    25,000) still make sense with the 114-task list we have?
 7. **Balance.** With a base realm XP rate of 150, how high should the league multiplier go?
