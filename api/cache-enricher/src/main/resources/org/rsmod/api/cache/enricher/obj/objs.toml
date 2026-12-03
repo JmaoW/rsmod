@@ -136,6 +136,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_thrownaxe'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7617
 sound_stance1 = 2706
 anim_stance2 = 7617
@@ -153,6 +155,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_thrownaxe'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7617
 sound_stance1 = 2706
 anim_stance2 = 7617
@@ -170,6 +174,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'adamnt_thrownaxe'
+req_stat1 = 'ranged'
+req_level1 = 30
 anim_stance1 = 7617
 sound_stance1 = 2706
 anim_stance2 = 7617
@@ -238,6 +244,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_dart'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -255,6 +263,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_dart'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -340,6 +350,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_dart_p'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -357,6 +369,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_dart_p'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -374,6 +388,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'adamant_dart_p'
+req_stat1 = 'ranged'
+req_level1 = 30
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -391,6 +407,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'rune_dart_p'
+req_stat1 = 'ranged'
+req_level1 = 40
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -646,6 +664,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_knife'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -663,6 +683,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_knife'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -680,6 +702,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'adamant_knife'
+req_stat1 = 'ranged'
+req_level1 = 30
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -714,6 +738,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'black_knife'
+req_stat1 = 'ranged'
+req_level1 = 10
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -765,6 +791,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_knife_p'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -782,6 +810,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_knife_p'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -799,6 +829,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'black_knife_p'
+req_stat1 = 'ranged'
+req_level1 = 10
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -816,6 +848,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'adamant_knife_p'
+req_stat1 = 'ranged'
+req_level1 = 30
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -833,6 +867,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'rune_knife_p'
+req_stat1 = 'ranged'
+req_level1 = 40
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -894,6 +930,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'steel_dagger'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -909,6 +947,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'mithril_dagger'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -923,6 +963,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'adamant_dagger'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -937,6 +979,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'rune_dagger'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -965,6 +1009,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'black_dagger'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1008,6 +1054,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'steel_dagger_p'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1023,6 +1071,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'mithril_dagger_p'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1037,6 +1087,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'adamant_dagger_p'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1051,6 +1103,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'rune_dagger_p'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1065,6 +1119,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'dragon_dagger_p'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 376
 sound_stance1 = 2549
 anim_stance2 = 376
@@ -1079,6 +1135,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'black_dagger_p'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1135,6 +1193,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'steel_spear'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1156,6 +1216,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'mithril_spear'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1177,6 +1239,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'adamant_spear'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1198,6 +1262,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'rune_spear'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1282,6 +1348,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'steel_spear_p'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1303,6 +1371,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'mithril_spear_p'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1324,6 +1394,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'adamant_spear_p'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1345,6 +1417,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'rune_spear_p'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1366,6 +1440,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'dragon_spear_p'
+req_stat1 = 'attack'
+req_level1 = 60
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -1417,6 +1493,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'steel_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -1432,6 +1510,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'adamant_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -1447,6 +1527,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'mithril_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -1462,6 +1544,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'rune_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -1506,6 +1590,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'steel_sword'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1521,6 +1607,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'black_sword'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1535,6 +1623,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'mithril_sword'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1549,6 +1639,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'adamant_sword'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1563,6 +1655,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'rune_sword'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -1607,6 +1701,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'steel_longsword'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1623,6 +1719,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'black_longsword'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1638,6 +1736,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'mithril_longsword'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1653,6 +1753,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'adamant_longsword'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1668,6 +1770,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'rune_longsword'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1741,6 +1845,8 @@ weapon_category = 'TwoHandedSword'
 
 [[config]]
 obj = 'steel_2h_sword'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 2562
 run_anim = 2563
 ready_anim = 2561
@@ -1762,6 +1868,8 @@ weapon_category = 'TwoHandedSword'
 
 [[config]]
 obj = 'black_2h_sword'
+req_stat1 = 'attack'
+req_level1 = 10
 walk_anim = 2562
 run_anim = 2563
 ready_anim = 2561
@@ -1783,6 +1891,8 @@ weapon_category = 'TwoHandedSword'
 
 [[config]]
 obj = 'mithril_2h_sword'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 2562
 run_anim = 2563
 ready_anim = 2561
@@ -1804,6 +1914,8 @@ weapon_category = 'TwoHandedSword'
 
 [[config]]
 obj = 'adamant_2h_sword'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 2562
 run_anim = 2563
 ready_anim = 2561
@@ -1873,6 +1985,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'steel_scimitar'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1887,6 +2001,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'black_scimitar'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1901,6 +2017,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'mithril_scimitar'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1914,6 +2032,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'adamant_scimitar'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -1966,6 +2086,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'steel_warhammer'
+req_stat1 = 'strength'
+req_level1 = 5
 anim_stance1 = 401
 sound_stance1 = 2567
 anim_stance2 = 401
@@ -1979,6 +2101,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'black_warhammer'
+req_stat1 = 'strength'
+req_level1 = 10
 anim_stance1 = 401
 sound_stance1 = 2567
 anim_stance2 = 401
@@ -1992,6 +2116,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'mithril_warhammer'
+req_stat1 = 'strength'
+req_level1 = 20
 anim_stance1 = 401
 sound_stance1 = 2567
 anim_stance2 = 401
@@ -2005,6 +2131,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'adamnt_warhammer'
+req_stat1 = 'strength'
+req_level1 = 30
 anim_stance1 = 401
 sound_stance1 = 2567
 anim_stance2 = 401
@@ -2018,6 +2146,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'rune_warhammer'
+req_stat1 = 'strength'
+req_level1 = 40
 anim_stance1 = 401
 sound_stance1 = 2567
 anim_stance2 = 401
@@ -2062,6 +2192,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'steel_axe'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2077,6 +2209,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'mithril_axe'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2092,6 +2226,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'adamant_axe'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2107,6 +2243,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'rune_axe'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2122,6 +2260,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'black_axe'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2152,6 +2292,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'steel_battleaxe'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2167,6 +2309,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'black_battleaxe'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2182,6 +2326,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'mithril_battleaxe'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2197,6 +2343,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'adamant_battleaxe'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2212,6 +2360,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'rune_battleaxe'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2242,6 +2392,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'dragon_battleaxe'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -2626,6 +2778,8 @@ weapon_category = 'Spiked'
 
 [[config]]
 obj = 'steel_mace'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -2640,6 +2794,8 @@ weapon_category = 'Spiked'
 
 [[config]]
 obj = 'black_mace'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -2654,6 +2810,8 @@ weapon_category = 'Spiked'
 
 [[config]]
 obj = 'mithril_mace'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -2668,6 +2826,8 @@ weapon_category = 'Spiked'
 
 [[config]]
 obj = 'adamant_mace'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -2682,6 +2842,8 @@ weapon_category = 'Spiked'
 
 [[config]]
 obj = 'rune_mace'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -2971,6 +3133,8 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'black_dart'
+req_stat1 = 'ranged'
+req_level1 = 10
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -2988,6 +3152,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'black_dart_p'
+req_stat1 = 'ranged'
+req_level1 = 10
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -3031,6 +3197,8 @@ weapon_category = 'Claw'
 
 [[config]]
 obj = 'steel_claws'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 393
 sound_stance1 = 2548
 anim_stance2 = 393
@@ -3044,6 +3212,8 @@ weapon_category = 'Claw'
 
 [[config]]
 obj = 'black_claws'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 393
 sound_stance1 = 2548
 anim_stance2 = 393
@@ -3057,6 +3227,8 @@ weapon_category = 'Claw'
 
 [[config]]
 obj = 'mithril_claws'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 393
 sound_stance1 = 2548
 anim_stance2 = 393
@@ -3070,6 +3242,8 @@ weapon_category = 'Claw'
 
 [[config]]
 obj = 'adamant_claws'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 393
 sound_stance1 = 2548
 anim_stance2 = 393
@@ -3083,6 +3257,8 @@ weapon_category = 'Claw'
 
 [[config]]
 obj = 'rune_claws'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 393
 sound_stance1 = 2548
 anim_stance2 = 393
@@ -3140,6 +3316,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'tbwt_steel_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3162,6 +3340,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'tbwt_mithril_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3184,6 +3364,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'tbwt_adamant_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3206,6 +3388,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'tbwt_rune_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3228,6 +3412,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'tbwt_dragon_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 60
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3292,6 +3478,8 @@ weapon_category = 'Polearm'
 
 [[config]]
 obj = 'steel_halberd'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3313,6 +3501,10 @@ weapon_category = 'Polearm'
 
 [[config]]
 obj = 'black_halberd'
+req_stat1 = 'attack'
+req_level1 = 10
+req_stat2 = 'strength'
+req_level2 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3334,6 +3526,10 @@ weapon_category = 'Polearm'
 
 [[config]]
 obj = 'mithril_halberd'
+req_stat1 = 'attack'
+req_level1 = 20
+req_stat2 = 'strength'
+req_level2 = 10
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3355,6 +3551,10 @@ weapon_category = 'Polearm'
 
 [[config]]
 obj = 'adamant_halberd'
+req_stat1 = 'attack'
+req_level1 = 30
+req_stat2 = 'strength'
+req_level2 = 15
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3376,6 +3576,10 @@ weapon_category = 'Polearm'
 
 [[config]]
 obj = 'rune_halberd'
+req_stat1 = 'attack'
+req_level1 = 40
+req_stat2 = 'strength'
+req_level2 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3397,6 +3601,10 @@ weapon_category = 'Polearm'
 
 [[config]]
 obj = 'dragon_halberd'
+req_stat1 = 'attack'
+req_level1 = 60
+req_stat2 = 'strength'
+req_level2 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3847,6 +4055,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'black_spear'
+req_stat1 = 'attack'
+req_level1 = 10
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3868,6 +4078,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'black_spear_p'
+req_stat1 = 'attack'
+req_level1 = 10
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -3889,6 +4101,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'tbwt_black_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 10
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -4657,6 +4871,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_dart_p+'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4674,6 +4890,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'black_dart_p+'
+req_stat1 = 'ranged'
+req_level1 = 10
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4691,6 +4909,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_dart_p+'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4708,6 +4928,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'adamant_dart_p+'
+req_stat1 = 'ranged'
+req_level1 = 30
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4725,6 +4947,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'rune_dart_p+'
+req_stat1 = 'ranged'
+req_level1 = 40
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4776,6 +5000,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_dart_p++'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4793,6 +5019,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'black_dart_p++'
+req_stat1 = 'ranged'
+req_level1 = 10
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4810,6 +5038,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_dart_p++'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4827,6 +5057,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'adamant_dart_p++'
+req_stat1 = 'ranged'
+req_level1 = 30
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4844,6 +5076,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'rune_dart_p++'
+req_stat1 = 'ranged'
+req_level1 = 40
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -4895,6 +5129,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_knife_p+'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -4912,6 +5148,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_knife_p+'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -4929,6 +5167,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'black_knife_p+'
+req_stat1 = 'ranged'
+req_level1 = 10
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -4946,6 +5186,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'adamant_knife_p+'
+req_stat1 = 'ranged'
+req_level1 = 30
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -4963,6 +5205,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'rune_knife_p+'
+req_stat1 = 'ranged'
+req_level1 = 40
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -5014,6 +5258,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'steel_knife_p++'
+req_stat1 = 'ranged'
+req_level1 = 5
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -5031,6 +5277,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'mithril_knife_p++'
+req_stat1 = 'ranged'
+req_level1 = 20
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -5048,6 +5296,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'black_knife_p++'
+req_stat1 = 'ranged'
+req_level1 = 10
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -5065,6 +5315,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'adamant_knife_p++'
+req_stat1 = 'ranged'
+req_level1 = 30
 anim_stance1 = 7617
 sound_stance1 = 2707
 anim_stance2 = 7617
@@ -5127,6 +5379,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'steel_dagger_p+'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5142,6 +5396,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'mithril_dagger_p+'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5156,6 +5412,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'adamant_dagger_p+'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5170,6 +5428,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'rune_dagger_p+'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5184,6 +5444,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'dragon_dagger_p+'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 376
 sound_stance1 = 2549
 anim_stance2 = 376
@@ -5198,6 +5460,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'black_dagger_p+'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5240,6 +5504,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'steel_dagger_p++'
+req_stat1 = 'attack'
+req_level1 = 5
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5255,6 +5521,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'mithril_dagger_p++'
+req_stat1 = 'attack'
+req_level1 = 20
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5269,6 +5537,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'adamant_dagger_p++'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5283,6 +5553,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'rune_dagger_p++'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5311,6 +5583,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'black_dagger_p++'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -5367,6 +5641,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'steel_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5388,6 +5664,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'mithril_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5409,6 +5687,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'adamant_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5430,6 +5710,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'rune_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5451,6 +5733,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'dragon_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 60
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5514,6 +5798,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'steel_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5535,6 +5821,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'mithril_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5556,6 +5844,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'adamant_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5577,6 +5867,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'rune_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5598,6 +5890,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'dragon_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 60
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5619,6 +5913,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'black_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 10
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5640,6 +5936,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'black_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 10
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -5979,6 +6277,8 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'white_claws'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 393
 sound_stance1 = 2548
 anim_stance2 = 393
@@ -5992,6 +6292,8 @@ weapon_category = 'Claw'
 
 [[config]]
 obj = 'white_battleaxe'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -6007,6 +6309,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'white_dagger'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -6021,6 +6325,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'white_dagger_p'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -6035,6 +6341,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'white_dagger_p+'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -6049,6 +6357,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'white_dagger_p++'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -6063,6 +6373,10 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'white_halberd'
+req_stat1 = 'attack'
+req_level1 = 10
+req_stat2 = 'strength'
+req_level2 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -6084,6 +6398,8 @@ weapon_category = 'Polearm'
 
 [[config]]
 obj = 'white_mace'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -6118,6 +6434,8 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'white_sword'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -6131,6 +6449,8 @@ equipment_sound = 2248
 
 [[config]]
 obj = 'white_longsword'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -6146,6 +6466,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'white_2h_sword'
+req_stat1 = 'attack'
+req_level1 = 10
 walk_anim = 2562
 run_anim = 2563
 ready_anim = 2561
@@ -6167,6 +6489,8 @@ weapon_category = 'TwoHandedSword'
 
 [[config]]
 obj = 'white_scimitar'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -6180,6 +6504,10 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'white_warhammer'
+req_stat1 = 'strength'
+req_level1 = 10
+req_stat2 = 'prayer'
+req_level2 = 10
 anim_stance1 = 401
 sound_stance1 = 2567
 anim_stance2 = 401
@@ -6210,6 +6538,8 @@ weapon_category = 'Bow'
 
 [[config]]
 obj = 'dragon_axe'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -8416,6 +8746,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'dragon_dart_p'
+req_stat1 = 'ranged'
+req_level1 = 60
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -8433,6 +8765,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'dragon_dart_p+'
+req_stat1 = 'ranged'
+req_level1 = 60
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -8450,6 +8784,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'dragon_dart_p++'
+req_stat1 = 'ranged'
+req_level1 = 60
 anim_stance1 = 7554
 sound_stance1 = 2696
 anim_stance2 = 7554
@@ -8545,6 +8881,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_steel_spear'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8566,6 +8904,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_mithril_spear'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8587,6 +8927,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_adamant_spear'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8608,6 +8950,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_rune_spear'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8799,6 +9143,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_steel_spear_p'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8820,6 +9166,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_steel_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8842,6 +9190,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_steel_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8863,6 +9213,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_steel_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 5
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8884,6 +9236,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_mithril_spear_p'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8905,6 +9259,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_mithril_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8927,6 +9283,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_mithril_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8948,6 +9306,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_mithril_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 20
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8969,6 +9329,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_adamant_spear_p'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -8990,6 +9352,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_adamant_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -9012,6 +9376,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_adamant_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -9033,6 +9399,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_adamant_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 30
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -9054,6 +9422,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_rune_spear_p'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -9075,6 +9445,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_rune_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -9097,6 +9469,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_rune_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -9118,6 +9492,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_rune_spear_p++'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -9803,6 +10179,8 @@ weapon_category = 'PoweredStaff'
 
 [[config]]
 obj = 'dragon_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -9951,6 +10329,8 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'black_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -9979,6 +10359,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'dragon_cane'
+req_stat1 = 'attack'
+req_level1 = 60
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -9999,6 +10381,8 @@ weapon_category = 'Polestaff'
 
 [[config]]
 obj = 'black_cane'
+req_stat1 = 'attack'
+req_level1 = 10
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -10014,6 +10398,8 @@ weapon_category = 'Spiked'
 
 [[config]]
 obj = 'adamant_cane'
+req_stat1 = 'attack'
+req_level1 = 30
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -10029,6 +10415,8 @@ weapon_category = 'Spiked'
 
 [[config]]
 obj = 'rune_cane'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 401
 sound_stance1 = 2508
 anim_stance2 = 401
@@ -10044,6 +10432,8 @@ weapon_category = 'Spiked'
 
 [[config]]
 obj = 'rune_scimitar_gold'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -10310,6 +10700,8 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'dragon_pickaxe_pretty'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -10978,6 +11370,8 @@ weapon_category = 'Polestaff'
 
 [[config]]
 obj = 'infernal_axe'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -10994,6 +11388,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'infernal_axe_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -11010,6 +11406,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'infernal_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -11026,6 +11424,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'infernal_pickaxe_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -11243,6 +11643,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'dragon_scimitar_ornament'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -11257,6 +11659,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = '3a_axe'
+req_stat1 = 'attack'
+req_level1 = 65
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -11272,6 +11676,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = '3a_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 65
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -11300,6 +11706,8 @@ weapon_category = 'Unarmed'
 
 [[config]]
 obj = 'rune_2h_sword_gold'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 2562
 run_anim = 2563
 ready_anim = 2561
@@ -11321,6 +11729,8 @@ weapon_category = 'TwoHandedSword'
 
 [[config]]
 obj = 'rune_spear_gold'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -11342,6 +11752,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_rune_spear_gold'
+req_stat1 = 'attack'
+req_level1 = 40
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -12194,6 +12606,8 @@ weapon_category = 'Bulwark'
 
 [[config]]
 obj = 'dragon_harpoon'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -12208,6 +12622,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'infernal_harpoon'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -12223,6 +12639,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'infernal_harpoon_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -13012,6 +13430,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_dragon_spear_p'
+req_stat1 = 'attack'
+req_level1 = 60
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -13033,6 +13453,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_dragon_spear_p+'
+req_stat1 = 'attack'
+req_level1 = 60
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -13075,6 +13497,8 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'brut_dragon_spear_kp'
+req_stat1 = 'attack'
+req_level1 = 60
 walk_anim = 1205
 run_anim = 1210
 ready_anim = 813
@@ -13113,6 +13537,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'dragon_knife_p'
+req_stat1 = 'ranged'
+req_level1 = 60
 anim_stance1 = 8194
 sound_stance1 = 2707
 anim_stance2 = 8194
@@ -13129,6 +13555,8 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'dragon_knife_p+'
+req_stat1 = 'ranged'
+req_level1 = 60
 anim_stance1 = 8194
 sound_stance1 = 2707
 anim_stance2 = 8194
@@ -13277,6 +13705,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'trail_gilded_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -13292,6 +13722,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'trail_gilded_axe'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -13324,6 +13756,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'rune_scimitar_guthix'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -13338,6 +13772,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'rune_scimitar_saradomin'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -13352,6 +13788,8 @@ weapon_category = 'SlashSword'
 
 [[config]]
 obj = 'rune_scimitar_zamorak'
+req_stat1 = 'attack'
+req_level1 = 40
 anim_stance1 = 390
 sound_stance1 = 2500
 anim_stance2 = 390
@@ -13657,6 +14095,10 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'crystal_axe'
+req_stat1 = 'attack'
+req_level1 = 70
+req_stat2 = 'agility'
+req_level2 = 50
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -13673,6 +14115,10 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'crystal_axe_inactive'
+req_stat1 = 'attack'
+req_level1 = 70
+req_stat2 = 'agility'
+req_level2 = 50
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -13689,6 +14135,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'zalcano_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -13705,6 +14153,10 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'crystal_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 70
+req_stat2 = 'agility'
+req_level2 = 50
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -13721,6 +14173,10 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'crystal_pickaxe_inactive'
+req_stat1 = 'attack'
+req_level1 = 70
+req_stat2 = 'agility'
+req_level2 = 50
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -13737,6 +14193,10 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'crystal_harpoon'
+req_stat1 = 'attack'
+req_level1 = 70
+req_stat2 = 'agility'
+req_level2 = 50
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -13752,6 +14212,10 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'crystal_harpoon_inactive'
+req_stat1 = 'attack'
+req_level1 = 70
+req_stat2 = 'agility'
+req_level2 = 50
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -14857,6 +15321,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'trailblazer_harpoon'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -14872,6 +15338,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'trailblazer_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -14888,6 +15356,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'trailblazer_axe'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -14974,6 +15444,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'trailblazer_harpoon_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -14989,6 +15461,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'trailblazer_pickaxe_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -15005,6 +15479,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'trailblazer_axe_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -15021,6 +15497,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'trailblazer_harpoon_no_infernal'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 386
 sound_stance1 = 2549
 anim_stance2 = 386
@@ -15036,6 +15514,8 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'trailblazer_pickaxe_no_infernal'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2498
 anim_stance2 = 401
@@ -15052,6 +15532,8 @@ weapon_category = 'Pickaxe'
 
 [[config]]
 obj = 'trailblazer_axe_no_infernal'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 395
 sound_stance1 = 2498
 anim_stance2 = 395
@@ -15703,6 +16185,8 @@ weapon_category = 'Bow'
 
 [[config]]
 obj = 'dragonhunter_xbow_vorkath'
+req_stat1 = 'ranged'
+req_level1 = 70
 walk_anim = 4226
 run_anim = 4228
 ready_anim = 4591
@@ -15904,6 +16388,8 @@ weapon_category = 'Whip'
 
 [[config]]
 obj = 'league_3_rune_xbow'
+req_stat1 = 'ranged'
+req_level1 = 61
 walk_anim = 4226
 run_anim = 4228
 ready_anim = 4591
@@ -16019,6 +16505,8 @@ weapon_category = 'Unarmed'
 
 [[config]]
 obj = 'dragon_claws_ornament'
+req_stat1 = 'attack'
+req_level1 = 60
 anim_stance1 = 393
 sound_stance1 = 4139
 anim_stance2 = 393
@@ -16033,6 +16521,8 @@ weapon_category = 'Claw'
 
 [[config]]
 obj = 'dragon_warhammer_ornament'
+req_stat1 = 'strength'
+req_level1 = 60
 anim_stance1 = 401
 sound_stance1 = 2567
 anim_stance2 = 401
@@ -17246,15 +17736,21 @@ equipment_sound = 2242
 
 [[config]]
 obj = 'steel_platelegs'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2242
 respawn_timer = 2000
 
 [[config]]
 obj = 'mithril_platelegs'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2242
 
 [[config]]
 obj = 'adamant_platelegs'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2242
 
 [[config]]
@@ -17263,6 +17759,8 @@ equipment_sound = 2242
 
 [[config]]
 obj = 'black_platelegs'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2242
 
 [[config]]
@@ -17275,10 +17773,14 @@ equipment_sound = 2242
 
 [[config]]
 obj = 'steel_plateskirt'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2242
 
 [[config]]
 obj = 'mithril_plateskirt'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2242
 
 [[config]]
@@ -17287,10 +17789,14 @@ equipment_sound = 2242
 
 [[config]]
 obj = 'black_plateskirt'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2242
 
 [[config]]
 obj = 'adamant_plateskirt'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2242
 
 [[config]]
@@ -17321,25 +17827,35 @@ respawn_timer = 700
 
 [[config]]
 obj = 'steel_chainbody'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2234
 
 [[config]]
 obj = 'black_chainbody'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'mithril_chainbody'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'adamant_chainbody'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'rune_chainbody'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 metallic_interference = true
 
@@ -17355,22 +17871,30 @@ equipment_sound = 2234
 
 [[config]]
 obj = 'steel_platebody'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2234
 respawn_timer = 2000
 metallic_interference = true
 
 [[config]]
 obj = 'mithril_platebody'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'adamant_platebody'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'black_platebody'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 metallic_interference = true
 
@@ -17406,18 +17930,26 @@ equipment_sound = 2240
 
 [[config]]
 obj = 'steel_med_helm'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 
 [[config]]
 obj = 'mithril_med_helm'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2240
 
 [[config]]
 obj = 'adamant_med_helm'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
 obj = 'rune_med_helm'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
@@ -17426,6 +17958,8 @@ equipment_sound = 2240
 
 [[config]]
 obj = 'black_med_helm'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
@@ -17439,14 +17973,20 @@ equipment_sound = 2240
 
 [[config]]
 obj = 'steel_full_helm'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 
 [[config]]
 obj = 'mithril_full_helm'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2240
 
 [[config]]
 obj = 'adamant_full_helm'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
@@ -17455,6 +17995,8 @@ equipment_sound = 2240
 
 [[config]]
 obj = 'black_full_helm'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
@@ -17481,22 +18023,32 @@ equipment_sound = 2245
 
 [[config]]
 obj = 'steel_sq_shield'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 
 [[config]]
 obj = 'black_sq_shield'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'mithril_sq_shield'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_sq_shield'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
 obj = 'rune_sq_shield'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
@@ -17513,18 +18065,26 @@ equipment_sound = 2245
 
 [[config]]
 obj = 'steel_kiteshield'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 
 [[config]]
 obj = 'black_kiteshield'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'mithril_kiteshield'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_kiteshield'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
@@ -17651,104 +18211,152 @@ equipment_sound = 2237
 
 [[config]]
 obj = 'black_platebody_trim'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'black_platelegs_trim'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2242
 
 [[config]]
 obj = 'black_full_helm_trim'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
 obj = 'black_kiteshield_trim'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'black_platebody_gold'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'black_platelegs_gold'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2242
 
 [[config]]
 obj = 'black_full_helm_gold'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
 obj = 'black_kiteshield_gold'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_platebody_trim'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'adamant_platelegs_trim'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2242
 
 [[config]]
 obj = 'adamant_kiteshield_trim'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_full_helm_trim'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
 obj = 'adamant_platebody_gold'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'adamant_platelegs_gold'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2242
 
 [[config]]
 obj = 'adamant_kiteshield_gold'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_full_helm_gold'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
 obj = 'rune_platebody_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'rune_platelegs_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2242
 
 [[config]]
 obj = 'rune_full_helm_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'rune_kiteshield_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
 obj = 'rune_platebody_trim'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'rune_platelegs_trim'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2242
 
 [[config]]
 obj = 'rune_full_helm_trim'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'rune_kiteshield_trim'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
@@ -17899,26 +18507,38 @@ equipment_sound = 2237
 
 [[config]]
 obj = 'black_plateskirt_trim'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2242
 
 [[config]]
 obj = 'black_plateskirt_gold'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2242
 
 [[config]]
 obj = 'adamant_plateskirt_trim'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2242
 
 [[config]]
 obj = 'adamant_plateskirt_gold'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2242
 
 [[config]]
 obj = 'rune_plateskirt_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2242
 
 [[config]]
 obj = 'rune_plateskirt_trim'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2242
 
 [[config]]
@@ -17935,23 +18555,33 @@ equipment_sound = 2242
 
 [[config]]
 obj = 'rune_platebody_goldplate'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 metallic_interference = true
 
 [[config]]
 obj = 'rune_platelegs_goldplate'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2242
 
 [[config]]
 obj = 'rune_plateskirt_goldplate'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2242
 
 [[config]]
 obj = 'rune_full_helm_goldplate'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'rune_kiteshield_goldplate'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
@@ -18059,18 +18689,26 @@ equipment_sound = 2237
 
 [[config]]
 obj = 'steel_armoured_boots'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2237
 
 [[config]]
 obj = 'black_armoured_boots'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2237
 
 [[config]]
 obj = 'mithril_armoured_boots'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2237
 
 [[config]]
 obj = 'adamant_armoured_boots'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2237
 
 [[config]]
@@ -19053,30 +19691,44 @@ equipment_sound = 2241
 
 [[config]]
 obj = 'white_chainbody'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 
 [[config]]
 obj = 'white_platebody'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 
 [[config]]
 obj = 'white_armoured_boots'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2237
 
 [[config]]
 obj = 'white_med_helm'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
 obj = 'white_full_helm'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
 obj = 'white_platelegs'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2242
 
 [[config]]
 obj = 'white_plateskirt'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2242
 
 [[config]]
@@ -19085,10 +19737,14 @@ equipment_sound = 2236
 
 [[config]]
 obj = 'white_sq_shield'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'white_kiteshield'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
@@ -19125,62 +19781,92 @@ equipment_sound = 2237
 
 [[config]]
 obj = 'black_heraldic_kiteshield1'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_heraldic_kiteshield1'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
 obj = 'rune_heraldic_kiteshield1'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
 obj = 'black_heraldic_kiteshield2'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_heraldic_kiteshield2'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
 obj = 'rune_heraldic_kiteshield2'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
 obj = 'black_heraldic_kiteshield3'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_heraldic_kiteshield3'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
 obj = 'rune_heraldic_kiteshield3'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
 obj = 'black_heraldic_kiteshield4'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_heraldic_kiteshield4'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
 obj = 'rune_heraldic_kiteshield4'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
 obj = 'black_heraldic_kiteshield5'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2245
 
 [[config]]
 obj = 'adamant_heraldic_kiteshield5'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 
 [[config]]
 obj = 'rune_heraldic_kiteshield5'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
@@ -19363,321 +20049,449 @@ untradable = true
 
 [[config]]
 obj = 'poh_helmet_arrav_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_asgarnia_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_dorgeshuun_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_dragon_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_fairy_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_guthix_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_ham_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_horse_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_jogre_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_kandarin_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_misthalin_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_money_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_saradomin_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_skull_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_varrock_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_zamorak_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_arrav'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_asgarnia'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_dorgeshuun'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_dragon'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_fairy'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_guthix'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_ham'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_horse'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_jogre'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_kandarin'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_misthalin'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_money'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_saradomin'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_skull'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_varrock'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_zamorak'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_shield_arrav_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_asgarnia_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_dorgeshuun_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_dragon_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_fairy_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_guthix_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_ham_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_horse_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_jogre_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_kandarin_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_misthalin_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_money_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_saradomin_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_skull_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_varrock_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_zamorak_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_arrav'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_asgarnia'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_dorgeshuun'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_dragon'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_fairy'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_guthix'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_ham'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_horse'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_jogre'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_kandarin'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_misthalin'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_money'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_saradomin'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_skull'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_varrock'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_zamorak'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 untradable = true
 
@@ -19864,11 +20678,15 @@ projectile_travel = 27
 
 [[config]]
 obj = 'xbows_crossbow_bolts_mithril_poisoned'
+req_stat1 = 'ranged'
+req_level1 = 36
 equipment_sound = 2244
 projectile_travel = 27
 
 [[config]]
 obj = 'xbows_crossbow_bolts_adamantite_poisoned'
+req_stat1 = 'ranged'
+req_level1 = 46
 equipment_sound = 2244
 projectile_travel = 27
 
@@ -19898,11 +20716,15 @@ projectile_travel = 27
 
 [[config]]
 obj = 'xbows_crossbow_bolts_mithril_poisoned+'
+req_stat1 = 'ranged'
+req_level1 = 36
 equipment_sound = 2244
 projectile_travel = 27
 
 [[config]]
 obj = 'xbows_crossbow_bolts_adamantite_poisoned+'
+req_stat1 = 'ranged'
+req_level1 = 46
 equipment_sound = 2244
 projectile_travel = 27
 
@@ -19932,11 +20754,15 @@ projectile_travel = 27
 
 [[config]]
 obj = 'xbows_crossbow_bolts_mithril_poisoned++'
+req_stat1 = 'ranged'
+req_level1 = 36
 equipment_sound = 2244
 projectile_travel = 27
 
 [[config]]
 obj = 'xbows_crossbow_bolts_adamantite_poisoned++'
+req_stat1 = 'ranged'
+req_level1 = 46
 equipment_sound = 2244
 projectile_travel = 27
 
@@ -20063,6 +20889,8 @@ equipment_sound = 2241
 
 [[config]]
 obj = 'hunting_black_spiked_vambraces'
+req_stat1 = 'ranged'
+req_level1 = 70
 equipment_sound = 2241
 
 [[config]]
@@ -20091,62 +20919,92 @@ equipment_sound = 2244
 
 [[config]]
 obj = 'trail_heraldic_helm_1_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_2_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_3_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_4_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_5_rune'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_1_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_2_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_3_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_4_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_5_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_1_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_2_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_3_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_4_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
 obj = 'trail_heraldic_helm_5_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 
 [[config]]
@@ -20503,6 +21361,8 @@ equipment_sound = 2237
 
 [[config]]
 obj = 'slayer_helm'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -20660,42 +21520,62 @@ equipment_sound = 2245
 
 [[config]]
 obj = 'mithril_platebody_gold'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2234
 
 [[config]]
 obj = 'mithril_platelegs_gold'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2242
 
 [[config]]
 obj = 'mithril_kiteshield_gold'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2245
 
 [[config]]
 obj = 'mithril_full_helm_gold'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2240
 
 [[config]]
 obj = 'mithril_plateskirt_gold'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2242
 
 [[config]]
 obj = 'mithril_platebody_trim'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2234
 
 [[config]]
 obj = 'mithril_platelegs_trim'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2242
 
 [[config]]
 obj = 'mithril_kiteshield_trim'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2245
 
 [[config]]
 obj = 'mithril_full_helm_trim'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2240
 
 [[config]]
 obj = 'mithril_plateskirt_trim'
+req_stat1 = 'defence'
+req_level1 = 20
 equipment_sound = 2242
 
 [[config]]
@@ -20716,46 +21596,70 @@ equipment_sound = 2241
 
 [[config]]
 obj = 'black_dragonhide_body_gold'
+req_stat1 = 'ranged'
+req_level1 = 70
+req_stat2 = 'defence'
+req_level2 = 40
 equipment_sound = 2241
 
 [[config]]
 obj = 'black_dragonhide_chaps_gold'
+req_stat1 = 'ranged'
+req_level1 = 70
 equipment_sound = 2241
 
 [[config]]
 obj = 'black_dragonhide_body_trim'
+req_stat1 = 'ranged'
+req_level1 = 70
+req_stat2 = 'defence'
+req_level2 = 40
 equipment_sound = 2241
 
 [[config]]
 obj = 'black_dragonhide_chaps_trim'
+req_stat1 = 'ranged'
+req_level1 = 70
 equipment_sound = 2241
 
 [[config]]
 obj = 'rune_boots_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2237
 
 [[config]]
 obj = 'dragon_chainbody_gold'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2234
 untradable = true
 
 [[config]]
 obj = 'dragon_platelegs_gold'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2242
 untradable = true
 
 [[config]]
 obj = 'dragon_plateskirt_gold'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2242
 untradable = true
 
 [[config]]
 obj = 'dragon_full_helm_gold'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'dragon_sq_shield_gold'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2245
 untradable = true
 
@@ -21313,31 +22217,43 @@ equipment_sound = 2244
 
 [[config]]
 obj = 'slayer_helm_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_green'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_green'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_red'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_red'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -21439,14 +22355,20 @@ equipment_sound = 2237
 
 [[config]]
 obj = 'rune_med_helm_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2240
 
 [[config]]
 obj = 'rune_chainbody_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 
 [[config]]
 obj = 'rune_sq_shield_gold'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2245
 
 [[config]]
@@ -21455,42 +22377,62 @@ equipment_sound = 2250
 
 [[config]]
 obj = 'steel_platebody_gold'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2234
 
 [[config]]
 obj = 'steel_platelegs_gold'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2242
 
 [[config]]
 obj = 'steel_plateskirt_gold'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2242
 
 [[config]]
 obj = 'steel_full_helm_gold'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 
 [[config]]
 obj = 'steel_kiteshield_gold'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 
 [[config]]
 obj = 'steel_platebody_trim'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2234
 
 [[config]]
 obj = 'steel_platelegs_trim'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2242
 
 [[config]]
 obj = 'steel_plateskirt_trim'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2242
 
 [[config]]
 obj = 'steel_full_helm_trim'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2240
 
 [[config]]
 obj = 'steel_kiteshield_trim'
+req_stat1 = 'defence'
+req_level1 = 5
 equipment_sound = 2245
 
 [[config]]
@@ -21698,11 +22640,15 @@ untradable = true
 
 [[config]]
 obj = 'slayer_helm_purple'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_purple'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -21830,11 +22776,15 @@ untradable = true
 
 [[config]]
 obj = 'slayer_helm_turquoise'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_turquoise'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -21854,16 +22804,22 @@ projectile_travel = 1468
 
 [[config]]
 obj = 'dragon_bolts_p'
+req_stat1 = 'ranged'
+req_level1 = 64
 equipment_sound = 2244
 projectile_travel = 1468
 
 [[config]]
 obj = 'dragon_bolts_p+'
+req_stat1 = 'ranged'
+req_level1 = 64
 equipment_sound = 2244
 projectile_travel = 1468
 
 [[config]]
 obj = 'dragon_bolts_p++'
+req_stat1 = 'ranged'
+req_level1 = 64
 equipment_sound = 2244
 projectile_travel = 1468
 
@@ -21972,161 +22928,225 @@ equipment_sound = 2235
 
 [[config]]
 obj = 'poh_shield_arrav_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_asgarnia_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_dorgeshuun_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_dragon_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_fairy_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_guthix_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_ham_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_horse_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_jogre_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_kandarin_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_misthalin_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_money_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_saradomin_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_skull_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_varrock_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_shield_zamorak_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_arrav_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_asgarnia_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_dorgeshuun_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_dragon_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_fairy_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_guthix_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_ham_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_horse_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_jogre_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_kandarin_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_misthalin_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_money_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_saradomin_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_skull_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_varrock_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'poh_helmet_zamorak_adamant'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2240
 untradable = true
 
@@ -22152,16 +23172,22 @@ untradable = true
 
 [[config]]
 obj = 'dragon_boots_gold'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2237
 untradable = true
 
 [[config]]
 obj = 'dragon_platebody_gold'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2234
 untradable = true
 
 [[config]]
 obj = 'dragon_kiteshield_gold'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2245
 untradable = true
 
@@ -22211,6 +23237,10 @@ equipment_sound = 2241
 
 [[config]]
 obj = 'black_dhide_shield'
+req_stat1 = 'ranged'
+req_level1 = 70
+req_stat2 = 'defence'
+req_level2 = 40
 equipment_sound = 2241
 
 [[config]]
@@ -22322,11 +23352,15 @@ equipment_sound = 2237
 
 [[config]]
 obj = 'slayer_helm_hydra'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_hydra'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -22374,22 +23408,32 @@ equipment_sound = 2241
 
 [[config]]
 obj = 'rune_platebody_h1'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 
 [[config]]
 obj = 'rune_platebody_h2'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 
 [[config]]
 obj = 'rune_platebody_h3'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 
 [[config]]
 obj = 'rune_platebody_h4'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 
 [[config]]
 obj = 'rune_platebody_h5'
+req_stat1 = 'defence'
+req_level1 = 40
 equipment_sound = 2234
 
 [[config]]
@@ -22398,18 +23442,28 @@ equipment_sound = 2242
 
 [[config]]
 obj = 'trail_gilded_dhide_coif'
+req_stat1 = 'ranged'
+req_level1 = 40
 equipment_sound = 2241
 
 [[config]]
 obj = 'trail_gilded_dhide_vambraces'
+req_stat1 = 'ranged'
+req_level1 = 40
 equipment_sound = 2241
 
 [[config]]
 obj = 'trail_gilded_dhide_top'
+req_stat1 = 'ranged'
+req_level1 = 40
+req_stat2 = 'defence'
+req_level2 = 40
 equipment_sound = 2241
 
 [[config]]
 obj = 'trail_gilded_dhide_chaps'
+req_stat1 = 'ranged'
+req_level1 = 40
 equipment_sound = 2241
 
 [[config]]
@@ -22420,22 +23474,32 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'black_platebody_h1'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 
 [[config]]
 obj = 'black_platebody_h2'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 
 [[config]]
 obj = 'black_platebody_h3'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 
 [[config]]
 obj = 'black_platebody_h4'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 
 [[config]]
 obj = 'black_platebody_h5'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2234
 
 [[config]]
@@ -22448,22 +23512,32 @@ equipment_sound = 2241
 
 [[config]]
 obj = 'adamant_platebody_h1'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 
 [[config]]
 obj = 'adamant_platebody_h2'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 
 [[config]]
 obj = 'adamant_platebody_h3'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 
 [[config]]
 obj = 'adamant_platebody_h4'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 
 [[config]]
 obj = 'adamant_platebody_h5'
+req_stat1 = 'defence'
+req_level1 = 30
 equipment_sound = 2234
 
 [[config]]
@@ -22828,6 +23902,8 @@ untradable = true
 
 [[config]]
 obj = 'slayer_helm_twisted'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -22875,6 +23951,8 @@ untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_twisted'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -22963,41 +24041,57 @@ untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_green'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_red'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_purple'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_turquoise'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_hydra'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_twisted'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -23155,46 +24249,64 @@ weapon_category = 'Thrown'
 
 [[config]]
 obj = 'slayer_helm_jad'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_jad'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_jad'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_verzik'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_verzik'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_verzik'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_zuk'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'slayer_helm_i_zuk'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'sw_slayer_helm_i_zuk'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -23357,56 +24469,78 @@ untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_black'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_green'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_red'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_purple'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_turquoise'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_hydra'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_twisted'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_jad'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_verzik'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
 [[config]]
 obj = 'pvpa_slayer_helm_i_zuk'
+req_stat1 = 'defence'
+req_level1 = 10
 equipment_sound = 2240
 untradable = true
 
@@ -23937,12 +25071,16 @@ weapon_category = 'StabSword'
 
 [[config]]
 obj = 'bh_dragon_dagger_p_corrupted'
+req_stat1 = 'attack'
+req_level1 = 60
 equipment_sound = 2248
 untradable = true
 weapon_category = 'StabSword'
 
 [[config]]
 obj = 'bh_dragon_dagger_p+_corrupted'
+req_stat1 = 'attack'
+req_level1 = 60
 equipment_sound = 2248
 untradable = true
 weapon_category = 'StabSword'
@@ -23987,6 +25125,8 @@ weapon_category = 'Blunt'
 
 [[config]]
 obj = 'bh_dragon_battleaxe_corrupted'
+req_stat1 = 'attack'
+req_level1 = 60
 equipment_sound = 2232
 untradable = true
 speed = 6
@@ -24000,24 +25140,34 @@ weapon_category = 'Spear'
 
 [[config]]
 obj = 'bh_dragon_spear_p_corrupted'
+req_stat1 = 'attack'
+req_level1 = 60
 equipment_sound = 2247
 untradable = true
 weapon_category = 'Spear'
 
 [[config]]
 obj = 'bh_dragon_spear_p+_corrupted'
+req_stat1 = 'attack'
+req_level1 = 60
 equipment_sound = 2247
 untradable = true
 weapon_category = 'Spear'
 
 [[config]]
 obj = 'bh_dragon_spear_p++_corrupted'
+req_stat1 = 'attack'
+req_level1 = 60
 equipment_sound = 2247
 untradable = true
 weapon_category = 'Spear'
 
 [[config]]
 obj = 'bh_dragon_halberd_corrupted'
+req_stat1 = 'attack'
+req_level1 = 60
+req_stat2 = 'strength'
+req_level2 = 30
 equipment_sound = 2247
 untradable = true
 speed = 7
@@ -24042,6 +25192,8 @@ weapon_category = 'Crossbow'
 
 [[config]]
 obj = 'bh_dragon_boots_corrupted'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2237
 untradable = true
 
@@ -24052,11 +25204,15 @@ untradable = true
 
 [[config]]
 obj = 'bh_dragon_sq_shield_corrupted'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2245
 untradable = true
 
 [[config]]
 obj = 'bh_dragon_platelegs_corrupted'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2242
 untradable = true
 
@@ -24067,6 +25223,8 @@ untradable = true
 
 [[config]]
 obj = 'bh_dragon_chainbody_corrupted'
+req_stat1 = 'defence'
+req_level1 = 60
 equipment_sound = 2234
 untradable = true
 
@@ -24112,42 +25270,58 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'steel_axe_2h'
+req_stat1 = 'attack'
+req_level1 = 5
 equipment_sound = 2229
 speed = 7
 weapon_category = 'Axe'
 
 [[config]]
 obj = 'black_axe_2h'
+req_stat1 = 'attack'
+req_level1 = 10
 equipment_sound = 2229
 speed = 5
 weapon_category = 'Axe'
 
 [[config]]
 obj = 'mithril_axe_2h'
+req_stat1 = 'attack'
+req_level1 = 20
 equipment_sound = 2229
 speed = 7
 weapon_category = 'Axe'
 
 [[config]]
 obj = 'adamant_axe_2h'
+req_stat1 = 'attack'
+req_level1 = 30
 equipment_sound = 2229
 speed = 7
 weapon_category = 'Axe'
 
 [[config]]
 obj = 'rune_axe_2h'
+req_stat1 = 'attack'
+req_level1 = 40
 equipment_sound = 2229
 speed = 7
 weapon_category = 'Axe'
 
 [[config]]
 obj = 'dragon_axe_2h'
+req_stat1 = 'attack'
+req_level1 = 60
 equipment_sound = 2229
 speed = 7
 weapon_category = 'Axe'
 
 [[config]]
 obj = 'crystal_axe_2h'
+req_stat1 = 'attack'
+req_level1 = 70
+req_stat2 = 'agility'
+req_level2 = 50
 equipment_sound = 2229
 untradable = true
 speed = 7
@@ -24155,6 +25329,10 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = 'crystal_axe_2h_inactive'
+req_stat1 = 'attack'
+req_level1 = 70
+req_stat2 = 'agility'
+req_level2 = 50
 equipment_sound = 2229
 untradable = true
 speed = 7
@@ -24162,6 +25340,8 @@ weapon_category = 'Axe'
 
 [[config]]
 obj = '3a_axe_2h'
+req_stat1 = 'attack'
+req_level1 = 65
 equipment_sound = 2229
 speed = 7
 weapon_category = 'Axe'
@@ -33092,6 +34272,8 @@ untradable = true
 
 [[config]]
 obj = 'trailblazer_reloaded_axe'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'Axe'
@@ -33259,6 +34441,8 @@ respawn_timer = 80
 
 [[config]]
 obj = 'trailblazer_reloaded_axe_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'Axe'
@@ -33417,6 +34601,8 @@ respawn_timer = 25
 
 [[config]]
 obj = 'trailblazer_reloaded_pickaxe'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'Pickaxe'
@@ -33539,6 +34725,8 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'trailblazer_reloaded_pickaxe_no_infernal'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'Pickaxe'
@@ -34177,6 +35365,8 @@ weapon_category = 'Unarmed'
 
 [[config]]
 obj = 'trailblazer_reloaded_harpoon_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'StabSword'
@@ -34391,6 +35581,8 @@ speed = 0
 
 [[config]]
 obj = 'trailblazer_reloaded_axe_no_infernal'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'Axe'
@@ -34473,6 +35665,8 @@ weapon_category = 'Staff'
 
 [[config]]
 obj = 'trailblazer_reloaded_harpoon_no_infernal'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'StabSword'
@@ -34826,6 +36020,8 @@ dummyitem = 2
 
 [[config]]
 obj = 'trailblazer_reloaded_harpoon'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'StabSword'
@@ -35033,6 +36229,8 @@ untradable = true
 
 [[config]]
 obj = 'trailblazer_reloaded_pickaxe_empty'
+req_stat1 = 'attack'
+req_level1 = 60
 untradable = true
 speed = 5
 weapon_category = 'Pickaxe'
@@ -35143,3 +36341,107 @@ obj = 'huntguide_desert_beast'
 untradable = true
 dummyitem = 2
 
+[[config]]
+obj = 'black_parryingdagger'
+req_stat1 = 'attack'
+req_level1 = 10
+req_stat2 = 'defence'
+req_level2 = 10
+
+[[config]]
+obj = 'black_parryingdagger_trouver'
+req_stat1 = 'attack'
+req_level1 = 10
+req_stat2 = 'defence'
+req_level2 = 10
+
+[[config]]
+obj = 'steel_parryingdagger'
+req_stat1 = 'attack'
+req_level1 = 5
+req_stat2 = 'defence'
+req_level2 = 5
+
+[[config]]
+obj = 'dragon_parryingdagger_t'
+req_stat1 = 'defence'
+req_level1 = 60
+
+[[config]]
+obj = 'rune_parryingdagger_t'
+req_stat1 = 'attack'
+req_level1 = 40
+req_stat2 = 'defence'
+req_level2 = 40
+
+[[config]]
+obj = 'steel_parryingdagger_trouver'
+req_stat1 = 'attack'
+req_level1 = 5
+req_stat2 = 'defence'
+req_level2 = 5
+
+[[config]]
+obj = 'mithril_parryingdagger_trouver'
+req_stat1 = 'attack'
+req_level1 = 20
+req_stat2 = 'defence'
+req_level2 = 20
+
+[[config]]
+obj = 'adamant_parryingdagger_trouver'
+req_stat1 = 'attack'
+req_level1 = 30
+req_stat2 = 'defence'
+req_level2 = 30
+
+[[config]]
+obj = 'rune_parryingdagger_trouver'
+req_stat1 = 'attack'
+req_level1 = 40
+req_stat2 = 'defence'
+req_level2 = 40
+
+[[config]]
+obj = 'dragon_parryingdagger_trouver'
+req_stat1 = 'defence'
+req_level1 = 60
+
+[[config]]
+obj = 'dragon_parryingdagger_t_trouver'
+req_stat1 = 'defence'
+req_level1 = 60
+
+[[config]]
+obj = 'rune_parryingdagger_t_trouver'
+req_stat1 = 'attack'
+req_level1 = 40
+req_stat2 = 'defence'
+req_level2 = 40
+
+[[config]]
+obj = 'mithril_parryingdagger'
+req_stat1 = 'attack'
+req_level1 = 20
+req_stat2 = 'defence'
+req_level2 = 20
+
+[[config]]
+obj = 'slayer_helm_araxyte'
+req_stat1 = 'defence'
+req_level1 = 10
+
+[[config]]
+obj = 'slayer_helm_i_araxyte'
+req_stat1 = 'defence'
+req_level1 = 10
+
+[[config]]
+obj = 'sw_slayer_helm_i_araxyte'
+req_stat1 = 'defence'
+req_level1 = 10
+
+[[config]]
+obj = 'pvpa_slayer_helm_i_araxyte'
+req_stat1 = 'defence'
+req_level1 = 10
