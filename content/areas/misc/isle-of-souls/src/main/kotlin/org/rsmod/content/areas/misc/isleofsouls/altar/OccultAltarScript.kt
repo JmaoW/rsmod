@@ -2,11 +2,8 @@ package org.rsmod.content.areas.misc.isleofsouls.altar
 
 import jakarta.inject.Inject
 import org.rsmod.api.combat.commons.magic.Spellbook
-import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.api.player.stat.basePrayerLvl
-import org.rsmod.api.player.stat.prayerLvl
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
@@ -34,8 +31,8 @@ internal object OccultAltarSeqs : SeqReferences() {
 }
 
 /**
- * Gives the animated Altar of the Occult the options the house altar has: "Venerate" to restore
- * Prayer points, then one option for each spellbook. Needs `packCache`.
+ * Gives the animated Altar of the Occult the options the house altar has: "Venerate" to pick a
+ * spellbook from a dialogue, then one option for each spellbook. Needs `packCache`.
  */
 internal object OccultAltarEdits : LocEditor() {
     init {
@@ -50,9 +47,9 @@ internal object OccultAltarEdits : LocEditor() {
 }
 
 /**
- * The Altar of the Occult south of the Soul Wars lobby. Praying at it ("Venerate") restores Prayer
- * points and the other options turn the player's spellbook to the one named, for free. It is placed
- * by `map-edits.json`, so the map editor can move it.
+ * The Altar of the Occult south of the Soul Wars lobby. "Venerate" lets the player pick a spellbook
+ * from a dialogue and the other options turn the player's spellbook to the one named, for free. It
+ * is placed by `map-edits.json`, so the map editor can move it.
  */
 class OccultAltarScript @Inject constructor() : PluginScript() {
     override fun ScriptContext.startup() {
@@ -64,14 +61,20 @@ class OccultAltarScript @Inject constructor() : PluginScript() {
         onOpLoc5(altar) { swapTo(Spellbook.Arceuus) }
     }
 
-    private fun ProtectedAccess.venerate() {
-        anim(OccultAltarSeqs.pray)
-        if (player.prayerLvl >= player.basePrayerLvl) {
-            mes("You already have full Prayer points.")
-            return
-        }
-        statRestore(stats.prayer)
-        mes("You recharge your Prayer points.")
+    private suspend fun ProtectedAccess.venerate() {
+        val book =
+            choice4(
+                "Standard",
+                Spellbook.Standard,
+                "Ancient Magicks",
+                Spellbook.Ancients,
+                "Lunar",
+                Spellbook.Lunars,
+                "Arceuus",
+                Spellbook.Arceuus,
+                title = "Choose a spellbook",
+            )
+        swapTo(book)
     }
 
     private fun ProtectedAccess.swapTo(book: Spellbook) {
