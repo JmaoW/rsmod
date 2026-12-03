@@ -169,5 +169,13 @@
     "level" : 0,
     "shape" : 10,
     "angle" : 3
+  }, {
+    "loc" : "osb5_altar_occult",
+    "id" : 31923,
+    "x" : 2207,
+    "z" : 2841,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
   } ]
 }
