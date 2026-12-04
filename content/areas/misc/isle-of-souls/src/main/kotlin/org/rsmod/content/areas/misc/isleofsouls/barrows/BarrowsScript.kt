@@ -47,6 +47,7 @@ import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.script.onPlayerSoftTimer
 import org.rsmod.api.type.refs.varp.VarpReferences
+import org.rsmod.content.areas.misc.isleofsouls.relics.LeagueRelicTracker
 import org.rsmod.content.areas.misc.isleofsouls.standFacing
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.interfaces.collectionlog.CollectionLog
@@ -72,7 +73,6 @@ import org.rsmod.game.type.obj.ObjType
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
-import org.rsmod.routefinder.collision.CollisionStrategy
 
 /** The collection log's chest counter, which is a varp of its own module. */
 internal object BarrowsClogVarps : VarpReferences() {
@@ -102,6 +102,7 @@ constructor(
     private val random: GameRandom,
     private val collectionLog: CollectionLog,
     private val tracker: LeagueTaskTracker,
+    private val relics: LeagueRelicTracker,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onGameStartup {
@@ -402,10 +403,10 @@ constructor(
     // ---------------------------------------------------------------------------------------
 
     /**
-     * A crossing, as tsps has it: the player walks through the doorway (the step ignores the door's
-     * wall, which stays shut for everyone else), the leaves show open to them alone for two ticks,
-     * and a monster rises beside the tile beyond on the same tick. The door into the middle room
-     * asks its puzzle first; a solve only unlocks it, the next click crosses.
+     * A crossing, as tsps has it: the player walks through the doorway (the door's wall stays shut
+     * for everyone else), the leaves show open to them alone for two ticks, and a monster rises
+     * beside the tile beyond on the same tick. The door into the middle room asks its puzzle first;
+     * a solve only unlocks it, the next click crosses.
      */
     private fun ProtectedAccess.openDoor(clicked: BoundLocInfo) {
         val site = BarrowsDoors.siteAt(clicked.coords) ?: return
@@ -442,9 +443,13 @@ constructor(
         val opened = leaves.map(::openLeaf)
         barrows.startCrossing(player, leaves, opened, barrows_locs.inviswall.id)
         soundSynth(synths.door_open)
-        player.collisionOverride = CollisionStrategy.Ignore
-        walk(across)
-        spawnEncounter(across, player.coords)
+        val from = player.coords
+        // A one-tile move at walk speed, which the client draws as a walk step: it happens on the
+        // click's own tick, past the door's wall, and no click can cut it short (a queued walk
+        // waited a tick for the movement phase and the next click replaced it, door open and the
+        // player left behind).
+        teleport(across)
+        spawnEncounter(across, from)
     }
 
     /**
@@ -605,9 +610,12 @@ constructor(
                 .flatMap { it.gearPieces() }
                 .toMutableList()
         var clue = false
+        // The league's drop-rate relics make the Barrows pieces likelier, as they do monster drops.
+        val uniqueOdds =
+            (BarrowsLoot.uniqueOdds(kills) / relics.dropMultiplier(player)).toInt().coerceAtLeast(1)
         if (potential > 0) {
             repeat(BarrowsLoot.rolls(kills)) {
-                if (pieces.isNotEmpty() && random.of(BarrowsLoot.uniqueOdds(kills)) == 0) {
+                if (pieces.isNotEmpty() && random.of(uniqueOdds) == 0) {
                     val piece = pieces.removeAt(random.of(pieces.size))
                     rewards.merge(BarrowsGearObjs.states.getValue(piece)[0], 1, Int::plus)
                 } else {

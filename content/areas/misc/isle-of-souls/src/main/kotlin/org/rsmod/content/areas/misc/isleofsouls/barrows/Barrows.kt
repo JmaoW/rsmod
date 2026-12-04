@@ -9,6 +9,7 @@ import org.rsmod.api.npc.apPlayer2
 import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.npc.opPlayer2
 import org.rsmod.api.player.hit.queueHit
+import org.rsmod.api.player.output.HintArrows
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.player.stat.statSub
@@ -304,10 +305,12 @@ constructor(
         val tile = if (at != player.coords && isFree(at)) at else freeTileNear(at, player.coords)
         tile ?: return null
         val npc = Npc(npcTypes[brother.type], tile)
-        npcRepo.add(npc, Int.MAX_VALUE)
+        addSummoned(npc)
         owners[npc] = player.accountId
         brothers[npc] = brother
         rose[npc] = tile
+        // The arrow above a risen brother, as live shows it, until he dies or goes.
+        HintArrows.npc(player, npc)
         npc.facePlayer(player)
         npc.actionDelay = clock.cycle + FIRST_ATTACK_DELAY
         line?.let(npc::say)
@@ -330,11 +333,20 @@ constructor(
         val tile = if (at != player.coords && isFree(at)) at else freeTileNear(at, player.coords)
         tile ?: return null
         val npc = Npc(npcTypes[type], tile)
-        npcRepo.add(npc, Int.MAX_VALUE)
+        addSummoned(npc)
         owners[npc] = player.accountId
         npc.facePlayer(player)
         engage(npc, player, ranged = false)
         return npc
+    }
+
+    /**
+     * Puts a summoned monster in the world for good, but not as a respawning spawn: an npc added
+     * for [Int.MAX_VALUE] is marked to respawn, which brought a killed brother back where he died.
+     */
+    private fun addSummoned(npc: Npc) {
+        npcRepo.add(npc, Int.MAX_VALUE)
+        npc.respawns = false
     }
 
     private fun engage(npc: Npc, player: Player, ranged: Boolean) {
@@ -360,8 +372,10 @@ constructor(
     }
 
     private fun remove(npc: Npc) {
-        owners.remove(npc)
-        brothers.remove(npc)
+        val accountId = owners.remove(npc)
+        if (brothers.remove(npc) != null) {
+            clearArrow(accountId)
+        }
         rose.remove(npc)
         if (npc.isSlotAssigned) {
             npcRepo.del(npc, Int.MAX_VALUE)
@@ -373,6 +387,9 @@ constructor(
         val accountId = owners.remove(npc) ?: return null
         val brother = brothers.remove(npc)
         rose.remove(npc)
+        if (brother != null) {
+            clearArrow(accountId)
+        }
         val owner = players.firstOrNull { it.accountId == accountId } ?: return brother
         // A looted run counts nothing more until the next one starts (tsps).
         if (isLooted(owner)) {
@@ -387,6 +404,12 @@ constructor(
         }
         sync(owner)
         return brother
+    }
+
+    /** Takes the brother's arrow away from his player, if they are still here. */
+    private fun clearArrow(accountId: Int?) {
+        accountId ?: return
+        players.firstOrNull { it.accountId == accountId }?.let(HintArrows::reset)
     }
 
     private fun addPoints(player: Player, level: Int) {

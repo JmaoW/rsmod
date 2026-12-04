@@ -28,6 +28,9 @@ Built 2026-12-03. Code: `content/areas/misc/isle-of-souls/.../isleofsouls/barrow
   the mound's centre tile.
 - A brother's first attack is 3 ticks after he rises. He gives up once you are more than 8 tiles from
   where he rose ("We'll finish this later..." in a crypt), and when you enter the tunnels while he is up.
+- A risen brother has the yellow hint arrow above him (new `HintArrows.npc`), reset when he dies or goes.
+  Summoned monsters never respawn (`npcRepo.add(.., Int.MAX_VALUE)` marks an npc to respawn, which brought
+  the chest's brother back after his kill until 2026-12-04).
 
 ## Tunnels
 - 16 corridors a-p between 9 rooms (3x3). As tsps: a random tree of corridors joins all eight outer rooms,
@@ -35,8 +38,9 @@ Built 2026-12-03. Code: `content/areas/misc/isle-of-souls/.../isleofsouls/barrow
   doors' varbits are the cache's `barrows_door_a..p`. The tunnel lets you out south of the corner room's
   ladder (3534/3568, 9711/9677).
 - Opening an unlocked door walks you one step across the edge the leaf is on (diagonally if you stood by
-  the other leaf). The doors are shared map multilocs, so they are never removed: the step ignores
-  collision (`Player.collisionOverride`, cleared when the walk ends or the client sends a new route), and
+  the other leaf). The doors are shared map multilocs, so they are never removed: the step is a one-tile
+  `teleport` at walk speed (the client draws it as a walk step), on the click's own tick and past the
+  wall, so no later click can stop it (2026-12-04; a queued walk waited a tick and a click cancelled it), and
   for 2 ticks you alone see each leaf swapped for an invisible wall with its open leaf beyond it (tsps;
   private loc zone updates, `WorldRepository.locAddFor/locDelFor`). Every crossing raises something beside the tile
   you step to, rolled out of 128 as tsps: a brother 12 (not killed, none up), skeleton to 64, bloodworm to
@@ -50,7 +54,7 @@ Built 2026-12-03. Code: `content/areas/misc/isle-of-souls/.../isleofsouls/barrow
   after looting that also ends the run.
 - The chest (middle room): "Open" lifts the lid and, if the tunnel brother is not dead and none is up,
   raises him beside it ("You dare steal from us!"). "Search" gives the rewards: rolls = 1 + brothers
-  killed; a roll's Barrows item (1 in 450 - 58 per brother) is one of the **killed** brothers' pieces not yet
+  killed; a roll's Barrows item (1 in 450 - 58 per brother, divided by the league drop-rate relic multiplier) is one of the **killed** brothers' pieces not yet
   won this chest; otherwise the main table, where the zero based roll sets the amount (coins roll*2+0..16,
   mind roll*2/3, chaos roll*2/9, death roll/9, blood roll/20, bolt racks roll/25: tsps). Each roll may add
   an elite clue box (1/200, at most one). "Your Barrows chest count is: N." Then the reward screen

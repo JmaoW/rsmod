@@ -110,9 +110,12 @@ class BarrowsTest {
             assertEquals(listOf(brother), deps.barrows.livingBrothers(player))
             assertFalse(deps.barrows.hasKilled(player, brother))
 
+            assertFalse(npc.respawns, "a summoned brother is not a respawning spawn")
+
             npc.queueHit(player, delay = 1, HitType.Melee, damage = 9999)
             advance(ticks = 12)
 
+            assertFalse(npc.isSlotAssigned, "the dead brother is gone for good")
             assertTrue(deps.barrows.hasKilled(player, brother))
             assertEquals(1, deps.barrows.killedCount(player))
             assertEquals(brother.combatLevel, deps.barrows.points(player))
@@ -134,10 +137,16 @@ class BarrowsTest {
             allocZoneCollision(site.a.translateZ(3))
             player.placeAt(site.a.translateZ(-1))
 
+            val start = player.coords
             player.opLoc1(door)
-            advance(ticks = 4)
+            advance(ticks = 1)
 
-            assertEquals(site.a, player.coords, "one step through the doorway")
+            assertEquals(site.a, player.coords, "one step through the doorway, on the click's tick")
+
+            // A click straight after cannot pull them back: they are already through.
+            player.walk(start)
+            advance(ticks = 3)
+            assertEquals(site.a, player.coords, "the door is shut again behind them")
 
             // And back again from the other side, by the other leaf: a diagonal step.
             player.placeAt(site.b)
