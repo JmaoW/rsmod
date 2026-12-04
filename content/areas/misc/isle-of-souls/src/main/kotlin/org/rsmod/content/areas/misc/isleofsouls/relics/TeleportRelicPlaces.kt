@@ -140,6 +140,13 @@ constructor(
                     fixed("bank_toa_lobby", "Tombs of Amascut lobby", 3353, 9118),
                     fixed("bank_colosseum_lobby", "Fortis Colosseum lobby", 1804, 9501),
                     fixed("bank_gauntlet_lobby", "Gauntlet lobby (deposit box)", 3037, 6129, 1),
+                    // The bank chests placed around the isle (map-edits.json), each landed on the
+                    // tile in front of the chest.
+                    fixed("bank_isle_furnace", "Isle furnace chest", 2215, 2782),
+                    fixed("bank_isle_store", "Isle general store chest", 2154, 2805),
+                    fixed("bank_isle_west_shore", "Isle west shore chest", 2095, 2898),
+                    fixed("bank_isle_north_west", "Isle north-west chest", 2138, 2996),
+                    fixed("bank_isle_farm", "Isle farm chest", 2190, 2966),
                 ),
             )
         )
