@@ -37,7 +37,7 @@ import java.util.zip.ZipOutputStream;
  *   <li>takes the pinned RuneLite jars (hash-checked against {@code runelite/runelite-*.json});
  *   <li>patches the injected client with our RSA modulus and no codebase host check, and the client so it accepts a
  *       non-Jagex jav_config host, uses our home folder and shows our title;
- *   <li>adds the plugin jars and the jav_config template;
+ *   <li>adds the plugin jars, the jav_config template and the GE price snapshot;
  *   <li>writes {@code bootstrap.json} and signs it.
  * </ol>
  *
@@ -152,6 +152,12 @@ public final class IsleBuild {
         byte[] jav = Files.readAllBytes(toolDir.resolve("config/jav_config.template"));
         Files.write(bundle.resolve("config/jav_config.template"), jav);
         artifacts.add(artifact("jav_config.template", "config/jav_config.template", jav, "config"));
+
+        // GE price snapshot (update-prices.ps1). The launcher serves it to RuneLite on 127.0.0.1,
+        // because api.runelite.net no longer answers 1.11.19's price address.
+        byte[] prices = Files.readAllBytes(toolDir.resolve("config/item-prices.json"));
+        Files.write(bundle.resolve("config/item-prices.json"), prices);
+        artifacts.add(artifact("item-prices.json", "config/item-prices.json", prices, "config"));
 
         Map<String, Object> profile = new LinkedHashMap<>();
         Properties defaults = new Properties();

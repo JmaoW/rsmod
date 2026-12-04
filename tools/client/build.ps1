@@ -18,12 +18,14 @@ param(
     [string] $Jdk,
     [string] $AppVersion = '1.0.0',
     [switch] $SkipZip,
-    [switch] $Installer
+    [switch] $Installer,
+    # Output folder; use another one to build while a client from build\dist is running (its files are locked).
+    [string] $BuildDir
 )
 $ErrorActionPreference = 'Stop'
 $tool = $PSScriptRoot
 $repo = (Resolve-Path (Join-Path $tool '..\..')).Path
-$build = Join-Path $tool 'build'
+$build = if ($BuildDir) { [IO.Path]::GetFullPath($BuildDir) } else { Join-Path $tool 'build' }
 
 function Find-Jdk {
     $candidates = @()

@@ -23,7 +23,8 @@ Background, decisions and the spike results are in `docs/isle_of_souls_client_la
    If a remote update fails part-way, it falls back to the bundled client.
 3. On first run, writes a RuneLite profile with `config/profile-defaults.properties` and the plugin list.
 4. Serves jav_config and the world list on `127.0.0.1:<random port>`. RuneLite only accepts an http(s)
-   jav_config URL, so the launcher hosts it locally and no web server is needed anywhere else.
+   jav_config URL, so the launcher hosts it locally and no web server is needed anywhere else. The same
+   server hands RuneLite the GE price snapshot (see "GE prices" below).
 5. Starts the client with the bundled Java 21 and waits for it to exit.
 6. While the client runs, asks the game server for its cache index every `cachePollSeconds` (default 10).
    It's a short JS5 request on port 43594 with no login (`CacheWatcher`).
@@ -59,7 +60,9 @@ Options:
 - `-UpdateUrl <url>`;
 - `-SkipZip`;
 - `-Installer`, which needs Inno Setup 6;
-- `-AppVersion 1.0.1`.
+- `-AppVersion 1.0.1`;
+- `-BuildDir <folder>`, to build somewhere else while a client started from `build\dist` is running
+  (its files are locked, so the normal build can't clear the folder).
 
 Output goes to `tools\client\build\`, which git ignores:
 
@@ -90,6 +93,31 @@ entries are referenced by index, not offset.
   longer match it. Nothing in RuneLite checks it when the client is started directly.
 
 The build fails loudly if a patch doesn't apply exactly, for example on a different RuneLite version.
+
+## GE prices (loot beams)
+
+RuneLite's Ground Items plugin gets GE values from api.runelite.net, and its value colours and loot beams
+depend on them. That site only serves prices to the newest RuneLite version: 1.11.19's address
+(`/runelite-1.11.19/item/prices.js`) returns 404, so without help the client has no GE prices at all.
+
+- `config/item-prices.json` is a snapshot of the real price list: id, name, GE price and wiki price for
+  about 4,700 tradeable items. Prices above 2,147,483,647 are capped, because 1.11.19 reads prices as
+  int and rejects the whole list on one overflow.
+- The build ships it as a `config` artifact, so a bootstrap update can refresh prices without a reinstall.
+- The launcher serves it at `http://127.0.0.1:<port>/runelite-api/item/prices.js` and starts the client with
+  `-Drunelite.http-service.url=http://127.0.0.1:<port>/runelite-api`, a setting RuneLite reads itself, so no
+  jar patch is needed.
+- Every other RuneLite API call now gets a 404 from the launcher instead of going to api.runelite.net:
+  the world list, XTEA key uploads, loot tracker sync, RuneLite account config sync. None of them matter on
+  our server, and private-server data stays on the player's PC. The client logs one harmless
+  "Error looking up worlds" warning at startup.
+
+To refresh prices, run this, then rebuild. It reads the newest RuneLite version from static.runelite.net
+and downloads that version's price list.
+
+```powershell
+.\tools\client\update-prices.ps1
+```
 
 ## The signing key (back it up)
 

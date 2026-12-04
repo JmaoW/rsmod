@@ -42,6 +42,8 @@ import java.util.regex.Pattern;
 public final class Main {
     static final int LAUNCHER_VERSION = 1;
     private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9._+-]+");
+    /** Config artifact holding RuneLite's GE price list (built from tools/client/config/item-prices.json). */
+    static final String PRICES_FILE = "item-prices.json";
 
     private final String appName;
     private final Path home;
@@ -321,9 +323,12 @@ public final class Main {
         // Jagex's jav_config is not UTF-8 (its msg= lines hold Latin-1 text); ISO-8859-1 round-trips the bytes.
         String template = Files.readString(home.resolve("launcher/jav_config.template"), StandardCharsets.ISO_8859_1);
         String host = (String) game.get("host");
+        // GE price snapshot for RuneLite (Ground Items values, loot beams); older bootstraps have none.
+        Path pricesFile = home.resolve("launcher/" + PRICES_FILE);
+        byte[] prices = Files.isRegularFile(pricesFile) ? Files.readAllBytes(pricesFile) : null;
         try (ConfigServer config = new ConfigServer(template, String.valueOf(boot.get("name")), host,
             num(game, "worldId", 255), num(game, "worldFlags", 1), String.valueOf(game.getOrDefault("worldActivity", appName)),
-            num(game, "worldLocation", 0))) {
+            num(game, "worldLocation", 0), prices)) {
             List<String> cp = new ArrayList<>();
             for (Map<String, Object> a : artifacts(boot)) {
                 if ("client".equals(a.get("type"))) {
@@ -336,6 +341,9 @@ public final class Main {
             cmd.add(javaExe.toString());
             for (Object arg : (List<Object>) client.get("jvmArgs")) {
                 cmd.add(String.valueOf(arg));
+            }
+            if (prices != null) {
+                cmd.add("-Drunelite.http-service.url=" + config.apiBaseUrl());
             }
             cmd.add("-cp");
             cmd.add(String.join(java.io.File.pathSeparator, cp));
