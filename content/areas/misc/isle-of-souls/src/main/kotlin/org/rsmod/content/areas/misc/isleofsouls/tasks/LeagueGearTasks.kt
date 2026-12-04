@@ -90,10 +90,28 @@ constructor(private val tracker: LeagueTaskTracker, private val objTypes: ObjTyp
         if (worn.any { it in blessedQuivers }) {
             tracker.complete(player, TASK_BLESSED_QUIVER)
         }
+        // The Barrows brothers' gear, in any state of repair: any piece, or one brother's four.
+        val brothers = barrowsPieces(worn)
+        if (brothers.isNotEmpty()) {
+            tracker.complete(player, TASK_BARROWS_PIECE)
+        }
+        if (brothers.values.any { it.size == BARROWS_SET_SIZE }) {
+            tracker.complete(player, TASK_BARROWS_SET)
+        }
         // "Equip some Steel armour": any one piece will do.
         if (worn.any { it in steelPieces }) {
             tracker.complete(player, TASK_STEEL_ARMOUR)
         }
+    }
+
+    /** The slots of each brother's gear that are worn (the worn item names, any state). */
+    private fun barrowsPieces(worn: Set<String>): Map<String, Set<String>> {
+        val found = HashMap<String, MutableSet<String>>()
+        for (name in worn) {
+            val match = barrowsPiece.matchEntire(name) ?: continue
+            found.getOrPut(match.groupValues[1]) { mutableSetOf() } += match.groupValues[2]
+        }
+        return found
     }
 
     /** A platebody, a full helm, and either platelegs or a plateskirt. */
@@ -125,6 +143,14 @@ constructor(private val tracker: LeagueTaskTracker, private val objTypes: ObjTyp
         const val TASK_SUNFIRE_PIECE = 1670
         const val TASK_SUNFIRE_SET = 1671
         const val TASK_BLESSED_QUIVER = 1672
+        const val TASK_BARROWS_PIECE = 929
+        const val TASK_BARROWS_SET = 930
+        const val BARROWS_SET_SIZE = 4
+
+        val barrowsPiece =
+            Regex(
+                "barrows_(ahrim|dharok|guthan|karil|torag|verac)_(head|weapon|body|legs)(?:_(?:100|75|50|25|broken))?"
+            )
 
         val fanaticPieces = setOf("sunfire_helm", "sunfire_body", "sunfire_legs")
         val blessedQuivers =

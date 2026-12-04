@@ -33,6 +33,8 @@ constructor(
     }
 
     public fun consumeRequest(player: Player, request: RouteRequest) {
+        // A route the client asks for is never walked with a script's collision override.
+        player.collisionOverride = null
         player.routeTo(request)
     }
 
@@ -55,7 +57,12 @@ constructor(
     }
 
     private fun Player.processMoveSpeed() {
-        if (routeDestination.isEmpty() || !canProcessMovement) {
+        if (routeDestination.isEmpty()) {
+            // The scripted walk was cut short (a teleport, a reset): its override goes with it.
+            collisionOverride = null
+            return
+        }
+        if (!canProcessMovement) {
             return
         }
         processWalkTrigger()
@@ -102,6 +109,7 @@ constructor(
         }
         if (destination.isEmpty()) {
             clearMapFlag()
+            collisionOverride = null
         }
         addBlockWalkCollision(current)
         updateMovementClock(current, start)
@@ -115,6 +123,7 @@ constructor(
             dest = target,
             size = size,
             extraFlag = CollisionFlag.BLOCK_PLAYERS,
+            collision = collisionStrategy,
         )
 
     private fun Player.addBlockWalkCollision(coords: CoordGrid) {

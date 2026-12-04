@@ -34,6 +34,7 @@ constructor(
     private val event: LeagueEvent,
     private val levelTasks: LeagueLevelTasks,
     private val skillcapes: LeagueSkillcapes,
+    private val levelUps: LevelUpNotifications,
 ) : PluginScript() {
     @OptIn(InternalApi::class)
     override fun ScriptContext.startup() {
@@ -46,6 +47,7 @@ constructor(
         onAdvanceStat { announcement ->
             val stat = announcement.args
             LevelUpFx.play(player, stat, player.statBase(stat))
+            levelUps.announce(player, stat, player.statBase(stat))
             announcer.levelReached(player, stat, player.statBase(stat))
             skillcapes.onLevelUp(player, stat, player.statBase(stat))
             levelTasks.onLevelUp(player)

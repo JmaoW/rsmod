@@ -257,6 +257,7 @@
 2275	pillory_locked
 2276	pillory_unlock
 2277	pillory_wrong
+2304	collection_log_new_item
 2381	toaextra_invocation_clear
 2384	levelup_sparkle
 2393	cox_eat

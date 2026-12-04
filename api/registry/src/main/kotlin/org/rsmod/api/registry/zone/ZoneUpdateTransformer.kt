@@ -180,4 +180,11 @@ public object ZoneUpdateTransformer {
     /** A map graphic sent only to the player whose observer id is [observer]. */
     public class MapAnimPrivate(public val observer: Long, override val backing: ZoneProt) :
         PartialFollowsZoneProt
+
+    /**
+     * A loc added, changed or removed for the player whose observer id is [observer] alone: what
+     * they see changes, the server's locs and collision do not.
+     */
+    public class LocPrivate(public val observer: Long, override val backing: ZoneProt) :
+        PartialFollowsZoneProt
 }

@@ -3,13 +3,13 @@ package org.rsmod.content.areas.misc.isleofsouls.tasks
 import jakarta.inject.Inject
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.runClientScript
-import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat
 import org.rsmod.content.areas.misc.isleofsouls.configs.isle_components
 import org.rsmod.content.areas.misc.isleofsouls.configs.isle_interfaces
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.teams.Team
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
 import org.rsmod.game.type.varp.VarpType
@@ -27,7 +27,11 @@ import org.rsmod.game.type.varp.VarpType
  */
 class LeagueTaskTracker
 @Inject
-constructor(private val eventBus: EventBus, private val teams: LeagueTeams) {
+constructor(
+    private val eventBus: EventBus,
+    private val teams: LeagueTeams,
+    private val popups: NotificationPopups,
+) {
     fun isComplete(player: Player, taskId: Int): Boolean {
         val team = teams.teamOf(player) ?: return hasBit(player, taskId)
         return teams.isComplete(team, taskId)
@@ -81,7 +85,7 @@ constructor(private val eventBus: EventBus, private val teams: LeagueTeams) {
         }
         val shown = LeagueTaskSeries.shownTask(taskId) { isComplete(player, it) }
         val taskName = LeagueTaskList.byId[shown]?.name
-        if (shown == taskId && taskName != null) {
+        if (shown == taskId && taskName != null && LeagueChat.showsProgress(progress)) {
             player.mes(LeagueChat.taskProgress(taskName, progress, goal))
         }
         if (progress >= goal) {
@@ -291,10 +295,6 @@ constructor(private val eventBus: EventBus, private val teams: LeagueTeams) {
 
     /** [completedBy] is the teammate who did it, or `null` when the player did it themselves. */
     private fun showCompletionPopup(player: Player, task: LeagueTask, completedBy: Player?) {
-        val notification = isle_interfaces.notification_display
-        if (!player.ui.containsOverlay(notification)) {
-            player.ifOpenOverlay(notification, isle_components.toplevel_notifications, eventBus)
-        }
         val by =
             if (completedBy == null) {
                 "<br>"
@@ -304,7 +304,7 @@ constructor(private val eventBus: EventBus, private val teams: LeagueTeams) {
         val body =
             "Task Completed: <col=$WHITE>${task.name}</col>$by<br>" +
                 "Points Earned: <col=$WHITE>${task.tier.points}</col>"
-        player.runClientScript(NOTIFICATION_DISPLAY_SCRIPT, LEAGUE_COLOUR, POPUP_TITLE, body)
+        popups.show(player, POPUP_TITLE, body, LEAGUE_COLOUR)
     }
 
     private fun addPoints(player: Player, varp: VarpType, points: Int) {
@@ -313,12 +313,8 @@ constructor(private val eventBus: EventBus, private val teams: LeagueTeams) {
 
     private companion object {
         const val BITS_PER_VARP = 32
-
         /** `league_side_panel_update_bar(component, points)`. */
         const val SIDE_PANEL_UPDATE_BAR_SCRIPT = 3226
-
-        /** `notification_display_init(colour, title, body)`. */
-        const val NOTIFICATION_DISPLAY_SCRIPT = 3343
 
         /** The Raging Echoes league theme colour (param `1027` of enum `2670`, league type 5). */
         const val LEAGUE_COLOUR = 0x20C2FE

@@ -285,10 +285,16 @@ public sealed class PathingEntity {
         pendingFaceLength = targetLength
     }
 
-    /** @see [faceSquare] */
+    /**
+     * Faces [direction]. The square faced is this entity's own footprint moved one tile that way,
+     * so that its middle is straight ahead of this entity's middle: a 1x1 square next to the
+     * south-west tile would turn anything bigger than one tile partly towards the south-west.
+     *
+     * @see [faceSquare]
+     */
     public fun faceDirection(direction: Direction) {
         val target = coords.translate(direction.xOff, direction.zOff)
-        faceSquare(target, targetWidth = 1, targetLength = 1)
+        faceSquare(target, targetWidth = size, targetLength = size)
     }
 
     /**

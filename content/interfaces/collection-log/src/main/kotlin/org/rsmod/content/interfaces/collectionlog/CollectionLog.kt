@@ -2,7 +2,6 @@ package org.rsmod.content.interfaces.collectionlog
 
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.utils.time.runeday
 import org.rsmod.events.EventBus
@@ -40,6 +39,7 @@ constructor(
     private val objTypes: ObjTypeList,
     private val invTypes: InvTypeList,
     private val latest: CollectionLatest,
+    private val notifications: CollectionLogNotifications,
     private val eventBus: EventBus,
 ) {
     val catalog: CollectionCatalog
@@ -57,7 +57,8 @@ constructor(
     /**
      * Gives [player] [count] of [obj] in the log. Notes and placeholders count as the item they
      * stand for. Returns `true` if this filled a slot that was empty, `false` if the item is not in
-     * the log or the player already had it. A [quiet] slot does not tell the player.
+     * the log or the player already had it. A [quiet] slot does not tell the player; otherwise the
+     * player's notification setting decides (see [CollectionLogNotifications]).
      */
     fun receive(player: Player, obj: Int, count: Int = 1, quiet: Boolean = false): Boolean {
         if (count <= 0) {
@@ -86,7 +87,7 @@ constructor(
         recount(player)
         latest.push(player, entry.listed, runeday())
         if (!quiet) {
-            player.mes(newItemMessage(entry.listed))
+            notifications.announce(player, objTypes.types[entry.listed]?.name ?: "item")
         }
         eventBus.publish(CollectionLogSlotFilled(player, entry.listed, entry.categories))
         return true
@@ -159,10 +160,5 @@ constructor(
     private fun baseObj(obj: Int): Int {
         val type = objTypes.types[obj] ?: return obj
         return objTypes.uncert(objTypes.unplacehold(type)).id
-    }
-
-    private fun newItemMessage(obj: Int): String {
-        val name = objTypes.types[obj]?.name ?: "item"
-        return "New item added to your collection log: <col=ef1020>$name</col>"
     }
 }

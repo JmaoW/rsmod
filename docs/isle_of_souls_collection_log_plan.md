@@ -199,6 +199,20 @@ slots, and 8-10, 27-40 for the clue-section fills). None is in `LeagueTaskList` 
 
 * Chat: `New item added to your collection log: <item>` for the player (and honour
   `option_collection_new_item` for the popup, if the popup is a client script; to decode).
+* **Built 2026-12-03 (`CollectionLogNotifications`):** `option_collection_new_item` (varbit
+  11959) is bits 16-18 of the shared settings varp 2856. Bit 0 = chat message, bit 1 = popup (the
+  two all-settings toggles, flipped client-side by `[proc,script5188]` / `[proc,script5189]`).
+  The client never sends that `set_varbit`, so both scripts are patched
+  (`tools/clog/gen_notify_patch.py`) to end with `docheat("clognotify " + varbit)`; the server
+  stores the value **without sending varp 2856 back**, because the varp also holds brightness,
+  interface scaling, tile highlighting and other client-only settings the server does not know.
+  New characters get chat + popup (bit 2, never read by the client, marks that the default was
+  given, so turning both off sticks). The popup (from a tsps capture of the real game): sound 2304,
+  `notification_display` opened in the toplevel's notifications layer, cs2 3343 with colour -1,
+  title `Collection Log`, text `New item:<br><br><col=ffffff>name</col>`, closed 13 ticks later.
+  Popups go through the shared queue in `content/interfaces/notification-display`
+  (`NotificationPopups`), which league task popups also use, so two popups on the same tick show
+  one after the other. Needs `packCache` (patched cs2 + synth name `collection_log_new_item`).
 * Optional: a team message for rare items, through the existing `LeagueAnnouncer` hooks. Not
   needed for v1.
 

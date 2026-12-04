@@ -7,6 +7,7 @@ import org.rsmod.api.drops.NpcDropEvents
 import org.rsmod.api.player.output.ClientScripts
 import org.rsmod.api.player.output.runClientScript
 import org.rsmod.api.player.startInvTransmit
+import org.rsmod.api.script.onCommand
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfOpen
@@ -25,11 +26,20 @@ constructor(
     private val log: CollectionLog,
     private val kills: CollectionKillCounts,
     private val screens: CollectionLogScreens,
+    private val notifications: CollectionLogNotifications,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onPlayerLogin {
+            notifications.applyDefault(player)
             player.startInvTransmit(log.inventory(player))
             screens.sync(player)
+        }
+
+        // Sent by the patched all-settings toggles (`CollectionLogScripts`), not typed by players:
+        // `clognotify <option_collection_new_item>`.
+        onCommand("clognotify") {
+            desc = "Report the collection log new-item notification setting: <varbit value>"
+            cheat { notifications.store(player, args[0].toInt()) }
         }
 
         onEvent<NpcDropEvents.Rolled> {

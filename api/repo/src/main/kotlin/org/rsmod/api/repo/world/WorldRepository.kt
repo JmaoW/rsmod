@@ -26,6 +26,22 @@ constructor(private val zoneUpdates: ZoneUpdateMap, private val projAnims: ProjA
         locAnim(LocInfo(loc.layer, loc.coords, loc.entity), seq)
     }
 
+    /**
+     * Shows [loc] (added, or replacing the loc in its slot) to [observer] alone. The server's locs
+     * and collision are untouched, so nobody else sees it and nothing walks differently. Nothing is
+     * sent to a player with no observer id.
+     */
+    public fun locAddFor(observer: Player, loc: LocInfo) {
+        val id = observer.observerUUID ?: return
+        zoneUpdates.locAddPrivate(id, loc)
+    }
+
+    /** Takes the loc in [loc]'s slot away for [observer] alone; see [locAddFor]. */
+    public fun locDelFor(observer: Player, loc: LocInfo) {
+        val id = observer.observerUUID ?: return
+        zoneUpdates.locDelPrivate(id, loc)
+    }
+
     public fun soundArea(
         source: CoordGrid,
         synth: SynthType,

@@ -30,7 +30,10 @@ constructor(private val tracker: LeagueTaskTracker, private val vorkath: Vorkath
             for ((player, visit) in vorkath.visitsAt(npc)) {
                 if (visit.kills >= WITHOUT_LEAVING) {
                     tracker.complete(player, TASK_WITHOUT_LEAVING)
-                } else if (!tracker.isComplete(player, TASK_WITHOUT_LEAVING)) {
+                } else if (
+                    LeagueChat.showsProgress(visit.kills) &&
+                        !tracker.isComplete(player, TASK_WITHOUT_LEAVING)
+                ) {
                     player.mes(progress(TASK_WITHOUT_LEAVING, visit.kills, WITHOUT_LEAVING))
                 }
                 if (visit.streak >= WITHOUT_SPECIAL_DAMAGE && !visit.failed) {

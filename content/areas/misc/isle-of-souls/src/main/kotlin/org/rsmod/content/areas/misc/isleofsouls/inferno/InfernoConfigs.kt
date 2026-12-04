@@ -3,6 +3,7 @@ package org.rsmod.content.areas.misc.isleofsouls.inferno
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.editors.npc.NpcEditor
+import org.rsmod.api.type.refs.interf.InterfaceReferences
 import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.obj.ObjReferences
@@ -35,6 +36,17 @@ typealias inferno_queues = InfernoQueues
 typealias inferno_vars = InfernoVars
 
 typealias inferno_varbits = InfernoVarBits
+
+typealias inferno_interfaces = InfernoInterfaces
+
+object InfernoInterfaces : InterfaceReferences() {
+    /**
+     * TzKal-Zuk's health bar across the top of the screen (596), opened in the toplevel's
+     * `overlay_hud`. Its own script draws it from [InfernoVarBits.zuk_hp] and
+     * [InfernoVarBits.zuk_base_hp] (tsps, `Zuk.Inferno.js`).
+     */
+    val zuk_hud = find("inferno_hp_hud")
+}
 
 object InfernoNpcs : NpcReferences() {
     val nibbler = find("inferno_nibbler")
@@ -122,6 +134,10 @@ object InfernoVarBits : VarBitReferences() {
      * [InfernoVars.unlocked] at login.
      */
     val sacrificed_firecape = find("inferno_sacrificed_firecape")
+
+    /** Zuk's hitpoints and maximum, for [InfernoInterfaces.zuk_hud]. */
+    val zuk_hp = find("inferno_zuk_hp")
+    val zuk_base_hp = find("inferno_zuk_base_hp")
 }
 
 /**
@@ -202,6 +218,7 @@ object InfernoSeqs : SeqReferences() {
     val zuk_defend = find("zuk_defend")
 
     /** Jal-MejJak shares the dagannoth water creature's animations. */
+    val mejjak_rise = find("dagannoth_water_creature_spring_up")
     val mejjak_attack = find("dagannoth_water_creature_attack")
     val mejjak_death = find("dagannoth_water_creature_death")
     val mejjak_defend = find("dagannoth_water_creature_defend")
@@ -212,6 +229,15 @@ object InfernoSeqs : SeqReferences() {
 
     /** The rubble of a fallen pillar crumbling. */
     val pillar_collapse = find("safe_spot_distructible_pillar_collapse")
+
+    /** The Ancestral Glyph taking one of Zuk's shots (tsps 7568). */
+    val glyph_hit = find("moving_safe_spot_hit")
+
+    /**
+     * The leap into the Mor Ul Rek chasm and the landing in the arena (tsps, rsprox 6723, 4367).
+     */
+    val jump_in = find("brut_player_jump_whirlpool")
+    val landing = find("quest_lunar_landing_on_face")
 }
 
 object InfernoSpotanims : SpotanimReferences() {
@@ -240,8 +266,11 @@ object InfernoTimers : TimerReferences() {
 }
 
 object InfernoQueues : QueueReferences() {
-    /** Shows the gatekeeper's send-off once a player has been put into the Inferno. */
-    val enter = find("inferno_enter")
+    /**
+     * TzHaar-Ket-Keh's line as Zuk's prison breaks, which also holds the player still for the
+     * opening of the fight. (The symbol keeps its old name: it once held an entry greeting.)
+     */
+    val zuk_intro = find("inferno_enter")
 
     /** Shows the gatekeeper's congratulations when TzKal-Zuk has died. */
     val win = find("inferno_win")

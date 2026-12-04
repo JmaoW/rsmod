@@ -8,6 +8,7 @@ import org.rsmod.api.config.refs.stats
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.content.skills.herblore.configs.Herb
 import org.rsmod.content.skills.herblore.configs.Herbs
 import org.rsmod.content.skills.herblore.configs.Potion
@@ -16,7 +17,8 @@ import org.rsmod.content.skills.herblore.scripts.Drinking
 import org.rsmod.content.skills.herblore.scripts.Herblore
 
 class LeagueHerbloreTasksTest {
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     private fun GameTestScope.done(taskId: Int) = tracker().isComplete(player, taskId)
 

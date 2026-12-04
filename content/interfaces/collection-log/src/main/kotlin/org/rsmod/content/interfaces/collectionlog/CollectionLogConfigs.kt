@@ -4,6 +4,7 @@ import org.rsmod.api.type.editors.inv.InvEditor
 import org.rsmod.api.type.refs.comp.ComponentReferences
 import org.rsmod.api.type.refs.interf.InterfaceReferences
 import org.rsmod.api.type.refs.inv.InvReferences
+import org.rsmod.api.type.refs.synth.SynthReferences
 import org.rsmod.api.type.refs.varbit.VarBitReferences
 import org.rsmod.api.type.refs.varp.VarpReferences
 import org.rsmod.game.type.inv.InvScope
@@ -18,6 +19,8 @@ typealias clog_invs = CollectionLogInvs
 typealias clog_varps = CollectionLogVarps
 
 typealias clog_varbits = CollectionLogVarBits
+
+typealias clog_synths = CollectionLogSynths
 
 object CollectionLogInterfaces : InterfaceReferences() {
     val overview = find("collection_overview")
@@ -129,6 +132,18 @@ object CollectionLogVarps : VarpReferences() {
 object CollectionLogVarBits : VarBitReferences() {
     /** Days since the RuneScape epoch. The overview works out "obtained 3 days ago" from it. */
     val current_runeday = find("current_runeday")
+
+    /**
+     * How a new log slot is announced, bits 16-18 of the shared settings varp 2856: bit 0 chat
+     * message, bit 1 popup (the two all-settings toggles). Bit 2 is never read by the client; the
+     * server uses it to mark that the defaults were given. See [CollectionLogNotifications].
+     */
+    val option_collection_new_item = find("option_collection_new_item")
+}
+
+object CollectionLogSynths : SynthReferences() {
+    /** Played with the new-item popup. */
+    val new_item = find("collection_log_new_item")
 }
 
 /**

@@ -10,9 +10,11 @@ import org.rsmod.content.areas.misc.isleofsouls.IsleOfSoulsLeaguePanel
 import org.rsmod.content.areas.misc.isleofsouls.configs.isle_components
 import org.rsmod.content.areas.misc.isleofsouls.configs.isle_interfaces
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 
 class LeagueMenuTaskTest {
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     @Test
     fun GameTestState.`opening a league screen from the panel completes the menu task`() =

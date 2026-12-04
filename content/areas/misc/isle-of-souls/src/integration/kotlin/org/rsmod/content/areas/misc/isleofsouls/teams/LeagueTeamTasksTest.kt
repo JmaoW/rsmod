@@ -106,16 +106,18 @@ class LeagueTeamTasksTest {
     fun GameTestState.`only the player who made progress is told about it`() =
         runTeamTest { deps, alice, bob ->
             val name = "Mine 50 Iron Ore"
-            deps.tracker.addProgress(alice, 306, LeagueProgressVarps.iron_ore, 50)
+            repeat(9) { deps.tracker.addProgress(alice, 306, LeagueProgressVarps.iron_ore, 50) }
             deps.tracker.addProgress(bob, 306, LeagueProgressVarps.iron_ore, 50)
 
             val label = "<col=147194>Task Progress:</col>"
+            // The first step is announced, then only multiples of 10.
             assertMessageSent("$label $name: 1/50", alice)
             assertMessageNotSent("$label $name: 2/50", alice)
-            assertMessageSent("$label $name: 2/50", bob)
-            assertMessageNotSent("$label $name: 1/50", bob)
-            assertEquals(2, alice.vars[LeagueProgressVarps.iron_ore])
-            assertEquals(2, bob.vars[LeagueProgressVarps.iron_ore])
+            assertMessageNotSent("$label $name: 9/50", alice)
+            assertMessageNotSent("$label $name: 10/50", alice)
+            assertMessageSent("$label $name: 10/50", bob)
+            assertEquals(10, alice.vars[LeagueProgressVarps.iron_ore])
+            assertEquals(10, bob.vars[LeagueProgressVarps.iron_ore])
         }
 
     @Test

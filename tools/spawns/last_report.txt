@@ -1,6 +1,6 @@
 Source spawns: 24143
-Written:       22591  (surface 11739, underground 10852)
-Dropped:       1552
+Written:       22557  (surface 11739, underground 10818)
+Dropped:       1586
 
 == Dropped, by reason ==
 
@@ -107,6 +107,19 @@ Dropped:       1552
           id  2265 x2    spawn name 'Dagannoth Supreme'                cache name ['Dagannoth Supreme']
           id  2266 x2    spawn name 'Dagannoth Prime'                  cache name ['Dagannoth Prime']
           id  2267 x2    spawn name 'Dagannoth Rex'                    cache name ['Dagannoth Rex']
+
+    34  exclusions.txt: rect 3520 9664 3583 9727
+          id  1678 x7    spawn name 'Bloodworm'                        cache name ['Bloodworm']
+          id  1679 x6    spawn name 'Crypt rat'                        cache name ['Crypt rat']
+          id  1684 x6    spawn name 'Giant crypt spider'               cache name ['Giant crypt spider']
+          id  1683 x5    spawn name 'Crypt spider'                     cache name ['Crypt spider']
+          id  1680 x2    spawn name 'Giant crypt rat'                  cache name ['Giant crypt rat']
+          id  1685 x2    spawn name 'Skeleton'                         cache name ['Skeleton']
+          id  1687 x2    spawn name 'Skeleton'                         cache name ['Skeleton']
+          id  1681 x1    spawn name 'Giant crypt rat'                  cache name ['Giant crypt rat']
+          id  1682 x1    spawn name 'Giant crypt rat'                  cache name ['Giant crypt rat']
+          id  1686 x1    spawn name 'Skeleton'                         cache name ['Skeleton']
+          id  1688 x1    spawn name 'Skeleton'                         cache name ['Skeleton']
 
     31  id now belongs to a different npc (name changed)
           id  3959 x19   spawn name 'Jungle savage'                    cache name ['Tormented Warrior']

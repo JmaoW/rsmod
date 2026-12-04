@@ -8,6 +8,7 @@ import net.rsprot.protocol.game.outgoing.interfaces.IfSetAnim
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetColour
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetEventsV2
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetHide
+import net.rsprot.protocol.game.outgoing.interfaces.IfSetModel
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetNpcHead
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetNpcHeadActive
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetObject
@@ -69,6 +70,11 @@ public fun Player.ifSetObj(target: ComponentType, obj: ObjType, zoomOrCount: Int
 
 public fun Player.ifSetObj(target: ComponentType, obj: InvObj, zoomOrCount: Int) {
     client.write(IfSetObject(target.packed, obj.id, zoomOrCount))
+}
+
+/** Shows the cache model [model] on [target] (a model component). */
+public fun Player.ifSetModel(target: ComponentType, model: Int) {
+    client.write(IfSetModel(target.packed, model))
 }
 
 public fun Player.ifSetAnim(target: ComponentType, seq: SeqType?) {
@@ -661,6 +667,13 @@ internal fun Player.ifOpenChat(interf: InterfaceType, widthAndHeightMode: Int, e
     chatModalUnclamp = widthAndHeightMode
     topLevelChatboxResetBackground(this)
     openModal(interf, components.chatbox_chatmodal, eventBus)
+}
+
+/**
+ * Opens [interf] in the chatbox, where dialogues are shown, for content that draws its own box.
+ */
+public fun Player.ifOpenChatbox(interf: InterfaceType, eventBus: EventBus) {
+    ifOpenChat(interf, constants.modal_fixedwidthandheight, eventBus)
 }
 
 private fun Player.ifSetPauseText(component: ComponentType, text: String) {

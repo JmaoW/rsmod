@@ -14,6 +14,7 @@ import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.generic.locs.doors.DoorScript
 import org.rsmod.content.generic.locs.ladders.DungeonLadderScript
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocInfo
@@ -105,7 +106,12 @@ class MiningGuildTest {
             deps ->
             val ladder = ladder(deps)
             val task = 1845
-            val tracker = LeagueTaskTracker(eventBus, LeagueTeams(players))
+            val tracker =
+                LeagueTaskTracker(
+                    eventBus,
+                    LeagueTeams(players),
+                    NotificationPopups(mapClock, eventBus),
+                )
             setLevel(MiningGuildScript.GUILD_MINING_LEVEL)
             allocZoneCollision(MiningGuildScript.GUILD_ARRIVAL)
 

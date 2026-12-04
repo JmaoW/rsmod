@@ -41,6 +41,16 @@ object LeagueChat {
     /** A blue count followed by its noun: `12 tasks`, `1 task`. */
     fun counted(value: Int, noun: String): String = "${number(value)} ${plural(value, noun)}"
 
+    /** After the first step, the "Task Progress" chat line is only sent on multiples of this. */
+    const val PROGRESS_MESSAGE_STEP = 10
+
+    /**
+     * Whether a task at [progress] should get a "Task Progress" chat line: always the first step,
+     * so players learn they have found a task, then every [PROGRESS_MESSAGE_STEP].
+     */
+    fun showsProgress(progress: Int): Boolean =
+        progress == 1 || progress % PROGRESS_MESSAGE_STEP == 0
+
     /** `Task Progress: Mine 30 Iron Ore: 15/30`, with only the label in blue. */
     fun taskProgress(taskName: String, progress: Int, goal: Int): String =
         "${blue("Task Progress:")} $taskName: ${format(progress)}/${format(goal)}"

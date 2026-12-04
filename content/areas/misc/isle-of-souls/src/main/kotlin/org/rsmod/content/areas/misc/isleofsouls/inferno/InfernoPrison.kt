@@ -16,8 +16,20 @@ import org.rsmod.game.type.seq.SeqTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.routefinder.loc.LocLayerConstants
 
-/** A prison wall that is crumbling and becomes [rubble] at cycle [at]. */
-class Crumble(val loc: LocInfo, val rubble: LocType, val at: Int, val turn: Int = 0)
+/**
+ * A prison wall that starts to fall (plays [crack]) at cycle [crackAt] and becomes [rubble] at
+ * cycle [at].
+ */
+class Crumble(
+    val loc: LocInfo,
+    val rubble: LocType,
+    val crack: SeqType,
+    val crackAt: Int,
+    val at: Int,
+    val turn: Int = 0,
+) {
+    var cracked = false
+}
 
 /**
  * Zuk's prison in the north wall. The map holds it closed: a glyph set into the wall, two walls
@@ -59,10 +71,11 @@ constructor(
     }
 
     /**
-     * Breaks Zuk's prison open in [run]'s arena at cycle [now]. Returns the walls that are
-     * crumbling and still have to be turned into rubble (see [settle]).
+     * Breaks Zuk's prison open in [run]'s arena at cycle [now]: the pieces change at once, and the
+     * side walls start to fall at [crackAt] (tsps: 3 ticks in). Returns the walls that are still to
+     * fall and turn into rubble (see [settle]).
      */
-    fun open(run: InfernoRun, now: Int): List<Crumble> {
+    fun open(run: InfernoRun, now: Int, crackAt: Int = now): List<Crumble> {
         val region = run.instance.region.normal
         locRepo.del(
             mapLoc(region[InfernoArena.prisonGlyph], locTypes[InfernoPrisonLocs.glyph_closed]),
@@ -77,19 +90,26 @@ constructor(
             val crack = piece.crack
             val rubble = piece.rubble
             if (crack != null && rubble != null) {
-                worldRepo.locAnim(open, crack)
                 val ticks = maxOf(MIN_CRACK_TICKS, seqTypes[crack].tickDuration)
-                crumbles += Crumble(open, rubble, now + ticks, piece.turn)
+                crumbles += Crumble(open, rubble, crack, crackAt, crackAt + ticks, piece.turn)
             }
         }
         return crumbles
     }
 
-    /** Turns the walls whose crack animation has finished into rubble. Returns what is left. */
+    /**
+     * Starts the walls falling when their time comes and turns the ones whose animation has
+     * finished into rubble. Returns what is left.
+     */
     fun settle(crumbles: List<Crumble>, now: Int): List<Crumble> {
         val left = ArrayList<Crumble>()
         for (crumble in crumbles) {
+            if (!crumble.cracked && now >= crumble.crackAt) {
+                crumble.cracked = true
+                worldRepo.locAnim(crumble.loc, crumble.crack)
+            }
             if (now < crumble.at) {
+
                 left += crumble
                 continue
             }

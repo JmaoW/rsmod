@@ -48,8 +48,20 @@ object InfernoArena {
     val floorSouthWest = CoordGrid(2257, 5329, 0)
     val floorNorthEast = CoordGrid(2285, 5358, 0)
 
-    /** Where players appear: the middle of the south edge, in front of the exit. */
+    /** The middle of the south edge, in front of the exit. */
     val start = CoordGrid(2271, 5329, 0)
+
+    /**
+     * Where a player lands after jumping into the Mor Ul Rek chasm: the centre of the arena (tsps,
+     * rsprox 20261116T222326: 19 tiles north and 1 east of the exit, three runs).
+     */
+    val landing = CoordGrid(2270, 5344, 0)
+
+    /**
+     * Where a player jumps from: the walkway south of the chasm. They leap 11 tiles north into it
+     * the tick after they get there (tsps, the same recording).
+     */
+    val jumpTile = CoordGrid(2496, 5115, 0)
 
     /**
      * Where players are sent when they leave: Mor Ul Rek, at the end of the corridor south of the
@@ -99,27 +111,40 @@ object InfernoArena {
     val jadTriangle: List<CoordGrid> =
         listOf(CoordGrid(2268, 5349, 0), CoordGrid(2261, 5339, 0), CoordGrid(2276, 5339, 0))
 
-    /** The glyph's west end: its south-west tile on the lava row just south of Zuk. */
-    val glyphWest = CoordGrid(2257, 5359, 0)
+    /**
+     * The glyph's west end: its south-west tile on the lava row it sweeps along, the one right in
+     * front of Zuk (tsps: x 2257 to 2283 on z 5361).
+     */
+    val glyphWest = CoordGrid(2257, 5361, 0)
 
     /**
-     * Zuk's south-west tile: the prison cell in the north wall that the map has (size 7). A guess
-     * from where the map places the wall and its roof.
+     * Where the glyph appears: exactly where the glyph set into the prison wall stood (the map's
+     * loc is 3 wide there), from where it floats two tiles south onto its row.
      */
-    val zukSouthWest = CoordGrid(2268, 5363, 0)
+    val glyphSpawn = CoordGrid(2270, 5363, 0)
+
+    /** The northmost row of the arena floor: the first of the three rows the glyph covers. */
+    val coverTopZ = 5358
 
     /**
-     * Where the players are put when Zuk breaks out: the north edge of the arena, in front of him.
+     * Zuk's south-west tile (size 7): the prison cell in the north wall, level with the south edge
+     * of its side walls (tsps).
      */
-    val zukStart = CoordGrid(2271, 5357, 0)
+    val zukSouthWest = CoordGrid(2268, 5364, 0)
 
     /**
-     * Where the monsters of the Zuk fight appear: behind the players, to the south of them. The
-     * wiki gives no positions, so these are a guess.
+     * Where the players are put when Zuk breaks out: in front of him, two rows south of the north
+     * edge of the arena (tsps). A second player stands two tiles east of the first.
      */
-    val zukRanger = CoordGrid(2277, 5351, 0)
-    val zukMager = CoordGrid(2262, 5351, 0)
-    val zukJad = CoordGrid(2268, 5347, 0)
+    val zukStart = CoordGrid(2271, 5356, 0)
+
+    /**
+     * Where the monsters of the Zuk fight appear: behind the players, the ranger to the east and
+     * the mager to the west, Zuk's Jad between them (tsps).
+     */
+    val zukRanger = CoordGrid(2275, 5351, 0)
+    val zukMager = CoordGrid(2266, 5350, 0)
+    val zukJad = CoordGrid(2270, 5347, 0)
 
     /**
      * The pieces of Zuk's prison that the map has in its closed state, where they stand (the
@@ -133,13 +158,13 @@ object InfernoArena {
     val prisonJoinRight = CoordGrid(2275, 5366, 0)
     val prisonJoinLeft = CoordGrid(2267, 5366, 0)
 
-    /** The lava in front of Zuk, where the four Jal-MejJak stand. */
+    /** The lava in front of Zuk, where the four Jal-MejJak stand (tsps). */
     val mejjakSpots: List<CoordGrid> =
         listOf(
-            CoordGrid(2263, 5362, 0),
-            CoordGrid(2266, 5362, 0),
-            CoordGrid(2276, 5362, 0),
-            CoordGrid(2279, 5362, 0),
+            CoordGrid(2262, 5363, 0),
+            CoordGrid(2266, 5363, 0),
+            CoordGrid(2276, 5363, 0),
+            CoordGrid(2280, 5363, 0),
         )
 
     /** Where a Jal-Zek's revived monster appears: "near the centre-east of the arena" (wiki). */
@@ -154,7 +179,7 @@ object InfernoInstance {
         TeamInstanceType(
             name = NAME,
             template = InfernoArena.template,
-            entry = InfernoArena.start,
+            entry = InfernoArena.landing,
             exit = InfernoArena.exit,
         )
 }
@@ -337,8 +362,14 @@ constructor(
                 startClock = mapClock.cycle,
             )
         run.pillars += pillars.place(instance)
+        // The first player in has just landed: wave 1 is called 21 ticks later (tsps, rsprox).
+        run.nextWaveAt = mapClock.cycle + FIRST_WAVE_DELAY
         return run
     }
+
+    /** Zuk's wave follows the last one with only a short pause (tsps: 2 ticks, not 8). */
+    override fun wavePause(run: InfernoRun): Int =
+        if (run.waveNumber + 1 >= run.waveCount) ZUK_WAVE_PAUSE else super.wavePause(run)
 
     override fun onRunEnded(run: InfernoRun) {
         pillars.remove(run)
@@ -353,7 +384,6 @@ constructor(
         // stands at the far end and must not vanish when a player is at the other.
         player.client.setNpcViewDistance(NPC_VIEW_DISTANCE)
         player.softTimer(inferno_timers.tick, 1)
-        player.strongQueue(inferno_queues.enter, 1)
     }
 
     override fun spawnWave(run: InfernoRun, inside: List<Player>) {
@@ -790,8 +820,14 @@ constructor(
         /** How far away players in the Inferno are told about npcs (the arena is 30 tiles long). */
         const val NPC_VIEW_DISTANCE = 44
 
-        /** A minion of Zuk starts attacking the glyph this long after it arrives. */
-        const val SHIELD_FIRST_ATTACK = 3
+        /** A minion of Zuk (a set, or his Jad) first attacks this long after it arrives (tsps). */
+        const val SHIELD_FIRST_ATTACK = 8
+
+        /** Wave 1 is called this long after the first player lands (tsps, rsprox). */
+        const val FIRST_WAVE_DELAY = 21
+
+        /** The pause before Zuk's wave, after the last wave is cleared (tsps). */
+        const val ZUK_WAVE_PAUSE = 2
 
         /** A lone Jad attacks every 8 ticks (wiki). */
         const val JAD_RATE = 8

@@ -12,6 +12,7 @@ import org.rsmod.api.combat.commons.npc.queueCombatRetaliate
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.hit.plugin.NpcHitScript
 import org.rsmod.api.hit.plugin.PlayerHitScript
 import org.rsmod.api.npc.queueDeath
@@ -69,8 +70,15 @@ class InfernoZukTest {
         val fight: ZukFight,
     )
 
-    /** Enters alice and bob and waits for the Zuk fight (the only wave) to begin. */
-    private fun GameTestState.runZukTest(body: GameTestScope.(Fight) -> Unit) =
+    /**
+     * Enters alice and bob and waits for the Zuk fight (the only wave) to begin, and with
+     * [afterOpening] for its opening to be over too (the players are held still until then, and
+     * hits on a held player wait).
+     */
+    private fun GameTestState.runZukTest(
+        afterOpening: Boolean = true,
+        body: GameTestScope.(Fight) -> Unit,
+    ) =
         runInjectedGameTest(
             Deps::class,
             InfernoModule,
@@ -99,7 +107,15 @@ class InfernoZukTest {
                 timeoutTicks = 40,
                 timeoutMessage = { "the Zuk fight never began" },
             )
-            body(Fight(deps, alice, bob, run, checkNotNull(run.zukFight)))
+            val fight = checkNotNull(run.zukFight)
+            if (afterOpening) {
+                advanceUntil(
+                    predicate = { fight.introOver && !alice.isDelayed && !bob.isDelayed },
+                    timeoutTicks = InfernoZuk.INTRO_TICKS + 5,
+                    timeoutMessage = { "the opening never ended" },
+                )
+            }
+            body(Fight(deps, alice, bob, run, fight))
         }
 
     /** The test world has no map, so the prison pieces the real map holds are put in by hand. */
@@ -136,7 +152,7 @@ class InfernoZukTest {
 
     @Test
     fun GameTestState.`Zuk breaks out with a full glyph and the players are put in front of him`() =
-        runZukTest { f ->
+        runZukTest(afterOpening = false) { f ->
             assertEquals(inferno_npcs.zuk.id, f.fight.zuk.type.id)
             assertEquals(1200, f.fight.zuk.hitpoints)
             assertEquals(7, f.fight.zuk.size)
@@ -146,13 +162,77 @@ class InfernoZukTest {
                 assertTrue(player.coords.z in f.fight.coverTopZ - 2..f.fight.coverTopZ + 1)
             }
             assertEquals(WaveState.InWave, f.run.state)
+            assertEquals(
+                f.run.instance.region.normal[InfernoArena.zukSouthWest],
+                f.fight.zuk.coords,
+            )
+
+            // The glyph comes out of the wall where its loc stood and floats onto its row.
+            val spawn = f.run.instance.region.normal[InfernoArena.glyphSpawn]
+            assertEquals(spawn.x, f.fight.glyph.coords.x)
+            advance(ticks = 4)
+            assertEquals(f.fight.shieldZ, f.fight.glyph.coords.z)
+            assertEquals(spawn.x, f.fight.glyph.coords.x, "it does not sweep before the opening")
+            assertEquals(spawn.z - 2, f.fight.shieldZ)
         }
+
+    @Test
+    fun GameTestState.`the opening holds the players, then Zuk's health bar comes up`() =
+        runZukTest(afterOpening = false) { f ->
+            val start = f.fight.introEndsAt - InfernoZuk.INTRO_TICKS
+            assertEquals(start + InfernoZuk.INTRO_TICKS + 15, f.fight.nextAttackAt)
+            assertEquals(2, f.alice.vars[varbits.minimap_state], "minimap hidden")
+            advance(ticks = 2)
+            assertTrue(f.alice.isDelayed, "held still by Ket-Keh's line")
+            assertTrue(f.bob.isDelayed)
+
+            advanceUntil(
+                predicate = { f.fight.introOver },
+                timeoutTicks = InfernoZuk.INTRO_TICKS + 2,
+                timeoutMessage = { "the opening never ended" },
+            )
+            advance(ticks = 1)
+            assertEquals(0, f.alice.vars[varbits.minimap_state], "minimap back")
+            assertEquals(1200, f.alice.vars[InfernoVarBits.zuk_base_hp])
+            assertEquals(1200, f.bob.vars[InfernoVarBits.zuk_hp])
+            assertFalse(f.alice.isDelayed, "free to move")
+
+            f.fight.zuk.hitpoints = 1000
+            advance(ticks = 1)
+            assertEquals(1000, f.alice.vars[InfernoVarBits.zuk_hp], "the bar follows his health")
+        }
+
+    @Test
+    fun GameTestState.`no new set comes while one of the last set lives`() = runZukTest { f ->
+        f.fight.nextAttackAt = Int.MAX_VALUE
+        f.fight.shieldMoveAt = Int.MAX_VALUE
+        f.fight.firstSetPending = false
+        f.fight.nextSetAt = mapClock.cycle + 2
+        advance(ticks = 3)
+        assertEquals(2, f.run.monsters.size)
+
+        // The timer runs out again with both still alive: nothing comes, the timer starts over.
+        f.fight.nextSetAt = mapClock.cycle + 2
+        advance(ticks = 3)
+        assertEquals(2, f.run.monsters.size)
+        assertEquals(mapClock.cycle - 1 + 350, f.fight.nextSetAt)
+
+        // One of them is left: still nothing. Both gone: a new set.
+        f.run.monsters.removeAt(0)
+        f.fight.nextSetAt = mapClock.cycle + 2
+        advance(ticks = 3)
+        assertEquals(1, f.run.monsters.size)
+        f.run.monsters.clear()
+        f.fight.nextSetAt = mapClock.cycle + 2
+        advance(ticks = 3)
+        assertEquals(2, f.run.monsters.size)
+    }
 
     @Test
     fun GameTestState.`the glyph walks a tile a tick and rests at the ends`() = runZukTest { f ->
         hush(f)
         val glyph = f.fight.glyph
-        glyph.telejump(f.deps.collision, CoordGrid(f.fight.shieldMaxX - 6, glyph.coords.z, 0))
+        glyph.telejump(f.deps.collision, CoordGrid(f.fight.shieldMaxX - 6, f.fight.shieldZ, 0))
         f.fight.shieldDirection = 1
         f.fight.shieldMoveAt = mapClock.cycle
 
@@ -203,6 +283,7 @@ class InfernoZukTest {
 
             assertEquals(99, f.alice.hitpoints, "alice was behind the glyph")
             assertTrue(f.bob.hitpoints < 99, "bob was in the open")
+            assertEquals(600, f.fight.glyph.hitpoints, "Zuk's own shots never wear the glyph")
         }
 
     @Test
@@ -283,6 +364,9 @@ class InfernoZukTest {
             )
             assertEquals(NpcMode.None, ranger.mode)
 
+            // They first attack 8 ticks after they arrive, and the damage lands with the shot.
+            advance(ticks = Inferno.SHIELD_FIRST_ATTACK - 1)
+            assertEquals(600, f.fight.glyph.hitpoints, "not yet")
             advance(ticks = 8)
             assertTrue(f.fight.glyph.hitpoints < 600, "the glyph was hit")
             assertFalse(f.fight.shieldGone)
@@ -433,85 +517,87 @@ class InfernoZukTest {
     }
 
     @Test
-    fun GameTestState.`Zuk's prison opens when he breaks out`() = runZukTest { f ->
-        val locRepo = f.deps.locRepo
-        val region = f.run.instance.region.normal
-        fun has(at: CoordGrid, type: LocType) = locRepo.findExact(region[at], type) != null
+    fun GameTestState.`Zuk's prison opens when he breaks out`() =
+        runZukTest(afterOpening = false) { f ->
+            val locRepo = f.deps.locRepo
+            val region = f.run.instance.region.normal
+            fun has(at: CoordGrid, type: LocType) = locRepo.findExact(region[at], type) != null
 
-        assertFalse(
-            has(InfernoArena.prisonGlyph, locTypes[InfernoPrisonLocs.glyph_closed]),
-            "no static glyph",
-        )
-        assertFalse(
-            has(InfernoArena.prisonSideLeft, locTypes[InfernoPrisonLocs.side_left_closed]),
-            "check 1",
-        )
-        assertFalse(
-            has(InfernoArena.prisonSideRight, locTypes[InfernoPrisonLocs.side_right_closed])
-        )
-        assertTrue(
-            has(InfernoArena.prisonSideLeft, locTypes[InfernoPrisonLocs.side_left_cracking]),
-            "check 2",
-        )
-        assertTrue(
-            has(InfernoArena.prisonSideRight, locTypes[InfernoPrisonLocs.side_right_cracking])
-        )
-        assertTrue(
-            has(InfernoArena.prisonCornerLeft, locTypes[InfernoPrisonLocs.corner_left_open]),
-            "check 3",
-        )
-        assertTrue(
-            has(InfernoArena.prisonCornerRight, locTypes[InfernoPrisonLocs.corner_right_open])
-        )
-        assertTrue(
-            has(InfernoArena.prisonJoinRight, locTypes[InfernoPrisonLocs.join_right_open]),
-            "check 4",
-        )
-        assertTrue(
-            has(InfernoArena.prisonJoinLeft, locTypes[InfernoPrisonLocs.join_left_open]),
-            "the west wall is filled in like the east one",
-        )
-        val join =
-            locRepo.findExact(
-                f.run.instance.region.normal[InfernoArena.prisonJoinLeft],
-                locTypes[InfernoPrisonLocs.join_left_open],
+            assertFalse(
+                has(InfernoArena.prisonGlyph, locTypes[InfernoPrisonLocs.glyph_closed]),
+                "no static glyph",
             )
-        assertEquals(
-            (3 + InfernoPrison.LEFT_JOIN_TURN) and 3,
-            checkNotNull(join).angleId,
-            "turned a half turn from the map's piece",
-        )
-        assertEquals(Direction.South, f.fight.zuk.respawnDir)
-        assertFalse(
-            has(InfernoArena.prisonJoinLeft, locTypes[InfernoPrisonLocs.join_left_static]),
-            "and the plain wall piece that stood there is gone",
-        )
-        assertEquals(1, f.alice.vars[InfernoVarBits.prison_roof_hidden], "the roof is off")
-        assertEquals(1, f.bob.vars[InfernoVarBits.prison_roof_hidden])
+            assertFalse(
+                has(InfernoArena.prisonSideLeft, locTypes[InfernoPrisonLocs.side_left_closed]),
+                "check 1",
+            )
+            assertFalse(
+                has(InfernoArena.prisonSideRight, locTypes[InfernoPrisonLocs.side_right_closed])
+            )
+            assertTrue(
+                has(InfernoArena.prisonSideLeft, locTypes[InfernoPrisonLocs.side_left_cracking]),
+                "check 2",
+            )
+            assertTrue(
+                has(InfernoArena.prisonSideRight, locTypes[InfernoPrisonLocs.side_right_cracking])
+            )
+            assertTrue(
+                has(InfernoArena.prisonCornerLeft, locTypes[InfernoPrisonLocs.corner_left_open]),
+                "check 3",
+            )
+            assertTrue(
+                has(InfernoArena.prisonCornerRight, locTypes[InfernoPrisonLocs.corner_right_open])
+            )
+            assertTrue(
+                has(InfernoArena.prisonJoinRight, locTypes[InfernoPrisonLocs.join_right_open]),
+                "check 4",
+            )
+            assertTrue(
+                has(InfernoArena.prisonJoinLeft, locTypes[InfernoPrisonLocs.join_left_open]),
+                "the west wall is filled in like the east one",
+            )
+            val join =
+                locRepo.findExact(
+                    f.run.instance.region.normal[InfernoArena.prisonJoinLeft],
+                    locTypes[InfernoPrisonLocs.join_left_open],
+                )
+            assertEquals(
+                (3 + InfernoPrison.LEFT_JOIN_TURN) and 3,
+                checkNotNull(join).angleId,
+                "turned a half turn from the map's piece",
+            )
+            assertEquals(Direction.South, f.fight.zuk.respawnDir)
+            assertFalse(
+                has(InfernoArena.prisonJoinLeft, locTypes[InfernoPrisonLocs.join_left_static]),
+                "and the plain wall piece that stood there is gone",
+            )
+            assertEquals(1, f.alice.vars[InfernoVarBits.prison_roof_hidden], "the roof is off")
+            assertEquals(1, f.bob.vars[InfernoVarBits.prison_roof_hidden])
 
-        advance(ticks = 40)
+            advance(ticks = 40)
 
-        assertTrue(
-            has(InfernoArena.prisonSideLeft, locTypes[InfernoPrisonLocs.side_left_rubble]),
-            "check 5",
-        )
-        assertTrue(
-            has(InfernoArena.prisonSideRight, locTypes[InfernoPrisonLocs.side_right_rubble]),
-            "check 6",
-        )
-        assertFalse(
-            has(InfernoArena.prisonSideLeft, locTypes[InfernoPrisonLocs.side_left_cracking])
-        )
-        assertTrue(f.fight.crumbles.isEmpty())
-    }
+            assertTrue(
+                has(InfernoArena.prisonSideLeft, locTypes[InfernoPrisonLocs.side_left_rubble]),
+                "check 5",
+            )
+            assertTrue(
+                has(InfernoArena.prisonSideRight, locTypes[InfernoPrisonLocs.side_right_rubble]),
+                "check 6",
+            )
+            assertFalse(
+                has(InfernoArena.prisonSideLeft, locTypes[InfernoPrisonLocs.side_left_cracking])
+            )
+            assertTrue(f.fight.crumbles.isEmpty())
+        }
 
     @Test
     fun GameTestState.`the first set waits for the glyph to touch its first end a second time`() =
         runZukTest { f ->
             f.fight.nextAttackAt = Int.MAX_VALUE
             val glyph = f.fight.glyph
-            val firstEnd = f.fight.shieldMaxX
-            assertEquals(1, f.fight.shieldDirection, "it sets off east")
+            val east = f.fight.shieldDirection > 0
+            val firstEnd = if (east) f.fight.shieldMaxX else f.fight.shieldMinX
+            val otherEnd = if (east) f.fight.shieldMinX else f.fight.shieldMaxX
 
             val ends = ArrayList<Int>()
             var last = Int.MIN_VALUE
@@ -529,7 +615,7 @@ class InfernoZukTest {
 
             assertEquals(3, f.fight.shieldEnds)
             assertEquals(
-                listOf(firstEnd, f.fight.shieldMinX, firstEnd),
+                listOf(firstEnd, otherEnd, firstEnd),
                 ends.drop(1).takeLast(3).ifEmpty { ends },
             )
             assertFalse(f.fight.firstSetPending)
@@ -565,7 +651,8 @@ class InfernoZukTest {
                 npc.hitpoints -= 10
                 npc.queueCombatRetaliate(f.alice)
             }
-            advance(ticks = 20)
+            // Both have fired by now (alice, left standing in the open, dies a few ticks later).
+            advance(ticks = 8)
 
             for (npc in listOf(ranger, jad)) {
                 assertEquals(
@@ -586,7 +673,7 @@ class InfernoZukTest {
 
             val middle = f.fight.zuk.coords.x + 3
             val offsets = f.fight.healers.map { it.coords.x - middle }.toSet()
-            assertEquals(setOf(-8, -5, 5, 8), offsets)
+            assertEquals(setOf(-9, -5, 5, 9), offsets)
             val row = f.run.instance.region.normal[InfernoArena.mejjakSpots.first()].z
             assertTrue(f.fight.healers.all { it.coords.z == row })
         }
@@ -680,18 +767,26 @@ class InfernoZukTest {
         assertEquals(4, f.fight.healers.size)
         assertTrue(f.fight.healers.all { it.type.id == inferno_npcs.zuk_healer.id })
 
+        // They spring up first and heal nothing for 3 ticks; then each ball heals where it lands.
         val before = f.fight.zuk.hitpoints
-        advance(ticks = 4)
+        advance(ticks = InfernoZuk.HEALER_RISE_TICKS)
+        assertEquals(before, f.fight.zuk.hitpoints, "not while they rise")
+        advance(ticks = 8)
         val gained = f.fight.zuk.hitpoints - before
         assertTrue(gained >= 4 * 15, "four healers heal at least 60: $gained")
 
-        // Hit three of them: only the fourth still heals.
+        // Hit three of them: only the first still heals.
         f.fight.healers.drop(1).forEach { it.hitpoints -= 30 }
         advance(ticks = 1)
-        f.fight.zuk.hitpoints = 100
         f.fight.healers.forEach { it.actionDelay = -1 }
         f.fight.healers.drop(1).forEach { it.actionDelay = Int.MAX_VALUE }
-        advance(ticks = 3)
+        f.fight.events.clear()
+        f.fight.zuk.hitpoints = 100
+        advanceUntil(
+            predicate = { f.fight.zuk.hitpoints > 100 },
+            timeoutTicks = 10,
+            timeoutMessage = { "the last healer never healed" },
+        )
         val gainedNow = f.fight.zuk.hitpoints - 100
         assertTrue(gainedNow in 15..24, "one healer heals 15 to 24: $gainedNow")
     }

@@ -8,6 +8,7 @@ import org.rsmod.api.config.refs.stats
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.content.skills.runecraft.configs.PouchKind
 import org.rsmod.content.skills.runecraft.configs.Pouches
 import org.rsmod.content.skills.runecraft.configs.RuneAltars
@@ -17,7 +18,8 @@ import org.rsmod.content.skills.runecraft.scripts.EssencePouches
 import org.rsmod.content.skills.runecraft.scripts.Runecrafting
 
 class LeagueRunecraftTasksTest {
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     private fun GameTestScope.crafted(altar: String, essence: Int, runes: Int = essence) {
         val rune = RuneAltars.all.first { it.name == altar }

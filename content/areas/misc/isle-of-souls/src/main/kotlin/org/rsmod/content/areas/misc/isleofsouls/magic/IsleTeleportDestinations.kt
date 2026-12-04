@@ -92,7 +92,7 @@ class IsleTeleportDestinations @Inject constructor(private val sites: RunecraftS
             objs.spell_westardougne_teleport to altar(RuneAltars.cosmic),
             objs.spell_harmonyisland_teleport to altar(RuneAltars.water),
             objs.spell_cemetery_teleport to altar(RuneAltars.death),
-            objs.spell_barrows_teleport to altar(RuneAltars.law),
+            objs.spell_barrows_teleport to fixed(3565, 3307),
             objs.spell_arceuusapeatoll_teleport to altar(RuneAltars.air),
         )
 

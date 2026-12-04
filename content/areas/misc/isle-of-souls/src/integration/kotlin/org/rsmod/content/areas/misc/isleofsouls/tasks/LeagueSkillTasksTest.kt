@@ -17,6 +17,7 @@ import org.rsmod.content.areas.misc.isleofsouls.configs.isle_objs
 import org.rsmod.content.areas.misc.isleofsouls.miningguild.GoldenNuggetFound
 import org.rsmod.content.areas.misc.isleofsouls.miningguild.MiningGuildEntered
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.content.skills.cooking.scripts.Cooking
 import org.rsmod.content.skills.firemaking.scripts.Firemaking
 import org.rsmod.content.skills.fishing.scripts.Fishing
@@ -47,7 +48,8 @@ class LeagueSkillTasksTest {
             forceApproachFlags = 0,
         )
 
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     private fun Player.points() = vars[LeagueTaskVars.points_completed]
 

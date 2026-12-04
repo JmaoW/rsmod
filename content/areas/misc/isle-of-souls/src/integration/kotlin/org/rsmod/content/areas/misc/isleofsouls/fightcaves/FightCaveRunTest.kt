@@ -33,6 +33,7 @@ import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.waves.WaveRun
 import org.rsmod.content.areas.misc.isleofsouls.waves.WaveState
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcMode
@@ -433,7 +434,7 @@ class FightCaveRunTest {
     }
 
     private fun GameTestScope.jadTaskDone(player: Player) =
-        LeagueTaskTracker(eventBus, LeagueTeams(players))
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
             .isComplete(player, FightCaveCompletions.TASK_JAD_WITHOUT_PRAYER)
 
     @Test

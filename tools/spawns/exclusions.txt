@@ -69,3 +69,7 @@ npc 2583
 # Ver Sinhaza's Mysterious Stranger is placed by TobLobbyScript (VerSinhaza.STRANGER), facing
 # south and kept on his tile, so the isle's stranger can drop players right in front of him.
 npc 8325
+
+# The Barrows crypt and its tunnels are played through BarrowsScript: the brothers and the tunnel
+# creatures are summoned for the player who came for them, so no world spawns live there.
+rect 3520 9664 3583 9727

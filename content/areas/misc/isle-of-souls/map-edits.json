@@ -72,6 +72,14 @@
     "level" : 0,
     "shape" : 10,
     "angle" : 0
+  }, {
+    "loc" : "osb5_altar_occult",
+    "id" : 31923,
+    "x" : 2207,
+    "z" : 2841,
+    "level" : 0,
+    "shape" : 10,
+    "angle" : 0
   } ],
   "added" : [ {
     "loc" : "farming_compost_bigbin_guild",
@@ -172,10 +180,10 @@
   }, {
     "loc" : "osb5_altar_occult",
     "id" : 31923,
-    "x" : 2207,
-    "z" : 2841,
+    "x" : 2220,
+    "z" : 2850,
     "level" : 0,
     "shape" : 10,
-    "angle" : 0
+    "angle" : 2
   } ]
 }

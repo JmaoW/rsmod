@@ -12,6 +12,7 @@ import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.configs.lobby_components
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.game.entity.player.SessionStateEvent
 import org.rsmod.game.type.comp.ComponentType
 import org.rsmod.game.type.interf.IfButtonOp
@@ -67,7 +68,12 @@ class LobbyTest {
             player.teleport(elsewhere)
             advance()
 
-            val tracker = LeagueTaskTracker(eventBus, LeagueTeams(players))
+            val tracker =
+                LeagueTaskTracker(
+                    eventBus,
+                    LeagueTeams(players),
+                    NotificationPopups(mapClock, eventBus),
+                )
             castHomeTeleport(lobby_components.home_standard)
             advance()
             assertEquals(elsewhere, player.coords, "should still be casting after 1 tick")

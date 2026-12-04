@@ -133,6 +133,7 @@
             <option value="$PROJECT_DIR$/content/interfaces/journal-tab" />
             <option value="$PROJECT_DIR$/content/interfaces/logout-tab" />
             <option value="$PROJECT_DIR$/content/interfaces/menu" />
+            <option value="$PROJECT_DIR$/content/interfaces/notification-display" />
             <option value="$PROJECT_DIR$/content/interfaces/prayer-tab" />
             <option value="$PROJECT_DIR$/content/interfaces/settings" />
             <option value="$PROJECT_DIR$/content/interfaces/skill-guides" />

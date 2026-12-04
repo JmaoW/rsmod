@@ -19,6 +19,7 @@ import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.factory.npcTypeFactory
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.content.skills.magic.utility.scripts.ArceuusUtilities
 import org.rsmod.game.entity.npc.NpcMode
 import org.rsmod.game.entity.player.SessionStateEvent
@@ -82,7 +83,8 @@ class LeagueMagicTasksTest {
             body(deps)
         }
 
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     private fun GameTestScope.done(taskId: Int) = tracker().isComplete(player, taskId)
 

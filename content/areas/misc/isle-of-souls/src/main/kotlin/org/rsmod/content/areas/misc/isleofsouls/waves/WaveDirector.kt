@@ -67,6 +67,9 @@ abstract class WaveDirector<R : WaveRun>(
     /** Called every tick while a wave is on the floor, after the monsters were aimed. */
     protected open fun onWaveTick(run: R) {}
 
+    /** How long after [run]'s wave was cleared the next one spawns. */
+    protected open fun wavePause(run: R): Int = WaveRun.WAVE_PAUSE
+
     /** Aims the run's own extras (healers and the like) at [targets]. */
     protected open fun retargetExtras(run: R, targets: List<Player>) {}
 
@@ -170,7 +173,7 @@ abstract class WaveDirector<R : WaveRun>(
             WaveState.InWave -> {
                 if (run.monsters.isEmpty() && !run.isLastWave) {
                     run.state = WaveState.WaitingForNextWave
-                    run.nextWaveAt = now + WaveRun.WAVE_PAUSE
+                    run.nextWaveAt = now + wavePause(run)
                 }
                 retarget(run, inside)
                 onWaveTick(run)

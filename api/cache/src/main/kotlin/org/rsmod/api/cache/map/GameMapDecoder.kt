@@ -147,16 +147,29 @@ constructor(
 
                         val absX = baseX + x
                         val absZ = baseZ + z
-                        val resolvedLevel =
-                            if ((flags and MapTileSimpleDefinition.LINK_BELOW) != 0) {
-                                level - 1
-                            } else {
-                                level
-                            }
+                        // As the client does it: a tile drops a level when the level 1 tile above
+                        // the same spot is a bridge (LINK_BELOW), whatever its own flags say. A
+                        // level 0 tile under a bridge has no collision of its own. Some maps (the
+                        // Barrows tunnels) set LINK_BELOW on level 0 tiles, which means nothing.
+                        val resolvedLevel = resolveLevel(mapDef, x, z, level)
+                        if (resolvedLevel < 0) {
+                            continue
+                        }
                         collision[absX, absZ, resolvedLevel] = mask
                     }
                 }
             }
+        }
+
+        /**
+         * The level whose collision a tile (and its locs) at local [x], [z] on [level] belongs to:
+         * one lower when the level 1 tile of that spot links below (a bridge), else [level]. This
+         * is the client's rule, which reads only level 1's flag. `-1` for a level 0 tile under a
+         * bridge, which has no collision.
+         */
+        public fun resolveLevel(mapDef: MapTileSimpleDefinition, x: Int, z: Int, level: Int): Int {
+            val bridge = (mapDef[x, z, 1].toInt() and MapTileSimpleDefinition.LINK_BELOW) != 0
+            return if (bridge) level - 1 else level
         }
 
         public fun putLocs(
@@ -171,27 +184,9 @@ constructor(
                 for (packedLoc in locDef.spawns.longIterator()) {
                     val loc = MapLocDefinition(packedLoc)
                     val local = MapSquareGrid(loc.localX, loc.localZ, loc.level)
-                    val tileFlags = mapDef[local.x, local.z, local.level].toInt()
-                    val tileAboveFlags =
-                        if (local.level >= CoordGrid.LEVEL_COUNT - 1) {
-                            tileFlags
-                        } else {
-                            mapDef[local.x, local.z, local.level + 1].toInt()
-                        }
-                    val resolvedTileFlags =
-                        if ((tileAboveFlags and MapTileSimpleDefinition.LINK_BELOW) != 0) {
-                            tileAboveFlags
-                        } else {
-                            tileFlags
-                        }
-                    // Take into account that any tile that has this bit flag will cause locs below
-                    // it to "visually" go one level down.
-                    val visualLevel =
-                        if ((resolvedTileFlags and MapTileSimpleDefinition.LINK_BELOW) != 0) {
-                            loc.level - 1
-                        } else {
-                            loc.level
-                        }
+                    // A loc drops a level when the level 1 tile of its spot is a bridge, as the
+                    // client places them (see resolveLevel).
+                    val visualLevel = resolveLevel(mapDef, local.x, local.z, local.level)
                     if (visualLevel < 0) {
                         continue
                     }

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.fightcaves.cave_objs
@@ -18,6 +19,8 @@ import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.waves.WaveState
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.InvObj
+import org.rsmod.game.loc.LocAngle
+import org.rsmod.game.loc.LocShape
 import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.routefinder.flag.CollisionFlag
 
@@ -122,6 +125,7 @@ class InfernoRunTest {
         runInfernoTest { deps, cast ->
             deps.inferno.enter(cast.alice)
             val run = checkNotNull(deps.inferno.runOf(cast.alice))
+            val landed = mapClock.cycle
 
             advanceUntil(
                 predicate = { run.waveNumber == 1 },
@@ -129,6 +133,53 @@ class InfernoRunTest {
                 timeoutMessage = { "wave 1 never started" },
             )
             assertEquals(WaveState.InWave, run.state)
+            // Wave 1 is called 21 ticks after the landing (tsps, rsprox).
+            assertTrue(mapClock.cycle - landed in 21..22, "after ${mapClock.cycle - landed} ticks")
+        }
+
+    @Test
+    fun GameTestState.`jumping into the chasm leaps, falls and lands in the centre of the arena`() =
+        runInfernoTest { deps, cast ->
+            val alice = cast.alice
+            VarPlayerIntMapSetter.set(alice, inferno_vars.unlocked, 1)
+            allocZoneCollision(InfernoArena.jumpTile)
+            allocZoneCollision(InfernoArena.pit)
+            val pit =
+                placeMapLoc(
+                    InfernoArena.pit,
+                    locTypes[inferno_locs.entrance],
+                    LocShape.CentrepieceStraight,
+                    LocAngle.West,
+                )
+            alice.placeAt(InfernoArena.jumpTile)
+
+            alice.opLoc1(pit)
+            advanceUntil(
+                predicate = { alice.coords.z == InfernoArena.jumpTile.z + 11 },
+                timeoutTicks = 6,
+                timeoutMessage = { "no leap: ${alice.coords}" },
+            )
+            val leapt = mapClock.cycle
+            assertEquals(InfernoArena.jumpTile.x, alice.coords.x, "straight north")
+            assertNull(deps.inferno.runOf(alice), "still in the air")
+            assertTrue(alice.isDelayed, "held while falling")
+
+            advanceUntil(
+                predicate = { deps.inferno.runOf(alice) != null },
+                timeoutTicks = 20,
+                timeoutMessage = { "never landed" },
+            )
+            assertTrue(mapClock.cycle - leapt in 15..17, "landed ${mapClock.cycle - leapt} on")
+            val run = checkNotNull(deps.inferno.runOf(alice))
+            assertEquals(run.instance.region.normal[InfernoArena.landing], alice.coords)
+            assertTrue(alice.isDelayed, "held until the last box closes")
+
+            advanceUntil(
+                predicate = { !alice.isDelayed },
+                timeoutTicks = 15,
+                timeoutMessage = { "never let go" },
+            )
+            assertTrue(mapClock.cycle - leapt in 24..28, "let go ${mapClock.cycle - leapt} on")
         }
 
     @Test
@@ -198,10 +249,12 @@ class InfernoRunTest {
     }
 
     @Test
-    fun GameTestState.`players start on the arena floor, inside the copied block`() = runGameTest {
+    fun GameTestState.`players land on the arena floor, inside the copied block`() = runGameTest {
         val sw = InfernoArena.floorSouthWest
         val ne = InfernoArena.floorNorthEast
-        val start = InfernoArena.start
+        val start = InfernoArena.landing
+        assertEquals(start, InfernoInstance.type.entry)
+
         assertTrue(start.x in sw.x..ne.x && start.z in sw.z..ne.z, "start $start")
         assertTrue((start.x shr 3) in 280..287, "start zone x ${start.x shr 3}")
         assertTrue((start.z shr 3) in 664..671, "start zone z ${start.z shr 3}")

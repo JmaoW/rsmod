@@ -63,7 +63,15 @@ public class Player(
         pendingSequence = EntitySeq.ZERO
     }
 
-    override val collisionStrategy: CollisionStrategy = CollisionStrategy.Normal
+    override val collisionStrategy: CollisionStrategy
+        get() = collisionOverride ?: CollisionStrategy.Normal
+
+    /**
+     * Replaces the player's collision for one scripted walk, e.g. [CollisionStrategy.Ignore] for a
+     * step through a doorway whose door stays shut for everyone else. The movement processor clears
+     * it once that walk's route is done, or when the client asks for a new route.
+     */
+    public var collisionOverride: CollisionStrategy? = null
 
     override val blockWalkCollisionFlag: Int = CollisionFlag.BLOCK_NPCS
 

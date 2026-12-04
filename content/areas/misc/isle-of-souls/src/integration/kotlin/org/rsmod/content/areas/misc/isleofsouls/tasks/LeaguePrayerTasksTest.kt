@@ -9,6 +9,7 @@ import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.content.interfaces.prayer.tab.Prayer
 import org.rsmod.content.interfaces.prayer.tab.PrayerEvents
 import org.rsmod.content.skills.prayer.configs.AltarKind
@@ -18,7 +19,8 @@ import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.varbit.VarBitType
 
 class LeaguePrayerTasksTest {
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     private fun GameTestScope.done(taskId: Int) = tracker().isComplete(player, taskId)
 

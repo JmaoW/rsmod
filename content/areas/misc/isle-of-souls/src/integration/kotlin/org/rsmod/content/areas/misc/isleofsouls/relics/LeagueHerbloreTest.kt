@@ -15,6 +15,7 @@ import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueSkillTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.content.skills.herblore.scripts.Herblore
 import org.rsmod.content.skills.herblore.scripts.HerbloreModifiers
 import org.rsmod.game.entity.Player
@@ -104,6 +105,13 @@ class LeagueHerbloreTest {
             player.resumePauseButton(components.skillmulti_buttons[0], 1)
             advanceUntil({ player.count(obj("4dose1attack")) == 1 }, timeoutTicks = 10)
 
-            assertTrue(LeagueTaskTracker(eventBus, LeagueTeams(players)).isComplete(player, 396))
+            assertTrue(
+                LeagueTaskTracker(
+                        eventBus,
+                        LeagueTeams(players),
+                        NotificationPopups(mapClock, eventBus),
+                    )
+                    .isComplete(player, 396)
+            )
         }
 }

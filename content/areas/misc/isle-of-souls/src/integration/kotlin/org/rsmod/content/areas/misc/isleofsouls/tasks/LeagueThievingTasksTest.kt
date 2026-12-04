@@ -7,6 +7,7 @@ import org.rsmod.api.config.refs.stats
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.content.skills.thieving.configs.PickpocketTargets
 import org.rsmod.content.skills.thieving.configs.Stalls
 import org.rsmod.content.skills.thieving.configs.ThievingObjs
@@ -20,7 +21,8 @@ import org.rsmod.map.CoordGrid
 class LeagueThievingTasksTest {
     private val coords = CoordGrid(0, 50, 50, 34, 31)
 
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     private fun GameTestScope.done(taskId: Int) = tracker().isComplete(player, taskId)
 

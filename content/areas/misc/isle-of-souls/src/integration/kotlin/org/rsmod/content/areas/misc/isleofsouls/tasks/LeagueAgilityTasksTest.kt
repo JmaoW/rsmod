@@ -8,6 +8,7 @@ import org.rsmod.api.player.events.interact.HeldEquipEvents
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.content.skills.agility.configs.AgilityObjs
 import org.rsmod.content.skills.agility.configs.ArenaObjs
 import org.rsmod.content.skills.agility.scripts.Agility
@@ -16,7 +17,8 @@ import org.rsmod.game.inv.InvObj
 import org.rsmod.game.type.obj.Wearpos
 
 class LeagueAgilityTasksTest {
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     private fun GameTestScope.done(taskId: Int) = tracker().isComplete(player, taskId)
 

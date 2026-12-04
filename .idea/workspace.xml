@@ -7,7 +7,37 @@
     <option name="selectedModelId" value="auto" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="2aee2278-fd6e-4b6f-9ead-ef058dbac139" name="Changes" comment="Lots of changes" />
+    <list default="true" id="2aee2278-fd6e-4b6f-9ead-ef058dbac139" name="Changes" comment="Lots of changes">
+      <change beforePath="$PROJECT_DIR$/.data/symbols/synth.sym" beforeDir="false" afterPath="$PROJECT_DIR$/.data/symbols/synth.sym" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.data/symbols/timer.sym" beforeDir="false" afterPath="$PROJECT_DIR$/.data/symbols/timer.sym" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.data/symbols/varp.sym" beforeDir="false" afterPath="$PROJECT_DIR$/.data/symbols/varp.sym" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/gradle.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/gradle.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/cache/src/main/kotlin/org/rsmod/api/cache/map/GameMapDecoder.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/cache/src/main/kotlin/org/rsmod/api/cache/map/GameMapDecoder.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/game-process/src/main/kotlin/org/rsmod/api/game/process/player/PlayerMovementProcessor.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/game-process/src/main/kotlin/org/rsmod/api/game/process/player/PlayerMovementProcessor.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/game-process/src/main/kotlin/org/rsmod/api/game/process/player/PlayerZoneUpdateProcessor.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/game-process/src/main/kotlin/org/rsmod/api/game/process/player/PlayerZoneUpdateProcessor.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/ui/PlayerInterfaceExtensions.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/player/src/main/kotlin/org/rsmod/api/player/ui/PlayerInterfaceExtensions.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/registry/src/main/kotlin/org/rsmod/api/registry/zone/ZoneUpdateMap.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/registry/src/main/kotlin/org/rsmod/api/registry/zone/ZoneUpdateMap.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/registry/src/main/kotlin/org/rsmod/api/registry/zone/ZoneUpdateTransformer.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/registry/src/main/kotlin/org/rsmod/api/registry/zone/ZoneUpdateTransformer.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api/repo/src/main/kotlin/org/rsmod/api/repo/world/WorldRepository.kt" beforeDir="false" afterPath="$PROJECT_DIR$/api/repo/src/main/kotlin/org/rsmod/api/repo/world/WorldRepository.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/map-edits.json" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/map-edits.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/IsleOfSoulsModule.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/IsleOfSoulsModule.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/configs/IsleOfSoulsTaskEnums.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/configs/IsleOfSoulsTaskEnums.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/magic/IsleTeleportDestinations.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/magic/IsleTeleportDestinations.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tasks/LeagueGearTasks.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tasks/LeagueGearTasks.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tasks/LeagueTaskTracker.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/isle-of-souls/src/main/kotlin/org/rsmod/content/areas/misc/isleofsouls/tasks/LeagueTaskTracker.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/areas/misc/osrs-npc-spawns/src/main/resources/org/rsmod/content/areas/misc/osrsnpcspawns/underground.toml" beforeDir="false" afterPath="$PROJECT_DIR$/content/areas/misc/osrs-npc-spawns/src/main/resources/org/rsmod/content/areas/misc/osrsnpcspawns/underground.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/interfaces/collection-log/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/collection-log/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLog.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLog.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogConfigs.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogConfigs.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogScript.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogScripts.kt" beforeDir="false" afterPath="$PROJECT_DIR$/content/interfaces/collection-log/src/main/kotlin/org/rsmod/content/interfaces/collectionlog/CollectionLogScripts.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/isle_of_souls_collection_log_plan.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/isle_of_souls_collection_log_plan.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/engine/game/src/main/kotlin/org/rsmod/game/entity/Player.kt" beforeDir="false" afterPath="$PROJECT_DIR$/engine/game/src/main/kotlin/org/rsmod/game/entity/Player.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tools/spawns/exclusions.txt" beforeDir="false" afterPath="$PROJECT_DIR$/tools/spawns/exclusions.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tools/spawns/last_report.txt" beforeDir="false" afterPath="$PROJECT_DIR$/tools/spawns/last_report.txt" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -178,7 +208,7 @@
     "settings.editor.selected.configurable": "preferences.language.Kotlin.scripting"
   }
 }]]></component>
-  <component name="RunManager" selected="PowerShell.admin-panel.ps1">
+  <component name="RunManager" selected="PowerShell.build.ps1">
     <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
       <module name="rsmod" />
       <option name="filePath" />
@@ -202,9 +232,9 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="PowerShell.build.ps1" />
         <item itemvalue="PowerShell.admin-panel.ps1" />
         <item itemvalue="PowerShell.build.ps1 (1)" />
-        <item itemvalue="PowerShell.build.ps1" />
         <item itemvalue="PowerShell.admin-panel.ps1 (1)" />
         <item itemvalue="PowerShell.admin-panel.ps1" />
       </list>

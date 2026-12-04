@@ -59,6 +59,9 @@ constructor(
             }
         }
 
+        if (!LeagueChat.showsProgress(lowest)) {
+            return
+        }
         val next = LADDER.firstOrNull { (task, _) -> !tracker.isComplete(player, task) } ?: return
         val name = LeagueTaskList.byId[next.first]?.name ?: return
         player.mes(progressMessage(name, counts, next.second))

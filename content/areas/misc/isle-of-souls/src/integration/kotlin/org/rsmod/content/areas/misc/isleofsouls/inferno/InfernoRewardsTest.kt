@@ -29,6 +29,7 @@ import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.waves.WaveRun
 import org.rsmod.content.areas.misc.isleofsouls.waves.WaveState
+import org.rsmod.content.interfaces.notifications.NotificationPopups
 import org.rsmod.game.entity.Player
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.type.obj.Wearpos
@@ -55,7 +56,8 @@ class InfernoRewardsTest {
         val masteries: LeagueMasteryTasks,
     )
 
-    private fun GameTestScope.tracker() = LeagueTaskTracker(eventBus, LeagueTeams(players))
+    private fun GameTestScope.tracker() =
+        LeagueTaskTracker(eventBus, LeagueTeams(players), NotificationPopups(mapClock, eventBus))
 
     private fun GameTestState.runRewardsTest(body: GameTestScope.(Deps, Player, Player) -> Unit) =
         runInjectedGameTest(

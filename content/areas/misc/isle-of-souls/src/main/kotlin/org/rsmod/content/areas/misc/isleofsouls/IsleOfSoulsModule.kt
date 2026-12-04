@@ -8,6 +8,8 @@ import org.rsmod.api.shops.ShopNoting
 import org.rsmod.api.specials.SpecialAttackMap
 import org.rsmod.api.stats.xpmod.XpMod
 import org.rsmod.api.weapons.WeaponMap
+import org.rsmod.content.areas.misc.isleofsouls.barrows.Barrows
+import org.rsmod.content.areas.misc.isleofsouls.barrows.BarrowsGear
 import org.rsmod.content.areas.misc.isleofsouls.cerberus.Cerberus
 import org.rsmod.content.areas.misc.isleofsouls.cerberus.EchoCerberus
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.Colosseum
@@ -79,6 +81,8 @@ class IsleOfSoulsModule : PluginModule() {
         bindInstance<LeagueTeams>()
         bindInstance<TeamInstances>()
         bindInstance<LeagueEvent>()
+        bindInstance<Barrows>()
+        bindInstance<BarrowsGear>()
         bindInstance<LeagueStandings>()
         bindInstance<LeagueAnnouncer>()
         bindInstance<LeagueScoreboard>()

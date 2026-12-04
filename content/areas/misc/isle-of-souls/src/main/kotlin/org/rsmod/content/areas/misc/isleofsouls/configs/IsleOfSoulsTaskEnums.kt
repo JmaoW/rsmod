@@ -721,6 +721,12 @@ internal object IsleOfSoulsTaskEnums : EnumBuilder() {
             this[650] = 5198
             this[651] = 5199
             this[652] = 2443
+            // The Barrows: "Equip a Piece of any Barrows Armour Set" (task 929, struct 2438),
+            // "Loot a Barrows Chest" (932, 2441) and "Equip any Full Barrows Armour Set" (930,
+            // 2439).
+            this[653] = 2438
+            this[654] = 2441
+            this[655] = 2439
         }
     }
 }

@@ -27,6 +27,20 @@ public class ZoneUpdateMap {
         updates += prot
     }
 
+    /** Shows [loc] to the player with the observer id [observer] only. */
+    public fun locAddPrivate(observer: Long, loc: LocInfo) {
+        val updates = loc.coords.getOrPutUpdateList()
+        val prot = ZoneUpdateTransformer.toLocAddChangeProt(loc)
+        updates += ZoneUpdateTransformer.LocPrivate(observer, prot)
+    }
+
+    /** Takes [loc] away for the player with the observer id [observer] only. */
+    public fun locDelPrivate(observer: Long, loc: LocInfo) {
+        val updates = loc.coords.getOrPutUpdateList()
+        val prot = ZoneUpdateTransformer.toLocDelProt(loc)
+        updates += ZoneUpdateTransformer.LocPrivate(observer, prot)
+    }
+
     public fun locAnim(loc: LocInfo, seq: Int) {
         val updates = loc.coords.getOrPutUpdateList()
         val prot = ZoneUpdateTransformer.toLocAnim(loc, seq)
