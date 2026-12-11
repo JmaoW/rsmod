@@ -565,3 +565,25 @@ ol.steps li:last-child { margin-bottom: 0; }
   border-radius: 4px;
   padding: 1px 5px;
 }
+
+/* Item icons from the OSRS wiki, beside item names in the drop tables and collection log. */
+img.ico { height: 22px; width: auto; max-width: 32px; vertical-align: middle; margin: -4px 4px -4px 0; image-rendering: pixelated; }
+
+/* Echo boss drops inside a main boss's drop table */
+table.data tr.echo td { background: rgba(0, 190, 220, .12); }
+.echo-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; margin: 0 6px 0 8px; border-radius: 999px; white-space: nowrap; background: rgba(15, 181, 212, .18); color: #0a7f98; }
+
+/* Leaderboards page tables: room on the left of every cell */
+table.data.race th, table.data.race td { padding-left: 12px; }
+
+/* Sections that fold away when their heading is clicked (Leaderboards page) */
+details.fold > summary { cursor: pointer; list-style: none; position: relative; padding-left: 38px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before {
+  content: ""; position: absolute; left: 18px; top: 22px; width: 7px; height: 7px;
+  border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3);
+  transform: rotate(45deg); transition: transform .15s;
+}
+details.fold:not([open]) > summary::before { transform: rotate(-45deg); }
+details.fold:not([open]) > summary { border-bottom: 0; }
+details.fold > summary:hover h2 { color: var(--ink); }

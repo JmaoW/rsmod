@@ -65,6 +65,7 @@ object BaBaSeqs : SeqReferences() {
     val attack = find("npc_baba_attack_melee")
     val throw_rock = find("npc_mandrill_attack_ranged_01")
     val fly = find("npc_mandrill_attack_special_jump01")
+    val end_boulders = find("npc_mandrill_attack_special_end01")
     val throw_boulders = find("npc_mandrill_attack_special_ranged01")
     val spawn = find("npc_mandrill_spawn01")
     val baboon_spawn = find("npc_mandrill_spawn02")
@@ -103,9 +104,9 @@ object BaBaSpotanims : SpotanimReferences() {
  * Ba-Ba, Ape-ex Predator. She swings at the player with the least health, slams the ground in a
  * cross around her target every few swings (or quickly when they stand under her), and drops rubble
  * on everyone before throwing a great rock at them: standing beside a debris pile, a closed
- * sarcophagus or a baboon soaks it all. Below 75% baboons come and break the sarcophagi open, which
- * then spit skulls. At 66% and 33% she knocks the party to the bottom of the slope and rolls ten
- * waves of boulders at them, one cracked in each wave.
+ * sarcophagus or a baboon soaks it all. From 42 ticks in baboons come and break the sarcophagi
+ * open, which then spit skulls. At 66% and 33% she knocks the party to the bottom of the slope and
+ * rolls ten waves of boulders at them, one cracked in each wave.
  *
  * The wiki gives her stats, the melee fully blocked by prayer, the cover rule and costs (10, 30,
  * 12), the debris health, the boulders' health table and cracked boulder, the invocations and her
@@ -134,10 +135,15 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
     var fightEnabled = true
 
     private var nextAttack = 0
-    private var slamCycle = 2
+    private var slamCycle = FIRST_SLAM_SWING
     private var slam: Slam? = null
     private var underneath = 2
-    private var rockThrow = 0
+
+    /** Ticks until the next rockfall; 0 when none is due. */
+    private var fallTicks = 0
+
+    /** The tick from which her next swing is the rock throw instead; 0 when none is due. */
+    private var rockDue = 0
     private var rockImpact = 0
     private var baboonTicks = -1
     private var phases = 0
@@ -156,7 +162,6 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
     val boulderPhases: Int
         get() = phases
 
-    private var babbonsUnlocked = false
     private var cracked = 2
     private var rubbleTicks = 0
     private val rockTiles = ArrayList<CoordGrid>()
@@ -203,7 +208,6 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
     override fun build() {
         phases = 0
         heldFloor = -1
-        babbonsUnlocked = false
         val boss = spawn(baba_npcs.baba, SPAWN, points = BABA_POINTS, facing = Direction.West)
         baba = boss
     }
@@ -213,11 +217,12 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
         boss.anim(baba_seqs.spawn)
         bossBar = boss
         nextAttack = now + FIRST_ATTACK
-        slamCycle = 2
+        slamCycle = FIRST_SLAM_SWING
         underneath = 2
-        rockThrow = 0
+        fallTicks = FIRST_ROCKFALL
+        rockDue = 0
         rockImpact = 0
-        baboonTicks = -1
+        baboonTicks = BABOON_FIRST
         cracked = 1 + env.random.of(3)
     }
 
@@ -332,11 +337,14 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
             }
             return
         }
-        if (rockThrow > 0 && --rockThrow == 0) {
-            throwRock(boss, players)
-        } else if (rockImpact > 0 && --rockImpact == 0) {
+        // Each runs on its own clock (TSPS): the rockfall, the rock in the air and the baboons.
+        if (fallTicks > 0 && --fallTicks == 0) {
+            dropRubble(boss)
+        }
+        if (rockImpact > 0 && --rockImpact == 0) {
             landRock(players)
-        } else if (baboonTicks > 0 && --baboonTicks == 0) {
+        }
+        if (baboonTicks > 0 && --baboonTicks == 0) {
             baboonTicks = if (spawnBaboons(boss)) BABOON_RESPAWN else BABOON_RETRY
         }
         slam?.let { pending ->
@@ -375,20 +383,12 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
     private fun target(players: List<Player>): Player? =
         players.minByOrNull { it.stat(stats.hitpoints) * 1000 + it.slotId % 1000 }
 
-    /** 75%: baboons start to come. 66% and 33%: the boulders. */
+    /** 66% and 33%: the boulders. */
     private fun checkThresholds(boss: Npc) {
         val max = boss.baseHitpointsLvl
         // The next boulder phase waits for the current one to end.
         if (inBoulderPhase) {
-            if (!babbonsUnlocked && boss.hitpoints <= max * 75 / 100) {
-                babbonsUnlocked = true
-                baboonTicks = 1
-            }
             return
-        }
-        if (!babbonsUnlocked && boss.hitpoints <= max * 75 / 100) {
-            babbonsUnlocked = true
-            baboonTicks = 1
         }
         var passed = phases
         while (
@@ -409,15 +409,21 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
 
     private val melee = NpcAttack(NpcAttackStyle.Melee, anim = baba_seqs.attack, maxHit = MAX_MELEE)
 
+    /**
+     * One swing at her target (TSPS's captures): once the rock is due (11 ticks after the rockfall)
+     * the swing is the throw; otherwise every fifth is a slam, the first on her third swing.
+     */
     private fun swingAt(boss: Npc, target: Player) {
-        if (rockImpact <= 0 && --slamCycle <= 0) {
+        if (rockDue > 0 && now >= rockDue && rockImpact <= 0) {
+            rockDue = 0
+            slamCycle--
+            throwRock(boss, challengePlayers())
+            return
+        }
+        if (--slamCycle <= 0) {
             slamCycle = SLAM_EVERY
             startSlam(boss, target)
             return
-        }
-        if (slamCycle == ROCKFALL_AT) {
-            dropRubble(boss)
-            rockThrow = ROCK_THROW_TICKS
         }
         // Protect from Melee blocks all of it since June 2025 (wiki).
         strike(boss, target, melee, through = 0)
@@ -442,9 +448,11 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                 val out = boss.size / 2 + slamLength(fast = false)
                 middle.translate(dx * out, dz * out)
             }
-        slam = Slam(centre, fast, if (fast) 2 else 4)
-        graphic(if (fast) baba_spotanims.shadow_fast else baba_spotanims.shadow_slow, centre)
         val reach = if (raid.settings.isActive(Inv.SHAKING_THINGS_UP)) 4 else 3
+        // It lands a tick after its last ring of shadow: 4 ticks, 5 with Shaking Things Up, 2
+        // underneath her (TSPS's captures).
+        slam = Slam(centre, fast, if (fast) 2 else reach + 1)
+        graphic(if (fast) baba_spotanims.shadow_fast else baba_spotanims.shadow_slow, centre)
         sound(toa_synths.baba_slam)
         for (distance in 1 until reach) {
             for ((dx, dz) in CROSS) {
@@ -498,9 +506,10 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                 )
                 for (player in players) {
                     if (raid.realOf(player.coords) == tile) {
-                        // By ring out from the middle: 24, 15, 10, 6 (TSPS's fit of 9 hits).
+                        // By ring out from the middle: 24, 15, 10, 6 (TSPS's fit of 9 hits, each
+                        // the full amount for its ring).
                         val ring = SLAM_RINGS[distance.coerceAtMost(SLAM_RINGS.size - 1)]
-                        hurtFlat(player, env.random.of(1, maxHit(ring)))
+                        hurtFlat(player, maxHit(ring))
                     }
                 }
             }
@@ -539,6 +548,8 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
         for (tile in rockTiles) {
             graphic(baba_spotanims.rock_fall[speed], tile, delay = 20)
         }
+        // Her rock comes on her first swing from 11 ticks after the rockfall (TSPS's captures).
+        rockDue = now + ROCK_AFTER_FALL
     }
 
     private fun fitsRubble(sw: CoordGrid): Boolean =
@@ -629,10 +640,22 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
     private fun throwRock(boss: Npc, players: List<Player>) {
         boss.anim(baba_seqs.throw_rock)
         rockImpact = ROCK_IMPACT_TICKS
+        val from = raid.realOf(boss.coords)?.translate(boss.size / 2, boss.size / 2)
         for (player in players) {
             player.mes("<col=ef0083>Ba-Ba throws a large boulder at you.</col>")
             player.soundSynth(toa_synths.baba_throw_rock)
-            env.worldRepo.projAnim(boss, player, baba_spotanims.rock_travel, projanims.magic_spell)
+            val to = raid.realOf(player.coords) ?: continue
+            // In the air the whole 7 ticks until it lands (TSPS's capture: cycles 90 to 210).
+            if (from != null) {
+                projectile(
+                    from,
+                    to,
+                    baba_spotanims.rock_travel,
+                    toa_projanims.heavy,
+                    flight = ROCK_FLIGHT,
+                    heights = 100 to 31,
+                )
+            }
         }
     }
 
@@ -694,9 +717,12 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
             }
         }
         baboonCover.clear()
-        // A rock that broke a debris pile brings the rocks down again (wiki).
+        // A rock that broke a debris pile brings the rocks down again 2 ticks later (wiki, TSPS);
+        // otherwise the next rock comes 34 ticks on, with no new rockfall.
         if (debrisBroken) {
-            baba?.let(::dropRubble)
+            fallTicks = FALL_AFTER_ROCK
+        } else {
+            rockDue = now + ROCK_AGAIN
         }
     }
 
@@ -972,9 +998,15 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
     /** She leaps to her throne, knocks everyone to the bottom of the slope, and rolls boulders. */
     private fun boulderPhase(boss: Npc) {
         boss.resetMovement()
-        rockThrow = 0
+        rockDue = 0
+        rockImpact = 0
+        fallTicks = 0
         slam = null
         underneath = 2
+        cracked = 1 + env.random.of(3)
+        // A step's delay is the wait AFTER its action. TSPS's capture (234/03280 6191-6246): the
+        // leap 3 ticks after the threshold, the scream 2 later, the first throw 2 after that, each
+        // set rolling 2 ticks after its throw, a set every 8 ticks (6 with Boulderdash).
         val steps = ArrayList<Step>()
         steps += Step(3) {}
         steps +=
@@ -985,32 +1017,37 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
                 clearRockfall()
             }
         steps += Step(1) { boss.telejump(env.collision, raid.regionOf(SPAWN)) }
-        steps += Step(1) { knockToWall() }
         steps +=
-            Step(0) {
+            Step(THROW_TO_ROLL) {
                 clearRockfall()
                 boss.transmog(env.npcTypes[baba_npcs.digging], Int.MAX_VALUE)
+                knockToWall()
             }
-        // Ten sets, a set every 8 ticks (6 with Boulderdash), the boulders rolling 2 ticks after
-        // each throw (TSPS's captures).
-        val dash = raid.settings.isActive(Inv.BOULDERDASH)
-        repeat(BOULDER_WAVES) { index ->
+        val interval =
+            if (raid.settings.isActive(Inv.BOULDERDASH)) THROW_INTERVAL_DASH else THROW_INTERVAL
+        repeat(BOULDER_WAVES) { wave ->
             steps +=
-                Step(if (index == 0) 2 else if (dash) 4 else 6) {
+                Step(THROW_TO_ROLL) {
                     for (start in BOULDER_STARTS) {
-                        env.worldRepo.projAnim(
-                            boss,
-                            raid.regionOf(start.translate(2, 0)),
+                        projectile(
+                            BOULDER_THROWN_FROM,
+                            start.translate(2, 0),
                             baba_spotanims.boulder_travel,
-                            projanims.magic_spell,
+                            toa_projanims.lob,
+                            flight = BOULDER_FLIGHT,
+                            heights = 50 to 5,
                         )
                     }
                     boss.anim(baba_seqs.throw_boulders)
                     sound(toa_synths.baba_boulders)
-                    cracked = (cracked + env.random.of(5) - 2).coerceIn(0, BOULDER_STARTS.size - 1)
+                    // The first in the middle three, then up to two places from the last (wiki).
+                    if (wave > 0) {
+                        cracked =
+                            (cracked + env.random.of(5) - 2).coerceIn(0, BOULDER_STARTS.size - 1)
+                    }
                 }
             steps +=
-                Step(2) {
+                Step(interval - THROW_TO_ROLL) {
                     for ((index, start) in BOULDER_STARTS.withIndex()) {
                         rollBoulder(start, index == cracked)
                     }
@@ -1021,11 +1058,18 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
         scriptDelay = 0
     }
 
+    /**
+     * The sets are over, or melee ended them: back to fighting, with the rockfall 12 ticks on and
+     * the slam on her third swing again, as at the start (TSPS).
+     */
     private fun endBoulders(boss: Npc) {
         heldFloor = -1
         script.clear()
         boss.resetTransmog()
+        boss.anim(baba_seqs.end_boulders)
         nextAttack = now + ATTACK_SPEED
+        slamCycle = FIRST_SLAM_SWING
+        fallTicks = FIRST_ROCKFALL
     }
 
     private fun clearRockfall() {
@@ -1260,10 +1304,31 @@ class BaBaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, To
         const val FIRST_ATTACK = 4
         const val ATTACK_SPEED = 6
         const val SLAM_EVERY = 5
-        const val ROCKFALL_AT = 3
-        const val ROCK_THROW_TICKS = 13
+
+        /** Her first slam is on her third swing (TSPS's fit). */
+        const val FIRST_SLAM_SWING = 3
+
+        /**
+         * The rockfall 12 ticks into the fight and after each boulder phase, the rock on her first
+         * swing from 11 ticks after it, 34 ticks to the next rock when no debris broke, 2 to the
+         * next rockfall when it did (TSPS's fits of 12 and 14 fights).
+         */
+        const val FIRST_ROCKFALL = 12
+        const val ROCK_AFTER_FALL = 11
+        const val ROCK_AGAIN = 34
+        const val FALL_AFTER_ROCK = 2
         const val ROCK_IMPACT_TICKS = 7
-        /** Baboons every 150 ticks (TSPS's captures, 3 repeats). */
+        val ROCK_FLIGHT = 90..210
+
+        /** The boulder sets (TSPS's capture): rolling 2 ticks after the throw, every 8 or 6. */
+        const val THROW_TO_ROLL = 2
+        const val THROW_INTERVAL = 8
+        const val THROW_INTERVAL_DASH = 6
+        val BOULDER_THROWN_FROM = CoordGrid(3816, 5409, Z)
+        val BOULDER_FLIGHT = 30..90
+
+        /** The first baboons 42 ticks in, then every 150 ticks (TSPS's captures). */
+        const val BABOON_FIRST = 42
         const val BABOON_RESPAWN = 150
         const val BABOON_RETRY = 10
         const val BABOON_SHOTS = 3

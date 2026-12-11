@@ -727,6 +727,59 @@ internal object IsleOfSoulsTaskEnums : EnumBuilder() {
             this[653] = 2438
             this[654] = 2441
             this[655] = 2439
+            // Kraken Cove: "Defeat a Cave Kraken" (task 718, struct 2226), "Defeat the Kraken Boss
+            // 50 / 150 / 300 Times" (728-730, structs 5145-5147), "Equip a Trident of the Seas"
+            // (722, 2230), "Equip an Abyssal Tentacle" (716, 2224), "Enhance a Trident of the
+            // Seas" (720, 2228) and "Craft a Toxic Trident" (545, 2039).
+            this[656] = 2226
+            this[657] = 5145
+            this[658] = 5146
+            this[659] = 5147
+            this[660] = 2230
+            this[661] = 2224
+            this[662] = 2228
+            this[663] = 2039
+            // The Corporeal Beast: "Defeat the Corporeal Beast" (task 1004, struct 2518), 50 / 150
+            // / 250 Times (1005-1007, structs 5207, 5208, 2520), "Equip a Blessed Spirit Shield"
+            // (1010, 2524), "Equip a Spectral or Arcane Spirit Shield" (1008, 2522) and "Equip an
+            // Elysian Spirit Shield" (1009, 2523).
+            this[664] = 2518
+            this[665] = 5207
+            this[666] = 5208
+            this[667] = 2520
+            this[668] = 2524
+            this[669] = 2522
+            this[670] = 2523
+            // The Alchemical Hydra: 1 / 50 / 150 / 300 kills (tasks 110-113, structs 5566-5569),
+            // "Equip Boots of Brimstone" (123, 5601), "Equip Ferocious Gloves" (128, 5606), "Equip
+            // a
+            // Brimstone Ring" (130, 5608), "Equip a Dragon Hunter Lance" (129, 5607) and "Equip a
+            // Bonecrusher necklace" (1069, 3792).
+            this[671] = 5566
+            this[672] = 5567
+            this[673] = 5568
+            this[674] = 5569
+            this[675] = 5601
+            this[676] = 5606
+            this[677] = 5608
+            this[678] = 5607
+            this[679] = 3792
+            // Construction: enter (649, struct 749), purchase (356, 1849), plank (358, 4829), a
+            // room (357, 1850), a mahogany portal (359, 1852), an oak larder (360, 1853), a gilded
+            // altar (570, 2072), a demonic throne (572, 2074), 99 (240, 2696) and 25 / 35 / 50
+            // million experience (241, 1467, 1490: structs 2697, 5786, 5809).
+            this[680] = 749
+            this[681] = 1849
+            this[682] = 4829
+            this[683] = 1850
+            this[684] = 1852
+            this[685] = 1853
+            this[686] = 2072
+            this[687] = 2074
+            this[688] = 2696
+            this[689] = 2697
+            this[690] = 5786
+            this[691] = 5809
         }
     }
 }

@@ -185,12 +185,12 @@ constructor(
         soundSynth(ThievingSynths.pickpocket)
 
         val doubled = rogueDoubles()
-        val loot = rollLoot(target, doubled).toMutableList()
+        val loot = rollLoot(target, doubled, mods.rareMultipliers).toMutableList()
         var victims = 1
         val robbed = mutableListOf(npc)
         if (mods.area) {
             for (other in sameKindNearby(npc, target)) {
-                loot += rollLoot(target, doubled)
+                loot += rollLoot(target, doubled, mods.rareMultipliers)
                 robbed += other
                 victims++
             }
@@ -273,13 +273,24 @@ constructor(
         }
     }
 
-    /** The loot of one pickpocket of [target]: the always items, then the table. */
-    fun ProtectedAccess.rollLoot(target: PickpocketTarget, doubled: Boolean): List<Loot> {
+    /**
+     * The loot of one pickpocket of [target]: the always items, then the table. [rareMultipliers]
+     * makes some of the [PickpocketTarget.first] rolls (by obj id) that many times as likely.
+     */
+    fun ProtectedAccess.rollLoot(
+        target: PickpocketTarget,
+        doubled: Boolean,
+        rareMultipliers: Map<Int, Double> = emptyMap(),
+    ): List<Loot> {
         val loot = ArrayList<Loot>()
         for (drop in target.always) {
             loot += itemsOf(target, drop, doubled)
         }
-        val firstHit = target.first.firstOrNull { random.randomDouble() < it.weight }
+        val firstHit =
+            target.first.firstOrNull {
+                val chance = it.weight * (rareMultipliers[it.obj.id] ?: 1.0)
+                random.randomDouble() < chance
+            }
         if (firstHit != null) {
             loot += itemsOf(target, firstHit, doubled)
         } else if (target.table.isNotEmpty()) {
@@ -416,8 +427,9 @@ constructor(
      * Published before each pickpocket attempt so that a relic can change it: [guaranteed] makes
      * every roll a success, [area] also robs every other npc of the same kind within five tiles,
      * [repeat] robs again until something stops it, [noted] gives the loot noted, [pouchMultiplier]
-     * raises how many coin pouches can be carried, and [victimSpotanim] is played on every npc
-     * robbed.
+     * raises how many coin pouches can be carried, [victimSpotanim] is played on every npc robbed,
+     * and [rareMultipliers] makes rare rolls (by obj id) more likely, such as the league's drop
+     * rate for the blood shard.
      */
     class Modifiers(val player: Player) : UnboundEvent {
         var guaranteed: Boolean = false
@@ -426,6 +438,7 @@ constructor(
         var noted: Boolean = false
         var pouchMultiplier: Int = 1
         var victimSpotanim: SpotanimType? = null
+        val rareMultipliers: MutableMap<Int, Double> = hashMapOf()
     }
 
     /**

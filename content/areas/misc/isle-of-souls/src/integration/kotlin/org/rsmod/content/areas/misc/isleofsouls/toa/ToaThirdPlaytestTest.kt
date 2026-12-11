@@ -165,11 +165,10 @@ class ToaThirdPlaytestTest {
             val room = run.runtime() as BaBaRuntime
             room.fightEnabled = false
             room.start()
-            val boss = checkNotNull(room.baba)
-            boss.hitpoints = boss.baseHitpointsLvl * 70 / 100
+            // The first baboons come 42 ticks in (TSPS), whatever her health.
             fun baboons() = room.monsters.values.filter { it.npc.type.id == baba_npcs.baboon.id }
             var waited = 0
-            while (baboons().isEmpty() && waited++ < 5) {
+            while (baboons().isEmpty() && waited++ < BaBaRuntime.BABOON_FIRST + 5) {
                 tickRoom(run)
             }
             val baboon = baboons().first()

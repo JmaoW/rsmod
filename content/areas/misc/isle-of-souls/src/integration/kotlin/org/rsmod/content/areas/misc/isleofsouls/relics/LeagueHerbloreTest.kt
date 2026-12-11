@@ -2,8 +2,10 @@ package org.rsmod.content.areas.misc.isleofsouls.relics
 
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.interfaces
 import org.rsmod.api.config.refs.stats
@@ -80,6 +82,31 @@ class LeagueHerbloreTest {
             advanceUntil({ player.count(obj("3dose1attack")) == 1 }, timeoutTicks = 10)
 
             assertEquals(0, player.count(obj("eye_of_newt")))
+        }
+
+    @Test
+    fun GameTestState.`using an item on another while delayed is ignored, not a crash`() =
+        runInjectedGameTest(
+            Mods::class,
+            null,
+            LeagueHerblore::class,
+            Herblore::class,
+            HeldUOpScript::class,
+        ) {
+            player.teleport(CoordGrid(0, 50, 50, 34, 31))
+            player.clearInv()
+            player.inv[0] = InvObj(obj("guamvial"))
+            player.inv[1] = InvObj(obj("eye_of_newt"))
+            player.stats[stats.herblore] = 3
+
+            // A teleport (such as the banker's briefcase) delays the player for a few ticks.
+            player.delay(3)
+            assertDoesNotThrow { useOn("eye_of_newt", "guamvial") }
+            assertFalse(player.ui.containsModal(interfaces.skillmulti))
+
+            advanceUntil({ !player.isDelayed }, timeoutTicks = 10)
+            useOn("eye_of_newt", "guamvial")
+            advanceUntil({ player.ui.containsModal(interfaces.skillmulti) }, timeoutTicks = 10)
         }
 
     @Test

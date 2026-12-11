@@ -19,8 +19,9 @@ enum class TaskAnnouncement {
  */
 data class AnnouncementConfig(
     val leadChanges: Boolean = true,
-    val announceTiers: Set<String> = setOf("elite", "master"),
-    val firstCompletionTiers: Set<String> = setOf("hard"),
+    // League task lines are off by default: the race tasks' claims replace them.
+    val announceTiers: Set<String> = emptySet(),
+    val firstCompletionTiers: Set<String> = emptySet(),
     val announceTaskIds: Set<Int> = emptySet(),
     val firstCompletionTaskIds: Set<Int> = emptySet(),
     val levels: Set<Int> = setOf(99),

@@ -50,3 +50,7 @@ bin/
 
 # Python bytecode from the tools/ scripts
 __pycache__/
+
+# Written by the game server while it runs
+wiki/data/race-claims.js
+wiki/data/race-claims.json

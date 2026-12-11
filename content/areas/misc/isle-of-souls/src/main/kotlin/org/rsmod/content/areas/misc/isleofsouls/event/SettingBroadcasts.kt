@@ -100,6 +100,9 @@ object SettingBroadcasts {
                 "CoX parties now hold up to ${whole(new)} players (was ${whole(old)})."
             "tob.teamUniques" -> teamUniques("ToB", new)
             "cox.teamUniques" -> teamUniques("CoX", new)
+            "toa.guaranteedUnique" -> guaranteedUnique("ToA", new)
+            "tob.guaranteedUnique" -> guaranteedUnique("ToB", new)
+            "cox.guaranteedUnique" -> guaranteedUnique("CoX", new)
             "cox.teamUniquesFromPoints" ->
                 if (new.asInt() == 0) {
                     "CoX uniques now go to the whole team at any points, from the next raid."
@@ -164,6 +167,15 @@ object SettingBroadcasts {
             "farmingGrowthMultiplier" ->
                 "Crops now grow ${times(new)} faster (was ${times(old)}). " +
                     "Growing crops finish their current stage first."
+            "race.open" ->
+                if (new.asBoolean()) {
+                    "Team tasks are open: they can now be completed!"
+                } else {
+                    "Team tasks are closed: they can no longer be completed."
+                }
+            "race.points.easy" -> racePoints("easy", old, new)
+            "race.points.medium" -> racePoints("medium", old, new)
+            "race.points.hard" -> racePoints("hard", old, new)
             "teamBankSimultaneous" ->
                 if (new.asBoolean()) "Teammates can now use the team bank at the same time."
                 else "Only one teammate can use the team bank at a time now."
@@ -173,6 +185,10 @@ object SettingBroadcasts {
 
     private fun uniqueChance(raid: String, old: JsonNode, new: JsonNode): String =
         "$raid unique chance is now ${nowWas(old, new, ::times)}, from the next raid."
+
+    private fun guaranteedUnique(raid: String, new: JsonNode): String =
+        if (new.asBoolean()) "Every $raid raid now gives a unique, from the next raid."
+        else "$raid uniques are back to their normal chance, from the next raid."
 
     private fun teamUniques(raid: String, new: JsonNode): String =
         if (new.asBoolean()) "$raid uniques now go to the whole team, from the next raid."
@@ -266,4 +282,8 @@ object SettingBroadcasts {
 
     private fun format(value: Int): String =
         NumberFormat.getIntegerInstance(Locale.US).format(value)
+
+    private fun racePoints(tier: String, old: JsonNode, new: JsonNode): String =
+        "${LeagueChat.titleCase(tier)} team tasks are now worth ${nowWas(old, new, ::whole)} " +
+            "points. Team totals recalculated."
 }

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.annotations.InternalApi
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.stats
@@ -24,6 +25,13 @@ import org.rsmod.api.testing.capture.CaptureClient
 import org.rsmod.api.testing.factory.npcTypeFactory
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.giants.giant_objs
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceScript
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceSettings
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTasks
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTier
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTrigger
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTriggers
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeamCommands
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
@@ -33,7 +41,11 @@ import org.rsmod.game.entity.npc.NpcMode
 import org.rsmod.game.type.mod.ModLevelTypeList
 import org.rsmod.map.CoordGrid
 
-/** The league event end to end: announcements, lead changes, freezing and the scoreboard files. */
+/**
+ * The league event end to end: race claims, announcements, lead changes, freezing and the
+ * scoreboard files.
+ */
+@ResourceLock(EventSettings.TEST_LOCK)
 class LeagueEventFlowTest {
     @TempDir lateinit var dir: Path
 
@@ -44,6 +56,8 @@ class LeagueEventFlowTest {
             bind(LeagueStandings::class.java).`in`(Scopes.SINGLETON)
             bind(LeagueAnnouncer::class.java).`in`(Scopes.SINGLETON)
             bind(LeagueScoreboard::class.java).`in`(Scopes.SINGLETON)
+            bind(RaceTracker::class.java).`in`(Scopes.SINGLETON)
+            bind(RaceTriggers::class.java).`in`(Scopes.SINGLETON)
         }
     }
 
@@ -56,6 +70,7 @@ class LeagueEventFlowTest {
         val announcer: LeagueAnnouncer,
         val scoreboard: LeagueScoreboard,
         val tracker: LeagueTaskTracker,
+        val race: RaceTracker,
         val commands: CheatCommandMap,
         val modLevels: ModLevelTypeList,
     )
@@ -65,6 +80,11 @@ class LeagueEventFlowTest {
     private val league = b("League:")
 
     private val alpha = "${b("Alice")} of ${b("Alpha")}"
+
+    private val mining99 = RaceTasks.all.first { it.trigger == RaceTrigger.Level("mining", 99) }
+    private val otherEasy = RaceTasks.all.first { it.tier == RaceTier.Easy && it != mining99 }
+    private val medium = RaceTasks.all.first { it.tier == RaceTier.Medium }
+    private val hard = RaceTasks.all.first { it.tier == RaceTier.Hard }
 
     /** Broadcast chat (type 14) a player has received, oldest first. */
     private fun Player.broadcasts(): List<String> =
@@ -83,7 +103,10 @@ class LeagueEventFlowTest {
 
     private fun List<Player>.clearChat() = forEach { it.clearChat() }
 
-    /** alice (admin) and bob are on Alpha, carol is on Beta, dave has no team. */
+    /**
+     * alice (admin) and bob are on Alpha, carol is on Beta, dave has no team. The race is open
+     * (tests swap [EventSettings.current], hence the lock on the class).
+     */
     private fun GameTestState.runEventTest(
         body: GameTestScope.(Deps, Player, Player, Player, Player) -> Unit
     ) =
@@ -92,7 +115,10 @@ class LeagueEventFlowTest {
             EventModule,
             LeagueEventScript::class,
             LeagueTeamCommands::class,
+            RaceScript::class,
         ) { deps ->
+            val settings = EventSettings.current
+            EventSettings.current = EventSettings(race = RaceSettings(open = true))
             val alice = player
             alice.username = "alice"
             val bob = registerPlayer(player = Player().apply { username = "bob" })
@@ -112,69 +138,88 @@ class LeagueEventFlowTest {
             deps.teams.assign("carol", 2)
             deps.standings.syncLeader()
             listOf(alice, bob, carol, dave).clearChat()
-            body(deps, alice, bob, carol, dave)
+            try {
+                body(deps, alice, bob, carol, dave)
+            } finally {
+                EventSettings.current = settings
+            }
         }
 
     @Test
-    fun GameTestState.`an elite task is announced to every player, then the new lead`() =
+    fun GameTestState.`a race claim is announced to every player, then the new lead`() =
         runEventTest { deps, alice, bob, carol, dave ->
-            deps.tracker.complete(alice, 258) // elite, 200 points
+            deps.race.attempt(alice, mining99)
+            advance()
 
             for (watcher in listOf(alice, bob, carol, dave)) {
-                val lines = watcher.broadcasts()
-                assertEquals(2, lines.size)
-                assertTrue(lines[0].startsWith("$league $alpha has completed the elite task: "))
                 assertEquals(
-                    "$league ${b("Alpha")} has taken the lead with ${b("200 League Points")}.",
-                    lines[1],
+                    listOf(
+                        "$alpha completed ${b("Reach Level 99 Mining")} (+1 point).",
+                        "$league ${b("Alpha")} has taken the lead with ${b("1 team point")}.",
+                    ),
+                    watcher.broadcasts(),
                 )
             }
         }
 
     @Test
-    fun GameTestState.`only the first team to complete a hard task is announced`() =
-        runEventTest { deps, alice, _, carol, dave ->
-            deps.tracker.complete(alice, 309) // hard, 80 points
+    fun GameTestState.`league tasks are not announced by default and do not lead the race`() =
+        runEventTest { deps, alice, _, _, dave ->
+            deps.tracker.complete(alice, 258) // elite, 200 League Points
+            advance()
 
-            val first = dave.broadcasts()
-            assertTrue(
-                first[0].startsWith("$league $alpha is the first to complete the hard task: ")
-            )
-            listOf(alice, carol, dave).clearChat()
-
-            deps.tracker.complete(carol, 309)
-
-            // Beta did not take the lead (Alpha got there first) and the task is no longer a first.
             assertEquals(emptyList<String>(), dave.broadcasts())
+        }
+
+    @Test
+    fun GameTestState
+        .`a party claiming in the same tick is named together and every team scores`() =
+        runEventTest { deps, alice, bob, carol, dave ->
+            deps.race.attempt(alice, hard)
+            deps.race.attempt(bob, hard)
+            deps.race.attempt(carol, hard)
+            advance()
+
+            assertEquals(
+                "${b("Alice")} & ${b("Bob")} of ${b("Alpha")} and ${b("Carol")} of " +
+                    "${b("Beta")} completed ${b(hard.name)} (+5 points each).",
+                dave.broadcasts().first(),
+            )
+            assertEquals(5, deps.race.points(1))
+            assertEquals(5, deps.race.points(2))
         }
 
     @Test
     fun GameTestState.`the lead is announced each time it changes hands`() =
         runEventTest { deps, alice, _, carol, dave ->
-            deps.tracker.complete(alice, 306) // medium 30: Alpha leads
-            dave.clearChat()
+            deps.race.attempt(alice, mining99) // Alpha 1
+            advance()
 
-            deps.tracker.complete(carol, 309) // hard 80: Beta overtakes
-            assertTrue(dave.broadcasts().last().contains("${b("Beta")} has taken the lead with"))
-            assertTrue(dave.broadcasts().last().contains(b("80 League Points")))
-            dave.clearChat()
-
-            deps.tracker.complete(alice, 258) // elite 200: Alpha 230 retakes it
+            deps.race.attempt(carol, medium) // Beta 3 overtakes
+            advance()
             assertEquals(
-                "$league ${b("Alpha")} has taken the lead with ${b("230 League Points")}.",
+                "$league ${b("Beta")} has taken the lead with ${b("3 team points")}.",
                 dave.broadcasts().last(),
             )
-            dave.clearChat()
+
+            deps.race.attempt(alice, hard) // Alpha 6 retakes it
+            advance()
+            assertEquals(
+                "$league ${b("Alpha")} has taken the lead with ${b("6 team points")}.",
+                dave.broadcasts().last(),
+            )
 
             // Extending a lead is not a change.
-            deps.tracker.complete(alice, 289)
+            deps.race.attempt(alice, otherEasy)
+            advance()
             assertFalse(dave.broadcasts().any { it.contains("has taken the lead") })
         }
 
     @Test
     fun GameTestState.`freezing tells everyone and the freeze is announced with the top teams`() =
         runEventTest { deps, alice, bob, carol, dave ->
-            deps.tracker.complete(alice, 306)
+            deps.race.attempt(alice, medium)
+            advance()
             listOf(alice, bob, carol, dave).clearChat()
 
             deps.commands.execute(alice, "leaguefreeze", emptyList())
@@ -183,8 +228,8 @@ class LeagueEventFlowTest {
             val expected =
                 listOf(
                     "$league The standings are now frozen.",
-                    "1. ${b("Alpha")} - ${b("30 League Points")}",
-                    "2. ${b("Beta")} - ${b("0 League Points")}",
+                    "1. ${b("Alpha")} - ${b("3 team points")}",
+                    "2. ${b("Beta")} - ${b("0 team points")}",
                 )
             for (watcher in listOf(alice, bob, carol, dave)) {
                 assertEquals(expected, watcher.broadcasts())
@@ -209,32 +254,38 @@ class LeagueEventFlowTest {
         }
 
     @Test
-    fun GameTestState.`while frozen the standings stand still and the lead is not announced`() =
+    fun GameTestState.`while frozen claims are still announced but the standings stand still`() =
         runEventTest { deps, alice, _, carol, dave ->
-            deps.tracker.complete(alice, 306) // Alpha 30
+            deps.race.attempt(alice, medium) // Alpha 3
+            advance()
             deps.commands.execute(alice, "leaguefreeze", emptyList())
-            dave.clearChat()
 
-            deps.tracker.complete(carol, 309) // Beta 80 would lead, but it is frozen
+            deps.race.attempt(carol, hard) // Beta 5 would lead, but it is frozen
+            advance()
 
-            assertFalse(dave.broadcasts().any { it.contains("has taken the lead") })
+            assertEquals(
+                listOf("${b("Carol")} of ${b("Beta")} completed ${b(hard.name)} (+5 points)."),
+                dave.broadcasts(),
+            )
             deps.commands.execute(dave, "teams", emptyList())
             val teamsLines = dave.chat().filterNot { it in dave.broadcasts() }
             assertEquals("${b("League Teams")} <col=8b1a1a>(frozen)</col>", teamsLines.first())
-            assertTrue(teamsLines[1].startsWith(b("Alpha")))
-            assertTrue(teamsLines[1].contains(b(30)))
-            assertTrue(teamsLines[2].startsWith(b("Beta")))
-            assertTrue(teamsLines[2].contains("${b(0)} pts"))
-            // The team record itself kept counting.
-            assertEquals(80, deps.tracker.points(checkNotNull(deps.teams.team(2))))
+            assertTrue(teamsLines[1].startsWith("1. ${b("Alpha")}"))
+            assertTrue(teamsLines[1].contains("${b(3)} team pts"))
+            assertTrue(teamsLines[2].startsWith("2. ${b("Beta")}"))
+            assertTrue(teamsLines[2].contains("${b(0)} team pts"))
+            // The claim itself counts.
+            assertEquals(5, deps.race.points(2))
         }
 
     @Test
     fun GameTestState.`unfreezing announces it and catches up on a lead change made meanwhile`() =
         runEventTest { deps, alice, _, carol, dave ->
-            deps.tracker.complete(alice, 306)
+            deps.race.attempt(alice, medium)
+            advance()
             deps.commands.execute(alice, "leaguefreeze", emptyList())
-            deps.tracker.complete(carol, 309)
+            deps.race.attempt(carol, hard)
+            advance()
             dave.clearChat()
 
             deps.commands.execute(alice, "leagueunfreeze", emptyList())
@@ -243,7 +294,7 @@ class LeagueEventFlowTest {
             assertEquals(
                 listOf(
                     "$league The standings are live again.",
-                    "$league ${b("Beta")} has taken the lead with ${b("80 League Points")}.",
+                    "$league ${b("Beta")} has taken the lead with ${b("5 team points")}.",
                 ),
                 dave.broadcasts(),
             )
@@ -256,14 +307,16 @@ class LeagueEventFlowTest {
         }
 
     @Test
-    fun GameTestState.`a full reset lifts a leftover freeze`() =
+    fun GameTestState.`a full reset lifts a leftover freeze and clears the race`() =
         runEventTest { deps, alice, _, _, _ ->
+            deps.race.attempt(alice, mining99)
             deps.commands.execute(alice, "leaguefreeze", emptyList())
             alice.clearChat()
 
             deps.commands.execute(alice, "teamreset", listOf("all", "confirm"))
 
             assertFalse(deps.event.frozen)
+            assertTrue(deps.race.claims.isEmpty())
             assertTrue(
                 alice.chat().contains("The standings were frozen; the freeze was lifted too.")
             )
@@ -274,6 +327,7 @@ class LeagueEventFlowTest {
         runEventTest { deps, _, bob, carol, _ ->
             deps.standings.syncLeader()
             eventBus.publish(PlayerDeathEvents.Died(bob))
+            advance()
 
             assertEquals(
                 listOf("$league ${b("Bob")} of ${b("Alpha")} has died."),
@@ -283,22 +337,99 @@ class LeagueEventFlowTest {
 
     @OptIn(InternalApi::class)
     @Test
-    fun GameTestState.`reaching level 99 is announced and level 98 is not`() =
-        runEventTest { _, alice, _, carol, _ ->
+    fun GameTestState
+        .`the first 99 is a race claim instead of a level line and later 99s keep it`() =
+        runEventTest { deps, alice, _, carol, dave ->
+            // The level tasks these 98s and 99s complete would reach relic tier 2 (its own task).
+            EventSettings.current =
+                EventSettings(
+                    race = RaceSettings(open = true),
+                    relicPointThresholds = List(8) { if (it == 0) 0 else 1_000_000 },
+                )
             alice.stats[stats.mining] = 98
             alice.engineQueueAdvanceStat(stats.mining)
             advance()
-            // The level tasks that the level completes are announced too; only look at the
-            // level announcements.
-            assertEquals(emptyList<String>(), carol.levelBroadcasts())
+            assertEquals(emptyList<String>(), carol.broadcasts())
 
             alice.stats[stats.mining] = 99
             alice.engineQueueAdvanceStat(stats.mining)
             advance()
 
             assertEquals(
+                listOf(
+                    "$alpha completed ${b("Reach Level 99 Mining")} (+1 point).",
+                    "$league ${b("Alpha")} has taken the lead with ${b("1 team point")}.",
+                ),
+                carol.broadcasts(),
+            )
+            assertEquals("alice", deps.race.claimOf(mining99.id)?.claimants?.single()?.username)
+
+            // Carol is alone on Beta, so her 99 claims nothing (Bob's would claim the team task).
+            carol.stats[stats.mining] = 99
+            carol.engineQueueAdvanceStat(stats.mining)
+            advance()
+
+            assertEquals(
+                listOf(
+                    "$league ${b("Carol")} of ${b("Beta")} has reached level ${b(99)} in ${b("Mining")}."
+                ),
+                dave.levelBroadcasts(),
+            )
+        }
+
+    @OptIn(InternalApi::class)
+    @Test
+    fun GameTestState.`both teammates at 99 in one skill claim the team task`() =
+        runEventTest { deps, alice, bob, _, dave ->
+            alice.stats[stats.mining] = 99
+            alice.engineQueueAdvanceStat(stats.mining)
+            advance()
+            val teamTask = RaceTasks.all.first { it.trigger == RaceTrigger.TeamSame99 }
+            assertEquals(null, deps.race.claimOf(teamTask.id))
+
+            bob.stats[stats.mining] = 99
+            bob.engineQueueAdvanceStat(stats.mining)
+            advance()
+
+            assertEquals(listOf(1), deps.race.claimOf(teamTask.id)?.teamIds)
+            assertEquals(
+                listOf(
+                    "${b("Bob")} of ${b("Alpha")} completed ${b(teamTask.name)} " +
+                        "(+${teamTask.points} ${if (teamTask.points == 1) "point" else "points"})."
+                ),
+                dave.broadcasts(),
+            )
+        }
+
+    @OptIn(InternalApi::class)
+    @Test
+    fun GameTestState.`nothing is claimed while the race is closed`() =
+        runEventTest { deps, alice, _, carol, _ ->
+            EventSettings.current = EventSettings(race = RaceSettings(open = false))
+            alice.stats[stats.mining] = 99
+            alice.engineQueueAdvanceStat(stats.mining)
+            advance()
+
+            assertEquals(null, deps.race.claimOf(mining99.id))
+            assertEquals(
                 listOf("$league $alpha has reached level ${b(99)} in ${b("Mining")}."),
                 carol.levelBroadcasts(),
+            )
+        }
+
+    @Test
+    fun GameTestState.`a flood of announcements is capped and folded`() =
+        runEventTest { _, _, bob, carol, _ ->
+            repeat(8) { eventBus.publish(PlayerDeathEvents.Died(bob)) }
+            advance()
+
+            val died = "$league ${b("Bob")} of ${b("Alpha")} has died."
+            assertEquals(List(6) { died }, carol.broadcasts())
+
+            advance(100)
+            assertEquals(
+                listOf("$league ...and ${b(2)} more announcements."),
+                carol.broadcasts().filter { "more announcements" in it },
             )
         }
 
@@ -328,6 +459,7 @@ class LeagueEventFlowTest {
 
             deps.announcer.drop(alice, objs.logs, 1)
             deps.announcer.drop(alice, objs.willow_logs, 1)
+            advance()
 
             assertEquals(
                 listOf("$league $alpha has received a rare drop: ${b("Logs")}."),
@@ -342,6 +474,7 @@ class LeagueEventFlowTest {
 
             deps.announcer.drop(alice, objs.logs, 1, boosted = true)
             deps.announcer.drop(alice, objs.willow_logs, 1, boosted = false)
+            advance()
 
             assertEquals(
                 listOf("$league $alpha has received a rare drop: ${b("Logs")}."),
@@ -352,7 +485,8 @@ class LeagueEventFlowTest {
                 .writeText("""{ "drops": { "boosted": false, "pets": false } }""")
             assertEquals(null, deps.announcer.reload())
             deps.announcer.drop(alice, objs.logs, 1, boosted = true)
-            assertEquals(1, carol.broadcasts().size)
+            advance()
+            assertEquals(emptyList<String>(), carol.broadcasts())
         }
 
     @Test
@@ -362,6 +496,7 @@ class LeagueEventFlowTest {
 
             deps.announcer.drop(alice, giant_objs.mossy_key, 1, boosted = true)
             deps.announcer.drop(alice, giant_objs.giant_key, 1, boosted = true)
+            advance()
 
             assertEquals(emptyList<String>(), carol.broadcasts())
         }
@@ -386,6 +521,7 @@ class LeagueEventFlowTest {
                     listOf(DropResult(objs.logs, 2), DropResult(objs.willow_logs, 1)),
                 )
             )
+            advance()
 
             assertEquals(listOf(AnnouncementMessages.drop(alpha, "Logs", 2)), carol.broadcasts())
         }
@@ -422,10 +558,13 @@ class LeagueEventFlowTest {
             assertTrue(json.exists() && html.exists())
 
             deps.tracker.complete(alice, 306)
+            deps.race.attempt(alice, medium)
 
             val text = json.readText()
             assertTrue(text.contains("\"name\" : \"Alpha\""))
-            assertTrue(text.contains("\"points\" : 30"))
+            assertTrue(text.contains("\"points\" : 3"))
+            assertTrue(text.contains("\"claims\" : 1"))
+            assertTrue(text.contains("\"leaguePoints\" : 30"))
             assertTrue(text.contains("\"Alice\"") && text.contains("\"Bob\""))
             assertTrue(html.readText().contains("Alpha"))
 

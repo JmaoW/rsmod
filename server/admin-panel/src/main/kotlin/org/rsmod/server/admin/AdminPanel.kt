@@ -12,9 +12,9 @@ import org.rsmod.content.areas.misc.isleofsouls.event.EventSettingsKeys
 import org.rsmod.content.areas.misc.isleofsouls.event.SettingChange
 
 /**
- * The Nest RSPS admin panel: a page at `http://127.0.0.1:<panelPort>/` that runs the game
- * server, edits its settings (live where the server allows it), manages teams and accounts, and
- * keeps backups. See `docs/isle_of_souls_admin_panel_plan.md`.
+ * The Nest RSPS admin panel: a page at `http://127.0.0.1:<panelPort>/` that runs the game server,
+ * edits its settings (live where the server allows it), manages teams and accounts, and keeps
+ * backups. See `docs/isle_of_souls_admin_panel_plan.md`.
  *
  * Arguments: `--root <dir>` (the repository root; defaults to the working directory),
  * `--no-browser` (do not open the page).

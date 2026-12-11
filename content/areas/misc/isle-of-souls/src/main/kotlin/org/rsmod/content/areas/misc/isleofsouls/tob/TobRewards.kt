@@ -162,9 +162,9 @@ object TobLootMath {
  *
  * The unique chance is the wiki's 1 in 9.1, lowered by deaths, then boosted like the Tombs of
  * Amascut's: by the league's drop-rate relics (each player's multiplier weighted by their standing)
- * and `tob.uniqueMultiplier`, capped at certain. It goes to one player by damage dealt and
- * standing; with `tob.teamUniques` everyone else in the raid gets a unique of their own too, in
- * place of their common loot.
+ * and `tob.uniqueMultiplier`, capped at certain (always certain with `tob.guaranteedUnique`, the
+ * event's default). It goes to one player by damage dealt and standing; with `tob.teamUniques`
+ * everyone else in the raid gets a unique of their own too, in place of their common loot.
  */
 @Singleton
 class TobRewards
@@ -305,6 +305,15 @@ constructor(
     }
 
     private fun uniqueWinner(raid: TobRaid): Pair<TobMember, TobUnique>? {
+        if (EventSettings.current.tob.guaranteedUnique) {
+            // The event's guaranteed purple: no chance roll, and someone always gets it, even when
+            // the contribution roll lands on a leaver's share.
+            val unique = TobLootMath.pickUnique(pick)
+            val active = raid.active
+            val member =
+                byContribution(raid) ?: active.getOrNull(pick(active.size.coerceAtLeast(1)))
+            return member?.let { it to unique }
+        }
         val members = raid.members
         val averageStanding =
             members.sumOf { TobLootMath.standing(it.deaths) } / members.size.coerceAtLeast(1)

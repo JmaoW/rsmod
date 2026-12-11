@@ -107,7 +107,13 @@ constructor(
             return LocRegistryResult.Delete.RegionSpawned(region)
         }
 
-        val deletedMapLoc = deleteStaticLoc(regionZone, regionLocKey, normalZone, normalLocKey, loc)
+        // A map loc is matched by its entity as the map holds it (`findAll` gives it so), with the
+        // angle it has before the zone turns it. Its normal tile has to be found with that angle
+        // too: the turned one swaps the width and length of a non-square loc in a zone turned a
+        // quarter.
+        val (staticZone, staticLocKey) = resolveNormalMapping(loc, copiedZone, angleTurned = false)
+        val deletedMapLoc =
+            deleteStaticLoc(regionZone, regionLocKey, staticZone, staticLocKey, loc, rotation)
         if (deletedMapLoc) {
             return LocRegistryResult.Delete.RegionMapLoc(region)
         }
@@ -135,7 +141,7 @@ constructor(
         }
 
         val deletedMapLoc =
-            deleteStaticLoc(regionZone, regionLocKey, remappedZone, remappedLocKey, loc)
+            deleteStaticLoc(regionZone, regionLocKey, remappedZone, remappedLocKey, loc, rotation)
         if (deletedMapLoc) {
             return LocRegistryResult.Delete.RegionMapLoc(region)
         }
@@ -460,6 +466,7 @@ constructor(
         normalZone: ZoneKey,
         normalLocKey: LocZoneKey,
         loc: LocInfo,
+        regionRot: Int,
     ): Boolean {
         val staticZone = mapLocs[normalZone] ?: return false
         val staticLoc = staticZone.getOrDefault(normalLocKey.packed, null) ?: return false
@@ -473,10 +480,14 @@ constructor(
             return false
         }
 
-        val deletedLoc = LocEntity(staticLoc).copy(id = DELETED_LOC_ID, angle = loc.angleId)
+        // The region shows the loc turned with its zone: its collision and the client's loc are
+        // the turned ones.
+        val turnedAngle = (loc.angleId + regionRot) and ANGLE_BIT_MASK
+        val turnedLoc = loc.copy(entity = loc.entity.copy(angle = turnedAngle))
+        val deletedLoc = LocEntity(staticLoc).copy(id = DELETED_LOC_ID, angle = turnedAngle)
         spawnedLocs[regionZone, regionLocKey] = deletedLoc
-        removeLocCollision(loc)
-        updates.locDel(loc)
+        removeLocCollision(turnedLoc)
+        updates.locDel(turnedLoc)
 
         return true
     }
@@ -503,14 +514,24 @@ constructor(
         return normalEntity.id == loc.id && normalEntity.shape == loc.shapeId
     }
 
-    private fun resolveNormalMapping(loc: LocInfo, copiedZone: RegionZoneCopy): NormalMapping {
+    /**
+     * Where [loc], in a region zone that copies [copiedZone], sits in the normal zone.
+     * [angleTurned] says whether the loc's angle already includes the zone's turn (a spawned loc's
+     * does; a map loc as the map holds it does not).
+     */
+    private fun resolveNormalMapping(
+        loc: LocInfo,
+        copiedZone: RegionZoneCopy,
+        angleTurned: Boolean = true,
+    ): NormalMapping {
         val regionZoneGrid = ZoneGrid.from(loc.coords)
         val knownNormalZone = copiedZone.normalZone()
         val normalBase = knownNormalZone.toCoords()
         val inverseRotation = copiedZone.inverseRotation
 
         val locType = locTypes[loc]
-        val normalLocAngle = (loc.angleId - copiedZone.rotation) and ANGLE_BIT_MASK
+        val normalLocAngle =
+            if (angleTurned) (loc.angleId - copiedZone.rotation) and ANGLE_BIT_MASK else loc.angleId
         val normalLocWidth = Rotations.rotate(normalLocAngle, locType.width, locType.length)
         val normalLocLength = Rotations.rotate(normalLocAngle, locType.length, locType.width)
         val normalTranslation =

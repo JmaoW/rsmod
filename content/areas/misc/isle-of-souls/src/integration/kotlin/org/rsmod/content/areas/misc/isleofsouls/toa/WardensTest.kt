@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varps
 import org.rsmod.api.hit.plugin.PlayerHitScript
+import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
@@ -90,8 +92,82 @@ class WardensTest {
             val coreHit = TestHits.hit(HitType.Melee, 5)
             room.modifyHit(core, coreHit, run.alice)
             assertEquals(40, coreHit.damage, "the core shows the hit")
-            assertEquals(core.baseHitpointsLvl, core.hitpoints, "and never runs out of health")
+            assertEquals(before, warden.hitpoints, "the Warden takes it as the hit lands")
+            room.landing(core, coreHit.build(), coreHit.damage)
             assertEquals(before - 200, warden.hitpoints, "a 40 max hit with melee, five fold")
+            assertEquals(
+                warden.baseHitpointsLvl,
+                core.baseHitpointsLvl,
+                "the core's bar is the Warden's",
+            )
+        }
+
+    @Test
+    fun GameTestState.`a hit made bigger after it was queued passes on in full`() =
+        runFirst { run, room ->
+            room.setReady(run.alice)
+            val obelisk = checkNotNull(room.obelisk)
+            room.modifyHit(obelisk, TestHits.hit(HitType.Ranged, obelisk.hitpoints + 10), run.alice)
+            tickRoom(run, 25)
+            val warden = checkNotNull(room.fighting)
+            val magicWeak = room.fightingWarden == Warden.Elidinis
+            val right =
+                TestHits.hit(if (magicWeak) HitType.Magic else HitType.Ranged, warden.hitpoints + 5)
+            room.modifyHit(warden, right, run.alice)
+            tickRoom(run, 10)
+            val core = checkNotNull(room.core)
+            val before = warden.hitpoints
+            val hit = TestHits.hit(HitType.Ranged, 20)
+            room.modifyHit(core, hit, run.alice)
+            // As ::tenx does, in a later handler of the same event.
+            hit.damage *= 10
+            room.landing(core, hit.build(), hit.damage)
+            assertEquals(before - 1000, warden.hitpoints, "200 on the core, five fold")
+        }
+
+    @Test
+    fun GameTestState.`the warden is open to hits 16 ticks after it rises`() =
+        runFirst { run, room ->
+            room.setReady(run.alice)
+            val obelisk = checkNotNull(room.obelisk)
+            room.modifyHit(obelisk, TestHits.hit(HitType.Ranged, obelisk.hitpoints + 10), run.alice)
+            tickRoom(run, 12)
+            val warden = checkNotNull(room.fighting)
+            val magicWeak = room.fightingWarden == Warden.Elidinis
+            val early = TestHits.hit(if (magicWeak) HitType.Magic else HitType.Ranged, 5)
+            room.modifyHit(warden, early, run.alice)
+            assertEquals(0, early.damage, "still waking")
+            tickRoom(run, 8)
+            val later = TestHits.hit(if (magicWeak) HitType.Magic else HitType.Ranged, 5)
+            room.modifyHit(warden, later, run.alice)
+            assertEquals(5, later.damage)
+        }
+
+    @Test
+    fun GameTestState.`a final slam hurts a far tile only when its wave gets there`() =
+        runFinal { run, room ->
+            // The first slam's farthest tile from where the wave starts.
+            val tile =
+                WardensData.floor_attacks[0].flatten().maxBy {
+                    maxOf(
+                        kotlin.math.abs(it.x - WardensFinalRuntime.FLOOR_BASE.x),
+                        kotlin.math.abs(it.z - WardensFinalRuntime.FLOOR_BASE.z),
+                    )
+                }
+            val distance =
+                maxOf(
+                    kotlin.math.abs(tile.x - WardensFinalRuntime.FLOOR_BASE.x),
+                    kotlin.math.abs(tile.z - WardensFinalRuntime.FLOOR_BASE.z),
+                )
+            val arrives = (WardensFinalRuntime.SLAM_GRAPHIC_SLOW + distance * 6) / 30
+            assertTrue(arrives >= 4, "a far tile: $tile, $distance out")
+            run.stand(run.alice, tile)
+            run.alice.stats[stats.hitpoints] = 99
+            room.fightEnabled = true
+            tickRoom(run, WardensFinalRuntime.FIRST_SLAM + arrives - 1)
+            assertEquals(99, run.alice.hitpoints, "the wave is still on its way")
+            tickRoom(run, 3)
+            assertTrue(run.alice.hitpoints < 99, "and then it lands")
         }
 
     @Test
@@ -102,7 +178,8 @@ class WardensTest {
         room.modifyHit(boss, hit, run.alice)
         assertEquals(boss.hitpoints - boss.baseHitpointsLvl * 80 / 100, hit.damage)
         boss.hitpoints -= hit.damage
-        tickRoom(run, 6)
+        // Cast the tick after, skulls 2 later, siphons standing 4 after that (TSPS).
+        tickRoom(run, 8)
         assertTrue(room.skullsOut)
         assertTrue(room.siphonCount > 0)
         val blocked = TestHits.hit(HitType.Magic, 50)

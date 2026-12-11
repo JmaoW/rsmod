@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.content.areas.misc.isleofsouls.pvp.PvpSettings
 import org.rsmod.content.areas.misc.isleofsouls.pvp.PvpZone
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTier
@@ -103,6 +104,7 @@ class EventSettingsTest {
     }
 
     @Test
+    @ResourceLock(EventSettings.TEST_LOCK)
     fun `task points follow the settings`() {
         val before = EventSettings.current
         try {

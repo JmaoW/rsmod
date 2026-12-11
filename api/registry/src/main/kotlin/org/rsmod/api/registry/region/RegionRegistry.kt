@@ -392,6 +392,21 @@ constructor(
         }
     }
 
+    /**
+     * Swaps the copy that [regionZone] of [region] shows for [copyZone], while the region lives (a
+     * player-owned house building or removing a room). The zone's spawned and deleted locs and its
+     * collision go with the old copy; npcs and controllers in it stay. Players inside must be sent
+     * the region again (`Player.requestRegionRebuild`).
+     */
+    public fun replaceZone(region: Region, regionZone: ZoneKey, copyZone: RegionZoneCopy) {
+        if (zones.remove(regionZone)) {
+            locZones.spawnedLocs.clearZone(regionZone)
+            val coords = regionZone.toCoords()
+            collision.deallocateIfPresent(coords.x, coords.z, coords.level)
+        }
+        registerZone(region, regionZone, copyZone)
+    }
+
     private fun clearAllZones(region: Region) {
         val regionZones = region.toZoneList()
         for (zone in regionZones) {

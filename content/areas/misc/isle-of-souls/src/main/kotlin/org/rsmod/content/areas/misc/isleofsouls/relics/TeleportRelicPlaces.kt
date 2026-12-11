@@ -143,10 +143,10 @@ constructor(
                     // The bank chests placed around the isle (map-edits.json), each landed on the
                     // tile in front of the chest.
                     fixed("bank_isle_furnace", "Isle furnace chest", 2215, 2782),
-                    fixed("bank_isle_store", "Isle general store chest", 2154, 2805),
+                    fixed("bank_isle_store", "Isle general store chest", 2156, 2805),
                     fixed("bank_isle_west_shore", "Isle west shore chest", 2095, 2898),
-                    fixed("bank_isle_north_west", "Isle north-west chest", 2138, 2996),
-                    fixed("bank_isle_farm", "Isle farm chest", 2190, 2966),
+                    fixed("bank_isle_north_west", "Isle north-west chest", 2137, 2995),
+                    fixed("bank_isle_farm", "Isle farm chest", 2191, 2965),
                 ),
             )
         )

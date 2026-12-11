@@ -186,7 +186,8 @@ class ScabarasPathTest {
             assertEquals(3, room.phase)
             assertEquals(kephri_npcs.enraged.id, boss.visType.id)
             room.landingDamage(boss, boss.hitpoints)
-            tickRoom(run)
+            // Her death seq at once, the room complete 3 ticks later (TSPS).
+            tickRoom(run, KephriRuntime.DEATH_TICKS + 1)
             assertTrue(room.isCompleted)
             assertTrue(ToaPath.Scabaras in run.raid.completed)
             assertNotNull(run.raid)

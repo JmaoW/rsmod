@@ -105,14 +105,13 @@ event. Effort: S = a day or less, M = a few days, L = a week or more of normal w
 | Hunter | Done 2026-10-09 (`isle_of_souls_hunter_plan.md`): 27 trap creatures (bird snare, box trap, magic box, deadfall, net traps, pitfalls), butterflies, moths, implings, falconry, birdhouses on a ten minute growth, 35 tasks, `::huntkit` | Chinchompas (ranged ammo), implings, fur; Animal Wrangler hunter half and Forager hook | done |
 | Slayer | Done 2026-10-11 (`isle_of_souls_slayer_plan.md`): 3 masters (Turael, Vannaka, Duradel), the cache task tables, gear rules, finishing items, the rewards store as a dialogue, superiors, Passives and Slayer Master relics, 16 tasks | Task assigner, Slayer points and XP; reuses combat NPCs | done |
 | Farming | Done 2026-11-26 (`isle_of_souls_farming_plan.md`): module `content/skills/farming`, per-player farm north of the Soul Wars arena (2 allotments, flower, herb, bush, tree, fruit tree, cactus, celastrus, compost bin), Hespori cave (grows at once; the fight and its Echo built 2026-11-27, `isle_of_souls_hespori.md`), Sarah's shop, leprechaun, gardener, 20x growth (`farmingGrowthMultiplier`), Overgrown, 15 tasks; needs packCache + client check | Herbs for herblore, food, tree XP; Overgrown | done |
-| Construction | None | Biggest unknown: see below | L |
+| Construction | Planned 2026-12-06 (`isle_of_souls_construction_plan.md`): real player-owned houses, one per team, all 28 rooms + League hall, useful furniture with effects, sawmill operator and estate agent by a lobby portal | XP, pools, altar, teleport furniture | planned |
 
 **Construction and Farming (decided as the starting point, design still open):** you called these
 the two hardest to figure out, and agreed the ideas below are a good place to start. Expect to
 revise them once the other skills exist.
-- **Construction:** instead of a player-owned house, a few **build sites** on the isle where players
-  build a small set of benefits (restore pool, range, bank chest, teleport pad) from planks and
-  nails. This gives XP, tasks and a use for woodcutting and smithing without houses or instancing.
+- **Construction:** *superseded 2026-12-06.* The build-site idea was dropped for real team houses;
+  see `isle_of_souls_construction_plan.md`.
 - **Farming:** wiki growth times run to hours, so keep herb and food patches only, with a global
   growth-time multiplier. (You earlier decided to drop the farming-ticks *relic passive*; a global
   setting is a different thing, but say if you want it gone too.) Overgrown depends on this.

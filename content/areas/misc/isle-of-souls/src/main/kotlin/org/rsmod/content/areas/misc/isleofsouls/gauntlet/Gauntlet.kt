@@ -25,6 +25,7 @@ import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoBosses
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.tasks.league_progress
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
+import org.rsmod.content.interfaces.collectionlog.CollectionKillCounts
 import org.rsmod.events.EventBus
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
@@ -103,6 +104,7 @@ constructor(
     private val scoreboard: GauntletScoreboard,
     private val tracker: LeagueTaskTracker,
     private val statTypes: StatTypeList,
+    private val killCounts: CollectionKillCounts,
 ) {
     private val runs = LinkedHashMap<String, GauntletRun>()
 
@@ -612,7 +614,7 @@ constructor(
     ) {
         val mode = run.mode
         val kc = if (mode.corrupted) gauntlet_varps.kc_hm else gauntlet_varps.kc
-        VarPlayerIntMapSetter.set(player, kc, player.vars[kc] + 1)
+        killCounts.add(player, kc)
 
         val bestVarp = if (mode.corrupted) gauntlet_varps.best_hm else gauntlet_varps.best
         val previous = player.vars[bestVarp]

@@ -289,6 +289,12 @@ object IsleOfSoulsTaskTexts {
                     "leave the crater to try again",
             ),
             Edit(605, null, "Defeat Vorkath 15 times without leaving his crater"),
+            // Construction: the nexus goes to the isle's places, not to Weiss.
+            Edit(
+                581,
+                "Use Your Portal Nexus to Teleport",
+                "Use a Portal Nexus in your Player Owned House to teleport",
+            ),
         )
 }
 

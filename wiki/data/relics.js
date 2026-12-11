@@ -22,13 +22,7 @@
 
 window.ISLE_RELICS = {
   updated: "2026-11-29",
-  intro: [
-    "Relics are the league's big unlocks. There are eight tiers, and you pick <b>one relic from each tier</b>. A pick is permanent: you can't swap it later.",
-    "Tasks earn League Points, and your team shares one points total. Each player picks their own relics, though, so you and your teammate can take different ones and cover more ground. A tier opens once your team has the points for it and you have picked a relic from the tier before it.",
-    "Choosing a relic from a tier also turns on that tier's <b>passive</b> for you (higher XP rates, better drops and so on, listed with each tier below).",
-    "Relics that give an item only work while the item is in your inventory or worn, unless the relic says otherwise. Lose the item and it comes back the next time you log in (it goes to your bank if your inventory is full)."
-  ],
-  screenNote: "The Relics screen in game still shows the original Raging Echoes text. Where it and this page disagree, this page is what the relic does here.",
+  intro: [],
   passives: {
     "1": ["Run energy never drains while you run."],
     "3": [

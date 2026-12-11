@@ -576,3 +576,15 @@
 10072	thermyextra_spawn
 10074	thermyextra_pool_protect
 10076	thermyextra_magic_launch
+4083	hydraextra_magic
+4120	hydraextra_ranged
+4106	hydraextra_switch
+4076	hydraextra_roar
+4078	hydraextra_geyser
+4135	hydraextra_poison
+3944	hydraextra_poison_land
+4099	hydraextra_fire
+4133	hydraextra_fire_track
+4080	hydraextra_death
+4129	hydraextra_door
+4102	hydraextra_door_close

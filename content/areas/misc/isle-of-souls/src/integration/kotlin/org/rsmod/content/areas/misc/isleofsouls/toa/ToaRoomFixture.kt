@@ -11,6 +11,7 @@ import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.npc.hit.modifier.NpcHitModifier
 import org.rsmod.api.npc.queueDeath
+import org.rsmod.api.repo.loc.LocRepository
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
@@ -45,6 +46,7 @@ constructor(
     val attackDelays: NpcAttackDelays,
     val pvnRules: PvnRules,
     val npcHitModifier: NpcHitModifier,
+    val locRepo: LocRepository,
 )
 
 /** A party of one or two in [room] of a fresh raid. */

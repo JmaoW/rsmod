@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.api.game.process.player.AutosaveSettings
 import org.rsmod.api.repo.RespawnSpeed
 import org.rsmod.api.testing.GameTestState
@@ -28,6 +29,8 @@ import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskVars
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.skills.farming.FarmingSettings
 
+/** Swaps the global [EventSettings.current], so it runs apart from other tests that do. */
+@ResourceLock(EventSettings.TEST_LOCK)
 class EventSettingsReloaderTest {
     private object Singletons : AbstractModule() {
         override fun configure() {

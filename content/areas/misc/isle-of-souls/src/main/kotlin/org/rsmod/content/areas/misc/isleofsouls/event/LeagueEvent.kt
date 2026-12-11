@@ -124,6 +124,8 @@ class LeagueEvent(private val clock: () -> Long) {
                 node.put("points", standing.points)
                 node.put("tasks", standing.tasks)
                 standing.score.reachedAt?.let { node.put("reachedAt", it) }
+                node.put("leaguePoints", standing.leaguePoints)
+                node.put("claims", standing.claims)
                 node.put("rank", standing.rank)
             }
         }
@@ -176,6 +178,8 @@ class LeagueEvent(private val clock: () -> Long) {
                     points = int("points"),
                     tasks = int("tasks"),
                     reachedAt = reached?.longValue(),
+                    leaguePoints = node.get("leaguePoints")?.takeIf { it.isInt }?.intValue() ?: 0,
+                    claims = node.get("claims")?.takeIf { it.isInt }?.intValue() ?: 0,
                 )
             return TeamStanding(score, int("rank"))
         }

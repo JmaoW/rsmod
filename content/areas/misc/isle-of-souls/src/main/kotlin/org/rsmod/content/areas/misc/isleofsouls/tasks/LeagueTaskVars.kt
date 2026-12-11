@@ -147,6 +147,15 @@ object LeagueProgressVarps : VarpReferences() {
     val kill_sol_heredit_5 = find("isle_count_kill_sol_heredit_5")
     val kill_gg_50 = find("isle_count_kill_gg_50")
     val kill_gg_150 = find("isle_count_kill_gg_150")
+    val kill_kraken_50 = find("isle_count_kill_kraken_50")
+    val kill_kraken_150 = find("isle_count_kill_kraken_150")
+    val kill_kraken_300 = find("isle_count_kill_kraken_300")
+    val kill_corp_50 = find("isle_count_kill_corp_50")
+    val kill_corp_150 = find("isle_count_kill_corp_150")
+    val kill_corp_250 = find("isle_count_kill_corp_250")
+    val kill_hydra_50 = find("isle_count_kill_hydra_50")
+    val kill_hydra_150 = find("isle_count_kill_hydra_150")
+    val kill_hydra_300 = find("isle_count_kill_hydra_300")
     val kill_sol_heredit_10 = find("isle_count_kill_sol_heredit_10")
     val gauntlet_hm_50 = find("isle_count_gauntlet_hm_50")
     val gauntlet_hm_150 = find("isle_count_gauntlet_hm_150")
@@ -347,6 +356,15 @@ object LeagueProgressVarps : VarpReferences() {
             kill_sol_heredit_5,
             kill_gg_50,
             kill_gg_150,
+            kill_kraken_50,
+            kill_kraken_150,
+            kill_kraken_300,
+            kill_corp_50,
+            kill_corp_150,
+            kill_corp_250,
+            kill_hydra_50,
+            kill_hydra_150,
+            kill_hydra_300,
             kill_sol_heredit_10,
             gauntlet_hm_50,
             gauntlet_hm_150,
@@ -511,5 +529,14 @@ internal object LeagueProgressVarpBuilder : VarpBuilder() {
         build("isle_count_echo_kills_25") {}
         build("isle_count_echo_kills_75") {}
         build("isle_count_echo_bosses") {}
+        build("isle_count_kill_kraken_50") {}
+        build("isle_count_kill_kraken_150") {}
+        build("isle_count_kill_kraken_300") {}
+        build("isle_count_kill_corp_50") {}
+        build("isle_count_kill_corp_150") {}
+        build("isle_count_kill_corp_250") {}
+        build("isle_count_kill_hydra_50") {}
+        build("isle_count_kill_hydra_150") {}
+        build("isle_count_kill_hydra_300") {}
     }
 }

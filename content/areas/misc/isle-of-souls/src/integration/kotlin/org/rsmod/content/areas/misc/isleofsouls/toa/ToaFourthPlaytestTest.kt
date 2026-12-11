@@ -98,13 +98,27 @@ class ToaFourthPlaytestTest {
             val big = TestHits.hit(HitType.Ranged, 101)
             room.modifyHit(core, big, run.alice)
             assertEquals(101, big.damage, "the hit is not trimmed to the core's health")
+            room.landing(core, big.build(), big.damage)
             assertEquals(before - 505, warden.hitpoints, "five fold, from $before")
 
-            // The whole engine path: the core is topped up as the hit lands and never dies.
-            core.queueHit(run.alice, 1, HitType.Ranged, 150, run.deps.npcHitModifier)
+            // As a hit lands the core is set so that, once the hit is taken, it shows the Warden's
+            // real health (the director runs this hook in game; the fixture does not load it).
+            val landing = TestHits.hit(HitType.Ranged, 150).build()
+            val landed = room.landing(core, landing, 150)
+            assertEquals(150, landed, "the whole hit lands")
+            assertEquals(before - 505 - 750, warden.hitpoints, "five fold again")
+            assertEquals(warden.hitpoints, core.hitpoints - landed, "the core shows its health")
+
+            // The whole engine path: the core never dies, however big the hit.
+            core.queueHit(
+                run.alice,
+                1,
+                HitType.Ranged,
+                core.hitpoints + 50,
+                run.deps.npcHitModifier,
+            )
             tickRoom(run, 2)
             assertTrue(core.isSlotAssigned)
-            assertEquals(core.baseHitpointsLvl, core.hitpoints)
             assertFalse(queues.death in core.queueList, "a dead core would end the attack on it")
         }
 }

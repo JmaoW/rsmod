@@ -40,25 +40,9 @@
     }).join("") + "</span>";
   }
 
-  // ------------------------------------------------------------------ league rates
-
-  function ratesHtml(compact) {
-    var xp = G.xp || {};
-    var tiers = Object.keys(xp.byRelicTier || {}).sort(function (a, b) { return a - b; });
-    var steps = tiers.map(function (t) { return "<b>" + xp.byRelicTier[t] + "x</b> once you pick a tier " + t + " relic"; });
-    var line = "League XP multiplier: <b>" + (xp.base || 5) + "x</b> from the start, " + steps.join(", ") + ".";
-    if (xp.combatBonus) {
-      line += " Combat skills get <b>" + xp.combatBonus + "x</b> on top of that once you pick a tier " + xp.combatBonusTier + " relic.";
-    }
-    var speed = G.respawnSpeed && G.respawnSpeed !== 1
-      ? "<p>Rocks, trees, stalls, ground items and monsters come back <b>" + G.respawnSpeed + "x</b> faster than in the main game.</p>" : "";
-    return (compact ? "" : "<h2>League rates</h2>") + "<p>" + line + "</p>" + speed;
-  }
-
   // ------------------------------------------------------------------ index page
 
   function renderIndex() {
-    document.getElementById("rates").innerHTML = ratesHtml(false);
     var root = document.getElementById("groups");
     H.groups.forEach(function (g) {
       var skills = H.skills.filter(function (s) { return s.group === g.id; });
@@ -76,7 +60,6 @@
       sec.appendChild(grid);
       root.appendChild(sec);
     });
-    document.getElementById("footer").textContent = "Last updated " + H.updated + ".";
   }
 
   // ------------------------------------------------------------------ skill page
@@ -133,46 +116,25 @@
       }
       p.things.forEach(function (t) { row.things[t.name] = (row.things[t.name] || 0) + t.count; });
     });
-    return areas.map(function (a) {
+    var bareRows = "";
+    var parts = areas.map(function (a) {
       var how = reachText(skill, a);
       var rows = byArea[a].map(function (r) {
         var things = Object.keys(r.things).sort().map(function (n) {
           return '<span class="thing">' + esc(n) + ' <span class="muted">&times;' + r.things[n] + "</span></span>";
         }).join("");
-        var coords = '<span class="coords" title="Tile coordinates, for the map later">' + r.x + ", " + r.z +
+        var coords = skill.hideCoords ? "" : '<span class="coords" title="Tile coordinates, for the map later">' + r.x + ", " + r.z +
           (r.level ? ", level " + r.level : "") + "</span>";
         return "<li>" + (r.name ? '<div class="place-name">' + esc(r.name) + " " + coords + "</div>" : "") +
           (r.named && r.named.text ? '<p class="place-text">' + rich(r.named.text) + "</p>" : "") +
           '<div class="things">' + things + (r.name ? "" : coords) + "</div></li>";
       }).join("");
+      if ((skill.bareAreas || []).indexOf(a) >= 0) { bareRows += rows; return null; }
       return '<div class="area"><h3>' + esc(G.areas[a] || a) + "</h3>" +
         (how ? '<p class="how">' + rich(how) + "</p>" : "") + '<ul class="places">' + rows + "</ul></div>";
-    }).join("");
-  }
-
-  function lootList(rows, pct) {
-    return rows.map(function (r) {
-      return "<li>" + esc(r.item) + (r.amount && r.amount !== "1" ? " &times;" + esc(r.amount) : "") +
-        (pct && r.pct != null ? ' <span class="muted">' + r.pct + "%</span>" : "") + "</li>";
-    }).join("");
-  }
-
-  function thievingLoot(gen) {
-    var targets = gen.targets.map(function (t) {
-      var parts = "";
-      if (t.pouch) parts += "<p>Coins come as <b>" + esc(t.pouch.name) + "</b> (" + esc(t.pouch.coins) + " coins each).</p>";
-      if (t.fireCape) parts += "<p>Needs a fire cape, worn or carried.</p>";
-      if (t.always.length) parts += "<p class='k'>Always</p><ul class='loot'>" + lootList(t.always, false) + "</ul>";
-      if (t.rare.length) parts += "<p class='k'>Rare, rolled first</p><ul class='loot'>" + lootList(t.rare, true) + "</ul>";
-      if (t.table.length) parts += "<p class='k'>One of</p><ul class='loot'>" + lootList(t.table, true) + "</ul>";
-      parts += "<p class='muted'>Shown as: " + esc(t.npcs.join(", ")) + "</p>";
-      return "<details class='drop'><summary>" + esc(t.name) + " <span class='muted'>level " + t.level + "</span></summary>" + parts + "</details>";
-    }).join("");
-    var stalls = gen.stalls.map(function (s) {
-      return "<details class='drop'><summary>" + esc(s.name) + " <span class='muted'>level " + s.level + "</span></summary>" +
-        "<p class='k'>One of</p><ul class='loot'>" + lootList(s.loot, true) + "</ul></details>";
-    }).join("");
-    return "<h3>Pickpocket loot</h3>" + targets + "<h3>Stall loot</h3>" + stalls;
+    }).filter(Boolean);
+    if (bareRows) parts.unshift('<div class="area"><ul class="places">' + bareRows + "</ul></div>");
+    return parts.join("");
   }
 
   function miningGems(gen) {
@@ -183,7 +145,9 @@
   }
 
   function tasksHtml(gen) {
-    var ts = gen.tasks || [];
+    var ts = (gen.tasks || []).slice().sort(function (a, b) {
+      return (a.points || 0) - (b.points || 0) || a.name.localeCompare(b.name, undefined, { numeric: true });
+    });
     if (!ts.length) return "<p>No league tasks for this skill.</p>";
     var total = ts.reduce(function (n, t) { return n + (t.points || 0); }, 0);
     var dead = ts.filter(function (t) { return !t.live; }).length;
@@ -218,28 +182,22 @@
       "</div></div>";
     if (skill.notice) html += '<div class="notice">' + rich(skill.notice) + "</div>";
 
-    var nav = [["overview", "Overview"], ["where", "Where to train"]];
-    (gen.tables || []).forEach(function (t) { nav.push(["t-" + t.id, t.title]); });
-    if (gen.targets) nav.push(["loot", "Loot"]);
+    var nav = [["where", "Where to train"]];
     if (skill.gear && skill.gear.length) nav.push(["gear", "Gear and shops"]);
     if (skill.relics && skill.relics.length) nav.push(["relics", "Relics"]);
     nav.push(["tasks", "League tasks"]);
     html += '<nav class="toc">' + nav.map(function (n) { return '<a href="#' + n[0] + '">' + esc(n[1]) + "</a>"; }).join("") + "</nav>";
 
-    html += section("overview", "Overview", (skill.intro || []).map(function (p) { return "<p>" + rich(p) + "</p>"; }).join(""));
     var where = (skill.where || []).map(function (p) { return "<p>" + rich(p) + "</p>"; }).join("");
     if (!skill.where || (gen.places && gen.places.length)) where += placesHtml(skill, gen);
-    html += section("where", "Where to train", where);
     (gen.tables || []).forEach(function (t) {
-      var after = "";
-      if (skill.id === "mining" && t.id === "rocks") after = miningGems(gen);
+      if (skill.id === "mining" && t.id === "rocks") where += miningGems(gen);
       if (gen.lightChance && t.id === "logs") {
-        after = "<p>Every log is equally hard to light: at level 1 a try works " + gen.lightChance.level1 +
+        where += "<p>Every log is equally hard to light: at level 1 a try works " + gen.lightChance.level1 +
           "% of the time, and from level " + gen.lightChance.certainFrom + " the first try always works.</p>";
       }
-      html += section("t-" + t.id, t.title, table(t) + after);
     });
-    if (gen.targets) html += section("loot", "Loot", thievingLoot(gen));
+    html += section("where", "Where to train", where);
     if (skill.gear && skill.gear.length) {
       html += section("gear", "Gear and shops", "<dl class='defs'>" + skill.gear.map(function (g) {
         return "<dt>" + esc(g.name) + "</dt><dd>" + rich(g.text) + "</dd>";
@@ -253,8 +211,6 @@
       }).join("") + "</dl>");
     }
     html += section("tasks", "League tasks", tasksHtml(gen));
-    html += '<p class="footer">Tables, places and tasks generated from the game code on ' + esc(G.generated || "?") +
-      ". Text last edited " + esc(H.updated) + ".</p>";
     root.innerHTML = html;
   }
 

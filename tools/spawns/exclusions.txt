@@ -56,6 +56,14 @@ npc 5863
 # of the room (smokedevil package), reached by the crevice, so the real room is left empty.
 rect 2351 9439 2376 9459 0
 
+# The Kraken and its four tentacle whirlpools live in a team's instance of the boss pool (kraken
+# package), reached by the crevice, so the real pool is left empty.
+rect 2269 10022 2290 10044 0
+
+# The Corporeal Beast lives in a team's instance of its lair (corp package), reached by the cave in
+# the Revenant Caves, so neither real copy of the lair keeps one.
+npc 319
+
 # Nomad and Zimberfizz (the Soul Wars imp) stand in the Soul Wars lobby, where the league starts;
 # there is no Soul Wars minigame to talk to them about, so both are left out (the lobby and its
 # copy in the far-off squares).
@@ -73,3 +81,7 @@ npc 8325
 # The Barrows crypt and its tunnels are played through BarrowsScript: the brothers and the tunnel
 # creatures are summoned for the player who came for them, so no world spawns live there.
 rect 3520 9664 3583 9727
+
+# The Alchemical Hydra lives in a team instance of its chamber now (AlchemicalHydra); the real
+# chamber's spawn would be a second Hydra nobody can reach.
+npc 8615

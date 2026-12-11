@@ -24,6 +24,7 @@ import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocShape
 import org.rsmod.game.map.Direction
 import org.rsmod.game.type.npc.NpcType
+import org.rsmod.game.type.spot.SpotanimType
 import org.rsmod.map.CoordGrid
 
 typealias wardens_npcs = WardensNpcs
@@ -100,6 +101,8 @@ object WardensSeqs : SeqReferences() {
     val obelisk_open = find("fx_obelisk_wardens02_open")
     val obelisk_bomb = find("fx_obelisk_wardens02_bomb")
     val obelisk_close = find("fx_obelisk_wardens02_close")
+    val obelisk_beam = find("fx_obelisk_wardens02_beam")
+    val obelisk_sweep = find("fx_obelisk_wardens02_sweep")
     val obelisk_charging =
         listOf(
             find("fx_obelisk_wardens01_charge_part1"),
@@ -156,6 +159,8 @@ object WardensSpotanims : SpotanimReferences() {
     val ball_land = find("tob_sotetseg_sharedattack_impact")
     val core_explode = find("vfx_scarab_explosion02")
     val lightning_warn = find("wardens_lightning_warn")
+    val darkness_warn = find("wardens_darkness_warn")
+    val burn_warn = find("wardens_burn_warn")
     val wheel_start = find("spotanim_amascut01_strike01_highlight01")
     val wheel_end = find("spotanim_amascut01_strike01")
     val incoming = find("gargboss_debris_shadow_120")
@@ -217,6 +222,12 @@ abstract class WardensRuntimeBase(env: ToaRoomEnv, raid: ToaRaid, room: ToaRoom)
     /** Unblockable tile damage, scaled for the raid level, plus up to [spread] more. */
     fun tileHit(player: Player, base: Int, spread: Int = 0) {
         hurtFlat(player, maxHit(base) + if (spread > 0) env.random.of(spread + 1) else 0)
+    }
+
+    /** Unblockable tile damage between [low] and [high], both scaled for the raid level. */
+    fun rangeHit(player: Player, low: Int, high: Int) {
+        val top = maxHit(high)
+        hurtFlat(player, env.random.of(minOf(maxHit(low), top), top))
     }
 
     fun disablePrayers(player: Player) {
@@ -321,24 +332,31 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     private val stoned = HashMap<Int, Int>()
     private var down = false
     private var canAttack = false
+
+    /** Whether hits reach the shield: 16 ticks after the Warden rises, 4 after it stands (TSPS). */
+    private var hittable = false
     private var shieldHp = 0
 
     /** The last tick a hit got through to the shield; left alone, the shield slowly comes back. */
     private var lastShieldHit = 0
     private var realHp = 0
     private var realTotal = 0
-    private var coreTicks = 0
     private var magicForm = true
     private var nextAttack = 0
     private var canDoSpecial = false
     private var downCycles = 0
-    private var obeliskCharge = 40
-    private var obeliskTicks = 0
-    private var thunderTicks = 0
-    private var performingSpecial = false
-    private var specialIndex = 0
-    private var wheelIndex = 0
-    private var chargeStage = -1
+
+    /**
+     * The obelisk in phase two: the ticks of its three charging stages, how far through them it is,
+     * whether an attack is running or it is paused (the core is out), the next attack, and a token
+     * that a stopped attack's scheduled steps check.
+     */
+    private var obeliskStages = IntArray(0)
+    private var obeliskElapsed = 0
+    private var obeliskBusy = false
+    private var obeliskPaused = false
+    private var obeliskAttack = 0
+    private var obeliskToken = 0
 
     val isDown: Boolean
         get() = down
@@ -356,6 +374,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         readyDeadline = -1
         down = false
         canAttack = false
+        hittable = false
         fighting = null
         fightingWarden = null
         core = null
@@ -487,7 +506,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 }
             }
             npc === fighting -> {
-                if (down || !canAttack) {
+                if (down || !hittable) {
                     hit.damage = 0
                     return
                 }
@@ -497,7 +516,17 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 // real game scales that damage with accuracy bonuses is not published.
                 val wanted = if (magicForm) HitType.Magic else HitType.Ranged
                 if (hit.type != wanted) {
-                    hit.damage = 0
+                    // The prayed-against styles still get the part that combat mastery passive 6
+                    // (prayer penetration) lets through.
+                    val through = source?.let(env.masteries::prayerPenetration) ?: 0
+                    hit.damage = hit.damage * through / 100
+                    if (hit.damage > 0) {
+                        lastShieldHit = now
+                    }
+                    if (hit.damage >= npc.hitpoints) {
+                        hit.damage = npc.hitpoints - 1
+                        later(0) { wardenDown() }
+                    }
                     return
                 }
                 if (hit.damage <= 0 && source != null) {
@@ -519,10 +548,12 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 if (source != null && hit.type == HitType.Melee) {
                     hit.damage = max(hit.damage, source.vars[varps.com_maxhit])
                 }
-                val dealt = coreHit(hit.damage)
+                // The Warden takes the damage as the hit lands (see landing), once everything that
+                // changes a queued hit has had its say: the points are what it should pass on.
                 val warden = fighting
-                if (source != null && warden != null && dealt > 0) {
-                    damageDealt(source, warden, dealt)
+                val owed = minOf(hit.damage * CORE_MULTIPLIER, realHp.coerceAtLeast(0))
+                if (source != null && warden != null && down && owed > 0) {
+                    damageDealt(source, warden, owed)
                 }
                 // The hitsplat shows the whole hit, however big: the core is topped up as it lands
                 // (see landing), so it never dies and nobody's attack on it stops.
@@ -531,18 +562,22 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     /**
-     * A hit landing on the core: the core is topped up first so it never runs out of health (a dead
-     * core would end everyone's attack on it), and the kneeling Warden shows the damage the core
-     * passed on to it (taken when the hit was queued, see [coreHit]).
+     * A hit landing on the core passes to the kneeling Warden five-fold (see [coreHit]). It is
+     * taken here, as the hit lands, so it is the hit's final damage, after anything that changed it
+     * once it was queued. The core holds the Warden's real health, so it never runs out before the
+     * Warden does (a dead core would end everyone's attack on it).
      */
     override fun landing(npc: Npc, hit: Hit, damage: Int): Int {
         if (npc !== core) {
             return landingDamage(npc, damage)
         }
-        npc.hitpoints = npc.baseHitpointsLvl + damage
+        val dealt = coreHit(damage)
+        // The core shows the Warden's real health (its own bar and the boss bar alike): what is
+        // left once this hit is through, which the hit then takes it down to.
+        npc.hitpoints = (realHp.coerceAtLeast(0) + damage).coerceAtMost(npc.baseHitpointsLvl)
         val warden = fighting
-        if (warden != null && down && damage > 0) {
-            val passed = (damage * CORE_MULTIPLIER).coerceAtMost(Hitmark.DAMAGE_BIT_MASK.toInt())
+        if (warden != null && dealt > 0) {
+            val passed = dealt.coerceAtMost(Hitmark.DAMAGE_BIT_MASK.toInt())
             warden.showHitmark(hit.hitmark.copy(damage = passed))
         }
         return damage
@@ -556,7 +591,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
      */
     override fun hitpointsGone(npc: Npc) {
         if (npc.hitpoints < 1) {
-            npc.hitpoints = if (npc === core) npc.baseHitpointsLvl else 1
+            npc.hitpoints = if (npc === core) realHp.coerceAtLeast(1) else 1
         }
         when {
             npc === obelisk && phase == 0 -> startWardenPhase()
@@ -578,7 +613,6 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             }
             1 -> {
                 tickObelisk()
-                tickCore()
                 tickFighting()
                 for (state in states.values) {
                     if (state.legs) {
@@ -826,12 +860,11 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         fightingWarden = warden
         raid.finalWarden = warden.other
         bossBar = null
-        obeliskCharge = if (raid.settings.isActive(Inv.ACCELERATION)) 30 else 40
-        obeliskTicks = obeliskCharge
-        thunderTicks = 0
-        performingSpecial = false
-        specialIndex = env.random.of(3)
-        wheelIndex = 0
+        // It charges from the start of the phase, beginning on a random one of its attacks (TSPS).
+        obeliskAttack = env.random.of(OBELISK_ATTACKS)
+        obeliskPaused = false
+        obeliskToken++
+        startCharging(first = true)
         downCycles = 0
         canDoSpecial = false
         later(1) { raiseWarden(warden) }
@@ -889,12 +922,20 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             )
         }
         bossBar = npc
-        later(9) { fallen.legs = true }
+        hittable = false
+        // TSPS's capture (rec 14 3631-3735): the fallen Warden's legs at 10, the walk at 14, open
+        // to
+        // hits at 16, its first attack at 23.
+        later(10) { fallen.legs = true }
         later(14) {
             val sw = raid.realOf(npc.coords) ?: return@later
             npc.walk(raid.regionOf(sw.translate(if (warden == Warden.Elidinis) 5 else -6, 0)))
         }
-        later(20) {
+        later(16) {
+            hittable = true
+            lastShieldHit = now
+        }
+        later(23) {
             canAttack = true
             lastShieldHit = now
             nextAttack = now
@@ -937,33 +978,45 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         if (canDoSpecial && env.random.of(6) == 0) {
             canDoSpecial = false
             npc.anim(wardens_seqs.throw_magic)
-            // Above 55% its health it throws divine projectiles, below it imprisons (wiki).
-            if (realHp * 100 > realTotal * 55) sendDivine(npc) else sendImprisonment(npc)
+            // Above 55% its health it throws divine projectiles, below it imprisons (wiki); they
+            // leave 2 ticks after the throw (TSPS's capture).
+            val divine = realHp * 100 > realTotal * 55
+            later(2) {
+                if (canAttack && !down) {
+                    if (divine) sendDivine(npc) else sendImprisonment(npc)
+                }
+            }
             return
         }
         val magic = env.random.of(2) == 0
         npc.anim(if (magic) wardens_seqs.throw_magic else wardens_seqs.throw_ranged)
-        for (player in players) {
-            val to = raid.realOf(player.coords) ?: continue
-            val from = raid.realOf(npc.coords)?.translate(2, 2) ?: continue
-            projectile(
-                from,
-                to,
-                if (magic) wardens_spotanims.magic else wardens_spotanims.ranged,
-                toa_projanims.heavy,
-                flight = ATTACK_FLIGHT,
-            )
-            strike(
-                npc,
-                player,
-                NpcAttack(
-                    if (magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged,
-                    maxHit = wardenMax(),
-                    hitDelay = 4,
-                ),
-                through = WARDEN_THROUGH,
-                playAnim = false,
-            )
+        // The bolts leave 2 ticks after the throw and land 3 later (TSPS's capture, rec 14).
+        later(2) {
+            if (fighting !== npc || !canAttack || down) {
+                return@later
+            }
+            for (player in challengePlayers().filter { it in players }) {
+                val to = raid.realOf(player.coords) ?: continue
+                val from = raid.realOf(npc.coords)?.translate(2, 2) ?: continue
+                projectile(
+                    from,
+                    to,
+                    if (magic) wardens_spotanims.magic else wardens_spotanims.ranged,
+                    toa_projanims.heavy,
+                    flight = ATTACK_FLIGHT,
+                )
+                strike(
+                    npc,
+                    player,
+                    NpcAttack(
+                        if (magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged,
+                        maxHit = wardenMax(),
+                        hitDelay = 3,
+                    ),
+                    through = WARDEN_THROUGH,
+                    playAnim = false,
+                )
+            }
         }
         canDoSpecial = true
     }
@@ -1007,7 +1060,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             player.mes(message)
             player.soundSynth(synth)
         }
-        later(5) {
+        later(4) {
             if (!canAttack) {
                 return@later
             }
@@ -1029,7 +1082,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             projectile(from, tile, wardens_spotanims.imprison, toa_projanims.heavy, IMPRISON_FLIGHT)
             graphic(wardens_spotanims.incoming, tile)
         }
-        later(5) {
+        later(4) {
             if (!canAttack) {
                 return@later
             }
@@ -1070,7 +1123,10 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         npc.healHitpoints(amount)
     }
 
-    /** The shield breaks: the Warden kneels and throws out its core. */
+    /**
+     * The shield breaks: the Warden kneels, and 5 ticks later throws out its core, which lands 2
+     * after that (TSPS's capture, rec 14 3737-3766). The obelisk's attack stops and it pauses.
+     */
     private fun wardenDown() {
         val npc = fighting ?: return
         val warden = fightingWarden ?: return
@@ -1080,20 +1136,33 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         npc.anim(wardens_seqs.kneel)
         npc.resetMovement()
         canAttack = false
+        hittable = false
         downCycles++
-        resetObelisk()
-        later(4) {
+        stopObeliskAttack()
+        later(6) { obeliskPaused = true }
+        later(5) {
             down = true
             npc.transmog(env.npcTypes[exposedForm(warden)], Int.MAX_VALUE)
             npc.baseHitpointsLvl = realTotal
             npc.hitpoints = realHp
-            val target = challengePlayers().firstOrNull()
             val centre = raid.realOf(npc.coords)?.translate(2, 2) ?: return@later
+            // Three tiles from its middle towards the nearest player (TSPS, about 40 kneels).
+            val target =
+                challengePlayers().minByOrNull {
+                    chebyshev(centre, raid.realOf(it.coords) ?: centre)
+                }
             val at = target?.let { raid.realOf(it.coords) }
             val dx = if (at != null) Integer.signum(at.x - centre.x) else 0
             val dz = if (at != null) Integer.signum(at.z - centre.z) else -1
             val coreTile = freeTileNear(centre.translate(dx * 3, dz * 3))
-            projectile(centre, coreTile, wardens_spotanims.core, toa_projanims.splash)
+            projectile(
+                centre,
+                coreTile,
+                wardens_spotanims.core,
+                toa_projanims.splash,
+                flight = 0..60,
+                heights = 95 to 12,
+            )
             later(2) { spawnCore(coreTile) }
         }
     }
@@ -1112,16 +1181,20 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         return real
     }
 
-    /** How long the core stays out, by the Warden's health (wiki). */
+    /** How long the core stays out, by the Warden's health when it comes out (wiki). */
     private fun coreDuration(): Int {
-        val share = realHp * 100 / realTotal.coerceAtLeast(1)
+        val total = realTotal.coerceAtLeast(1)
         return when {
-            share >= 80 -> 21
-            share >= 60 -> 29
+            realHp * 100 > total * 80 -> 21
+            realHp * 100 > total * 60 -> 29
             else -> 37
         }
     }
 
+    /**
+     * The core: it holds the Warden's real health (its hits pass on five-fold, see [coreHit]), so
+     * its own bar shows how the Warden stands. It goes back a tick after its time is up.
+     */
     private fun spawnCore(tile: CoordGrid) {
         val warden = fightingWarden ?: return
         if (!down) {
@@ -1129,29 +1202,19 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
         val type =
             if (warden == Warden.Elidinis) wardens_npcs.elidinis_core else wardens_npcs.tumeken_core
-        val npc = spawn(type, tile, scale = false, points = 0.0, hitpoints = CORE_HITPOINTS)
+        val npc = spawn(type, tile, scale = false, points = 0.0, hitpoints = realTotal)
+        npc.hitpoints = realHp.coerceIn(1, realTotal)
         core = npc
-        coreTicks = coreDuration()
+        stopObeliskAttack()
         for (player in challengePlayers()) {
             if (standingOn(player, tile)) {
                 shove(player)
             }
         }
+        later(coreDuration() + 1) { coreReturns(npc) }
     }
 
-    private fun tickCore() {
-        if (core == null || !down) {
-            return
-        }
-        if (--coreTicks <= 0) {
-            coreReturns()
-        }
-    }
-
-    /**
-     * Damage on the core passes to the kneeling Warden five-fold (wiki). Returns what the Warden
-     * took, which is what its points are for.
-     */
+    /** Damage landing on the core passes to the kneeling Warden five-fold (wiki): what it took. */
     private fun coreHit(damage: Int): Int {
         val npc = fighting ?: return 0
         if (!down || damage <= 0) {
@@ -1166,19 +1229,39 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         return dealt
     }
 
-    private fun coreReturns() {
-        val npc = core ?: return
-        core = null
+    /**
+     * Time's up: the core flies back (TSPS's capture): it can't be hit a tick later, is gone the
+     * tick after, and the Warden stands up a tick after that.
+     */
+    private fun coreReturns(npc: Npc) {
+        if (core !== npc || !down) {
+            return
+        }
         sound(toa_synths.wardens_core_return, roomPlayers())
         val from = raid.realOf(npc.coords)
         val to = fighting?.let { raid.realOf(it.coords)?.translate(2, 2) }
         if (from != null && to != null) {
-            projectile(from, to, wardens_spotanims.core, toa_projanims.splash)
+            projectile(
+                from,
+                to,
+                wardens_spotanims.core,
+                toa_projanims.splash,
+                flight = 60..90,
+                heights = 20 to 62,
+            )
         }
-        despawn(npc)
-        later(2) { revive() }
+        later(1) {
+            if (core === npc) {
+                core = null
+            }
+        }
+        later(2) {
+            despawn(npc)
+            later(1) { revive() }
+        }
     }
 
+    /** It stands, switched to its other form, and is open to hits and attacking 4 ticks later. */
     private fun revive() {
         val npc = fighting ?: return
         val warden = fightingWarden ?: return
@@ -1194,75 +1277,123 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         )
         npc.baseHitpointsLvl = shieldHp
         npc.hitpoints = shieldHp
-        later(3) {
+        obeliskPaused = false
+        later(4) {
             canAttack = true
+            hittable = true
             lastShieldHit = now
-            nextAttack = now + 2
+            nextAttack = now
         }
     }
 
     // The obelisk in phase two
     // --------------------------------------------------------------------------------------
+    //
+    // TSPS's captures (rec 14, 1753, 1759, 101): it charges through three stages (36 ticks the
+    // first time, 30 after; 30 then 22 under Acceleration), its charge animation sent every 2
+    // ticks, then opens on its next attack (the beams, the wheel and the skull bombs in turn).
+    // Lightning around it warns which (6, 3 and 3 strikes on the first three ticks). It closes 13,
+    // 37 or 21 ticks after opening and charges again 3 ticks later. A kneel or the core's arrival
+    // ends a running attack (it closes 2 ticks later), and it pauses while the core is out.
+
+    private fun startCharging(first: Boolean) {
+        val accelerated = raid.settings.isActive(Inv.ACCELERATION)
+        obeliskStages =
+            when {
+                first && accelerated -> intArrayOf(8, 14, 8)
+                first -> intArrayOf(10, 16, 10)
+                accelerated -> intArrayOf(6, 8, 8)
+                else -> intArrayOf(8, 12, 10)
+            }
+        obeliskElapsed = 0
+        obeliskBusy = false
+    }
 
     private fun tickObelisk() {
         val npc = obelisk ?: return
-        if (!canAttack || performingSpecial) {
+        if (obeliskBusy || obeliskPaused || obeliskStages.isEmpty()) {
             return
         }
-        if (thunderTicks > 0) {
-            if (--thunderTicks == 0) {
-                specialIndex = (specialIndex + 1) % 3
-                performingSpecial = true
-                when (specialIndex) {
-                    0 -> sendIsolation(vertical = true)
-                    1 -> sendSkullBombs()
-                    else -> sendWheel()
-                }
-            } else {
-                sendThunders()
-            }
+        if (obeliskElapsed >= obeliskStages.sum()) {
+            openObelisk(npc)
             return
         }
-        obeliskTicks--
-        when {
-            obeliskTicks <= 0 -> {
-                npc.anim(wardens_seqs.obelisk_bomb)
-                thunderTicks = 5
+        if (obeliskElapsed % 2 == 0) {
+            var stage = 0
+            var reached = obeliskStages[0]
+            while (obeliskElapsed >= reached && stage < obeliskStages.size - 1) {
+                reached += obeliskStages[++stage]
             }
-            obeliskTicks == 1 -> npc.anim(wardens_seqs.obelisk_open)
+            npc.anim(wardens_seqs.obelisk_charging[stage])
+        }
+        obeliskElapsed++
+    }
+
+    private fun openObelisk(npc: Npc) {
+        obeliskBusy = true
+        npc.anim(wardens_seqs.obelisk_open)
+        val kind = obeliskAttack
+        obeliskAttack = (obeliskAttack + 1) % OBELISK_ATTACKS
+        val token = ++obeliskToken
+        val live = { token == obeliskToken && phase == 1 }
+        val warn =
+            when (kind) {
+                ATTACK_BEAM -> wardens_spotanims.darkness_warn
+                ATTACK_WHEEL -> wardens_spotanims.burn_warn
+                else -> wardens_spotanims.lightning_warn
+            }
+        for ((index, count) in WARN_LIGHTNING.withIndex()) {
+            later(1 + index) { if (live()) sendWarnLightning(warn, count) }
+        }
+        when (kind) {
+            ATTACK_BEAM -> {
+                later(1) { if (live()) npc.anim(wardens_seqs.obelisk_beam) }
+                later(8) { if (live()) sendBeam(vertical = true, live) }
+                later(14) { if (live()) sendBeam(vertical = false, live) }
+            }
+            ATTACK_WHEEL -> {
+                later(1) { if (live()) npc.anim(wardens_seqs.obelisk_sweep) }
+                later(4) { if (live()) sendWheel(live) }
+            }
             else -> {
-                val share = obeliskTicks * 100 / obeliskCharge
-                val stage = if (share > 66) 0 else if (share > 33) 1 else 2
-                if (stage != chargeStage) {
-                    chargeStage = stage
-                    npc.anim(wardens_seqs.obelisk_charging[stage])
-                }
+                later(2) { if (live()) npc.anim(wardens_seqs.obelisk_bomb) }
+                later(3) { if (live()) sendSkullBombs(live) }
             }
         }
+        later(OBELISK_CLOSES[kind]) { if (live()) closeObelisk() }
     }
 
-    private fun resetObelisk() {
-        val npc = obelisk ?: return
-        obeliskTicks = obeliskCharge
-        if (performingSpecial) {
-            npc.anim(wardens_seqs.obelisk_close)
+    private fun closeObelisk() {
+        if (phase != 1) {
+            return
         }
-        chargeStage = 0
-        npc.anim(wardens_seqs.obelisk_charging[0])
-        performingSpecial = false
-        thunderTicks = 0
+        obelisk?.anim(wardens_seqs.obelisk_close)
+        later(OBELISK_RESTART) { if (phase == 1) startCharging(first = false) }
     }
 
-    /** Penetration: the obelisk's hits are harder and switch protection prayers off. */
-    private fun specialHit(player: Player, base: Int, penetrated: Int) {
+    /** A kneel or the core ends a running attack: the obelisk closes 2 ticks later. */
+    private fun stopObeliskAttack() {
+        if (!obeliskBusy || obelisk == null) {
+            return
+        }
+        obeliskToken++
+        obeliskBusy = true
+        later(OBELISK_CLEAR) { closeObelisk() }
+    }
+
+    /**
+     * Penetration: the obelisk's hits are 2 harder at the top and switch protection prayers off.
+     */
+    private fun obeliskHit(player: Player, low: Int, high: Int) {
         val penetration = raid.settings.isActive(Inv.PENETRATION)
-        tileHit(player, if (penetration) penetrated else base, 2)
+        rangeHit(player, low, high + if (penetration) OBELISK_PENETRATION else 0)
         if (penetration) {
             disablePrayers(player)
         }
     }
 
-    private fun sendThunders() {
+    /** Lightning around the obelisk as an attack begins, its colour naming the attack. */
+    private fun sendWarnLightning(spot: SpotanimType, count: Int) {
         val ring = ArrayList<CoordGrid>()
         for (dx in -2..2) {
             for (dz in -2..2) {
@@ -1271,118 +1402,124 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 }
             }
         }
-        for (tile in shuffled(ring).take(env.random.of(3, 5))) {
-            graphic(wardens_spotanims.lightning_warn, tile)
+        for (tile in shuffled(ring).take(count)) {
+            graphic(spot, tile)
             for (player in challengePlayers()) {
                 if (standingOn(player, tile)) {
-                    specialHit(player, 9, 14)
+                    obeliskHit(player, LIGHTNING_LOW, LIGHTNING_HIGH)
                 }
             }
         }
     }
 
-    /** Lines out from the obelisk that close in on it, north-south and then east-west. */
-    private fun sendIsolation(vertical: Boolean) {
-        var delta = if (vertical) 12 else 11
-        var ticks = 0
+    /** Lines out from the obelisk that then close in on it: north-south, then east-west. */
+    private fun sendBeam(vertical: Boolean, live: () -> Boolean) {
+        val reach = if (vertical) 12 else 11
+        for (distance in 2..reach) {
+            for (sign in listOf(1, -1)) {
+                graphic(
+                    wardens_spotanims.wheel_end,
+                    OBELISK_MIDDLE.translate(
+                        if (vertical) 0 else distance * sign,
+                        if (vertical) distance * sign else 0,
+                    ),
+                    delay = distance * 2,
+                )
+            }
+        }
+        var delta = reach
         fun step() {
-            if (!canAttack || delta < 0) {
-                if (!vertical) {
-                    resetObelisk()
-                }
+            if (!live() || delta < 1) {
                 return
             }
-            if (ticks == 0) {
-                for (distance in 2..delta) {
-                    graphic(
-                        wardens_spotanims.wheel_end,
-                        OBELISK_MIDDLE.translate(
-                            if (vertical) 0 else distance,
-                            if (vertical) distance else 0,
-                        ),
-                        delay = distance * 2,
-                    )
-                    graphic(
-                        wardens_spotanims.wheel_end,
-                        OBELISK_MIDDLE.translate(
-                            if (vertical) 0 else -distance,
-                            if (vertical) -distance else 0,
-                        ),
-                        delay = distance * 2,
-                    )
-                }
-            } else {
-                if (vertical && ticks == 6) {
-                    sendIsolation(vertical = false)
-                }
-                val first =
-                    OBELISK_MIDDLE.translate(if (vertical) 0 else delta, if (vertical) delta else 0)
-                val second =
-                    OBELISK_MIDDLE.translate(
-                        if (vertical) 0 else -delta,
-                        if (vertical) -delta else 0,
-                    )
-                val tiles = arrayListOf(first, second)
-                for (spread in (if (vertical) 12 else 11) - delta downTo 1) {
+            val first =
+                OBELISK_MIDDLE.translate(if (vertical) 0 else delta, if (vertical) delta else 0)
+            val second =
+                OBELISK_MIDDLE.translate(if (vertical) 0 else -delta, if (vertical) -delta else 0)
+            val tiles = arrayListOf(first, second)
+            for (spread in reach - delta downTo 1) {
+                tiles +=
                     if (vertical) {
-                        tiles +=
-                            listOf(
-                                first.translate(-spread, spread),
-                                first.translate(spread, spread),
-                                second.translate(-spread, -spread),
-                                second.translate(spread, -spread),
-                            )
+                        listOf(
+                            first.translate(-spread, spread),
+                            first.translate(spread, spread),
+                            second.translate(-spread, -spread),
+                            second.translate(spread, -spread),
+                        )
                     } else {
-                        tiles +=
-                            listOf(
-                                first.translate(spread, spread),
-                                first.translate(spread, -spread),
-                                second.translate(-spread, spread),
-                                second.translate(-spread, -spread),
-                            )
+                        listOf(
+                            first.translate(spread, spread),
+                            first.translate(spread, -spread),
+                            second.translate(-spread, spread),
+                            second.translate(-spread, -spread),
+                        )
                     }
-                }
-                for (tile in tiles) {
-                    graphic(wardens_spotanims.isolation, tile)
-                    for (player in challengePlayers()) {
-                        if (standingOn(player, tile)) {
-                            specialHit(player, 13, 18)
-                        }
-                    }
-                }
-                delta--
             }
-            ticks++
+            for (tile in tiles) {
+                graphic(wardens_spotanims.isolation, tile)
+                for (player in challengePlayers()) {
+                    if (standingOn(player, tile)) {
+                        obeliskHit(player, BEAM_LOW, BEAM_HIGH)
+                    }
+                }
+            }
+            delta--
             later(1) { step() }
         }
-        step()
+        later(1) { step() }
     }
 
-    private fun sendSkullBombs() {
-        var count = WardensData.skull_bombs.size
-        var index = env.random.of(count)
+    /**
+     * Ten skulls, one every 2 ticks, on random tiles clear of the obelisk and the Warden (wiki).
+     */
+    private fun sendSkullBombs(live: () -> Boolean) {
+        var count = SKULL_BOMB_COUNT
         fun step() {
-            if (!canAttack || count-- <= 0) {
-                resetObelisk()
+            if (!live() || count-- <= 0) {
                 return
             }
-            val target = WardensData.skull_bombs[index]
-            index = (index + 1) % WardensData.skull_bombs.size
-            projectile(OBELISK_MIDDLE, target, wardens_spotanims.skull_bomb, toa_projanims.lob)
+            val target = skullBombTile()
+            projectile(
+                OBELISK_MIDDLE,
+                target,
+                wardens_spotanims.skull_bomb,
+                toa_projanims.lob,
+                flight = 23..120,
+                heights = 100 to 3,
+            )
             graphic(wardens_spotanims.incoming, target)
-            later(3) { explodeSkullBomb(target) }
+            later(4) { if (live()) explodeSkullBomb(target) }
             later(2) { step() }
         }
         step()
     }
 
+    private fun skullBombTile(): CoordGrid {
+        val warden = fighting?.let { raid.realOf(it.coords) }
+        repeat(20) {
+            val tile =
+                CoordGrid(
+                    env.random.of(SKULL_BOMB_MIN.x, SKULL_BOMB_MAX.x),
+                    env.random.of(SKULL_BOMB_MIN.z, SKULL_BOMB_MAX.z),
+                    Z,
+                )
+            val underObelisk = chebyshev(tile, OBELISK_MIDDLE) <= 1
+            val underWarden =
+                warden != null &&
+                    tile.x in warden.x until warden.x + WARDEN_SIZE &&
+                    tile.z in warden.z until warden.z + WARDEN_SIZE
+            if (!underObelisk && !underWarden) {
+                return tile
+            }
+        }
+        return SKULL_BOMB_MIN
+    }
+
     /**
-     * A 7x7 of lightning, but the two tiles out from the middle in each direction are safe (wiki).
+     * A 7x7 of lightning, but the two tiles out from the middle in each direction are safe (wiki):
+     * the inner tiles strike at once, the outer ring a tick later.
      */
     private fun explodeSkullBomb(centre: CoordGrid) {
-        if (!canAttack) {
-            return
-        }
         val inner = ArrayList<CoordGrid>()
         val outer = ArrayList<CoordGrid>()
         for (dx in -3..3) {
@@ -1402,21 +1539,22 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             for (tile in tiles) {
                 for (player in challengePlayers()) {
                     if (standingOn(player, tile)) {
-                        specialHit(player, 13, 18)
+                        obeliskHit(player, BOMB_LOW, BOMB_HIGH)
                     }
                 }
             }
         }
         strike(inner)
-        later(1) { if (canAttack) strike(outer) }
+        later(1) { strike(outer) }
     }
 
-    private fun sendWheel() {
+    /** Twelve turns, one every 3 ticks: a set of spokes glows, and strikes as the next glows. */
+    private fun sendWheel(live: () -> Boolean) {
         var previous = -1
-        var cycles = 0
-        fun step() {
-            if (!canAttack) {
-                resetObelisk()
+        var turns = 0
+        var index = 0
+        fun turn() {
+            if (!live()) {
                 return
             }
             if (previous != -1) {
@@ -1428,23 +1566,22 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     )
                     for (player in challengePlayers()) {
                         if (standingOn(player, tile)) {
-                            specialHit(player, 13, 18)
+                            obeliskHit(player, WHEEL_LOW, WHEEL_HIGH)
                         }
                     }
                 }
             }
-            if (++cycles >= WHEEL_TURNS) {
-                resetObelisk()
+            if (++turns > WHEEL_TURNS) {
                 return
             }
-            for (tile in WardensData.wheels[wheelIndex]) {
+            for (tile in WardensData.wheels[index]) {
                 graphic(wardens_spotanims.wheel_start, tile, delay = 30)
             }
-            previous = wheelIndex
-            wheelIndex = (wheelIndex + 1) % WardensData.wheels.size
-            later(2) { step() }
+            previous = index
+            index = (index + 1) % WardensData.wheels.size
+            later(WHEEL_INTERVAL) { turn() }
         }
-        step()
+        turn()
     }
 
     // Into the final room
@@ -1456,6 +1593,7 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             return
         }
         phase = 2
+        obeliskToken++
         val warden = fightingWarden ?: return
         core?.let { npc ->
             raid.realOf(npc.coords)?.let {
@@ -1593,16 +1731,40 @@ class WardensRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         const val SHIELD_REGEN_DELAY = 20
         const val SHIELD_REGEN_EVERY = 5
         const val SHIELD_REGEN_PERCENT = 1
-        const val CORE_HITPOINTS = 100
 
         /**
          * When the Warden's projectiles leave and land, in client cycles (TSPS's capture): its
          * magic and ranged attacks, the divine projectiles and the imprisonment.
          */
-        val ATTACK_FLIGHT = 25..115
-        val DIVINE_FLIGHT = 25..145
-        val IMPRISON_FLIGHT = 10..130
+        val ATTACK_FLIGHT = 0..90
+        val DIVINE_FLIGHT = 0..120
+        val IMPRISON_FLIGHT = 0..120
         const val CORE_MULTIPLIER = 5
+
+        /** The obelisk's attacks in turn, and when each closes after opening (TSPS's captures). */
+        const val ATTACK_BEAM = 0
+        const val ATTACK_WHEEL = 1
+        const val OBELISK_ATTACKS = 3
+        val OBELISK_CLOSES = intArrayOf(13, 37, 21)
+        const val OBELISK_RESTART = 3
+        const val OBELISK_CLEAR = 2
+        val WARN_LIGHTNING = intArrayOf(6, 3, 3)
         const val WHEEL_TURNS = 12
+        const val WHEEL_INTERVAL = 3
+        const val SKULL_BOMB_COUNT = 10
+        val SKULL_BOMB_MIN = CoordGrid(3798, 5144, Z)
+        val SKULL_BOMB_MAX = CoordGrid(3818, 5164, Z)
+        const val WARDEN_SIZE = 5
+
+        /** Its damage before the raid's factor (TSPS's fits): Penetration adds 2 to the top. */
+        const val BEAM_LOW = 15
+        const val BEAM_HIGH = 18
+        const val WHEEL_LOW = 12
+        const val WHEEL_HIGH = 14
+        const val BOMB_LOW = 9
+        const val BOMB_HIGH = 14
+        const val LIGHTNING_LOW = 9
+        const val LIGHTNING_HIGH = 12
+        const val OBELISK_PENETRATION = 2
     }
 }

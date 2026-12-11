@@ -30,11 +30,11 @@ import org.rsmod.map.CoordGrid
  */
 class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     WardensRuntimeBase(env, raid, ToaRoom.WardensFinal) {
-    private class Phantom(val npc: Npc, val type: NpcType) {
-        var ticks = 7
+    /** [second]: Ba-Ba's or Kephri's, which join a set of siphons after Zebak's or Akkha's. */
+    private class Phantom(val npc: Npc, val type: NpcType, val second: Boolean) {
+        var ticks = 8
         var magic = false
         var akkhaAttacks = 0
-        var dropSpeed = 0
     }
 
     private class Siphon(val npc: Npc, val tile: CoordGrid) {
@@ -62,11 +62,11 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     private val siphons = ArrayList<Siphon>()
     private var skullTimer = 0
     private val phantoms = ArrayList<Phantom>()
-    private var thunderTicks = 0
     private val thunderTaken = HashSet<CoordGrid>()
     private var floorIndex = 0
-    private var floorTicks = 10
-    private var enragedTicks = 1
+    private var floorTicks = COLLAPSE_FIRST
+    private var enragedTicks = 0
+    private var thunderClock = 0
     private val voidArt = ArrayList<org.rsmod.game.loc.LocInfo>()
 
     val siphonCount: Int
@@ -133,13 +133,14 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         tumeken = raid.finalWarden == Warden.Tumeken
         phase = 2
         floorRotation = 0
-        attackTicks = BASE_SPEED
+        // The first slam 9 ticks in (TSPS's capture, rec 14 4010-4031).
+        attackTicks = FIRST_SLAM
         thresholdsPassed = 0
         skullsOut = false
         floorIndex = 0
-        floorTicks = 10
-        enragedTicks = 1
-        thunderTicks = if (insanity) 6 else 7
+        floorTicks = COLLAPSE_FIRST
+        enragedTicks = 0
+        thunderClock = 0
         val type = if (tumeken) wardens_npcs.tumeken_final else wardens_npcs.elidinis_final
         // North, over the floor the party stands on (TSPS: south has its back to them).
         val npc =
@@ -303,7 +304,8 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             }
             tickSiphons(boss)
         } else if (phase == 3) {
-            if (enragedTicks > 0 && --enragedTicks == 0) {
+            // Its enraged loop, sent every 2 ticks (TSPS's capture).
+            if (++enragedTicks % 2 == 0) {
                 boss.anim(wardens_seqs.enraged)
             }
             tickCollapse()
@@ -322,33 +324,40 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     // Floor slams
     // -----------------------------------------------------------------------------------------
 
+    /**
+     * A slam sends a wave out across the floor from (3936, 5157): each tile's graphic starts 90
+     * client cycles after the slam (60 for the fast slams, at 4 ticks or quicker) plus 6 for each
+     * tile out, and the tile hurts on the tick its graphic arrives (TSPS's capture, rec 14).
+     */
     private fun floorSlam(boss: Npc) {
         attackTicks = attackSpeed
-        boss.anim(wardens_seqs.floor_slams[floorRotation * 2 + if (attackSpeed <= 4) 1 else 0])
-        val first = ArrayList<CoordGrid>()
-        val second = ArrayList<CoordGrid>()
-        for ((group, tiles) in WardensData.floor_attacks[floorRotation].withIndex()) {
+        val fast = attackSpeed <= FAST_SLAM_AT
+        boss.anim(wardens_seqs.floor_slams[floorRotation * 2 + if (fast) 1 else 0])
+        val lands = sortedMapOf<Int, MutableList<CoordGrid>>()
+        for (tiles in WardensData.floor_attacks[floorRotation]) {
             for (tile in tiles) {
-                val delay = 90 + chebyshev(tile, FLOOR_BASE) * 6 - if (floorRotation == 2) 6 else 0
-                (if (delay < 120) first else second) += tile
-                graphic(wardens_spotanims.floor[group], tile, delay = delay)
+                val delay =
+                    (if (fast) SLAM_GRAPHIC_FAST else SLAM_GRAPHIC_SLOW) +
+                        chebyshev(tile, FLOOR_BASE) * 6
+                graphic(wardens_spotanims.floor[env.random.of(4)], tile, delay = delay)
+                lands.getOrPut(delay / 30) { ArrayList() } += tile
             }
         }
         floorRotation = (floorRotation + 1) % WardensData.floor_attacks.size
-        val strike = { tiles: List<CoordGrid> ->
-            if (!skullsOut && phase == 2) {
+        for ((tick, tiles) in lands) {
+            later(tick) {
+                if (skullsOut || phase != 2) {
+                    return@later
+                }
                 for (tile in tiles) {
                     for (player in challengePlayers()) {
                         if (standingOn(player, tile)) {
-                            tileHit(player, FLOOR_DAMAGE, 3)
+                            rangeHit(player, SLAM_DAMAGE_LOW, SLAM_DAMAGE_HIGH)
                         }
                     }
                 }
             }
         }
-        val delay = if (attackSpeed < 5) 1 else 2
-        later(delay) { strike(first) }
-        later(delay + 1) { strike(second) }
     }
 
     // Skulls and siphons
@@ -369,32 +378,47 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         )
         val players = challengePlayers()
         val tiles = WardensData.skulls[if (players.size >= 2) 1 else 0][index]
-        val from = raid.realOf(boss.coords)?.translate(2, 2)
-        for (tile in tiles) {
-            graphic(wardens_spotanims.incoming, tile)
-            if (from != null) {
-                projectile(from, tile, wardens_spotanims.skull, toa_projanims.lob)
+        // The skulls leave 2 ticks after the cast, the siphons stand 4 after that, and the
+        // phantoms join with the skulls (TSPS's capture, rec 14 4107-4129).
+        later(2) {
+            val from = raid.realOf(boss.coords)?.translate(2, 2)
+            for (tile in tiles) {
+                graphic(wardens_spotanims.incoming, tile)
+                if (from != null) {
+                    projectile(
+                        from,
+                        tile,
+                        wardens_spotanims.skull,
+                        toa_projanims.lob,
+                        flight = 30..120,
+                        heights = 87 to 20,
+                    )
+                }
+            }
+            if (index == 1) {
+                spawnPhantom(
+                    if (tumeken) wardens_npcs.zebak_phantom else wardens_npcs.akkha_phantom,
+                    PHANTOM_SPOTS[0],
+                    second = false,
+                )
+            } else if (index == 2) {
+                spawnPhantom(
+                    if (tumeken) wardens_npcs.baba_phantom else wardens_npcs.kephri_phantom,
+                    PHANTOM_SPOTS[1],
+                    second = true,
+                )
             }
         }
-        if (index == 1) {
-            spawnPhantom(
-                if (tumeken) wardens_npcs.zebak_phantom else wardens_npcs.akkha_phantom,
-                PHANTOM_SPOTS[0],
-            )
-        } else if (index == 2) {
-            spawnPhantom(
-                if (tumeken) wardens_npcs.baba_phantom else wardens_npcs.kephri_phantom,
-                PHANTOM_SPOTS[1],
-            )
-        }
-        later(4) { spawnSiphons(tiles, players.size) }
+        later(6) { spawnSiphons(tiles, challengePlayers().size) }
     }
 
     private fun spawnSiphons(tiles: List<CoordGrid>, groupSize: Int) {
         if (phase != 2) {
             return
         }
-        skullTimer = 3 + tiles.size * if (insanity) 2 else 3
+        // 3 ticks a siphon less 3, 2 less 2 under Insanity (TSPS's fit: two fails, the rest
+        // bounds).
+        skullTimer = if (insanity) tiles.size * 2 - 2 else tiles.size * 3 - 3
         val hitpoints = 1 + if (groupSize < 4) 0 else (groupSize - 2) / 2
         for (tile in tiles) {
             val npc =
@@ -413,13 +437,21 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         if (!skullsOut) {
             return
         }
-        val to = raid.realOf(boss.coords)?.translate(2, 2) ?: return
+        // The Warden feeds its standing siphons every 2 ticks (TSPS's capture).
+        val from = raid.realOf(boss.coords)?.translate(2, 2) ?: return
         for (siphon in siphons) {
             if (siphon.broken || --siphon.pulse > 0) {
                 continue
             }
             siphon.pulse = 2
-            projectile(siphon.tile, to, wardens_spotanims.siphon, toa_projanims.splash)
+            projectile(
+                from,
+                siphon.tile,
+                wardens_spotanims.siphon,
+                toa_projanims.splash,
+                flight = 0..90,
+                heights = 100 to 5,
+            )
         }
     }
 
@@ -439,16 +471,21 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         if (siphons.any { !it.broken }) {
             return
         }
-        // Every siphon broken in time: it takes 5% of its health (TSPS).
-        attackTicks = 8
+        // Every siphon broken in time (TSPS's capture): the set goes a tick later, the Warden
+        // staggers the tick after, takes 5% of its health the next, and its next slam is 9 ticks
+        // from the stagger.
+        skullTimer = 0
         siphons.clear()
-        later(1) {
+        later(2) {
             boss.anim(wardens_seqs.skull_return)
             boss.resetTransmog()
-        }
-        later(2) {
             skullsOut = false
-            boss.hitpoints = (boss.hitpoints - boss.baseHitpointsLvl * 5 / 100).coerceAtLeast(1)
+            attackTicks = SLAM_AFTER_SIPHONS
+        }
+        later(3) {
+            if (phase == 2) {
+                boss.hitpoints = (boss.hitpoints - boss.baseHitpointsLvl * 5 / 100).coerceAtLeast(1)
+            }
         }
     }
 
@@ -458,16 +495,15 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         if (missing == 0) {
             return
         }
-        attackTicks = 9
         boss.anim(wardens_seqs.skull_fail)
         sound(toa_synths.wardens_skull_fail, roomPlayers())
-        val first = ArrayList<CoordGrid>()
-        val second = ArrayList<CoordGrid>()
-        for ((group, tiles) in WardensData.full_floor_attack.withIndex()) {
+        // A shockwave out from (3936, 5161), each tile hurting as its graphic arrives (TSPS).
+        val lands = sortedMapOf<Int, MutableList<CoordGrid>>()
+        for (tiles in WardensData.full_floor_attack) {
             for (tile in tiles) {
-                val delay = 30 + chebyshev(tile, FLOOR_BASE) * 6
-                (if (delay < 60) first else second) += tile
-                graphic(wardens_spotanims.floor[group], tile, delay = delay)
+                val delay = 30 + chebyshev(tile, SHOCKWAVE_CENTRE) * 6
+                graphic(wardens_spotanims.floor[env.random.of(4)], tile, delay = delay)
+                lands.getOrPut(delay / 30) { ArrayList() } += tile
             }
         }
         for (siphon in siphons) {
@@ -478,48 +514,61 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             despawn(siphon.npc)
         }
         siphons.clear()
-        val damage = (if (insanity) 33 else 11) * missing
-        val strike = { tiles: List<CoordGrid> ->
-            for (tile in tiles) {
-                for (player in challengePlayers()) {
-                    if (standingOn(player, tile)) {
-                        hurtFlat(player, maxHit(damage))
+        val damage = maxHit((if (insanity) 33 else 11) * missing)
+        for ((tick, tiles) in lands) {
+            later(tick) {
+                for (tile in tiles) {
+                    for (player in challengePlayers()) {
+                        if (standingOn(player, tile)) {
+                            hurtFlat(player, damage)
+                        }
                     }
                 }
             }
         }
-        strike(first)
-        later(1) { strike(second) }
+        // Back to slamming 9 ticks after the failure (TSPS's capture).
         later(3) { boss.resetTransmog() }
-        later(4) { skullsOut = false }
+        later(4) {
+            skullsOut = false
+            attackTicks = SLAM_AFTER_SIPHONS - 4
+        }
     }
 
     // Phantoms
     // -----------------------------------------------------------------------------------------
 
-    private fun spawnPhantom(type: NpcType, spot: CoordGrid) {
+    private fun spawnPhantom(type: NpcType, spot: CoordGrid, second: Boolean) {
         val npc = spawn(type, spot, scale = false, points = 0.0, facing = Direction.North)
-        val phantom = Phantom(npc, type)
-        phantom.ticks = if (type == wardens_npcs.zebak_phantom) 8 else 7
-        phantom.magic = env.random.of(2) == 0
-        if (type == wardens_npcs.baba_phantom) {
-            phantom.dropSpeed = minOf(2, raid.pathLevels[ToaPath.Apmeken.index] / 2)
-        }
+        val phantom = Phantom(npc, type, second)
+        // Its first attack after its slower interval (TSPS).
+        phantom.ticks = phantomSpeed(phantom, enraged = false)
+        // Akkha's starts on ranged (wiki); Zebak's picks.
+        phantom.magic = type != wardens_npcs.akkha_phantom && env.random.of(2) == 0
         phantoms += phantom
     }
+
+    /**
+     * Ticks between a phantom's attacks (TSPS's captures): every 8, every 5 from the enrage; under
+     * Insanity Zebak's and Akkha's 7 then 4, Ba-Ba's and Kephri's 6 then 3.
+     */
+    private fun phantomSpeed(phantom: Phantom, enraged: Boolean = phase == 3): Int =
+        when {
+            !insanity -> if (enraged) 5 else 8
+            phantom.second -> if (enraged) 3 else 6
+            else -> if (enraged) 4 else 7
+        }
 
     private fun tickPhantoms() {
         for (phantom in phantoms) {
             if (phantom.ticks > 0 && --phantom.ticks <= 0) {
-                phantom.ticks = phantomAttack(phantom)
+                phantomAttack(phantom)
+                phantom.ticks = phantomSpeed(phantom)
             }
         }
     }
 
-    /**
-     * Each phantom fights as its boss did, a little weaker (TSPS). Returns the ticks to its next.
-     */
-    private fun phantomAttack(phantom: Phantom): Int {
+    /** Each phantom fights as its boss did (TSPS's timings and damage fits). */
+    private fun phantomAttack(phantom: Phantom) {
         val npc = phantom.npc
         val players = challengePlayers()
         when (phantom.type.id) {
@@ -528,16 +577,18 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     phantom.magic = !phantom.magic
                 }
                 npc.anim(wardens_seqs.zebak_phantom)
-                val from = raid.realOf(npc.coords)?.translate(2, 2) ?: return 8
+                val from = raid.realOf(npc.coords)?.translate(2, 2) ?: return
                 projectile(
                     from,
                     ZEBAK_LAUNCH,
                     if (phantom.magic) wardens_spotanims.zebak_magic_rise
                     else wardens_spotanims.zebak_ranged_rise,
                     toa_projanims.volley_rise,
+                    flight = 30..120,
                 )
                 val style = if (phantom.magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged
-                later(3) {
+                // Up over 4 ticks to the split, then down on everyone, landing at 7 (TSPS).
+                later(4) {
                     for (player in challengePlayers()) {
                         val to = raid.realOf(player.coords) ?: continue
                         projectile(
@@ -546,6 +597,7 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                             if (phantom.magic) wardens_spotanims.zebak_magic_split
                             else wardens_spotanims.zebak_ranged_split,
                             toa_projanims.volley_fragment,
+                            flight = 0..90,
                         )
                         player.spotanim(
                             if (phantom.magic) wardens_spotanims.zebak_magic
@@ -556,13 +608,12 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                         strike(
                             npc,
                             player,
-                            NpcAttack(style, maxHit = PHANTOM_MAX, hitDelay = 2),
+                            NpcAttack(style, maxHit = ZEBAK_PHANTOM_MAX, hitDelay = 3),
                             through = 0,
                             playAnim = false,
                         )
                     }
                 }
-                return 8
             }
             wardens_npcs.akkha_phantom.id -> {
                 val vigilant = raid.settings.isActive(Inv.STAY_VIGILANT)
@@ -572,11 +623,12 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     phantom.akkhaAttacks = 0
                     npc.anim(wardens_seqs.akkha_switch)
                     phantom.magic = !phantom.magic
-                    return 7
+                    return
                 }
                 npc.anim(if (phantom.magic) wardens_seqs.akkha_magic else wardens_seqs.akkha_ranged)
                 val style = if (phantom.magic) NpcAttackStyle.Magic else NpcAttackStyle.Ranged
-                later(1) {
+                // Its spear leaves 2 ticks after the throw and lands 3 later (TSPS).
+                later(2) {
                     for (player in challengePlayers().filter { it in players }) {
                         val from = raid.realOf(npc.coords)?.translate(2, 2) ?: continue
                         val to = raid.realOf(player.coords) ?: continue
@@ -586,19 +638,17 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                             if (phantom.magic) wardens_spotanims.akkha_magic
                             else wardens_spotanims.akkha_ranged,
                             toa_projanims.heavy,
-                            // Lands with the hit, two ticks on (TSPS's capture: 0 to 54).
-                            flight = 0..54,
+                            flight = 0..78,
                         )
                         strike(
                             npc,
                             player,
-                            NpcAttack(style, maxHit = PHANTOM_MAX, hitDelay = 2),
+                            NpcAttack(style, maxHit = AKKHA_PHANTOM_MAX, hitDelay = 3),
                             through = 15,
                             playAnim = false,
                         )
                     }
                 }
-                return 7
             }
             wardens_npcs.baba_phantom.id -> {
                 npc.anim(wardens_seqs.baba_phantom)
@@ -606,27 +656,29 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 for (tile in tiles) {
                     graphic(wardens_spotanims.rubble, tile, delay = 20)
                 }
-                later(5 - phantom.dropSpeed * 2) {
+                // The rocks land 5 ticks on, 3 under Insanity, for 19-24 (TSPS).
+                later(if (insanity) 3 else 5) {
                     for (tile in tiles) {
                         for (player in challengePlayers()) {
                             if (standingOn(player, tile)) {
-                                tileHit(player, 19, 5)
+                                rangeHit(player, BABA_PHANTOM_LOW, BABA_PHANTOM_HIGH)
                             }
                         }
                     }
                 }
-                return 7 - phantom.dropSpeed
             }
             else -> {
                 npc.anim(wardens_seqs.kephri_phantom)
-                val from = raid.realOf(npc.coords)?.translate(2, 2) ?: return 7
+                val from = raid.realOf(npc.coords)?.translate(2, 2) ?: return
                 projectile(
                     from,
                     KEPHRI_LAUNCH,
                     wardens_spotanims.kephri_launch,
                     toa_projanims.volley_rise,
+                    flight = 39..90,
                 )
-                later(2) {
+                // The bombs drop 3 ticks after the launch and burst 3 after that (TSPS).
+                later(3) {
                     val tiles = LinkedHashSet<CoordGrid>()
                     val aerial = raid.settings.isActive(Inv.AERIAL_ASSAULT)
                     for (player in challengePlayers()) {
@@ -636,6 +688,7 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                             at,
                             wardens_spotanims.kephri_bomb,
                             toa_projanims.lob,
+                            flight = 0..90,
                         )
                         if (aerial) {
                             for (dx in -1..1) {
@@ -658,7 +711,9 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                                 if (!standingOn(player, tile)) {
                                     continue
                                 }
-                                val base = maxHit(PHANTOM_MAX) + env.random.of(4)
+                                // 75-100% of 24, a quarter more with Aerial Assault (TSPS).
+                                val top = maxHit(KEPHRI_PHANTOM_MAX) * (if (aerial) 5 else 4) / 4
+                                val base = env.random.of(top * 3 / 4, top)
                                 hurtFlat(
                                     player,
                                     if (player.vars[varbits.protect_from_magic] == 1) base * 3 / 4
@@ -668,7 +723,6 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                         }
                     }
                 }
-                return 7
             }
         }
     }
@@ -688,6 +742,10 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         boss.anim(wardens_seqs.enraging)
         sound(toa_synths.wardens_revive, roomPlayers())
         later(3) { sound(toa_synths.wardens_last_phase) }
+        // The phantoms speed up at once (TSPS).
+        for (phantom in phantoms) {
+            phantom.ticks = minOf(phantom.ticks, phantomSpeed(phantom, enraged = true))
+        }
         for (player in challengePlayers()) {
             player.mes("<col=ff3045>The Warden is enraged!</col>")
         }
@@ -697,10 +755,12 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     /** The floor falls away row by row from the back, pushing anyone on it forward. */
     private fun tickCollapse() {
-        if (floorIndex >= WardensData.floor_collapse.size || floorTicks <= 0 || --floorTicks > 0) {
+        if (floorIndex >= WardensData.floor_collapse.size || --floorTicks > 0) {
             return
         }
-        floorTicks = if (insanity) 10 else 15
+        // The first row 6 ticks into the enrage, then one every 18, 12 under Insanity (TSPS's
+        // captures of 40 raids).
+        floorTicks = if (insanity) COLLAPSE_EVERY_INSANITY else COLLAPSE_EVERY
         val row = FLOOR_MIN.z + 8 - floorIndex / 4
         var ticks = 0
         fun step() {
@@ -747,17 +807,21 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
     }
 
-    /** Red lightning on 15% of the open floor every few ticks, warned four ticks before. */
+    /**
+     * Red lightning (TSPS's capture, rec 14 4416-4507): from the 5th tick of the enrage, three
+     * ticks of warnings every 6, each on fresh tiles of the floor still standing (9 a tick until
+     * the second row falls, 20 after), striking 3 ticks after its warning.
+     */
     private fun tickThunder() {
-        if (thunderTicks <= 0) {
+        val clock = thunderClock++
+        if (clock < THUNDER_FIRST - 1) {
             return
         }
-        thunderTicks--
-        if (thunderTicks > 2) {
+        val step = (clock - (THUNDER_FIRST - 1)) % THUNDER_EVERY
+        if (step >= THUNDER_WARNINGS) {
             return
         }
-        if (thunderTicks == 0) {
-            thunderTicks = 6
+        if (step == 0) {
             thunderTaken.clear()
         }
         val open = ArrayList<CoordGrid>()
@@ -769,12 +833,13 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 }
             }
         }
-        val strikes = shuffled(open).take(maxOf(2, open.size * 15 / 100))
+        val count = if (floorIndex > 4) THUNDER_TILES_LATE else THUNDER_TILES_EARLY
+        val strikes = shuffled(open).take(count)
         for (tile in strikes) {
             graphic(wardens_spotanims.thunder_incoming, tile)
             thunderTaken += tile
         }
-        later(4) {
+        later(THUNDER_LAND) {
             if (phase != 3) {
                 return@later
             }
@@ -783,7 +848,7 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 graphic(wardens_spotanims.lightning, tile)
                 for (player in challengePlayers()) {
                     if (standingOn(player, tile)) {
-                        tileHit(player, 9, 4)
+                        rangeHit(player, THUNDER_LOW, THUNDER_HIGH)
                     }
                 }
             }
@@ -826,8 +891,33 @@ class WardensFinalRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val SKULL_THRESHOLDS = intArrayOf(80, 60, 40, 20)
         const val LAST_STAND_PERCENT = 5
         const val BASE_SPEED = 7
-        const val FLOOR_DAMAGE = 18
-        const val PHANTOM_MAX = 20
+
+        /** Final-phase timings and damage (TSPS's captures and fits; see its Wardens header). */
+        val SHOCKWAVE_CENTRE = CoordGrid(3936, 5161, Z)
+        const val FIRST_SLAM = 9
+        const val SLAM_AFTER_SIPHONS = 9
+        const val FAST_SLAM_AT = 4
+        const val SLAM_GRAPHIC_SLOW = 90
+        const val SLAM_GRAPHIC_FAST = 60
+        const val SLAM_DAMAGE_LOW = 9
+        const val SLAM_DAMAGE_HIGH = 26
+        const val COLLAPSE_FIRST = 6
+        const val COLLAPSE_EVERY = 18
+        const val COLLAPSE_EVERY_INSANITY = 12
+        const val THUNDER_FIRST = 5
+        const val THUNDER_EVERY = 6
+        const val THUNDER_WARNINGS = 3
+        const val THUNDER_LAND = 3
+        const val THUNDER_TILES_EARLY = 9
+        const val THUNDER_TILES_LATE = 20
+        const val THUNDER_LOW = 7
+        const val THUNDER_HIGH = 12
+        /** The phantoms' max hits before the raid's factor (TSPS's fits). */
+        const val ZEBAK_PHANTOM_MAX = 16
+        const val AKKHA_PHANTOM_MAX = 22
+        const val KEPHRI_PHANTOM_MAX = 24
+        const val BABA_PHANTOM_LOW = 19
+        const val BABA_PHANTOM_HIGH = 24
         const val DEFENCE_FLOOR = 120
         const val ENRAGED_DEFENCE = 180
         const val CRYSTAL_TICKS = 12

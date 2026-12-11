@@ -44,7 +44,7 @@ bit	name	cost	refundable	kind	works	tab	index	description
 42	Undead Head	1000	0	perk	0	0	17	Learn how to combine Vorkath's head with your Slayer helmet to colour it turquoise.
 43	Stop the Wyvern	500	0	perk	0	0	21	Stops you getting Fossil Island Wyvern tasks, without counting towards your blocked task limit.
 44	Double Trouble	500	1	perk	0	0	22	Slaying Dusk and Dawn now counts for two kills towards your task rather than one.
-45	Use More Head	1000	0	perk	0	0	18	Learn how to combine a Hydra head with your Slayer helmet to theme it like the Alchemical Hydra.
+45	Use More Head	1000	0	perk	1	0	18	Learn how to combine a Hydra head with your Slayer helmet to theme it like the Alchemical Hydra.
 46	Basilonger	100	1	extend	1	1	20	Whenever you get a Basilisk task, it will be a bigger task.
 47	Basilocked	80	1	task	1	0	20	Konar, Duradel and Nieve will be able to assign Basilisks as your task.
 48	Twisted Vision	1000	0	perk	0	0	24	Learn how to combine Twisted Horns with your Slayer helmet to theme it like the Great Olm.

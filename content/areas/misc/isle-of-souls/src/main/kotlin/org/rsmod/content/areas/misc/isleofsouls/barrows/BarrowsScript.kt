@@ -50,6 +50,7 @@ import org.rsmod.api.type.refs.varp.VarpReferences
 import org.rsmod.content.areas.misc.isleofsouls.relics.LeagueRelicTracker
 import org.rsmod.content.areas.misc.isleofsouls.standFacing
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
+import org.rsmod.content.interfaces.collectionlog.CollectionKillCounts
 import org.rsmod.content.interfaces.collectionlog.CollectionLog
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
@@ -101,6 +102,7 @@ constructor(
     private val pvnRules: PvnRules,
     private val random: GameRandom,
     private val collectionLog: CollectionLog,
+    private val killCounts: CollectionKillCounts,
     private val tracker: LeagueTaskTracker,
     private val relics: LeagueRelicTracker,
 ) : PluginScript() {
@@ -636,8 +638,8 @@ constructor(
             invAddOrDrop(objRepo, obj, count)
             collectionLog.receive(player, obj.id, count)
         }
-        val chests = player.vars[BarrowsClogVarps.chests_opened] + 1
-        VarPlayerIntMapSetter.set(player, BarrowsClogVarps.chests_opened, chests)
+        killCounts.add(player, BarrowsClogVarps.chests_opened)
+        val chests = player.vars[BarrowsClogVarps.chests_opened]
         VarPlayerIntMapSetter.set(
             player,
             barrows_varps.flags,

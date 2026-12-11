@@ -129,6 +129,15 @@ FIGHTS = {
     "thermonuclear_smoke_devil": dict(npcs=["smoke_devil_boss"],
                                       tables=[("Thermonuclear smoke devil", "Thermonuclear smoke devil", None)]),
     "hespori": dict(npcs=["hespori"], tables=[("Hespori", "Hespori", None)]),
+    "kraken": dict(npcs=["slayer_kraken_boss", "slayer_kraken_boss_tentacle"], labels=["Kraken", "Enormous tentacle"],
+                   tables=[("Kraken", "Kraken", None)]),
+    "corporeal_beast": dict(npcs=["corp_beast", "dark_core"], labels=["Corporeal Beast", "Dark energy core"],
+                            tables=[("Corporeal Beast", "Corporeal Beast", None)]),
+    # All the Hydra's forms share the serpentine form's stats; its drops are rolled for that type.
+    "alchemical_hydra": dict(npcs=["hydraboss"], tables=[("Alchemical Hydra", "Alchemical Hydra", None)]),
+    # The brothers drop nothing: the chest's rewards are rolled in BarrowsScript (hand text).
+    "barrows": dict(npcs=["barrows_ahrim", "barrows_dharok", "barrows_guthan", "barrows_karil", "barrows_torag",
+                          "barrows_verac"], tables=[]),
 }
 
 # The echo bosses' own uniques, by their drop source (osrs.toml), keyed by the page they belong to.
@@ -136,7 +145,7 @@ ECHOES = {
     "kalphite_queen": "Echo Kalphite Queen", "king_black_dragon": "Echo King Black Dragon",
     "gauntlet": "Echo Corrupted Hunllef", "colosseum": "Echo Sol Heredit", "cerberus": "Echo Cerberus",
     "grotesque_guardians": "Echo Grotesque Guardians", "thermonuclear_smoke_devil": "Echo Thermonuclear smoke devil",
-    "hespori": "Echo Hespori", "dagannoth_kings": None,
+    "hespori": "Echo Hespori", "dagannoth_kings": "Echo Dagannoth Kings",
 }
 
 
@@ -166,6 +175,11 @@ def isle_entrances():
     out["cerberus"] = ("Cave in the hellhound area", 2873, 9847, 0)  # CerberusRoom.taverleyFront, Taverley Dungeon
     out["thermy"] = ("Crevice", 2379, 9452, 0)  # ThermyArena.exit, the dungeon's side of the boss crevice
     out["hespori"] = ("Cave entrance beside the farm", 2211, 2959, 0)  # Dungeon.HESPORI_CAVE.entrance
+    out["kraken"] = ("Crevice", *coord(kt("kraken", "Kraken.kt"), "exit"))  # KrakenArena.exit, the cove's side
+    out["corp"] = ("Cave", *coord(kt("corp", "CorporealBeast.kt"), "front"))  # CorpCave.front, in the Revenant Caves
+    out["hydra"] = ("Alchemical door", *coord(kt("hydra", "AlchemicalHydra.kt"), "exit"))  # HydraArena.exit, outside
+    out["barrows"] = ("Swamp Boaty", *coord(kt("barrows", "BarrowsMap.kt"), "ISLE_BOAT"))
+    out["otto"] = ("Otto Godblessed", *coord(kt("hydra", "HydraItemsScript.kt"), "OTTO_AT"))
     out["raulyn"] = ("Raulyn, in the Slayer Tower Basement", 3424, 9952, 3)  # the basement's ghost
     out["roof"] = ("Roof entrance, Slayer Tower top floor", 3427, 3541, 2)  # SlayerTower.roofFront
     return out
@@ -206,6 +220,12 @@ PAGES = {
                                       tasks=[719, 1873, 1874, 1875, 723], entrances=["thermy"]),
     "hespori": dict(fights=["hespori"], clog=["Hespori"], tasks=[1876, 1877, 1878, 1879, 1880],
                     entrances=["hespori"]),
+    "kraken": dict(fights=["kraken"], clog=["Kraken"], tasks=[718, 728, 729, 730, 722, 716, 720, 545], entrances=["kraken"]),
+    "corporeal_beast": dict(fights=["corporeal_beast"], clog=["Corporeal Beast"], tasks=[1004, 1005, 1006, 1007, 1008, 1009, 1010],
+                            entrances=["corp"]),
+    "alchemical_hydra": dict(fights=["alchemical_hydra"], clog=["Alchemical Hydra"],
+                             tasks=[110, 111, 112, 113, 123, 128, 130, 129, 1069], entrances=["hydra"]),
+    "barrows": dict(fights=["barrows"], clog=["Barrows Chests"], tasks=[929, 930, 932], entrances=["barrows"]),
 }
 
 
@@ -575,7 +595,7 @@ def event_settings(settings):
 
 # Boss entrances page text can point at with {dir:<key>}, on top of gen_skills' landmarks.
 LANDMARKS = {"zulrah_boat": "zulrah", "vorkath_boat": "vorkath", "dk_ladder": "dk", "colosseum_minimus": "colosseum",
-             "tob_stranger": "tob", "cox_guide": "cox"}
+             "tob_stranger": "tob", "cox_guide": "cox", "barrows_boat": "barrows", "otto": "otto"}
 
 
 def landmarks(reach, spots):

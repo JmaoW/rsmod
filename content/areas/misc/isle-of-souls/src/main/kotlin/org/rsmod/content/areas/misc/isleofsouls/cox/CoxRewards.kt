@@ -157,7 +157,8 @@ object CoxLootMath {
  *   drop-rate relic boost (each raider's weighted by their points) and `cox.uniqueMultiplier`,
  *   capped at certain. It goes to one raider weighted by personal points (a leaver's share is
  *   nobody's). With `cox.teamUniques` everyone else who started the raid gets a unique too, in
- *   place of their commons. The olmlet is 1 in 53 of uniques (unboosted).
+ *   place of their commons. The olmlet is 1 in 53 of uniques (unboosted). With
+ *   `cox.guaranteedUnique` (the event's default) the chance roll is skipped: every raid has one.
  * - Otherwise two different commons, each as much as the raider's points buy (Wiki: scaled up to
  *   131,071 points).
  * - Tertiaries (Wiki): the dark journal unless banked, the ancient tablet 1 in 10 if not owned, an
@@ -202,15 +203,22 @@ constructor(
         }
         for (member in members) countCompletion(member.player, raid.challenge)
         val total = raid.totalPoints
-        val chance =
-            min(
-                CoxLootMath.uniqueChance(total) *
-                    relicBoost(raid) *
-                    EventSettings.current.cox.uniqueMultiplier,
-                1.0,
-            )
-        val finder = if (pick(PRECISION) < chance * PRECISION) byPoints(raid) else null
         val settings = EventSettings.current.cox
+        val finder =
+            if (settings.guaranteedUnique) {
+                // The event's guaranteed purple: someone always finds it, even when the points roll
+                // lands on a leaver's share.
+                byPoints(raid) ?: members.getOrNull(pick(members.size.coerceAtLeast(1)))
+            } else {
+                val chance =
+                    min(
+                        CoxLootMath.uniqueChance(total) *
+                            relicBoost(raid) *
+                            settings.uniqueMultiplier,
+                        1.0,
+                    )
+                if (pick(PRECISION) < chance * PRECISION) byPoints(raid) else null
+            }
         val teamUniques =
             finder != null && settings.teamUniques && total >= settings.teamUniquesFromPoints
         val purple = finder != null

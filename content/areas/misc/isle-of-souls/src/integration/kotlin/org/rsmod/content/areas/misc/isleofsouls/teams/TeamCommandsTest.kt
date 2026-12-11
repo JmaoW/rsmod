@@ -79,15 +79,17 @@ class TeamCommandsTest {
         }
 
     @Test
-    fun GameTestState.`teams works for any player and ranks teams by points`() =
+    fun GameTestState.`teams works for any player and ranks teams by race then league points`() =
         runCommandTest { deps, _, _, _, dave ->
             assertTrue(deps.commands.execute(dave, "teams", emptyList()))
 
             assertEquals(
                 listOf(
                     b("League Teams"),
-                    "${b("Alpha")} - ${b(30)} pts, ${b(1)} task - ${g("Alice")}, ${g("Bob")}",
-                    "${b("Beta")} - ${b(0)} pts, ${b(0)} tasks - ${g("Carol")}, ${o("Erin")}",
+                    "1. ${b("Alpha")} - ${b(0)} team pts, ${b(0)} completed, ${b(30)} league pts - " +
+                        "${g("Alice")}, ${g("Bob")}",
+                    "2. ${b("Beta")} - ${b(0)} team pts, ${b(0)} completed, ${b(0)} league pts - " +
+                        "${g("Carol")}, ${o("Erin")}",
                 ),
                 dave.chat(),
             )
@@ -102,6 +104,7 @@ class TeamCommandsTest {
             assertEquals(
                 listOf(
                     "Your team, ${b("Alpha")}, has earned ${b(30)} League Points from ${b(1)} task.",
+                    "Team tasks: ${b("0 team points")} from ${b(0)} completed tasks, ranked ${b(1)} of ${b(2)}.",
                     "Teammates: ${b("Bob")}.",
                 ),
                 alice.chat(),

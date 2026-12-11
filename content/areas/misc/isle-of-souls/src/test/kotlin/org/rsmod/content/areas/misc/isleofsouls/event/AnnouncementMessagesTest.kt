@@ -54,7 +54,7 @@ class AnnouncementMessagesTest {
     @Test
     fun `the lead`() {
         assertEquals(
-            "$league ${b("Alpha")} has taken the lead with ${b("1,340 League Points")}.",
+            "$league ${b("Alpha")} has taken the lead with ${b("1,340 team points")}.",
             AnnouncementMessages.leadTaken("Alpha", 1340),
         )
     }
@@ -69,8 +69,8 @@ class AnnouncementMessagesTest {
         assertEquals(
             listOf(
                 "$league The standings are now frozen.",
-                "1. ${b("Alpha")} - ${b("340 League Points")}",
-                "2. ${b("Beta")} - ${b("290 League Points")}",
+                "1. ${b("Alpha")} - ${b("340 team points")}",
+                "2. ${b("Beta")} - ${b("290 team points")}",
             ),
             AnnouncementMessages.frozen(top),
         )
@@ -130,5 +130,30 @@ class AnnouncementMessagesTest {
         for (message in messages) {
             assertTrue(message.all { it.code < 128 }) { "Non-ASCII character in: $message" }
         }
+    }
+
+    @Test
+    fun `race claims name everyone and the points`() {
+        val alice = AnnouncementMessages.raceWho(listOf("Alpha" to listOf("Alice")))
+        val party =
+            AnnouncementMessages.raceWho(
+                listOf("Alpha" to listOf("Alice", "Bob"), "Bravo" to listOf("Carl"))
+            )
+
+        assertEquals("${b("Alice")} of ${b("Alpha")}", alice)
+        assertEquals(
+            "${b("Alice")} & ${b("Bob")} of ${b("Alpha")} and ${b("Carl")} of ${b("Bravo")}",
+            party,
+        )
+        assertEquals(
+            "$alice completed ${b("Reach 99 Mining")} (+1 point).",
+            AnnouncementMessages.raceClaimed(alice, listOf("Reach 99 Mining"), 1, eachTeam = false),
+        )
+        assertEquals(
+            "$party completed ${b(2)} tasks: ${b("A")}, ${b("B")} (+8 points each).",
+            AnnouncementMessages.raceClaimed(party, listOf("A", "B"), 8, eachTeam = true),
+        )
+        assertEquals("$league ...and ${b(1)} more announcement.", AnnouncementMessages.held(1))
+        assertEquals("$league ...and ${b(4)} more announcements.", AnnouncementMessages.held(4))
     }
 }

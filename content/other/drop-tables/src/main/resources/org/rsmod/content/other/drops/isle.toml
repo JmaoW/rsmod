@@ -756,3 +756,70 @@ item = "Bellator vestige"
 [[boost]]
 source = "Vardorvis"
 item = "Ultor vestige"
+
+
+# The Kraken (wiki, Drop Rates V2 rates; brimstone keys left out, the isle has no Konar). The wiki
+# import only had spawned monsters, and the Kraken never stands in the world (it rises from its
+# whirlpool in a team's pool, kraken package). Its fully charged trident is `tots`, which shares
+# no name with the boost line in boosted.toml, so it is marked boosted here. The trident and the
+# kraken tentacle are rolled on their own (the wiki lists them outside the 128ths), so they are
+# tertiary lines: the 128ths add up to the whole table.
+[[monster]]
+source = "Kraken"
+ids = [494]
+main = [
+  { item = "Mystic water staff", chance = "3/128" },
+  { item = "Rune warhammer", chance = "2/128" },
+  { item = "Rune longsword", chance = "2/128" },
+  { item = "Mystic robe top", chance = "1/128" },
+  { item = "Mystic robe bottom", chance = "1/128" },
+  { item = "Water rune", qty = "400", chance = "10/128" },
+  { item = "Mist rune", qty = "100", chance = "4/128" },
+  { item = "Chaos rune", qty = "200", chance = "10/128" },
+  { item = "Death rune", qty = "150", chance = "10/128" },
+  { item = "Blood rune", qty = "60", chance = "10/128" },
+  { item = "Soul rune", qty = "50", chance = "7/128" },
+  { item = "Watermelon seed", qty = "24", chance = "3/128" },
+  { item = "Torstol seed", qty = "2", chance = "1/128" },
+  { item = "Magic seed", chance = "1/128" },
+  { item = "Seaweed", qty = "125", noted = true, chance = "3/128" },
+  { item = "Battlestaff", qty = "10", noted = true, chance = "4/128" },
+  { item = "Unpowered orb", qty = "50", noted = true, chance = "2/128" },
+  { item = "Diamond", qty = "8", noted = true, chance = "1/128" },
+  { item = "Oak plank", qty = "60", noted = true, chance = "3/128" },
+  { item = "Runite bar", qty = "2", chance = "1/128" },
+  { item = "Raw shark", qty = "50", noted = true, chance = "2/128" },
+  { item = "Raw monkfish", qty = "100", noted = true, chance = "2/128" },
+  { item = "Grimy snapdragon", qty = "6", noted = true, chance = "2/128" },
+  { item = "Coins", qty = "10000-19999", chance = "15/128" },
+  { item = "Shark", qty = "5", chance = "7/128" },
+  { item = "Pirate boots", chance = "4/128" },
+  { item = "Sanfew serum(4)", qty = "2", chance = "4/128" },
+  { item = "Edible seaweed", qty = "5", chance = "3/128" },
+  { item = "Harpoon", chance = "1/128" },
+  { item = "Bucket", chance = "1/128" },
+  { item = "Crystal key", chance = "1/128" },
+  { item = "Rusty sword", chance = "1.75/128" },
+  { item = "Antidote++(4)", qty = "2", noted = true, chance = "2/128" },
+  { item = "Dragonstone ring", chance = "1/128" },
+  { table = "Gem drop table", chance = "2/128" },
+]
+tertiary = [
+  { obj = "tots", chance = "1/512", boosted = true },
+  { item = "Kraken tentacle", chance = "1/400" },
+  { item = "Clue scroll (elite)", chance = "1/500" },
+  { item = "Jar of dirt", chance = "1/1000" },
+  { item = "Pet kraken", chance = "1/3000" },
+]
+
+# The Corporeal Beast's sigils (wiki: rolled before the main table, "pre-roll"): spectral and
+# arcane 3/4095 each, elysian 1/4095. The wiki import lost them, though boosted.toml marks all three
+# boosted. They are tertiary lines because the 512ths of osrs.toml already fill the main table.
+[[monster]]
+source = "Corporeal Beast"
+ids = [319]
+tertiary = [
+  { item = "Spectral sigil", chance = "3/4095" },
+  { item = "Arcane sigil", chance = "3/4095" },
+  { item = "Elysian sigil", chance = "1/4095" },
+]

@@ -1,6 +1,6 @@
 // The Nest RSPS skill pages: the hand-written half.
 //
-// The other half (level tables, where things are, league tasks) is generated from the game code into
+// The other half (where things are, league tasks) is generated from the game code into
 // skills-generated.js by tools/wiki/gen_skills.py. Re-run that after changing a skill.
 //
 // Each skill has:
@@ -56,7 +56,7 @@ window.ISLE_SKILLS = {
         "Combat masteries (from the Leagues screen) add more on top: each mastery task gives 2 points to spend on melee, ranged or magic tiers. Melee masteries give rerolls on low hits, echo hits that can chain, faster attacks and healing when you hit."
       ],
       where: [
-        "On any monster. The table below lists every monster standing somewhere you can walk to, from the chickens on the isle to the Alchemical Hydra. Bosses will get their own pages."
+        "On any monster. Every monster standing somewhere you can walk to counts, from the chickens on the isle to the Alchemical Hydra. Bosses will get their own pages."
       ],
       relics: [
         { name: "Specialist", tier: 8, text: "Special attacks cost 20% energy and are twice as accurate. A missed hit gives 10% energy back, and a kill gives 15%." },
@@ -73,7 +73,7 @@ window.ISLE_SKILLS = {
         "Combat masteries (from the Leagues screen) add more on top: each mastery task gives 2 points to spend on melee, ranged or magic tiers. Ranged masteries raise your lowest hits, build up damage over a streak, speed up attacks and let you skip accuracy rolls."
       ],
       where: [
-        "On any monster: see the list of monsters you can reach on the <a href=\"skill.html?s=melee#t-monsters\">Melee page</a>."
+        "On any monster."
       ],
       relics: [
         { name: "Specialist", tier: 8, text: "Special attacks cost 20% energy and are twice as accurate. A missed hit gives 10% energy back, and a kill gives 15%." },
@@ -91,7 +91,7 @@ window.ISLE_SKILLS = {
         "Combat masteries (from the Leagues screen) add more on top: each mastery task gives 2 points to spend on melee, ranged or magic tiers. Magic masteries add damage the longer you wait between casts, bonus damage on high hits, faster casting and healing on big hits."
       ],
       where: [
-        "On any monster (see the <a href=\"skill.html?s=melee#t-monsters\">Melee page</a> for the list), or by casting utility spells anywhere. Runes come from Runecraft and the Mage of Zamorak's shop."
+        "On any monster, or by casting utility spells anywhere. Runes come from Runecraft and the Mage of Zamorak's shop."
       ],
       relics: [
         { name: "Golden God", tier: 4, text: "High and Low Alchemy need no runes and no level, give 15% more coins, have a 65% chance not to use up the item, and repeat on the whole stack." },
@@ -276,7 +276,7 @@ window.ISLE_SKILLS = {
       intro: [
         "The isle has one farm, in the clearing {dir:farm}. It has two allotments, a flower patch, a herb patch, a bush, tree, fruit tree, cactus and celastrus patch, and a big compost bin. The Hespori patch is in a cave of its own, through the cave entrance at the farm's east end.",
         "<b>Every patch is your own.</b> You and your teammate can stand at the same patch and each see your own crop.",
-        "Crops grow <b>{growth} times as fast</b> as in the main game (the times in the tables below), and keep growing while you're logged out. A Hespori seed grows the moment it is planted.",
+        "Crops grow <b>{growth} times as fast</b> as in the main game, and keep growing while you're logged out. A Hespori seed grows the moment it is planted.",
         "The usual steps work: rake the weeds, add compost, supercompost or ultracompost, plant with a seed dibber (3 seeds for an allotment) or a spade for saplings, water allotments and flowers, cure diseased crops with plant cure or prune trees with secateurs, and clear dead ones with a spade. Trees and bushes are checked for health when grown, which gives the big XP; trees are then chopped with your axe, and fruit, berries, cactus spines and celastrus bark are picked.",
         "<b>Saplings</b> are quick: fill a plant pot with a trowel on a weeded patch, use the seed on it, water it, and it is a sapling straight away."
       ],
@@ -336,7 +336,7 @@ window.ISLE_SKILLS = {
       id: "cooking", name: "Cooking", group: "production", tracker: ["Cooking"], page: true,
       summary: "Every cooked food, pies, pizzas, stews and wine.",
       intro: [
-        "Use raw food on a fire or a range, or click it, and you cook every piece of that food you carry. Each one can burn: the chance drops as your level rises, and the tables say the level where each food stops burning. Breads, pies, pizzas, cakes, stews and other baked things need a range.",
+        "Use raw food on a fire or a range, or click it, and you cook every piece of that food you carry. Each one can burn: the chance drops as your level rises. Breads, pies, pizzas, cakes, stews and other baked things need a range.",
         "Pies, pizzas, stews, potatoes and the bowl dishes are made by using their ingredients on each other first (see <i>Preparing food</i>). Unfermented wine turns into wine after a short wait, or into bad wine if you fail."
       ],
       where: [
@@ -511,16 +511,20 @@ window.ISLE_SKILLS = {
       osrs: "Brimhaven_Agility_Arena"
     },
     {
-      id: "thieving", name: "Thieving", group: "utility", tracker: ["Thieving"], page: true,
+      id: "thieving", name: "Thieving", group: "utility", tracker: ["Thieving"], page: true, hideCoords: true, bareAreas: ["morulrek", "isle"],
       summary: "Pickpocket people and rob stalls for coins, gems and supplies.",
-      notice: "Right now the only places to train Thieving are in Mor Ul Rek: TzHaar-Hur (level 90, needs a fire cape) and the TzHaar gem and ore stalls (levels 75 and 82). Everything else on this page works, but none of the other targets or stalls stand anywhere you can reach yet.",
       intro: [
         "Use an npc's <i>Pickpocket</i> option, or <i>Steal-from</i> on a market stall. A pickpocket can fail: the target hits you for its stun damage and you are stunned for about 5 seconds. A higher level makes failing less likely. Stalls never fail; once robbed, a stall stays empty for a while.",
         "Coins from pickpocketing come as coin pouches. Open them with <i>Open-all</i>. You can't pickpocket while you hold 28 pouches of one kind (84 with Dodgy Deals)."
       ],
       placeNames: [
-        { area: "morulrek", box: [2515, 5065, 2530, 5080], name: "TzHaar gem and ore stalls", text: "Side by side in the south-east of the city." },
-        { area: "morulrek", box: [2430, 5050, 2560, 5185], name: "TzHaar-Hur around the city", text: "TzHaar-Hur walk all over Mor Ul Rek. Bring a fire cape." }
+        { area: "isle", box: [2195, 2835, 2225, 2865], name: "The lobby", text: "Men and women, outside the two graveyards." },
+        { area: "isle", box: [2190, 2955, 2210, 2975], name: "The farm", text: "About 120 tiles north of the lobby. Master farmers." },
+        { area: "isle", box: [2150, 2795, 2170, 2812], name: "The general store", text: "Falador guards and the tea, vegetable and crafting stalls, in the broken-down building by the shop keeper." },
+        { area: "isle", box: [2155, 2915, 2178, 2940], name: "The west ruins", text: "About 90 tiles north-west of the lobby. Knights of Ardougne, with the baker's, silk, fur and silver stalls." },
+        { area: "isle", box: [2185, 2925, 2207, 2945], name: "The middle ruins", text: "About 80 tiles north of the lobby. Paladins, with the fruit, seed, fish and crossbow stalls." },
+        { area: "isle", box: [2208, 2925, 2230, 2945], name: "The east ruins", text: "About 80 tiles north-east of the lobby. Heroes, with the high level spice, magic, scimitar and gem stalls." },
+        { area: "morulrek", box: [2430, 5050, 2560, 5185], name: "Mor Ul Rek", text: "TzHaar-Hur walk all over the city, so bring a fire cape. The TzHaar gem and ore stalls stand side by side in the south-east." }
       ],
       gear: [
         { name: "Gloves of silence", text: "5% better chance to pickpocket. They wear out after 62 failed pickpockets." },

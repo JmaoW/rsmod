@@ -1905,6 +1905,14 @@ examine = "Something's lurking beneath the water."
 [[config]]
 npc = 'slayer_kraken_boss'
 examine = "We'll fight, until world's end."
+slayer_xp = 255.0
+defence_light = 300
+defence_standard = 300
+defence_heavy = 300
+venom_immunity = 'PoisonsInstead'
+cannon_immunity = true
+elemental_weakness_type = 'Earth'
+elemental_weakness_percent = 50
 
 [[config]]
 npc = 'poh_venenatis_pet'
@@ -21329,6 +21337,12 @@ examine = "Something's lurking beneath the water."
 [[config]]
 npc = 'slayer_kraken_boss_tentacle'
 examine = "We'll fight, until world's end."
+defence_light = 270
+defence_standard = 270
+defence_heavy = 270
+venom_immunity = 'PoisonsInstead'
+elemental_weakness_type = 'Earth'
+elemental_weakness_percent = 50
 
 [[config]]
 npc = 'poh_vetion_pet'

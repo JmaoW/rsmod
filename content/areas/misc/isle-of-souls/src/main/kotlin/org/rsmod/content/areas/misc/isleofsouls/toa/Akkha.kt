@@ -5,6 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 import org.rsmod.api.combat.NpcAttack
 import org.rsmod.api.combat.NpcAttackStyle
+import org.rsmod.api.config.refs.headbars
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.projanims
 import org.rsmod.api.config.refs.stats
@@ -22,12 +23,15 @@ import org.rsmod.content.areas.misc.isleofsouls.event.ToaExtraSynths
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcTint
+import org.rsmod.game.headbar.Headbar
 import org.rsmod.game.hit.HitBuilder
 import org.rsmod.game.hit.HitType
+import org.rsmod.game.interact.InteractionNpc
 import org.rsmod.game.inv.isType
 import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocShape
 import org.rsmod.game.movement.MoveSpeed
+import org.rsmod.game.type.loc.LocType
 import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.map.CoordGrid
@@ -61,6 +65,9 @@ object AkkhaNpcs : NpcReferences() {
     val lightning_orb = find("akkha_trail_orb_lightning")
     val frozen_orb = find("akkha_trail_orb_freeze")
     val burning_orb = find("akkha_trail_orb_burn")
+
+    /** Stands in an hourglass's corner to show its bar. */
+    val hourglass_bar = find("akkha_headbar_npc")
 }
 
 /**
@@ -85,6 +92,38 @@ object AkkhaLocs : LocReferences() {
     val glow_lightning = find("akkha_symbol_glow_lightning")
     val glow_freeze = find("akkha_symbol_glow_freeze")
     val glow_burn = find("akkha_symbol_glow_burn")
+
+    /**
+     * The shadows' hourglasses, by corner: the base loc (half full) and its stages. NE `_23`, SE
+     * `_58`, SW `_57`, NW `_22`.
+     */
+    val hourglass_ne = find("akkha_arena_outer_lvl2_23")
+    val hourglass_ne_gone = find("akkha_arena_outer_lvl2_23_empty01")
+    val hourglass_ne_empty = find("akkha_arena_outer_lvl2_23_empty02")
+    val hourglass_ne_full = find("akkha_arena_outer_lvl2_23_full01")
+    val hourglass_se = find("akkha_arena_outer_lvl2_58")
+    val hourglass_se_gone = find("akkha_arena_outer_lvl2_58_empty01")
+    val hourglass_se_empty = find("akkha_arena_outer_lvl2_58_empty02")
+    val hourglass_se_full = find("akkha_arena_outer_lvl2_58_full01")
+    val hourglass_sw = find("akkha_arena_outer_lvl2_57")
+    val hourglass_sw_gone = find("akkha_arena_outer_lvl2_57_empty01")
+    val hourglass_sw_empty = find("akkha_arena_outer_lvl2_57_empty02")
+    val hourglass_sw_full = find("akkha_arena_outer_lvl2_57_full01")
+    val hourglass_nw = find("akkha_arena_outer_lvl2_22")
+    val hourglass_nw_gone = find("akkha_arena_outer_lvl2_22_empty01")
+    val hourglass_nw_empty = find("akkha_arena_outer_lvl2_22_empty02")
+    val hourglass_nw_full = find("akkha_arena_outer_lvl2_22_full01")
+}
+
+/** A shadow's hourglass: its corner and the loc for each stage. */
+class AkkhaHourglass(
+    val tile: CoordGrid,
+    val half: LocType,
+    val gone: LocType,
+    val empty: LocType,
+    val full: LocType,
+) {
+    val all: List<LocType> = listOf(half, gone, empty, full)
 }
 
 object AkkhaSeqs : SeqReferences() {
@@ -134,7 +173,10 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         var dispelled = false
     }
 
-    private class TrailOrb(val npc: Npc, var life: Int, val quadrant: Int)
+    private class TrailOrb(val npc: Npc, var life: Int, val quadrant: Int) {
+        /** Who stepped on it: it goes off on them a tick later. */
+        var victim: Player? = null
+    }
 
     private class RollingOrb(val npc: Npc, val direction: AkkhaDirection) {
         var last: CoordGrid? = null
@@ -170,8 +212,10 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     private var shadowPhases = 0
     /** Attacks left until the next special, which is itself the last of them. */
     private var attackCycles = 0
-    private var attacksInStyle = 0
-    private var lastSwingAt = 0
+    private var lastStyleChange = 0
+
+    /** From the hit that crosses a threshold until the shadows appear a tick later: immune. */
+    private var restoring = false
 
     /** Who he is after: kept until a special or until they leave the fight. */
     private var target: Player? = null
@@ -192,6 +236,10 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
 
     /** Each shadow can be killed once: one killed in an earlier phase comes back immune. */
     private val killed = BooleanArray(4)
+    private var lastDispelled = -1
+
+    /** The helper npcs that show each hourglass's bar. */
+    private val bars = arrayOfNulls<Npc>(4)
     private val finals = ArrayList<Final>()
     private val trailOrbs = ArrayList<TrailOrb>()
     private val unstableOrbs = ArrayList<RollingOrb>()
@@ -241,8 +289,9 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         finalReal = null
         shadowPhases = 0
         killed.fill(false)
+        lastDispelled = -1
         attackCycles = specialEvery()
-        attacksInStyle = 0
+        restoring = false
         target = null
         specialIndex = env.random.of(3)
         memoryIterations = 4 + min(2, pathLevel / 2)
@@ -256,7 +305,7 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     override fun onStart() {
         wanderTo = null
         nextAttack = now + ATTACK_TICKS
-        lastSwingAt = now
+        lastStyleChange = now
         target = null
         bossBar = akkha
     }
@@ -278,6 +327,7 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         icedUntil.clear()
         downed.clear()
         tintedAt.clear()
+        restoreLocs()
         build()
     }
 
@@ -285,6 +335,8 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         for (index in shadows.indices) {
             shadows[index]?.let { despawn(it.npc) }
             shadows[index] = null
+            bars[index]?.let(::despawn)
+            bars[index] = null
         }
         for (orb in trailOrbs) {
             despawn(orb.npc)
@@ -334,7 +386,7 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             val blocked =
                 when {
                     standing || vanished -> true
-                    onShadedQuadrant() -> {
+                    restoring || onShadedQuadrant() -> {
                         source?.mes(
                             "<col=ef0083>Akkha is currently immune to your attacks, but his " +
                                 "shadows are still disrupted.</col>"
@@ -438,14 +490,20 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         }
         val first = shadowPhases == 0
         shadowPhases = passed
-        spawnShadows(first)
+        // Immune from the hit that crosses, the shadows a tick later (TSPS: 234/03280 5780-5781).
+        restoring = true
+        later(1) {
+            if (!standing && isStarted) {
+                restoring = false
+                spawnShadows(first)
+            }
+        }
     }
 
     private fun fight(boss: Npc) {
-        // One that cannot get a swing in for a minute changes style anyway (wiki).
-        if (now - lastSwingAt > STUCK_TICKS) {
+        // A style he has kept for a minute changes anyway, as when he cannot reach anyone (wiki).
+        if (now - lastStyleChange >= STUCK_TICKS) {
             changeStyle(boss)
-            lastSwingAt = now
         }
         val target = target(boss) ?: return
         boss.facePlayer(target)
@@ -462,7 +520,6 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             return
         }
         nextAttack = now + ATTACK_TICKS
-        lastSwingAt = now
         swing(boss, target)
     }
 
@@ -473,15 +530,14 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     private fun specialEvery(): Int = if (settings.isActive(Inv.STAY_VIGILANT)) 6 else 8
 
     /**
-     * Every special is followed by a change of style. With Stay Vigilant he may also change after
-     * any attack: a 1 in 4 roll after a normal one, 1 in 5 after a special, and never before two
-     * attacks in a style (wiki, Mod Ash). The order is always melee, ranged, magic.
+     * Every special comes with a change of style, landing on the special's first tick, and only
+     * then (since the June 2025 rework, TSPS's captures: 234/03280 5824, 5898); Stay Vigilant only
+     * makes the specials come sooner. The order is always melee, ranged, magic.
      */
     private fun swing(boss: Npc, target: Player) {
-        attacksInStyle++
-        val vigilant = settings.isActive(Inv.STAY_VIGILANT)
         if (--attackCycles <= 0) {
             attackCycles = specialEvery()
+            changeStyle(boss)
             val players = challengePlayers().size
             if (settings.isActive(Inv.DOUBLE_TROUBLE)) {
                 specialIndex %= if (players < 2) 1 else 2
@@ -492,11 +548,6 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
                 special(specialIndex)
             }
             specialIndex++
-            if (!vigilant) {
-                changeStyle(boss)
-            } else {
-                maybeChangeStyle(boss, VIGILANT_SPECIAL_ROLL)
-            }
             // After a special he goes for whoever is closest (wiki).
             this.target = pickTarget(boss)
             return
@@ -505,19 +556,11 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             boss.anim(akkha_seqs.melee)
             cleave(boss, target)
         } else {
-            volley(boss, magic = style == "magic")
+            // Keep Back: the melee lands as well, with no animation of its own.
             if (settings.isActive(Inv.KEEP_BACK)) {
                 cleave(boss, null)
             }
-        }
-        if (vigilant) {
-            maybeChangeStyle(boss, VIGILANT_ATTACK_ROLL)
-        }
-    }
-
-    private fun maybeChangeStyle(boss: Npc, roll: Int) {
-        if (attacksInStyle >= MIN_STYLE_ATTACKS && env.random.of(roll) == 0) {
-            changeStyle(boss)
+            volley(boss, magic = style == "magic")
         }
     }
 
@@ -552,8 +595,14 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         get() = trailOrbs.size
 
     private fun changeStyle(boss: Npc) {
-        attacksInStyle = 0
+        lastStyleChange = now
         sound(toa_synths.akkha_style, roomPlayers())
+        // Players attacking him stop when he changes style (wiki, 14 Sep 2022).
+        for (player in roomPlayers()) {
+            if ((player.interaction as? InteractionNpc)?.target === boss) {
+                player.clearInteraction()
+            }
+        }
         form = (form + 1) % styleNames.size
         refreshLook()
     }
@@ -574,7 +623,7 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         if (standing) {
             return
         }
-        showShaded(boss, onShadedQuadrant(), AkkhaTint.akkha)
+        showShaded(boss, restoring || onShadedQuadrant(), AkkhaTint.akkha)
         val want = formType()
         if (want.id == shownType) {
             return
@@ -753,23 +802,21 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     private val meleeAttack =
         NpcAttack(NpcAttackStyle.Melee, anim = akkha_seqs.melee, maxHit = MAX_STYLE)
 
+    /** The projectiles are sent by [volley]: these land the hit a tick later. */
     private val rangedAttack =
         NpcAttack(
             NpcAttackStyle.Ranged,
             anim = akkha_seqs.ranged,
-            projectile = akkha_spotanims.ranged_travel,
-            projanim = projanims.arrow,
             maxHit = MAX_RANGED_MAGIC,
+            hitDelay = 1,
         )
 
     private val magicAttack =
         NpcAttack(
             NpcAttackStyle.Magic,
             anim = akkha_seqs.magic,
-            projectile = akkha_spotanims.magic_travel,
-            projanim = projanims.magic_spell,
-            impactSpot = akkha_spotanims.magic_impact,
             maxHit = MAX_RANGED_MAGIC,
+            hitDelay = 1,
         )
 
     /** Melee hits his target and anyone beside them in his reach. */
@@ -791,13 +838,27 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         return max(abs(one.x - two.x), abs(one.z - two.z)) <= 1
     }
 
-    /** Ranged and magic hit everyone in the fight. */
+    /**
+     * Ranged and magic hit everyone in the fight: the projectiles leave 2 ticks after the
+     * animation, 30 client cycles at any distance, and land a tick later (TSPS's capture, 234/03280
+     * 5856-5859).
+     */
     private fun volley(boss: Npc, magic: Boolean) {
         boss.anim(if (magic) akkha_seqs.magic else akkha_seqs.ranged)
-        sound(if (magic) toa_synths.akkha_magic else toa_synths.akkha_ranged)
-        later(1) {
-            if (isStarted && !standing) {
+        later(VOLLEY_SEND) {
+            val from = raid.realOf(boss.coords)?.translate(1, 1)
+            if (isStarted && !standing && !vanished && from != null) {
+                sound(if (magic) toa_synths.akkha_magic else toa_synths.akkha_ranged)
                 for (player in challengePlayers()) {
+                    val to = raid.realOf(player.coords) ?: continue
+                    projectile(
+                        from,
+                        to,
+                        if (magic) akkha_spotanims.magic_travel else akkha_spotanims.ranged_travel,
+                        if (magic) projanims.magic_spell else projanims.arrow,
+                        flight = VOLLEY_FLIGHT,
+                        heights = 101 to 34,
+                    )
                     if (magic) {
                         strike(boss, player, magicAttack, through = MAGIC_THROUGH, playAnim = false)
                     } else {
@@ -843,13 +904,22 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
                     graphic(quadrantSpot(quadrant), tile, height = quadrantHeight(quadrant))
                     for (victim in players) {
                         if (raid.realOf(victim.coords) == tile) {
-                            hurt(victim, MAX_DETONATION, env.random.of(3))
-                            applyEffect(victim, quadrant)
+                            elementHit(victim, quadrant)
                         }
                     }
                 }
             }
         }
+    }
+
+    /**
+     * A memory, shadow, orb or detonation hit with its quadrant's element: 12-16 before the raid's
+     * damage factor (TSPS's fit: 35 element hits at raid levels 0-555, all 12-16 once divided).
+     */
+    private fun elementHit(player: Player, quadrant: Int) {
+        val roll = env.random.of(ELEMENT_LOW, ELEMENT_HIGH)
+        hurtFlat(player, (roll * ToaScaling.damageFactor(raid.raidLevel, pathLevel)).toInt())
+        applyEffect(player, quadrant)
     }
 
     private fun tickTimers() {
@@ -883,23 +953,28 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     // ---------------------------------------------------------------------------------
 
     /**
-     * He vanishes, lights the quadrants in an order, then blasts every quadrant but the lit one.
+     * He vanishes, lights the quadrants in an order, then blasts every quadrant but the lit one, in
+     * turn (TSPS's capture, 234/03280 5824-5850): the message 2 ticks after the animation, the
+     * vanish a tick later, the glows from 2 after that two ticks apart, each lit until the next;
+     * the blasts from 2 after the last glow, 4 ticks apart (2 with Feeling Special), and he is back
+     * 2 after the last on one of the four middle tiles.
      */
     private fun memoryBlast(boss: Npc) {
         boss.resetMovement()
         boss.anim(akkha_seqs.memory)
+        // Each lit quadrant is next to the last, never across from it (wiki).
         val order = ArrayList<Int>()
         order += env.random.of(4)
-        for (i in 1 until 4) {
+        for (i in 1 until memoryIterations) {
             order += (order[i - 1] + if (env.random.of(2) == 0) 3 else 1) % 4
         }
         var shown = 0
         val feeling = settings.isActive(Inv.FEELING_SPECIAL)
         val light: () -> Unit = {
-            val quadrant = order[shown++ % 4]
+            val quadrant = order[shown++]
             val at = LIGHT_TILES[quadrant]
             placeLoc(at, glow(quadrant), LocShape.CentrepieceStraight, LocAngle[0])
-            later(1) { removeLoc(at) }
+            later(GLOW_TICKS) { removeLoc(at) }
             sound(toa_synths.akkha_symbol)
         }
         val steps = ArrayList<Step>()
@@ -920,21 +995,19 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             steps += Step(if (feeling && i == memoryIterations - 1) 0 else 2, light)
         }
         for (i in 0 until memoryIterations) {
-            val lit = order[i % 4]
-            val delay = if (i == memoryIterations - 1) 3 else if (feeling) 2 else 4
+            val lit = order[i]
+            val delay = if (i == memoryIterations - 1) 2 else if (feeling) 2 else 4
             steps += Step(delay) { quadrantBlast(fromShadow = false, (0..3).filter { it != lit }) }
         }
         val appearStep = steps.size
         steps +=
-            Step(1) {
-                boss.telejump(env.collision, raid.regionOf(MEMORY_TILE))
-                boss.anim(akkha_seqs.appear)
-            }
-        steps +=
             Step(0) {
+                val tile = MEMORY_TILES[env.random.of(MEMORY_TILES.size)]
+                boss.telejump(env.collision, raid.regionOf(tile))
+                boss.anim(akkha_seqs.appear)
                 vanished = false
                 nextAttack = now + ATTACK_TICKS
-                lastSwingAt = now
+                target = pickTarget(boss)
             }
         // The hide step is a step like the others: Akkha is out of the world from it until the
         // appear step, however long the quadrants take.
@@ -986,50 +1059,42 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         }
 
     /**
-     * Fire sweeps across whole quadrants from their corner (or, from a shadow, towards it). His own
-     * memory blast hurts at once; a shadow's sweep reaches the near half a tick before the far.
+     * Fire sweeps across whole quadrants, from the middle out (or, from a shadow, from the rim in):
+     * each tile's graphic is 30 client cycles plus 3 per tile out by Manhattan distance, and the
+     * near half is hurt at once, the far half a tick later, so it can be outrun (TSPS's captures:
+     * 234/03280 5836, 223/00014 2194).
      */
     private fun quadrantBlast(fromShadow: Boolean, quadrants: List<Int>) {
         sound(toa_synths.akkha_quadrant)
         for (quadrant in quadrants) {
             val origin = QUADRANT_ORIGINS[quadrant]
-            val tiles = quadrantTiles(quadrant)
-            val delays =
-                tiles.associateWith { tile ->
-                    val distance = max(abs(tile.x - origin.x), abs(tile.z - origin.z)) * 3
-                    if (fromShadow) 27 - distance else distance
+            val steps =
+                quadrantTiles(quadrant).associateWith { tile ->
+                    val out = abs(tile.x - origin.x) + abs(tile.z - origin.z)
+                    if (fromShadow) BLAST_REACH - out else out
                 }
-            val lead = if (fromShadow) SHADOW_SWEEP_LEAD else 0
-            for ((tile, delay) in delays) {
+            for ((tile, out) in steps) {
                 graphic(
                     quadrantSpot(quadrant),
                     tile,
                     height = quadrantHeight(quadrant),
-                    delay = lead + delay,
+                    delay = BLAST_DELAY + out * BLAST_STEP,
                 )
             }
-            if (!fromShadow) {
-                for (player in challengePlayers()) {
-                    val at = raid.realOf(player.coords) ?: continue
-                    if (at in delays) {
-                        hurt(player, MAX_QUADRANT, env.random.of(3))
-                        applyEffect(player, quadrant)
-                    }
-                }
-                continue
-            }
-            // The near half of the sweep lands a tick before the far half.
-            for (wave in 0..1) {
-                later(2 + wave) {
-                    for (player in challengePlayers()) {
-                        val at = raid.realOf(player.coords) ?: continue
-                        val delay = delays[at] ?: continue
-                        if ((wave == 0) == (delay < 18)) {
-                            hurt(player, MAX_QUADRANT, env.random.of(3))
-                            applyEffect(player, quadrant)
-                        }
-                    }
-                }
+            blastHalf(quadrant, steps, far = false)
+            later(1) { blastHalf(quadrant, steps, far = true) }
+        }
+    }
+
+    private fun blastHalf(quadrant: Int, steps: Map<CoordGrid, Int>, far: Boolean) {
+        if (!isStarted || standing) {
+            return
+        }
+        for (player in challengePlayers()) {
+            val at = raid.realOf(player.coords) ?: continue
+            val out = steps[at] ?: continue
+            if ((out > BLAST_REACH / 2) == far) {
+                elementHit(player, quadrant)
             }
         }
     }
@@ -1050,9 +1115,13 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         // Only the shadows not yet killed can be hurt; the killed ones come back immune.
         for (index in 0 until 4) {
             val shadow = shadows[index]
+            setHourglass(index, HOURGLASSES[index].empty, fill = 0)
             if (shadow == null || shadow.dispelled) {
                 val npc = spawn(akkha_npcs.shadow, SHADOW_TILES[index], points = 1.0)
-                npc.anim(akkha_seqs.shadow_spawn)
+                // Only the last one dispelled plays its spawn (TSPS: 234/03280 5805, 5824, 5874).
+                if (first || index == lastDispelled) {
+                    npc.anim(akkha_seqs.shadow_spawn)
+                }
                 val made = Shadow(npc, index, immune = killed[index])
                 shadows[index] = made
                 refreshShadowLook(made)
@@ -1068,6 +1137,9 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
 
     /** Each shadow fills its timer and then blasts its own quadrant. */
     private fun tickShadows() {
+        if (standing) {
+            return
+        }
         for (shadow in shadows) {
             if (shadow == null || shadow.dispelled) {
                 continue
@@ -1080,8 +1152,17 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             if (isMemoryRunning) {
                 continue
             }
+            val glass = HOURGLASSES[shadow.index]
             if (shadow.delay <= 0) {
-                if (++shadow.counter >= SHADOW_TIMER) {
+                val count = ++shadow.counter
+                val stage =
+                    when {
+                        count >= SHADOW_TIMER -> glass.full
+                        count >= SHADOW_TIMER / 2 -> glass.half
+                        else -> glass.empty
+                    }
+                setHourglass(shadow.index, stage, fill = count * HOURGLASS_PER_TICK)
+                if (count >= SHADOW_TIMER) {
                     shadow.counter = 0
                     shadow.delay = 4
                 }
@@ -1091,9 +1172,33 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
                     shadow.npc.anim(akkha_seqs.memory)
                 } else if (shadow.delay == 2) {
                     quadrantBlast(fromShadow = true, listOf(shadow.index))
+                } else if (shadow.delay == 0) {
+                    setHourglass(shadow.index, glass.empty, fill = 0)
                 }
             }
         }
+    }
+
+    /**
+     * A shadow's hourglass in its corner: the corner loc shows the stage (empty, half, full, or
+     * gone once the shadow is dispelled) and a helper npc there shows the fill on its bar, 2 a tick
+     * to 100 (TSPS's capture, 223/00014 2193). A null [fill] takes the bar away.
+     */
+    private fun setHourglass(index: Int, stage: LocType, fill: Int?) {
+        val glass = HOURGLASSES[index]
+        swapLoc(glass.tile, glass.all, stage)
+        if (fill == null) {
+            bars[index]?.let(::despawn)
+            bars[index] = null
+            return
+        }
+        val bar =
+            bars[index]
+                ?: spawn(akkha_npcs.hourglass_bar, glass.tile, scale = false, points = 0.0).also {
+                    bars[index] = it
+                }
+        val id = headbars.charge_100.id
+        bar.showHeadbar(Headbar.fromNoSource(id, id, fill, fill, 0, 0))
     }
 
     /** A shadow that cannot be hurt is shown shaded. */
@@ -1108,6 +1213,8 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     private fun dispel(shadow: Shadow) {
         shadow.dispelled = true
         killed[shadow.index] = true
+        lastDispelled = shadow.index
+        setHourglass(shadow.index, HOURGLASSES[shadow.index].gone, fill = null)
         shadow.npc.anim(akkha_seqs.shadow_death)
         later(ticksOf(akkha_seqs.shadow_death)) { despawn(shadow.npc) }
         for (other in shadows) {
@@ -1134,29 +1241,48 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             for (player in challengePlayers()) {
                 val here = raid.realOf(player.coords) ?: continue
                 val before = lastTile.put(player.accountId, here)
+                // The orb appears a tick after the move, on the tile left, one a tick however
+                // far the run went (TSPS: 227/00553 8196-8197); Feeling Special adds one ahead.
                 if (before != null && before != here) {
-                    player.soundSynth(toa_synths.akkha_trail)
-                    spawnTrailOrb(before)
-                    if (settings.isActive(Inv.FEELING_SPECIAL)) {
-                        spawnTrailOrb(
-                            here.translate(
-                                Integer.signum(here.x - before.x),
-                                Integer.signum(here.z - before.z),
+                    later(1) {
+                        if (!isStarted || standing) {
+                            return@later
+                        }
+                        player.soundSynth(toa_synths.akkha_trail)
+                        spawnTrailOrb(before)
+                        if (settings.isActive(Inv.FEELING_SPECIAL)) {
+                            spawnTrailOrb(
+                                here.translate(
+                                    Integer.signum(here.x - before.x),
+                                    Integer.signum(here.z - before.z),
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
         }
+        // Stepped on, an orb goes off a tick later (wiki: "with a minor delay").
         for (orb in trailOrbs.toList()) {
-            val at = raid.realOf(orb.npc.coords)
-            val victim = challengePlayers().firstOrNull { raid.realOf(it.coords) == at }
+            val victim = orb.victim
             if (victim != null) {
-                hurt(victim, MAX_TRAIL, env.random.of(3))
-                graphic(quadrantSpot(orb.quadrant), at!!, height = quadrantHeight(orb.quadrant))
-                applyEffect(victim, orb.quadrant)
+                if (victim in challengePlayers()) {
+                    raid.realOf(victim.coords)?.let {
+                        graphic(
+                            quadrantSpot(orb.quadrant),
+                            it,
+                            height = quadrantHeight(orb.quadrant),
+                        )
+                    }
+                    elementHit(victim, orb.quadrant)
+                }
+                trailOrbs -= orb
+                despawn(orb.npc)
+                continue
             }
-            if (victim != null || --orb.life <= 0) {
+            val at = raid.realOf(orb.npc.coords)
+            orb.victim = challengePlayers().firstOrNull { raid.realOf(it.coords) == at }
+            if (orb.victim == null && --orb.life <= 0) {
                 trailOrbs -= orb
                 despawn(orb.npc)
             }
@@ -1189,9 +1315,10 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     private fun tickUnstable() {
         if (unstableTicks > 0 && --unstableTicks <= 0) {
             unstableTicks = UNSTABLE_INTERVAL
-            // Batches of 3-6 since the June 2025 rework (TSPS, 20 captured batches).
-            repeat(env.random.of(UNSTABLE_MIN, UNSTABLE_MAX)) {
-                val path = AkkhaData.orbPaths[env.random.of(AkkhaData.orbPaths.size)]
+            // Batches of 3-6 since the June 2025 rework, each from a different start (TSPS, 20
+            // captured batches).
+            val count = env.random.of(UNSTABLE_MIN, UNSTABLE_MAX)
+            for (path in shuffled(AkkhaData.orbPaths).take(count)) {
                 rollUnstableOrb(CoordGrid(path.x, path.z, Z), path.direction)
             }
         }
@@ -1209,15 +1336,15 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             }
             val victims = challengePlayers().filter { raid.realOf(it.coords) == here }
             if (victims.isNotEmpty()) {
-                // The hit is shared by everyone on the tile; Protect from Magic takes a quarter off
-                // before the cap of 25 (wiki).
-                val share = (maxHit(MAX_UNSTABLE) + env.random.of(3)) / victims.size
+                // Its scaled 13, less a quarter with Protect from Magic, capped at 25, and shared
+                // by
+                // everyone on the tile (wiki; TSPS's fit).
                 for (victim in victims) {
-                    var damage = share
+                    var damage = maxHit(MAX_UNSTABLE)
                     if (victim.vars[varbits.protect_from_magic] == 1) {
                         damage = damage * UNSTABLE_PRAYER_PERCENT / 100
                     }
-                    hurtFlat(victim, min(UNSTABLE_CAP, damage))
+                    hurtFlat(victim, min(UNSTABLE_CAP, damage) / victims.size)
                 }
                 unstableOrbs -= orb
                 despawn(orb.npc)
@@ -1271,7 +1398,8 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             }
             else -> {
                 player.mes("<col=ff3045>You have been set alight!</col>")
-                dots += Dot(player, fire = true, next = now + 1, remaining = 5)
+                // Five burns 3 ticks apart, the first 2 ticks on (TSPS: 227/01757 30277-30292).
+                dots += Dot(player, fire = true, next = now + 2, remaining = BURNS)
             }
         }
     }
@@ -1304,7 +1432,7 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
             )
             if (dot.fire) {
                 dot.player.soundSynth(toa_synths.akkha_burn)
-                dot.next = now + 2
+                dot.next = now + BURN_INTERVAL
                 val here = raid.realOf(dot.player.coords)
                 for (other in challengePlayers()) {
                     val at = raid.realOf(other.coords)
@@ -1380,14 +1508,25 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         for (player in challengePlayers()) {
             player.mes("<col=ef0083>Akkha makes his final stand!</col>")
         }
-        for (index in shadows.indices) {
-            shadows[index]?.let { despawn(it.npc) }
-            shadows[index] = null
+        // TSPS's capture (234/03280 5908-5924): the shadows die with the stand, are gone 2 ticks
+        // on, he vanishes at 4 and the four appear at 5, the unstable orbs from 7, every 3.
+        for (shadow in shadows) {
+            if (shadow != null && !shadow.dispelled) {
+                shadow.npc.anim(akkha_seqs.shadow_death)
+            }
         }
         trailTicks = 0
         detonationTicks = 0
         val max = boss.baseHitpointsLvl
-        later(3) {
+        later(FINAL_COLLAPSE) {
+            for (index in shadows.indices) {
+                shadows[index]?.let { despawn(it.npc) }
+                shadows[index] = null
+                setHourglass(index, HOURGLASSES[index].gone, fill = null)
+            }
+        }
+        later(FINAL_VANISH) { boss.anim(akkha_seqs.vanish) }
+        later(FINAL_APPEAR) {
             despawn(boss)
             akkha = null
             val real = env.random.of(4)
@@ -1447,24 +1586,37 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
     }
 
     private fun realShadowDied(real: Final) {
+        // All fall together (TSPS).
         real.npc.anim(akkha_seqs.shadow_death)
         for (other in finals) {
             if (other !== real) {
-                despawn(other.npc)
+                other.npc.anim(akkha_seqs.shadow_death)
             }
         }
         complete()
         // He goes as soon as the death has played (he used to stand on for a few ticks after it).
         // After complete(), which clears whatever was scheduled before it.
         real.npc.resetMovement()
-        later(ticksOf(akkha_seqs.shadow_death)) { despawn(real.npc) }
+        later(ticksOf(akkha_seqs.shadow_death)) {
+            for (final in finals) {
+                despawn(final.npc)
+            }
+        }
     }
 
     companion object {
         const val Z = 1
 
         val SPAWN = CoordGrid(3673, 5407, Z)
-        val MEMORY_TILE = CoordGrid(3680, 5406, Z)
+
+        /** Where he comes back after the memory blast: one of the four middle tiles (TSPS). */
+        val MEMORY_TILES =
+            listOf(
+                CoordGrid(3679, 5406, Z),
+                CoordGrid(3680, 5406, Z),
+                CoordGrid(3679, 5407, Z),
+                CoordGrid(3680, 5407, Z),
+            )
         val QUADRANT_BASE = CoordGrid(3681, 5408, Z)
 
         /** The corner each quadrant's blasts spread from: darkness, lightning, ice, fire. */
@@ -1483,6 +1635,43 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
                 CoordGrid(3674, 5401, Z),
                 CoordGrid(3674, 5412, Z),
             )
+
+        /** By quadrant: NE, SE, SW, NW (TSPS). */
+        val HOURGLASSES by lazy {
+            listOf(
+                AkkhaHourglass(
+                    CoordGrid(3689, 5416, Z),
+                    akkha_locs.hourglass_ne,
+                    akkha_locs.hourglass_ne_gone,
+                    akkha_locs.hourglass_ne_empty,
+                    akkha_locs.hourglass_ne_full,
+                ),
+                AkkhaHourglass(
+                    CoordGrid(3689, 5398, Z),
+                    akkha_locs.hourglass_se,
+                    akkha_locs.hourglass_se_gone,
+                    akkha_locs.hourglass_se_empty,
+                    akkha_locs.hourglass_se_full,
+                ),
+                AkkhaHourglass(
+                    CoordGrid(3671, 5398, Z),
+                    akkha_locs.hourglass_sw,
+                    akkha_locs.hourglass_sw_gone,
+                    akkha_locs.hourglass_sw_empty,
+                    akkha_locs.hourglass_sw_full,
+                ),
+                AkkhaHourglass(
+                    CoordGrid(3671, 5416, Z),
+                    akkha_locs.hourglass_nw,
+                    akkha_locs.hourglass_nw_gone,
+                    akkha_locs.hourglass_nw_empty,
+                    akkha_locs.hourglass_nw_full,
+                ),
+            )
+        }
+
+        /** A bar point a tick: full (100) as the shadow blasts. */
+        const val HOURGLASS_PER_TICK = 2
 
         /** Where the quadrant symbol glows in the memory blast. */
         val LIGHT_TILES =
@@ -1505,8 +1694,13 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         /** Akkha walks a tile every two ticks. */
         const val STEP_TICKS = 2
 
-        /** Client cycles before a shadow's sweep starts. */
-        const val SHADOW_SWEEP_LEAD = 30
+        /** A quadrant blast's graphics: cycles before the first tile, and per tile out (TSPS). */
+        const val BLAST_DELAY = 30
+        const val BLAST_STEP = 3
+        const val BLAST_REACH = 12
+        const val GLOW_TICKS = 2
+        const val VOLLEY_SEND = 2
+        val VOLLEY_FLIGHT = 0..30
         const val SHADOW_TIMER = 50
         const val TRAIL_TICKS = 22
         const val TRAIL_ACTIVE_TICKS = 20
@@ -1516,7 +1710,12 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         const val UNSTABLE_MIN = 3
         const val UNSTABLE_MAX = 6
         const val FINAL_SHARE_PERCENT = 20
-        const val ICE_TICKS = 24
+
+        /** The final stand's timeline, in ticks from its start (TSPS). */
+        const val FINAL_COLLAPSE = 2
+        const val FINAL_VANISH = 4
+        const val FINAL_APPEAR = 5
+        const val ICE_TICKS = 25
         const val LIGHTNING_LOCKOUT = 5
         const val WANDER_TICKS = 6
         const val WANDER_RANGE = 5
@@ -1527,9 +1726,9 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
          * TSPS's estimate from his stats (ranged 100, +40): the wiki only says melee is hardest.
          */
         const val MAX_RANGED_MAGIC = 18
-        const val MAX_QUADRANT = 14
-        const val MAX_TRAIL = 13
-        const val MAX_DETONATION = 15
+        /** Element hits (memory, shadow, orb, detonation) before the raid's factor (TSPS). */
+        const val ELEMENT_LOW = 12
+        const val ELEMENT_HIGH = 16
         const val MAX_UNSTABLE = 13
 
         /** The share of each style's damage that still lands through its protection prayer. */
@@ -1540,16 +1739,15 @@ class AkkhaRuntime(env: ToaRoomEnv, raid: ToaRaid) : ToaRoomRuntime(env, raid, T
         /** Darkness: 2 a tick before the raid's factor, for 5 ticks (TSPS's fit of captures). */
         const val DARKNESS_DAMAGE = 2
         const val DARKNESS_TICKS = 5
-        /** The burn hits for 5 (wiki). */
+        /** The burn hits for 5 (wiki), five times, 3 ticks apart (TSPS). */
         const val FIRE_DAMAGE = 5
+        const val BURNS = 5
+        const val BURN_INTERVAL = 3
         const val DARKNESS_DRAIN = 3
         val DARKNESS_DRAINS =
             listOf(stats.attack, stats.strength, stats.defence, stats.ranged, stats.magic)
 
         const val STUCK_TICKS = 100
-        const val MIN_STYLE_ATTACKS = 2
-        const val VIGILANT_ATTACK_ROLL = 4
-        const val VIGILANT_SPECIAL_ROLL = 5
 
         /** Unstable orbs never hit for more than 25; Protect from Magic takes a quarter first. */
         const val UNSTABLE_CAP = 25

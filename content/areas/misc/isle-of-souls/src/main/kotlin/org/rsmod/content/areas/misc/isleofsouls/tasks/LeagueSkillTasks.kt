@@ -972,6 +972,10 @@ constructor(
             Milestone.Xp(IsleOfSoulsMagicTasks.taskId("xp_25m"), stats.magic, 25_000_000),
             Milestone.Xp(IsleOfSoulsMagicTasks.taskId("xp_35m"), stats.magic, 35_000_000),
             Milestone.Xp(1488, stats.magic, 50_000_000),
+            Milestone.Level(240, stats.construction, 99),
+            Milestone.Xp(241, stats.construction, 25_000_000),
+            Milestone.Xp(1467, stats.construction, 35_000_000),
+            Milestone.Xp(1490, stats.construction, 50_000_000),
         )
 
     private companion object {

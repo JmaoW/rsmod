@@ -5,6 +5,7 @@ import org.rsmod.content.areas.misc.isleofsouls.admin.TeamMemberView
 import org.rsmod.content.areas.misc.isleofsouls.admin.TeamView
 import org.rsmod.content.areas.misc.isleofsouls.admin.TeamsView
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueEvent
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeaguePoints
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.game.entity.PlayerList
@@ -27,8 +28,12 @@ class OfflineTeams(private val dir: Path) {
         }
     }
 
+    private fun race(teams: LeagueTeams): RaceTracker =
+        RaceTracker(teams, System::currentTimeMillis).also { it.load(dir) }
+
     fun view(): TeamsView = withTeams { teams ->
         val frozen = LeagueEvent(System::currentTimeMillis).also { it.load(dir) }.frozen
+        val race = race(teams)
         val rows =
             teams.teams.map { team ->
                 val done = teams.completed(team).keys
@@ -38,6 +43,8 @@ class OfflineTeams(private val dir: Path) {
                     points = LeaguePoints.of(done),
                     tasks = LeaguePoints.taskCount(done),
                     rank = null,
+                    racePoints = race.points(team.id),
+                    claims = race.claimCount(team.id),
                     members =
                         teams.memberNames(team).zip(team.members).map { (shown, login) ->
                             TeamMemberView(login = login, name = shown.name, online = false)
@@ -46,7 +53,9 @@ class OfflineTeams(private val dir: Path) {
             }
         val ranked =
             rows
-                .sortedByDescending { it.points }
+                .sortedWith(
+                    compareByDescending<TeamView> { it.racePoints }.thenByDescending { it.points }
+                )
                 .mapIndexed { index, row -> row.copy(rank = index + 1) }
         TeamsView(
             frozen = frozen,
@@ -90,12 +99,14 @@ class OfflineTeams(private val dir: Path) {
                 teams.team(teamId) ?: throw PanelException("there is no team $teamId", 404)
                 teams.resetProgress(teamId)
             }
+        val claims = if (teamId == null) race(teams).resetAll() else 0
         // A full reset is a fresh start, so it lifts a freeze too, as ::teamreset all does.
         val lifted =
             teamId == null &&
                 LeagueEvent(System::currentTimeMillis).also { it.load(dir) }.unfreeze()
         val who = if (teamId == null) "every team" else "team $teamId"
-        "Cleared $cleared completed task(s) for $who (a backup of team-progress.json was kept)." +
+        val raceNote = if (teamId == null) " and $claims team task completion(s)" else ""
+        "Cleared $cleared completed task(s)$raceNote for $who (backups were kept)." +
             if (lifted) " The standings freeze was lifted." else ""
     }
 }

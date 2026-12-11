@@ -7,6 +7,7 @@ import org.rsmod.api.script.onCommand
 import org.rsmod.content.areas.misc.isleofsouls.event.EventMessages
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueEvent
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueStandings
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.game.cheat.Cheat
 import org.rsmod.plugin.scripts.PluginScript
@@ -25,6 +26,7 @@ constructor(
     private val membership: TeamMembership,
     private val standings: LeagueStandings,
     private val event: LeagueEvent,
+    private val race: RaceTracker,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onCommand("myteam") {
@@ -37,13 +39,23 @@ constructor(
                 }
                 val points = tracker.points(team)
                 player.mes(TeamMessages.teamSummary(team.name, points, tracker.taskCount(team)))
+                val ranked = standings.official()
+                val standing = ranked.firstOrNull { it.teamId == team.id }
+                player.mes(
+                    TeamMessages.raceSummary(
+                        points = standing?.points ?: 0,
+                        claims = standing?.claims ?: 0,
+                        rank = standing?.rank,
+                        teams = ranked.size,
+                    )
+                )
                 val teammates = teams.memberNames(team, except = player).map(MemberName::name)
                 player.mes(TeamMessages.teammates(teammates))
             }
         }
 
         onCommand("teams") {
-            desc = "List the league teams, ranked by points"
+            desc = "List the league teams, ranked by team points"
             cheat {
                 if (teams.teams.isEmpty()) {
                     player.mes(TeamMessages.NO_TEAMS)
@@ -54,9 +66,11 @@ constructor(
                     val members = teams.team(standing.teamId)?.let(teams::memberNames).orEmpty()
                     player.mes(
                         TeamMessages.teamLine(
+                            rank = standing.rank,
                             name = standing.name,
                             points = standing.points,
-                            tasks = standing.tasks,
+                            claims = standing.claims,
+                            leaguePoints = standing.leaguePoints,
                             members = members,
                         )
                     )
@@ -180,6 +194,7 @@ constructor(
 
                 val team = if (everyone) null else teams.team(id)
                 val cleared = if (everyone) teams.resetAllProgress() else teams.resetProgress(id)
+                val claims = if (everyone) race.resetAll() else 0
                 // A full reset is a fresh start, so it also lifts a freeze left over from testing.
                 val liftedFreeze = everyone && event.unfreeze()
                 standings.syncLeader()
@@ -189,7 +204,7 @@ constructor(
                 }
                 player.mes(
                     if (everyone) {
-                        TeamMessages.clearedAll(cleared)
+                        TeamMessages.clearedAll(cleared, claims)
                     } else {
                         TeamMessages.cleared(cleared, team?.name, id)
                     }

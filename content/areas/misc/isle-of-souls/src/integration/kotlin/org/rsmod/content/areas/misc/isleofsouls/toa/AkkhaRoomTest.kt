@@ -209,7 +209,8 @@ class AkkhaRoomTest {
             boss.telejump(run.deps.collision, run.raid.regionOf(AkkhaRuntime.SPAWN))
             val max = boss.baseHitpointsLvl
             boss.hitpoints = max * 80 / 100
-            tick(run)
+            // The shadows come the tick after the threshold (TSPS).
+            tick(run, 2)
             assertEquals(4, run.room.shadowCount)
             // He stands in the quadrant of the north-west shadow, which is alive: he is immune.
             assertTrue(run.room.onShadedQuadrant())
@@ -250,7 +251,7 @@ class AkkhaRoomTest {
         val boss = run.boss
         val max = boss.baseHitpointsLvl
         boss.hitpoints = max * 80 / 100
-        tick(run)
+        tick(run, 2)
         run.room.damageAfterRules(
             checkNotNull(run.room.shadowNpc(3)),
             HitType.Magic,
@@ -259,7 +260,7 @@ class AkkhaRoomTest {
         )
         tick(run)
         boss.hitpoints = max * 60 / 100
-        tick(run)
+        tick(run, 2)
         assertEquals(4, run.room.shadowCount)
         // The ones that stood are open to attack again; the one killed comes back shielded.
         assertFalse(run.room.shadowImmune(0))
@@ -280,11 +281,11 @@ class AkkhaRoomTest {
             }
 
             boss.hitpoints = max * 80 / 100
-            tick(run)
+            tick(run, 2)
             kill(3)
 
             boss.hitpoints = max * 60 / 100
-            tick(run)
+            tick(run, 2)
             kill(0)
 
             // Health he regains does not count the 60 percent threshold a second time.
@@ -354,7 +355,8 @@ class AkkhaRoomTest {
             run.stand(run.alice, run.at(3688, 5398))
             tick(run)
             run.stand(run.alice, run.at(3688, 5399))
-            tick(run)
+            // The orb appears the tick after the step (TSPS).
+            tick(run, 2)
             assertTrue(run.room.trailOrbCount > 0)
 
             // Stepping back onto it sets it off.
@@ -386,7 +388,7 @@ class AkkhaRoomTest {
             tick(run)
             assertTrue(run.room.standing)
             assertEquals(0, run.room.damageAfterRules(boss, HitType.Magic, 10, run.alice))
-            tick(run, 4)
+            tick(run, AkkhaRuntime.FINAL_APPEAR)
             val finals = run.room.finalNpcs
             assertEquals(4, finals.size)
             assertNotNull(run.room.finalReal)
@@ -407,7 +409,7 @@ class AkkhaRoomTest {
     fun GameTestState.`enough hits on the real shadow swap it with a fake`() = runAkkhaTest { run ->
         begin(run)
         run.room.damageAfterRules(run.boss, HitType.Magic, 99999, run.alice)
-        tick(run, 5)
+        tick(run, AkkhaRuntime.FINAL_APPEAR + 1)
         val real = checkNotNull(run.room.finalReal)
         // The real one shows the full-colour Akkha with both protections; the others are shaded.
         assertEquals(akkha_npcs.enrage.id, real.visType.id)
@@ -469,20 +471,22 @@ class AkkhaRoomTest {
     fun GameTestState.`killing the real shadow wins the room`() = runAkkhaTest { run ->
         begin(run)
         run.room.damageAfterRules(run.boss, HitType.Magic, 99999, run.alice)
-        tick(run, 5)
+        tick(run, AkkhaRuntime.FINAL_APPEAR + 1)
         val real = checkNotNull(run.room.finalReal)
         run.room.damageAfterRules(real, HitType.Melee, 99999, run.alice)
         tick(run)
         assertTrue(run.room.isCompleted)
         assertTrue(run.deps.raids.isWon(run.raid, ToaRoom.HetBoss))
-        assertTrue(run.room.finalNpcs.count { it.isSlotAssigned } <= 1)
+        // All four fall together and go once the death has played (TSPS).
+        tick(run, run.room.ticksOf(akkha_seqs.shadow_death))
+        assertTrue(run.room.finalNpcs.none { it.isSlotAssigned })
     }
 
     @Test
     fun GameTestState.`a wipe puts akkha back as he was`() = runAkkhaTest { run ->
         begin(run)
         run.boss.hitpoints = run.boss.baseHitpointsLvl * 80 / 100
-        tick(run)
+        tick(run, 2)
         assertEquals(4, run.room.shadowCount)
         run.room.reset()
         assertEquals(0, run.room.shadowCount)

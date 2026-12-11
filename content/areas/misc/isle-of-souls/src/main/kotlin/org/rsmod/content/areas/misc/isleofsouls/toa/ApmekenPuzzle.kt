@@ -234,6 +234,7 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         restoreLocs()
         setSight(null)
         corrupted.clear()
+        removeExitBarrier()
         for (player in roomPlayers()) {
             val potions =
                 player.inv
@@ -246,6 +247,19 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             val hammers = hammersTaken.remove(player.accountId) ?: 0
             if (hammers > 0) {
                 player.invDel(player.inv, apmeken_objs.hammer, hammers, strict = false)
+            }
+        }
+    }
+
+    /**
+     * The barrier on the room's far side is a map loc: once the room is won it goes, so the way to
+     * the boss door is open to walk through.
+     */
+    private fun removeExitBarrier() {
+        for (tile in EXIT_BARRIER) {
+            val loc = env.locRepo.findExact(raid.regionOf(tile), LocShape.CentrepieceStraight)
+            if (loc != null && loc.id == toa_locs.path_barrier.id) {
+                env.locRepo.del(loc, Int.MAX_VALUE)
             }
         }
     }
@@ -957,6 +971,9 @@ class ApmekenPuzzleRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 CoordGrid(3808, 5272, Z),
                 CoordGrid(3800, 5272, Z),
             )
+
+        /** The three tiles of the barrier on the room's east side, as the map has them. */
+        val EXIT_BARRIER = (5279..5281).map { CoordGrid(3820, it, Z) }
 
         /** The vents (north-west, north-east, south-east, south-west), as the map has them. */
         val VENTS =

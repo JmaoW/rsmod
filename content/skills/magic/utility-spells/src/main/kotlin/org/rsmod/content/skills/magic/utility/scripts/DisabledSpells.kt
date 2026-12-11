@@ -9,8 +9,8 @@ import org.rsmod.plugin.scripts.ScriptContext
 
 // Spells the isle does not have a use for. Casting one only tells the player so; nothing is spent.
 // - Tele Block and Teleport to Target are for fighting other players
-// - Teleport to House needs a house, and the farming, hunter and reanimation spells need those
-//   skills (see the magic plan doc)
+// - the farming, hunter and reanimation spells need those skills (see the magic plan doc)
+// Teleport to House is cast in the isle's construction script, which has the team houses.
 class DisabledSpells @Inject constructor(private val caster: SpellCaster) : PluginScript() {
     override fun ScriptContext.startup() {
         with(caster) {
@@ -41,7 +41,6 @@ class DisabledSpells @Inject constructor(private val caster: SpellCaster) : Plug
         val WITHOUT_TARGET: List<ObjType> =
             listOf(
                 objs.spell_teleport_to_target,
-                objs.spell_poh_teleport,
                 // Lunar: no farming, hunter, dreams or poison on the isle, and no NPC Contact
                 objs.spell_geomancy,
                 objs.spell_hunter_kit,

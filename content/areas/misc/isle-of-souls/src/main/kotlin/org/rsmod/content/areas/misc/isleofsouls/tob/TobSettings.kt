@@ -9,15 +9,18 @@ package org.rsmod.content.areas.misc.isleofsouls.tob
  *   drop boost.
  * - `teamUniques`: when one player gets a unique, everyone else in the raid gets one of their own
  *   too (the league rule the Tombs of Amascut use).
+ * - `guaranteedUnique`: every completed raid gives a unique, whatever the deaths (on by default for
+ *   the event; with `teamUniques` that means a purple for everyone).
  */
 data class TobSettings(
     val partyCap: Int = DEFAULT_PARTY_CAP,
     val uniqueMultiplier: Double = 1.0,
     val teamUniques: Boolean = true,
+    val guaranteedUnique: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_PARTY_CAP = 8
         const val MAX_PARTY_CAP = 8
-        val KEYS = setOf("partyCap", "uniqueMultiplier", "teamUniques")
+        val KEYS = setOf("partyCap", "uniqueMultiplier", "teamUniques", "guaranteedUnique")
     }
 }

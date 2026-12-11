@@ -481,7 +481,9 @@ class ToaRaidTest {
     // ----------------------------------------------------------------------------
 
     private fun GameTestScope.reachWardens(deps: Deps, alice: Player, bob: Player?): ToaRaid {
-        EventSettings.current = EventSettings(toa = ToaSettings(pathsRequired = 1))
+        // The wiki's chance roll, so the dice below decide; see the guaranteed unique test.
+        EventSettings.current =
+            EventSettings(toa = ToaSettings(pathsRequired = 1, guaranteedUnique = false))
         deps.raids.enterFromLobby(alice)
         bob?.let { deps.raids.enterFromLobby(it) }
         val raid = checkNotNull(deps.raids.raidOf(alice))
@@ -524,6 +526,29 @@ class ToaRaidTest {
             assertFalse(deps.tracker.isComplete(alice, ToaRewards.TASK_COMPLETE))
         }
 
+    @Test
+    fun GameTestState
+        .`with guaranteed uniques an entry raid and the worst dice still give everyone one`() =
+        runToaTest { deps, alice, bob ->
+            val party = deps.party(alice, bob)
+            party.settings.toggle(checkNotNull(deps.parties.catalog.byName(Inv.PATHSEEKER)))
+            val raid = reachWardens(deps, alice, bob)
+            EventSettings.current = EventSettings(toa = ToaSettings(pathsRequired = 1))
+            raid.points.damage(alice.accountId, 600)
+            raid.points.damage(bob.accountId, 200)
+
+            deps.rewards.pick = { n -> n - 1 }
+            deps.win(raid)
+
+            assertTrue(raid.uniqueFound)
+            val uniques =
+                ToaUnique.entries.map { it.label }.toSet() + "Tumeken's shadow (uncharged)"
+            for (player in listOf(alice, bob)) {
+                val names = chestNames(deps, player)
+                assertTrue(names.any { it in uniques }, "$names")
+            }
+        }
+
     /** Level 150 is Normal mode: Pathseeker, Pathfinder is exclusive, so use others. */
     private fun normalModeParty(deps: Deps, alice: Player, bob: Player) {
         val party = deps.party(alice, bob)
@@ -556,7 +581,12 @@ class ToaRaidTest {
             // Team uniques off, as in the real game.
             EventSettings.current =
                 EventSettings(
-                    toa = ToaSettings(pathsRequired = 1, teamUniquesFromLevel = Int.MAX_VALUE)
+                    toa =
+                        ToaSettings(
+                            pathsRequired = 1,
+                            teamUniquesFromLevel = Int.MAX_VALUE,
+                            guaranteedUnique = false,
+                        )
                 )
             assertTrue(raid.raidLevel >= 100)
             raid.points.damage(alice.accountId, 20_000)

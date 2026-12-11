@@ -1,8 +1,9 @@
 package org.rsmod.content.areas.misc.isleofsouls.event
 
 /**
- * A team's score at one moment. [reachedAt] is when the team earned its latest points (the time of
- * its most recent completed task, in epoch milliseconds), or `null` if it has none yet.
+ * A team's score at one moment. [points] are race points (the ranking), from [claims] race tasks;
+ * [leaguePoints] and [tasks] are its League Points and completed league tasks. [reachedAt] is when
+ * the team made its latest race claim (epoch milliseconds), or `null` if it has none yet.
  */
 data class TeamScore(
     val teamId: Int,
@@ -10,6 +11,8 @@ data class TeamScore(
     val points: Int,
     val tasks: Int,
     val reachedAt: Long?,
+    val leaguePoints: Int = 0,
+    val claims: Int = 0,
 )
 
 /** A [score] with its [rank]. Teams with identical scores share a rank. */
@@ -25,18 +28,25 @@ data class TeamStanding(val score: TeamScore, val rank: Int) {
 
     val tasks: Int
         get() = score.tasks
+
+    val leaguePoints: Int
+        get() = score.leaguePoints
+
+    val claims: Int
+        get() = score.claims
 }
 
 /**
  * The ranking rules for the event.
- * 1. More League Points ranks higher.
- * 2. On equal points, the team that reached them first ranks higher, so if several teams finish
- *    every task the first to finish wins.
- * 3. Teams still level (for example everyone on zero) are listed by name and share a rank.
+ * 1. More race points ranks higher.
+ * 2. On equal race points, more League Points ranks higher.
+ * 3. Still level, the team that reached its race total first ranks higher.
+ * 4. Teams still level (for example everyone on zero) are listed by name and share a rank.
  */
 object TeamRanking {
     private val order =
         compareByDescending<TeamScore> { it.points }
+            .thenByDescending { it.leaguePoints }
             .thenBy(nullsLast()) { it.reachedAt }
             .thenBy { it.name.lowercase() }
             .thenBy { it.teamId }
@@ -49,6 +59,7 @@ object TeamRanking {
             val level =
                 previous != null &&
                     previous.points == score.points &&
+                    previous.leaguePoints == score.leaguePoints &&
                     previous.score.reachedAt == score.reachedAt
             standings += TeamStanding(score, if (level) previous!!.rank else index + 1)
         }

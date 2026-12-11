@@ -19,6 +19,7 @@ import org.rsmod.content.skills.slayer.configs.SlayerObjs
 import org.rsmod.content.skills.slayer.configs.SlayerShop
 import org.rsmod.content.skills.slayer.configs.SlayerSpots
 import org.rsmod.game.entity.Npc
+import org.rsmod.game.map.Direction
 import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.map.CoordGrid
@@ -40,13 +41,21 @@ constructor(
     private val npcRepo: NpcRepository,
     private val npcTypes: NpcTypeList,
 ) : PluginScript() {
-    /** A master's key and npc type; [tile] is where [place] spawns him, if the map does not. */
-    private class Post(val key: String, val npc: NpcType, val tile: CoordGrid? = null)
+    /**
+     * A master's key and npc type; [tile] is where [place] spawns him, if the map does not, and
+     * [facing] is the direction he faces when placed.
+     */
+    private class Post(
+        val key: String,
+        val npc: NpcType,
+        val tile: CoordGrid? = null,
+        val facing: Direction? = null,
+    )
 
     // Vannaka has no tile: the map already spawns him in the Varrock sewers.
     private val posts =
         listOf(
-            Post("turael", SlayerNpcs.turael, SlayerSpots.turael),
+            Post("turael", SlayerNpcs.turael, SlayerSpots.turael, facing = Direction.West),
             Post("vannaka", SlayerNpcs.vannaka),
             Post("duradel", SlayerNpcs.duradel, SlayerSpots.duradel),
         )
@@ -67,7 +76,12 @@ constructor(
     fun place() {
         for (post in posts) {
             val tile = post.tile ?: continue
-            npcRepo.add(Npc(npcTypes[post.npc], tile), Int.MAX_VALUE)
+            val npc = Npc(npcTypes[post.npc], tile)
+            post.facing?.let {
+                npc.respawnDir = it
+                npc.faceDirection(it)
+            }
+            npcRepo.add(npc, Int.MAX_VALUE)
         }
     }
 

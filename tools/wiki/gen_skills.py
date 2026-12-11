@@ -288,7 +288,10 @@ def entrances():
     out["morulrek"] = out.get("karamja")
     out["tower"] = (2131, 2994)  # the Crumbling Tower's basement trapdoor (CrumblingTower.kt)
     farm = read(os.path.join(R.ISLE_KT, "farm", "IsleFarm.kt"))
-    out["farm"] = tuple(map(int, re.search(r"val HERB = CoordGrid\((\d+), (\d+), 0\)", farm).groups()))
+    # HERB is FALADOR_BLOCK.translate(dx, dz) since the farm was laid out in blocks.
+    block = tuple(map(int, re.search(r"val FALADOR_BLOCK = CoordGrid\((\d+), (\d+), 0\)", farm).groups()))
+    dx, dz = map(int, re.search(r"val HERB = FALADOR_BLOCK\.translate\((-?\d+), (-?\d+)\)", farm).groups())
+    out["farm"] = (block[0] + dx, block[1] + dz)
     # Landmarks the page text can point at with {dir:<key>}: the starter objects and npcs, and the altar.
     starter = read(os.path.join(R.ISLE_KT, "starter", "StarterScript.kt"))
     for const, x, z in re.findall(r"val (\w+) = CoordGrid\((\d+), (\d+), 0\)", starter):
@@ -405,7 +408,9 @@ def woodcutting(reach, all_tasks):
                       {BASE_OBJS["blessed_axe"]: 35})
 
     found = reach.locs(set(loc_label))
-    pts = [(area, lvl, x, z, loc_label[lid]) for (lid, lvl, x, z, area) in found]
+    # Regular and dead trees are everywhere, so they stay out of "Where to train".
+    pts = [(area, lvl, x, z, loc_label[lid]) for (lid, lvl, x, z, area) in found
+           if loc_label[lid] not in ("Tree", "Dead tree")]
     return {
         "tables": [
             {"id": "trees", "title": "Trees", "cols": ["Level", "Tree", "Gives", "XP each"], "rows": table},
@@ -1281,6 +1286,24 @@ def thieving(reach, all_tasks, world_spawns):
                 out += names_of(m, depth + 1)
         return out
 
+    # The isle's own targets and stalls are placed by code (IsleThievingSpawns), not by the world spawn files.
+    isle_dir = os.path.join(R.ISLE_KT, "thieving")
+    spawns_src = read(os.path.join(isle_dir, "IsleThievingSpawns.kt"))
+    npc_sym = dict(re.findall(r'val (\w+) = find\("([^"]+)"\)', spawns_src))
+    world_spawns = list(world_spawns)
+    code_placed = set()
+    def isle_tile(level, x, z):
+        # The flood fill reads the vanilla map, so it cannot see the isle's own ruins; trust the code's tiles.
+        return level == 0 and 2100 <= x <= 2300 and 2780 <= z <= 3000
+
+    for types, level, tiles in re.findall(r"spread\(\s*listOf\(([^)]*)\),\s*(\d+),\s*((?:\d+ to \d+,?\s*)+)\)", spawns_src):
+        syms = [npc_sym[t] for t in re.findall(r"n\.(\w+)", types) if npc_sym.get(t) in NPC_ID]
+        for i, (x, z) in enumerate(re.findall(r"(\d+) to (\d+)", tiles)):
+            if syms:
+                world_spawns.append((NPC_ID[syms[i % len(syms)]], int(level), int(x), int(z)))
+                code_placed.add((int(level), int(x), int(z)))
+    placed_stalls = [(m[0], int(m[1]), int(m[2])) for m in re.findall(r"stall\(l\.(\w+), (\d+), (\d+)", spawns_src)]
+
     targets, pts = [], []
     for b in blocks(read(kt("thieving", "configs", "PickpocketTargets.kt")), "PickpocketTarget"):
         names = re.findall(r'"([^"]+)"', section(b, "npcs"))
@@ -1308,7 +1331,7 @@ def thieving(reach, all_tasks, world_spawns):
             if ids and nid not in ids:
                 continue
             if any(n.lower() in lower and any(o and o.lower() == option.lower() for o in ops) for n, ops in names_of(nid)):
-                area = reach.where(lvl, x, z)
+                area = reach.where(lvl, x, z) or ("isle" if (lvl, x, z) in code_placed and isle_tile(lvl, x, z) else None)
                 if area:
                     pts.append((area, lvl, x, z, label))
     targets.sort(key=lambda t: (t["level"], t["name"]))
@@ -1327,8 +1350,17 @@ def thieving(reach, all_tasks, world_spawns):
     stalls.sort(key=lambda s: (s["level"], s["name"]))
     for (lid, lvl, x, z, area) in reach.locs(set(loc_label)):
         pts.append((area, lvl, x, z, loc_label[lid]))
+    for field, x, z in placed_stalls:
+        lid = LOC_ID.get(stall_locs.get(field))
+        area = (reach.where(0, x, z) or ("isle" if isle_tile(0, x, z) else None)) if lid in loc_label else None
+        if area:
+            pts.append((area, 0, x, z, loc_label[lid]))
 
-    reachable = {p[4] for p in pts}
+    # Placed by IsleThievingSpawns in Ver Sinhaza and the Gauntlet lobby, which the flood fill does not cover.
+    def east(p):
+        return p[0] == "isle" and p[2] >= 2208 and 2925 <= p[3] <= 2945
+
+    reachable = {p[4] for p in pts} | {"Vyre", "Elf (Prifddinas)"}
     for t in targets:
         t["reachable"] = t["name"] in reachable
     for s in stalls:
@@ -1344,7 +1376,8 @@ def thieving(reach, all_tasks, world_spawns):
         ],
         "targets": targets,
         "stalls": stalls,
-        "places": places(reach, pts),
+        # The middle and east ruins stand close enough to cluster together; list them as two places.
+        "places": places(reach, [p for p in pts if not east(p)]) + places(reach, [p for p in pts if east(p)]),
         "tasks": skill_tasks(all_tasks, "thieving"),
     }
 
@@ -1405,6 +1438,9 @@ def farming(reach, all_tasks, settings):
     # The farm itself: each patch from IsleFarm.kt, plus Sarah, the leprechaun, the gardener and the fountain.
     farm = read(os.path.join(R.ISLE_KT, "farm", "IsleFarm.kt"))
     coord = dict((k, (int(x), int(z))) for k, x, z in re.findall(r"val (\w+) = CoordGrid\((\d+), (\d+), 0\)", farm))
+    for k, base, dx, dz in re.findall(r"val (\w+) = (\w+)\.translate\((-?\d+), (-?\d+)\)", farm):
+        if base in coord:
+            coord[k] = (coord[base][0] + int(dx), coord[base][1] + int(dz))
     pts = []
 
     def add(key, label):

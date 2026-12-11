@@ -78,33 +78,6 @@
 
   // ------------------------------------------------------------------ page parts
 
-  function overview(byTier) {
-    var rows = byTier.map(function (relics, i) {
-      var tier = i + 1, now = ratesAt(tier), before = tier > 1 ? ratesAt(tier - 1) : null;
-      function cell(v, prev, extra) {
-        var changed = !before || v !== prev;
-        return '<td class="n">' + (changed ? "<b>" + mult(v) + "</b>" : mult(v)) + (extra || "") + "</td>";
-      }
-      var combat = tier === G.xp.combatBonusTier && G.xp.combatBonus !== 1
-        ? '<div class="muted">' + mult(now.xp * G.xp.combatBonus) + " combat</div>" : "";
-      return "<tr><td><a href=\"#tier-" + tier + "\">Tier " + tier + "</a></td>" +
-        '<td class="n">' + num(G.thresholds[i]) + "</td>" +
-        cell(now.xp, before && before.xp, combat) +
-        cell(now.drop, before && before.drop) +
-        "<td>" + relics.map(function (info) {
-          return '<a href="#' + info.id + '"' + (info.hand.soon ? ' class="soon-link"' : "") + ">" + esc(info.name) + "</a>";
-        }).join(", ") + "</td></tr>";
-    }).join("");
-    var t = G.tasks;
-    return '<section class="panel" id="tiers"><h2>Tiers at a glance</h2>' +
-      '<div class="table-wrap"><table class="data"><thead><tr><th>Tier</th><th class="n">Team points</th>' +
-      '<th class="n">XP rate</th><th class="n">Rare drops</th><th>Relics</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-      '<p class="muted">XP rate and rare drops are what you have once you pick a relic from that tier; bold marks where they go up. ' +
-      (t ? "The task list holds " + num(t.count) + " tasks worth " + num(t.points) + " points; " + num(t.liveCount) +
-        " of them, worth " + num(t.livePoints) + ", can be completed on the server today. " : "") +
-      "The points needed for each tier may still change before the event.</p></section>";
-  }
-
   function relicCard(info) {
     var h = info.hand, r = info.gen;
     var head = '<div class="relic-head">' +
@@ -147,14 +120,10 @@
       (byTier[r.tier - 1] = byTier[r.tier - 1] || []).push(relicInfo(r));
     });
     var html = '<div class="page-head"><h1>Relics</h1>' + (H.intro || []).map(function (p) { return "<p>" + rich(p) + "</p>"; }).join("") + "</div>";
-    if (H.screenNote) html += '<div class="notice">' + rich(H.screenNote) + "</div>";
-    html += '<nav class="toc"><a href="#tiers">At a glance</a>' + byTier.map(function (_, i) {
+    html += '<nav class="toc">' + byTier.map(function (_, i) {
       return '<a href="#tier-' + (i + 1) + '">Tier ' + (i + 1) + "</a>";
     }).join("") + "</nav>";
-    html += overview(byTier);
     html += byTier.map(tierSection).join("");
-    html += '<p class="footer">Points, rates and icons generated from the game code on ' + esc(G.generated) +
-      ". Text last edited " + esc(H.updated) + ".</p>";
     root.innerHTML = html;
     // The page is drawn after load, so jump to the #relic the link asked for now that it exists.
     if (location.hash) {

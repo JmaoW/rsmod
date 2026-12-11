@@ -2,6 +2,9 @@ package org.rsmod.content.areas.misc.isleofsouls.toa
 
 import jakarta.inject.Inject
 import org.rsmod.api.combat.NpcAttackDelays
+import org.rsmod.api.combat.manager.ForcedMaxHit
+import org.rsmod.api.combat.manager.ForcedMaxHits
+import org.rsmod.api.combat.manager.PlayerAttackKind
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.repo.npc.NpcRepository
@@ -23,6 +26,7 @@ constructor(
     private val rooms: ToaRoomRegistry,
     private val npcRepo: NpcRepository,
     private val attackDelays: NpcAttackDelays,
+    private val forcedMaxHits: ForcedMaxHits,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         rooms.register(ToaRoom.WardensFirst) { env, raid -> WardensRuntime(env, raid) }
@@ -31,6 +35,15 @@ constructor(
         // skull or the Warden, can follow at once.
         val siphon = wardens_npcs.siphon.id
         attackDelays.register { _, target, _ -> if (target.type.id == siphon) 0 else null }
+        // Melee on the core always hits, for the player's max (wiki): no accuracy roll, and the max
+        // is the one the attack really rolls against, masteries and all.
+        forcedMaxHits.register(
+            ForcedMaxHit { _, target, kind ->
+                val npc = target as? Npc ?: return@ForcedMaxHit false
+                kind == PlayerAttackKind.Melee &&
+                    (rooms.runtimeOf(npc) as? WardensRuntime)?.core === npc
+            }
+        )
 
         onOpNpc1(wardens_npcs.osmumten) { talkToOsmumten(it.npc) }
         onOpNpc3(wardens_npcs.osmumten) {

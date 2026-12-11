@@ -54,7 +54,7 @@ class TeamMessagesTest {
     }
 
     @Test
-    fun `teams lists a header and one line per team with no team numbers`() {
+    fun `teams lists a header and one ranked line per team`() {
         assertEquals(b("League Teams"), TeamMessages.TEAMS_HEADER)
         assertEquals(b("League Teams"), TeamMessages.teamsHeader(frozen = false))
         assertEquals(
@@ -62,21 +62,25 @@ class TeamMessagesTest {
             TeamMessages.teamsHeader(frozen = true),
         )
         assertEquals(
-            "${b("Alpha")} - ${b(340)} pts, ${b(12)} tasks - ${g("Alice")}, ${o("Bob")}",
+            "1. ${b("Alpha")} - ${b(12)} team pts, ${b(4)} completed, ${b(340)} league pts - " +
+                "${g("Alice")}, ${o("Bob")}",
             TeamMessages.teamLine(
+                1,
                 "Alpha",
-                340,
                 12,
+                4,
+                340,
                 listOf(MemberName("Alice", online = true), MemberName("Bob", online = false)),
             ),
         )
         assertEquals(
-            "${b("Gamma")} - ${b(0)} pts, ${b(0)} tasks - ${o("no players")}",
-            TeamMessages.teamLine("Gamma", 0, 0, emptyList()),
+            "3. ${b("Gamma")} - ${b(0)} team pts, ${b(0)} completed, ${b(0)} league pts - " +
+                o("no players"),
+            TeamMessages.teamLine(3, "Gamma", 0, 0, 0, emptyList()),
         )
         assertEquals(
-            "${b("Solo")} - ${b(10)} pts, ${b(1)} task - ${g("Alice")}",
-            TeamMessages.teamLine("Solo", 10, 1, listOf(MemberName("Alice", online = true))),
+            "2. ${b("Solo")} - ${b(1)} team pts, ${b(1)} completed, ${b(10)} league pts - ${g("Alice")}",
+            TeamMessages.teamLine(2, "Solo", 1, 1, 10, listOf(MemberName("Alice", online = true))),
         )
         assertEquals("There are no league teams yet.", TeamMessages.NO_TEAMS)
     }
@@ -180,7 +184,7 @@ class TeamMessagesTest {
             TeamMessages.resetPrompt(null, 7),
         )
         assertEquals(
-            "This erases ${r("every")} team's tasks, points and counters. " +
+            "This erases ${r("every")} team's tasks, points, counters and team task completions. " +
                 "Type ${b("::teamreset all confirm")} to do it.",
             TeamMessages.resetAllPrompt(),
         )
@@ -194,9 +198,9 @@ class TeamMessagesTest {
             TeamMessages.cleared(3, null, 7),
         )
         assertEquals(
-            "${g("Cleared:")} ${b(31)} tasks across every team. " +
+            "${g("Cleared:")} ${b(31)} tasks and ${b(5)} team task completions across every team. " +
                 "The old progress was backed up first.",
-            TeamMessages.clearedAll(31),
+            TeamMessages.clearedAll(31, 5),
         )
     }
 
@@ -251,8 +255,8 @@ class TeamMessagesTest {
                 TeamMessages.login("Alpha", listOf("Bob")),
                 TeamMessages.teamSummary("Alpha", 1340, 12),
                 TeamMessages.teammates(listOf("Bob")),
-                TeamMessages.teamLine("Alpha", 340, 12, members),
-                TeamMessages.teamLine("Gamma", 0, 0, emptyList()),
+                TeamMessages.teamLine(1, "Alpha", 12, 4, 340, members),
+                TeamMessages.teamLine(2, "Gamma", 0, 0, 0, emptyList()),
                 TeamMessages.joined("Beta", listOf("Carol")),
                 TeamMessages.created("The Miners", 4, saved = false),
                 TeamMessages.moved("Alice", "Beta", 3, "Alpha", 1, saved = true),
@@ -266,7 +270,7 @@ class TeamMessagesTest {
                 TeamMessages.resetPrompt("Alpha", 1),
                 TeamMessages.resetAllPrompt(),
                 TeamMessages.cleared(12, "Alpha", 1),
-                TeamMessages.clearedAll(31),
+                TeamMessages.clearedAll(31, 5),
                 TeamMessages.leagueResetBlocked("Alpha", 1),
                 TeamMessages.leagueResetDone(),
                 TeamMessages.usage("::teamnew id name", "::teamnew 3 The Miners"),

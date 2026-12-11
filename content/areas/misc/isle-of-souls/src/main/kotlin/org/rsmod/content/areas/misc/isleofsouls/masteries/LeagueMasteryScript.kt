@@ -8,6 +8,7 @@ import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.content.areas.misc.isleofsouls.configs.isle_interfaces
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTriggers
 import org.rsmod.game.entity.Player
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.plugin.scripts.PluginScript
@@ -20,8 +21,11 @@ import org.rsmod.plugin.scripts.ScriptContext
  */
 class LeagueMasteryScript
 @Inject
-constructor(private val masteries: LeagueMasteryTracker, private val tasks: LeagueMasteryTasks) :
-    PluginScript() {
+constructor(
+    private val masteries: LeagueMasteryTracker,
+    private val tasks: LeagueMasteryTasks,
+    private val race: RaceTriggers,
+) : PluginScript() {
     override fun ScriptContext.startup() {
         onIfOpen(isle_interfaces.league_combat_mastery) {
             // Bring the task copies and point totals up to date before the client draws.
@@ -42,6 +46,7 @@ constructor(private val masteries: LeagueMasteryTracker, private val tasks: Leag
             val result = masteries.confirm(player)
             player.mes(MasteryMessages.of(result, choice))
             if (result == MasteryResult.Unlocked) {
+                choice?.let { race.mastery(player, it.style, it.tier) }
                 redraw(player)
             }
         }

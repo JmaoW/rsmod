@@ -14,6 +14,9 @@ object SlayerUnlocks {
     /** Make a Slayer helmet from its parts (the "Malevolent Masquerade" unlock). */
     const val MALEVOLENT_MASQUERADE = 5
 
+    /** Combine Alchemical hydra heads with a Slayer helmet (the Hydra slayer helmet). */
+    const val USE_MORE_HEAD = 45
+
     /** Bigger and Badder: superiors appear. The Passives relic gives it free. */
     const val BIGGER_AND_BADDER = 35
 

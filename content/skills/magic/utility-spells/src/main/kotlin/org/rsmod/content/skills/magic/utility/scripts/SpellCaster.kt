@@ -9,8 +9,8 @@ import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessLauncher
-import org.rsmod.api.player.protect.clearPendingAction
 import org.rsmod.api.player.ui.IfOverlayButtonT
+import org.rsmod.api.player.ui.ifClose
 import org.rsmod.api.script.onIfOverlayButton
 import org.rsmod.api.script.onIfOverlayButtonT
 import org.rsmod.api.spells.MagicSpellRegistry
@@ -68,12 +68,13 @@ constructor(
             if (op != IfButtonOp.Op1) {
                 return@onIfOverlayButton
             }
-            player.clearPendingAction(eventBus)
-            player.resetFaceEntity()
+            player.ifClose(eventBus)
             if (player.isAccessProtected) {
                 return@onIfOverlayButton
             }
             protectedAccess.launch(player) {
+                clearPendingAction()
+                player.resetFaceEntity()
                 if (!isCooling(player, mapClock)) {
                     action()
                 }
@@ -83,13 +84,14 @@ constructor(
 
     private fun IfOverlayButtonT.launch(action: suspend ProtectedAccess.(SpellTarget) -> Unit) {
         val target = targetObj ?: return
-        player.clearPendingAction(eventBus)
-        player.resetFaceEntity()
+        player.ifClose(eventBus)
         if (player.isAccessProtected) {
             return
         }
         val slot = targetSlot
         protectedAccess.launch(player) {
+            clearPendingAction()
+            player.resetFaceEntity()
             if (!isCooling(player, mapClock)) {
                 action(SpellTarget(slot, target))
             }

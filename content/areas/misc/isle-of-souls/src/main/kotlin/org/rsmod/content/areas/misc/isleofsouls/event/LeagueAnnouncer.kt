@@ -8,6 +8,8 @@ import java.nio.file.Path
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.mes
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceClaimed
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTrigger
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskCompleted
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
@@ -24,6 +26,12 @@ import org.rsmod.game.type.stat.StatType
  *
  * To announce something new, add a function here and a message to [AnnouncementMessages], a switch
  * in [AnnouncementConfig], and call it from the place that sees the event.
+ *
+ * Task, level, death, drop and pet lines are held until the end of the game tick ([flush]), so a
+ * race claim made on the same tick can replace the lines it covers (the first 99 Mining sends only
+ * the race line), several claims by one team become one line, and a burst of other lines is capped
+ * at [MAX_LINES_PER_WINDOW] a minute (the rest fold into "...and N more"). Race lines are never
+ * capped. Admin lines (freeze, lead changes, [broadcast]) are sent at once.
  */
 class LeagueAnnouncer
 @Inject
@@ -36,6 +44,27 @@ constructor(
         private set
 
     private var dir: Path? = null
+
+    /** What a held line is about, so a race claim on the same tick can replace it. */
+    private sealed interface Subject {
+        data class Level(val player: Player) : Subject
+
+        data class Task(val player: Player) : Subject
+
+        data class Drop(val player: Player, val item: String, val echoUnique: Boolean) : Subject
+
+        data class Pet(val player: Player, val item: String) : Subject
+
+        data object Death : Subject
+    }
+
+    private class Held(val text: String, val subject: Subject)
+
+    private val held = mutableListOf<Held>()
+
+    /** The ticks the last few capped lines went out on, oldest first. */
+    private val sentTicks = ArrayDeque<Int>()
+    private var folded = 0
 
     /**
      * Reads `announcements.json` from [dir], writing one with the default settings the first time
@@ -89,13 +118,14 @@ constructor(
     fun taskCompleted(event: LeagueTaskCompleted) {
         val kind = config.forTask(event.taskId, event.tier, event.firstTeamToComplete) ?: return
         val who = who(event.player)
-        broadcast(
+        hold(
+            Subject.Task(event.player),
             when (kind) {
                 TaskAnnouncement.Completed ->
                     AnnouncementMessages.taskCompleted(who, event.tier, event.taskName)
                 TaskAnnouncement.FirstTeam ->
                     AnnouncementMessages.firstToComplete(who, event.tier, event.taskName)
-            }
+            },
         )
     }
 
@@ -104,12 +134,12 @@ constructor(
             return
         }
         val skill = LeagueChat.titleCase(stat.internalNameValue)
-        broadcast(AnnouncementMessages.levelReached(who(player), level, skill))
+        hold(Subject.Level(player), AnnouncementMessages.levelReached(who(player), level, skill))
     }
 
     fun died(player: Player) {
         if (config.deaths) {
-            broadcast(AnnouncementMessages.death(who(player)))
+            hold(Subject.Death, AnnouncementMessages.death(who(player)))
         }
     }
 
@@ -139,35 +169,42 @@ constructor(
                 config.announcesDrop(boosted && !quiet, pet = false) ||
                 config.announcesDrop(type.internalName)
         ) {
-            broadcast(AnnouncementMessages.drop(who(player), type.name, count))
+            hold(
+                Subject.Drop(player, type.name, echoUnique),
+                AnnouncementMessages.drop(who(player), type.name, count),
+            )
         }
     }
 
     /** Announces a pet that appeared as [player]'s follower. */
     fun pet(player: Player, obj: ObjType) {
         if (config.dropPets) {
-            broadcast(AnnouncementMessages.pet(who(player), objTypes[obj].name))
+            val name = objTypes[obj].name
+            hold(Subject.Pet(player, name), AnnouncementMessages.pet(who(player), name))
         }
     }
 
     /** Announces a pet that went into [player]'s inventory (they had a follower out). */
     fun petBackpack(player: Player, obj: ObjType) {
         if (config.dropPets) {
-            broadcast(AnnouncementMessages.petBackpack(who(player), objTypes[obj].name))
+            val name = objTypes[obj].name
+            hold(Subject.Pet(player, name), AnnouncementMessages.petBackpack(who(player), name))
         }
     }
 
     /** Announces a pet that [player] could not take (Probita has it) or already owned. */
     fun petLost(player: Player, obj: ObjType) {
         if (config.dropPets) {
-            broadcast(AnnouncementMessages.petDuplicate(who(player), objTypes[obj].name))
+            val name = objTypes[obj].name
+            hold(Subject.Pet(player, name), AnnouncementMessages.petDuplicate(who(player), name))
         }
     }
 
     /** Announces a pet [player] already owned. */
     fun petDuplicate(player: Player, obj: ObjType) {
         if (config.dropPets) {
-            broadcast(AnnouncementMessages.petDuplicate(who(player), objTypes[obj].name))
+            val name = objTypes[obj].name
+            hold(Subject.Pet(player, name), AnnouncementMessages.petDuplicate(who(player), name))
         }
     }
 
@@ -188,11 +225,119 @@ constructor(
         broadcast(AnnouncementMessages.unfrozen())
     }
 
+    /**
+     * Sends this tick's lines: the race lines for [claims] first, then every held line that no
+     * claim covers, capped at [MAX_LINES_PER_WINDOW] per [WINDOW_TICKS]. [tick] is the current game
+     * tick.
+     */
+    fun flush(claims: List<RaceClaimed>, tick: Int) {
+        for (line in raceLines(claims)) {
+            broadcast(line)
+        }
+        val lines = held.filterNot { covered(it.subject, claims) }.map(Held::text)
+        held.clear()
+
+        while (sentTicks.isNotEmpty() && tick - sentTicks.first() >= WINDOW_TICKS) {
+            sentTicks.removeFirst()
+        }
+        if (folded > 0 && sentTicks.size < MAX_LINES_PER_WINDOW) {
+            broadcast(AnnouncementMessages.held(folded))
+            sentTicks.addLast(tick)
+            folded = 0
+        }
+        for (line in lines) {
+            if (sentTicks.size < MAX_LINES_PER_WINDOW) {
+                broadcast(line)
+                sentTicks.addLast(tick)
+            } else {
+                folded++
+            }
+        }
+    }
+
+    private fun hold(subject: Subject, text: String) {
+        held += Held(text, subject)
+    }
+
+    /** Whether a race claim this tick replaces the held line about [subject]. */
+    private fun covered(subject: Subject, claims: List<RaceClaimed>): Boolean =
+        when (subject) {
+            is Subject.Level ->
+                claims.any { it.player === subject.player && it.task.trigger.isLevelTrigger() }
+            is Subject.Task -> claims.any { it.player === subject.player }
+            is Subject.Drop ->
+                claims.any { claim ->
+                    claim.player === subject.player &&
+                        when (val trigger = claim.task.trigger) {
+                            is RaceTrigger.Item -> trigger.matches(subject.item)
+                            RaceTrigger.EchoUnique -> subject.echoUnique
+                            else -> false
+                        }
+                }
+            is Subject.Pet ->
+                claims.any { it.player === subject.player && it.task.trigger == RaceTrigger.Pet }
+            Subject.Death -> false
+        }
+
+    private fun RaceTrigger.isLevelTrigger(): Boolean =
+        this is RaceTrigger.Level ||
+            this is RaceTrigger.Total ||
+            this is RaceTrigger.Combat ||
+            this == RaceTrigger.Maxed ||
+            this == RaceTrigger.TeamSame99 ||
+            this == RaceTrigger.Team126
+
+    /**
+     * One line per group of claims made by the same players: a single task, or "claimed 3 tasks:
+     * ..." for several. Claims joined by more teams on the same tick are one line naming them all.
+     */
+    private fun raceLines(claims: List<RaceClaimed>): List<String> {
+        if (claims.isEmpty()) {
+            return emptyList()
+        }
+        // Task to the players on it this tick, in the order they claimed.
+        val byTask = LinkedHashMap<String, MutableList<RaceClaimed>>()
+        for (claim in claims) {
+            byTask.getOrPut(claim.task.id, ::mutableListOf) += claim
+        }
+        // Group tasks whose claimants are the same players.
+        val groups = LinkedHashMap<List<Pair<Int, String>>, MutableList<List<RaceClaimed>>>()
+        for (onTask in byTask.values) {
+            val key = onTask.map { it.teamId to it.player.username.lowercase() }
+            groups.getOrPut(key, ::mutableListOf) += onTask
+        }
+        return groups.values.map { tasks ->
+            val first = tasks.first()
+            val byTeam = LinkedHashMap<Int, MutableList<String>>()
+            for (claim in first) {
+                byTeam.getOrPut(claim.teamId, ::mutableListOf) += teams.nameOf(claim.player)
+            }
+            val who =
+                AnnouncementMessages.raceWho(
+                    byTeam.map { (teamId, players) ->
+                        (teams.team(teamId)?.name ?: "Team $teamId") to players
+                    }
+                )
+            AnnouncementMessages.raceClaimed(
+                who = who,
+                tasks = tasks.map { it.first().task.name },
+                points = tasks.sumOf { it.first().task.points },
+                eachTeam = byTeam.size > 1,
+            )
+        }
+    }
+
     private fun who(player: Player): String =
         AnnouncementMessages.who(teams.nameOf(player), teams.teamOf(player)?.name)
 
     companion object {
         const val FILE = "announcements.json"
+
+        /** At most this many held (non-race) lines go out per [WINDOW_TICKS]. */
+        const val MAX_LINES_PER_WINDOW = 6
+
+        /** One minute. */
+        const val WINDOW_TICKS = 100
         private const val TOP_COUNT = 3
 
         /** Boosted drops that are never announced for being boosted (the giants' keys). */

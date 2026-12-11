@@ -1,6 +1,7 @@
 package org.rsmod.content.areas.misc.isleofsouls.event
 
 import jakarta.inject.Inject
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.teams.Team
@@ -15,6 +16,7 @@ class LeagueStandings
 constructor(
     private val teams: LeagueTeams,
     private val tracker: LeagueTaskTracker,
+    private val race: RaceTracker,
     private val event: LeagueEvent,
 ) {
     private var announcedLeader: Int? = null
@@ -49,8 +51,10 @@ constructor(
         TeamScore(
             teamId = team.id,
             name = team.name,
-            points = tracker.points(team),
+            points = race.points(team.id),
             tasks = tracker.taskCount(team),
-            reachedAt = teams.completed(team).values.maxOrNull(),
+            reachedAt = race.reachedAt(team.id),
+            leaguePoints = tracker.points(team),
+            claims = race.claimCount(team.id),
         )
 }

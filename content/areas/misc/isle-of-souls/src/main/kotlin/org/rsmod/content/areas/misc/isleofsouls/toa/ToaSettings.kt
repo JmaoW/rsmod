@@ -8,13 +8,17 @@ package org.rsmod.content.areas.misc.isleofsouls.toa
  *   how often the gear tasks can be reached.
  * - `teamUniquesFromLevel`: from this raid level up, a unique for one player gives everyone else in
  *   the raid a unique of their own too (Raging Echoes did this from 500; 0 = every raid).
+ * - `guaranteedUnique`: every completed raid gives a unique, at any raid level and points (on by
+ *   default for the event; with team uniques that means a purple for everyone).
  */
 data class ToaSettings(
     val pathsRequired: Int = 4,
     val uniqueMultiplier: Double = 1.0,
     val teamUniquesFromLevel: Int = 0,
+    val guaranteedUnique: Boolean = true,
 ) {
     companion object {
-        val KEYS = setOf("pathsRequired", "uniqueMultiplier", "teamUniquesFromLevel")
+        val KEYS =
+            setOf("pathsRequired", "uniqueMultiplier", "teamUniquesFromLevel", "guaranteedUnique")
     }
 }

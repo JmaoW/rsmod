@@ -1,9 +1,23 @@
 package org.rsmod.content.interfaces.collectionlog
 
+import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.events.EventBus
+import org.rsmod.events.UnboundEvent
 import org.rsmod.game.entity.Player
 import org.rsmod.game.type.varp.VarpType
+
+/**
+ * Published after [CollectionKillCounts.add] raised [counter] for [player] to [total]. Every kill
+ * count and completion count goes through `add`, so content can follow any of them here.
+ */
+data class CollectionKillCountAdded(
+    val player: Player,
+    val counter: VarpType,
+    val amount: Int,
+    val total: Int,
+) : UnboundEvent
 
 /**
  * The kill counts (and completion counts) the collection log shows under a category. Each line the
@@ -12,7 +26,7 @@ import org.rsmod.game.type.varp.VarpType
  * screen, so [show] copies the category's counters across before it is drawn.
  */
 @Singleton
-class CollectionKillCounts {
+class CollectionKillCounts @Inject constructor(private val eventBus: EventBus) {
     /** Adds [amount] to [counter] for [player]. The count stops at the largest int. */
     fun add(player: Player, counter: VarpType, amount: Int = 1) {
         if (amount <= 0) {
@@ -20,6 +34,7 @@ class CollectionKillCounts {
         }
         val total = (player.vars[counter].toLong() + amount).coerceAtMost(Int.MAX_VALUE.toLong())
         VarPlayerIntMapSetter.set(player, counter, total.toInt())
+        eventBus.publish(CollectionKillCountAdded(player, counter, amount, total.toInt()))
     }
 
     fun get(player: Player, counter: VarpType): Int = player.vars[counter]

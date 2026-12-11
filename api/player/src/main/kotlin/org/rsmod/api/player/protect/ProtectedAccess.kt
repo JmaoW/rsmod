@@ -2873,6 +2873,7 @@ public class ProtectedAccess(
      * @param options up to ten objs to offer. Their names are shown as the button labels.
      * @param maxQuantity what the "All" button picks, from `1` to `28`.
      * @param suggestedQuantity the quantity that starts highlighted.
+     * @param labels the button labels, in place of the objs' names.
      * @throws ProtectedAccessLostException if the player could not retain protected access after
      *   the coroutine suspension, or if the click did not come from one of the [options].
      * @see [resumeWithModalProtectedAccess]
@@ -2882,9 +2883,11 @@ public class ProtectedAccess(
         options: List<ObjType>,
         maxQuantity: Int = 28,
         suggestedQuantity: Int = maxQuantity,
+        labels: List<String>? = null,
     ): SkillMultiChoice {
         require(maxQuantity in 1..28) { "`maxQuantity` must be in 1..28. (max=$maxQuantity)" }
-        val names = options.map { context.objTypes[it].name }
+        require(labels == null || labels.size == options.size) { "`labels` must match `options`." }
+        val names = labels ?: options.map { context.objTypes[it].name }
         player.ifSkillMulti(title, options, names, maxQuantity, suggestedQuantity, context.eventBus)
         val modal = player.ui.getModalOrNull(components.chatbox_chatmodal)
         val input = coroutine.pause(ResumePauseButtonInput::class)

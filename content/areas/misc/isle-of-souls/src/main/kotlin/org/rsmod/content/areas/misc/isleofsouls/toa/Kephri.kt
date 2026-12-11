@@ -79,10 +79,18 @@ object KephriSpotanims : SpotanimReferences() {
     /** The swarm shield around her, looped while it is up and while it lies broken. */
     val shield_alive = find("kephri_shield_alive")
     val shield_dead = find("kephri_shield_dead")
+    /** The shadow under a falling fireball, by its fall: 4 ticks (and every bomber), 3, 2. */
     val telegraph = find("gargboss_debris_shadow_120")
+    val telegraph_mid = find("gargboss_debris_shadow_90")
+    val telegraph_short = find("gargboss_debris_shadow_60")
+
+    /** A fireball's or plain egg's explosion: one of four. */
     val egg_explode = find("vfx_scarab_explosion01")
-    val fly_explode = find("kephri_kamikaze_scarab_explode")
     val bomb_explode = find("vfx_scarab_explosion02")
+    val explosion_three = find("vfx_scarab_explosion03")
+    val explosion_four = find("vfx_scarab_explosion04")
+    val fly_explode = find("kephri_kamikaze_scarab_explode")
+    val arcane_disperse = find("toa_kephri_mage_integrate")
     val player_flies = find("kephri_indicate_player_for_dung")
     val stun = find("stunned_thieving")
     val egg_break = find("spotanim_dungball_explosion01")
@@ -100,16 +108,15 @@ object KephriSpotanims : SpotanimReferences() {
 /**
  * Kephri, A Mother's Curse. She never moves. She bombards the tiles players stand on with fireballs
  * (a shadow warns where), lays eggs that explode or hatch agile scarabs, and flings a player back
- * through a trail of dung. The first two times her health runs out she is dazed while scarab swarms
- * crawl in to restore her (each that reaches her heals her) and her overlords join the fight: a
- * spitting scarab, then a soldier, an arcane one and another spitter. The third time she is down
- * for good.
+ * through a trail of dung. The first two times her health runs out she sleeps for a set time while
+ * scarab swarms crawl in to restore her (each that reaches her heals her), exploding scarabs fall
+ * on the party and her overlords join the fight: a spitting scarab, then a soldier, an arcane one
+ * and another spitter. The third time she is down for good.
  *
  * From the wiki: the fireball's 24 max hit (a third through Protect from Magic), her health (150,
- * 80 in the last phase), the swarm schedule (28 then 24 swarms, every 4, 3, 2 and 1 ticks), the
- * 115% heal cap, players' max hits on swarms and eggs, the overlords and their rules, the
- * invocations. From TSPS: the tiles, the egg and dung rules in detail, the overlords' timings and
- * damage.
+ * 80 in the last phase), the 115% heal cap, players' max hits on swarms and eggs, the overlords and
+ * their rules, the invocations. From TSPS (44 captured fights): every timing, the tiles, the sleep
+ * lengths and swarm schedule, the egg and dung rules in detail, the overlords' timings and damage.
  */
 class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     ToaRoomRuntime(env, raid, ToaRoom.ScabarasBoss) {
@@ -120,19 +127,21 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     private class OverlordState(val kind: Overlord) {
-        var healTicks = 8
-        var heals = 0
-        var attackTicks = 4
-        var chargeDelay = 5
+        var healTicks = SOLDIER_FIRST_HEAL
+        var attackTicks = SPITTER_FIRST
+        var chargeDelay = ARCANE_CHARGE_FIRST
         var charges = 0
         var tileIndex = 1
         var flying = 0
-        var moderateHits = 0
+        var hits = 0
     }
 
     private class Swarm(val npc: Npc, val medic: Boolean) {
-        var delay = 4
+        var delay = SWARM_WAIT
         var fading = false
+
+        /** A medic's swarm moves every other tick. */
+        var resting = false
     }
 
     var kephri: Npc? = null
@@ -141,25 +150,24 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     /** The tests turn her own attacks off to work on one rule at a time. */
     var fightEnabled = true
 
-    /** 0 before her first daze, 1 and 2 after each, 3 in the final phase. */
+    /** 0 before her first sleep, 1 and 2 after each, 3 in the final phase. */
     var phase = 0
         private set
 
     private var intermission = 0
-    private var swarmsLeft = 0
+    private var sleepTicks = 0
     private var swarmTicks = 0
-    private var swarmsSpawned = 0
-    private var lastSwarmAt = 0
+    private var swarmsCome = 0
+    private var bomberTicks = 0
     private var attackTicks = 0
-    private var specialCycle = 3
+    private var specialCycle = FIRST_SPECIAL_AFTER
     private var dungNext = true
     private var playerIndex = 0
     private var eggFuse = 0
-    private var medicTicks = MEDIC_TICKS
-    private var flyBombTicks = 8
+    private var medicTicks = MEDIC_INTERVALS[0] + MEDIC_FIRST_EXTRA
     private var swarmIndex = 0
-    private var tripleSwarmCycle = 0
     private var shieldLookAt = 0
+    private var dead = false
     private val dung = HashSet<CoordGrid>()
     private val eggs = LinkedHashMap<Npc, Boolean>()
     private val agile = LinkedHashSet<Npc>()
@@ -173,10 +181,11 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     val swarmCount: Int
         get() = swarms.size
 
-    /** For the tests: swarms still to come, and when the last one came. */
+    /** For the tests: how long she still sleeps and how many swarms have come. */
     val debugIntermission: String
         get() =
-            "left=$swarmsLeft last=$lastSwarmAt now=$now fading=${swarms.values.count { it.fading }}"
+            "sleep=$sleepTicks swarms=$swarmsCome now=$now " +
+                "fading=${swarms.values.count { it.fading }}"
 
     val eggCount: Int
         get() = eggs.size
@@ -187,25 +196,31 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     val overlordCount: Int
         get() = overlords.size
 
+    private val damageFactor: Double
+        get() = ToaScaling.damageFactor(raid.raidLevel, pathLevel)
+
     // Lifecycle
     // ---------------------------------------------------------------------------------------
 
     override fun build() {
         phase = 0
         intermission = 0
-        attackTicks = attackSpeed()
-        specialCycle = 3
+        dead = false
+        attackTicks = ATTACK_SPEED
+        specialCycle = FIRST_SPECIAL_AFTER
         dungNext = true
         playerIndex = 0
-        swarmIndex = env.random.of(SWARM_SPAWNS.size)
-        tripleSwarmCycle = 0
+        bomberTicks = 0
+        medicTicks = MEDIC_INTERVALS[0] + MEDIC_FIRST_EXTRA
+        swarmIndex = env.random.of(SWARM_POINTS.size)
+        swarmsCome = 0
         kephri = spawn(kephri_npcs.kephri, SPAWN, points = 1.0)
         placeLoc(SPAWN, KephriLocs.block, LocShape.CentrepieceStraight, LocAngle[0])
     }
 
     override fun onStart() {
         bossBar = kephri
-        attackTicks = attackSpeed()
+        attackTicks = ATTACK_SPEED
         shieldLookAt = now
     }
 
@@ -247,11 +262,24 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
      * She attacks every 6 ticks at every path level (TSPS, all 44 captured fights): the wiki's
      * "faster" is her fireball's fall, 4 ticks at path levels 0-1, 3 at 2-3 and 2 from 4.
      */
-    private fun attackSpeed(): Int = ATTACK_SPEED
-
     private fun fallTicks(): Int = 4 - minOf(2, pathLevel / 2)
 
-    private fun fallFlight(): IntRange = 0..fallTicks() * 30
+    private fun fallShadow() =
+        when (fallTicks()) {
+            4 -> kephri_spotanims.telegraph
+            3 -> kephri_spotanims.telegraph_mid
+            else -> kephri_spotanims.telegraph_short
+        }
+
+    /** How long she sleeps: 54 then 51; with Medic 51 then 48, or 51 then 60 below path level 2. */
+    private fun sleepLength(): Int {
+        val index = (phase - 1).coerceIn(0, 1)
+        return when {
+            !raid.settings.isActive(Inv.MEDIC) -> SLEEP_TICKS[index]
+            pathLevel >= 2 -> SLEEP_TICKS_MEDIC[index]
+            else -> SLEEP_TICKS_MEDIC_LOW_PATH[index]
+        }
+    }
 
     // Hits and downs
     // ----------------------------------------------------------------------------------------
@@ -260,9 +288,13 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val boss = kephri
         if (npc === boss) {
             // A hit that would take her last hitpoint downs her when it lands (landingDamage), not
-            // when it is thrown: one still in flight as she is dazed must not count again.
-            if (isDazed || isCompleted) {
+            // when it is thrown: one still in flight as she sleeps must not count again.
+            if (isDazed || isCompleted || dead) {
                 hit.damage = 0
+            }
+            // Her Defence never drains below 60 (wiki).
+            if (npc.defenceLvl < MIN_DEFENCE) {
+                npc.defenceLvl = MIN_DEFENCE
             }
             return
         }
@@ -272,25 +304,25 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             return
         }
         val state = overlords[npc] ?: return
-        if (state.kind == Overlord.Arcane && source != null) {
-            // Three solid hits (one more for each extra player) or one heavy hit move it (wiki).
-            if (hit.damage >= ARCANE_HEAVY) {
-                arcaneFlyAway(npc, state)
-            } else if (hit.damage >= ARCANE_MODERATE && ++state.moderateHits >= 2 + teamSize) {
+        if (state.kind == Overlord.Arcane && source != null && state.flying == 0) {
+            // A hit of 39 or more, or 2 + the party's size hits of any size, misses too, move it
+            // (wiki, 25 June 2025).
+            state.hits++
+            if (hit.damage >= ARCANE_RELOCATE_DAMAGE || state.hits >= 2 + teamSize) {
                 arcaneFlyAway(npc, state)
             }
         }
     }
 
     /**
-     * A hit queued before she was dazed does nothing when it lands, and one that would take her
-     * last hitpoint leaves one and downs her (once, however many land together).
+     * A hit queued before she slept does nothing when it lands, and one that would take her last
+     * hitpoint leaves one and downs her (once, however many land together).
      */
     override fun landingDamage(npc: Npc, damage: Int): Int {
         if (npc !== kephri) {
             return damage
         }
-        if (isDazed || npc in downed || isCompleted) {
+        if (isDazed || npc in downed || isCompleted || dead) {
             return 0
         }
         if (damage >= npc.hitpoints) {
@@ -301,7 +333,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     override fun hitpointsGone(npc: Npc) {
-        if (npc === kephri && isDazed) {
+        if (npc === kephri && (isDazed || dead)) {
             npc.hitpoints = 1
             return
         }
@@ -320,7 +352,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         swarms.remove(npc)
     }
 
-    /** Her health ran out: dazed the first two times, the final phase the third, then dead. */
+    /** Her health ran out: asleep the first two times, the final phase the third, then dead. */
     private fun down(boss: Npc) {
         downed -= boss
         phase++
@@ -332,20 +364,27 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             val scaled = ToaScaling.hitpoints(FINAL_HITPOINTS, raid.raidLevel, teamSize, pathLevel)
             boss.baseHitpointsLvl = scaled
             boss.hitpoints = scaled
+            boss.defenceLvl = BASE_DEFENCE
             boss.transmog(env.npcTypes[kephri_npcs.enraged], Int.MAX_VALUE)
-            // Her swarm is gone: one dung strike on everyone opens the final phase (wiki).
+            // Her swarm is gone: a dung throw on everyone opens the final phase, her next auto 8
+            // later and five before the next special, the eggs (TSPS).
+            specialCycle = AUTOS_BETWEEN_SPECIALS
+            attackTicks = AFTER_THROW
+            dungNext = false
             for (player in challengePlayers()) {
                 dungAttack(boss, player, force = true)
             }
             return
         }
         intermission = phase
-        swarmsLeft = if (phase == 1) FIRST_SWARMS else SECOND_SWARMS
-        swarmsSpawned = 0
-        swarmTicks = 1
-        attackTicks = attackSpeed()
-        medicTicks = MEDIC_TICKS
-        flyBombTicks = 8
+        val length = sleepLength()
+        sleepTicks = length
+        // The first swarm 5 ticks into a 54-tick sleep, else 6: the wiki's 28 and 24 swarms.
+        swarmTicks = if (length == SLEEP_TICKS[0]) SWARM_FIRST_LONG_SLEEP else SWARM_FIRST
+        swarmsCome = 0
+        if (phase == 1) {
+            bomberTicks = BOMBER_FIRST
+        }
         boss.hitpoints = 1
         boss.anim(kephri_seqs.dazed)
         boss.spotanim(kephri_spotanims.to_sleep)
@@ -353,26 +392,34 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         boss.transmog(env.npcTypes[kephri_npcs.dazed], Int.MAX_VALUE)
         val kinds = ArrayList<Overlord>()
         val more = raid.settings.isActive(Inv.MORE_OVERLORDS)
-        // A spitter both times (the second time alongside the arcane and soldier scarabs).
-        if (phase == 2) kinds += Overlord.Arcane
-        kinds += Overlord.Spitter
-        if (phase == 2 || more) kinds += Overlord.Soldier
+        if (phase == 1) {
+            kinds += Overlord.Spitter
+            if (more) kinds += Overlord.Soldier
+        } else {
+            // The soldier and the arcane scarab (TSPS), and a spitter as well (playtest).
+            kinds += Overlord.Soldier
+            kinds += Overlord.Arcane
+            kinds += Overlord.Spitter
+        }
+        // The first on the tick she sleeps, each other a tick after the one before (TSPS).
         for ((index, kind) in kinds.withIndex()) {
-            later(index) { spawnOverlord(kind) }
+            if (index == 0) spawnOverlord(kind) else later(index) { spawnOverlord(kind) }
         }
     }
 
+    /** Her death seq and dead body on the same tick; the room completes 3 ticks later (TSPS). */
     private fun finalDeath(boss: Npc) {
+        dead = true
         boss.hitpoints = 1
         // Dead, she does nothing: no target, no turning, no moving.
         boss.noneMode()
         boss.clearInteraction()
-        complete()
         boss.anim(kephri_seqs.death)
-        later(2) { boss.transmog(env.npcTypes[kephri_npcs.dead], Int.MAX_VALUE) }
+        boss.transmog(env.npcTypes[kephri_npcs.dead], Int.MAX_VALUE)
+        later(DEATH_TICKS) { complete() }
     }
 
-    /** The swarms have all come: she wakes with what they restored. */
+    /** Her sleep is over: she wakes with what the swarms restored, and theirs fade. */
     private fun wake(boss: Npc) {
         intermission = 0
         boss.spotanim(kephri_spotanims.wake)
@@ -380,23 +427,30 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         shieldLookAt = now + SHIELD_BREAK_TICKS
         boss.resetTransmog()
         for (swarm in swarms.values.toList()) {
-            fade(swarm)
+            if (!swarm.medic) {
+                fade(swarm)
+            }
         }
-        attackTicks = attackSpeed()
+        // The first auto after waking: 7 ticks, the most common in TSPS's captures.
+        attackTicks = AFTER_WAKE
+        medicTicks = MEDIC_INTERVALS[phase] + MEDIC_FIRST_EXTRA
     }
 
-    /** Heals her by a share of her health, up to 115%; reaching the cap wakes her early. */
-    private fun heal(boss: Npc, share: Double) {
-        val cap = (boss.baseHitpointsLvl * HEAL_CAP).toInt()
-        if (boss.hitpoints >= cap) {
+    /** Heals her by [low]-[high] of her maximum, up to 115%; her final phase takes no healing. */
+    private fun heal(boss: Npc, low: Double, high: Double) {
+        if (phase >= 3 || dead) {
             return
         }
-        val amount = (boss.baseHitpointsLvl * share).roundToInt().coerceAtLeast(1)
+        val maximum = boss.baseHitpointsLvl
+        val cap = (maximum * HEAL_CAP).toInt()
+        val space = cap - boss.hitpoints
+        if (space <= 0) {
+            return
+        }
+        val roll = env.random.of((maximum * low).toInt(), (maximum * high).toInt())
+        val amount = minOf(space, roll.coerceAtLeast(1))
         boss.healHitpoints(amount, cap)
         sound(ToaExtraSynths.kephri_heal)
-        if (boss.hitpoints >= cap && isDazed) {
-            swarmsLeft = 0
-        }
     }
 
     // The tick
@@ -404,11 +458,12 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     override fun onTick() {
         val boss = kephri ?: return
+        if (dead) {
+            return
+        }
         if (boss in downed) {
             down(boss)
-            if (isCompleted) {
-                return
-            }
+            return
         }
         val players = challengePlayers()
         if (players.isEmpty()) {
@@ -429,6 +484,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             }
         }
         tickAgile(players)
+        tickBombers()
         driveMonsters()
         if (isDazed) {
             tickIntermission(boss)
@@ -438,17 +494,17 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             return
         }
         if (raid.settings.isActive(Inv.MEDIC) && --medicTicks <= 0) {
-            medicTicks = MEDIC_TICKS
+            medicTicks = MEDIC_INTERVALS[phase]
             spawnSwarm(medic = true)
         }
         if (--attackTicks > 0) {
             return
         }
-        attackTicks = attackSpeed()
-        // The dung strike and the eggs are used only while she is shielded (wiki).
-        if (phase < 3 && specialCycle-- == 0) {
-            // Three autos, then five between specials, the dung strike first (TSPS's captures).
-            specialCycle = 5
+        attackTicks = ATTACK_SPEED
+        if (specialCycle == 0) {
+            // Three autos, then five between specials, the dung strike first (TSPS's captures,
+            // the final phase too).
+            specialCycle = AUTOS_BETWEEN_SPECIALS
             if (dungNext || agile.size > 4 + teamSize) {
                 dungNext = false
                 prepareDung(boss, players)
@@ -457,44 +513,46 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 throwEggs(boss, players)
             }
         } else {
-            fireball(boss)
+            specialCycle--
+            fireball(boss, players)
         }
     }
 
     /**
-     * The swarms come at the wiki's pace: 4 every 4 ticks, 4 every 3, 4 every 2, the rest every
-     * tick.
+     * Her sleep: swarms 4 ticks apart, then 3, then 2, then every tick (the wiki's 4, 4, 4 and the
+     * rest), until it ends.
      */
     private fun tickIntermission(boss: Npc) {
-        if (flyBombTicks > 0 && --flyBombTicks <= 0) {
-            flyBombTicks = FLY_BOMB_TICKS
-            bombs(regular = false)
-        }
-        if (swarmsLeft <= 0) {
-            // She wakes once the last swarms have reached her, or soon after the last one came
-            // (a swarm that cannot get through is lost).
-            if (swarms.values.none { !it.fading } || now - lastSwarmAt > SWARM_GRACE) {
-                wake(boss)
-            }
+        if (--sleepTicks <= 0) {
+            wake(boss)
             return
         }
         if (--swarmTicks > 0) {
             return
         }
-        spawnSwarm(medic = false)
-        lastSwarmAt = now
-        swarmsLeft--
-        swarmsSpawned++
+        swarmsCome++
         swarmTicks =
             when {
-                swarmsSpawned < 4 -> 4
-                swarmsSpawned < 8 -> 3
-                swarmsSpawned < 12 -> 2
+                swarmsCome < 4 -> 4
+                swarmsCome < 8 -> 3
+                swarmsCome < 12 -> 2
                 else -> 1
             }
+        spawnSwarm(medic = false)
     }
 
-    /** The shield's loop, sent again as each one ends: whole while it is up, broken while dazed. */
+    /** Exploding scarabs from 7 ticks after her first sleep, every 12 until her final phase. */
+    private fun tickBombers() {
+        if (bomberTicks <= 0 || phase >= 3 || !fightEnabled) {
+            return
+        }
+        if (--bomberTicks == 0) {
+            bomberTicks = BOMBER_INTERVAL
+            falling(bomber = true)
+        }
+    }
+
+    /** The shield's loop, sent again as each one ends: whole while it is up, broken asleep. */
     private fun tickShieldLook(boss: Npc) {
         if (phase >= 3 || now < shieldLookAt) {
             return
@@ -540,50 +598,79 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     // Her attacks
     // ----------------------------------------------------------------------------------------
 
-    private fun fireball(boss: Npc) {
-        boss.anim(kephri_seqs.throw_fireball)
-        projectile(
-            THROW_START,
-            THROW_SECOND,
-            kephri_spotanims.throw_first,
-            toa_projanims.volley_rise,
+    /** The tile beside her centre towards [at]: where her fireball goes up and comes down from. */
+    private fun besideHer(at: CoordGrid): CoordGrid =
+        CoordGrid(
+            CENTRE.x + Integer.signum(at.x - CENTRE.x),
+            CENTRE.z + Integer.signum(at.z - CENTRE.z),
+            Z,
         )
-        later(3) {
-            if (!isDazed) {
+
+    /**
+     * Her auto: a fireball rises from her centre to the tile beside her towards each player, and 3
+     * ticks after her throw falls from there onto each player's tile (TSPS's captures).
+     */
+    private fun fireball(boss: Npc, players: List<Player>) {
+        boss.anim(kephri_seqs.throw_fireball)
+        for (player in players) {
+            val at = raid.realOf(player.coords) ?: continue
+            projectile(
+                CENTRE,
+                besideHer(at),
+                kephri_spotanims.throw_first,
+                toa_projanims.volley_rise,
+                flight = RISE_FLIGHT,
+                heights = RISE_HEIGHTS,
+                angle = RISE_ANGLE,
+            )
+        }
+        later(FIREBALL_FALL_DELAY) {
+            if (!isDazed && !dead) {
                 sound(ToaExtraSynths.kephri_fireball)
-                bombs(regular = true)
+                falling(bomber = false)
             }
         }
     }
 
-    /** Bombs on every player's tile (3x3 with Aerial Assault), landing three ticks later. */
-    private fun bombs(regular: Boolean) {
-        val players = challengePlayers()
+    /**
+     * Something falling on every player's tile (3x3 with Aerial Assault): her fireball, from the
+     * tile beside her, or an exploding scarab, from her centre. It explodes as it lands and the hit
+     * shows a tick later (TSPS).
+     */
+    private fun falling(bomber: Boolean) {
         val tiles = LinkedHashSet<CoordGrid>()
-        val centres = ArrayList<CoordGrid>()
-        for (player in players) {
+        val centres = LinkedHashSet<CoordGrid>()
+        val ticks = if (bomber) BOMBER_FLIGHT else fallTicks()
+        for (player in challengePlayers()) {
             val at = raid.realOf(player.coords) ?: continue
             if (!tiles.add(at)) {
                 continue
             }
             centres += at
-            if (regular) {
-                // Her fireball went up out of sight; each one comes straight down on its tile,
-                // landing as the bomb explodes.
+            if (bomber) {
                 projectile(
+                    CENTRE,
                     at,
+                    kephri_spotanims.fly_bomb,
+                    toa_projanims.lob,
+                    flight = 0..BOMBER_FLIGHT * 30,
+                    heights = BOMBER_HEIGHTS,
+                    angle = FALL_ANGLE,
+                )
+            } else {
+                projectile(
+                    besideHer(at),
                     at,
                     kephri_spotanims.throw_second,
                     toa_projanims.lob,
-                    flight = fallFlight(),
-                    heights = FIREBALL_HEIGHTS,
+                    flight = 0..ticks * 30,
+                    heights = FALL_HEIGHTS,
+                    angle = FALL_ANGLE,
                 )
-            } else {
-                val from = FLY_BOMB_SOURCES.minBy { max(abs(it.x - at.x), abs(it.z - at.z)) }
-                projectile(from, at, kephri_spotanims.fly_bomb, toa_projanims.lob)
             }
         }
-        if (raid.settings.isActive(Inv.AERIAL_ASSAULT)) {
+        val aerial = raid.settings.isActive(Inv.AERIAL_ASSAULT)
+        if (aerial) {
             for (centre in centres) {
                 for (dx in -1..1) {
                     for (dz in -1..1) {
@@ -592,51 +679,66 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 }
             }
         }
+        val shadow = if (bomber) kephri_spotanims.telegraph else fallShadow()
         for (tile in tiles) {
-            graphic(kephri_spotanims.telegraph, tile)
+            graphic(shadow, tile)
         }
-        later(if (regular) fallTicks() else FLY_BOMB_FALL) {
+        later(ticks) {
+            if (dead) {
+                return@later
+            }
             sound(ToaExtraSynths.kephri_explode)
+            val hit = ArrayList<Player>()
             for (tile in tiles) {
-                graphic(kephri_spotanims.bomb_explode, tile)
-                if (!regular) {
-                    graphic(kephri_spotanims.fly_explode, tile)
-                }
+                val height = if (tile in centres && !aerial) EXPLOSION_HEIGHT else 0
+                val spot =
+                    if (bomber) kephri_spotanims.fly_explode else EXPLOSIONS[env.random.of(4)]
+                graphic(spot, tile, height = height)
                 for (player in challengePlayers()) {
-                    if (raid.realOf(player.coords) != tile) {
-                        continue
+                    if (raid.realOf(player.coords) == tile) {
+                        hit += player
                     }
-                    // The fireball's max hit is 24 (wiki); a third through Protect from Magic.
-                    var base = maxHit(if (regular) FIREBALL_MAX / 2 else FLY_BOMB_BASE)
-                    if (player.vars[varbits.protect_from_magic] == 1) {
-                        base /= 3
-                    }
-                    hurtFlat(player, env.random.of(base, base * 2))
                 }
+            }
+            for (player in hit) {
+                fireballHit(player, aerial)
             }
         }
     }
 
+    /** Wiki: max hit 24 (x1.25 with Aerial Assault, TSPS), a third through Protect from Magic. */
+    private fun fireballHit(player: Player, aerial: Boolean) {
+        val top = (FIREBALL_MAX * (if (aerial) AERIAL_FACTOR else 1.0) * damageFactor).toInt()
+        var damage = env.random.of(top / 2, top)
+        if (player.vars[varbits.protect_from_magic] == 1) {
+            damage /= 3
+        }
+        hurtFlat(player, damage)
+    }
+
     private fun throwEggs(boss: Npc, players: List<Player>) {
         boss.anim(kephri_seqs.throw_eggs)
+        // Two dark eggs (3-5 with Lively Larvae), twice as many in a party of 5 or more (TSPS).
+        val bigParty = if (teamSize >= 5) 2 else 1
         val brown =
-            if (raid.settings.isActive(Inv.LIVELY_LARVAE))
-                env.random.of(players.size * 3, players.size * 5)
-            else players.size * 2
+            (if (raid.settings.isActive(Inv.LIVELY_LARVAE)) env.random.of(3, 5) else 2) * bigParty
         val tiles = shuffled(EGG_TILES)
         for ((index, tile) in tiles.withIndex()) {
             if (tile in dung) {
                 continue
             }
             projectile(
-                THROW_SECOND,
+                CENTRE,
                 tile,
                 if (index < brown) kephri_spotanims.brown_egg else kephri_spotanims.egg,
                 toa_projanims.lob,
+                flight = EGG_FLIGHT,
+                heights = EGG_HEIGHTS,
+                angle = EGG_ANGLE,
             )
         }
         later(EGG_LANDS) {
-            if (!isStarted || challengePlayers().isEmpty()) {
+            if (!isStarted || dead || challengePlayers().isEmpty()) {
                 return@later
             }
             for ((index, tile) in tiles.withIndex()) {
@@ -666,24 +768,26 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
     }
 
-    /** An egg left too long: every egg bursts in a 3x3, and the dark ones hatch an agile scarab. */
+    /** An egg left too long: a plain one explodes in a 3x3, a dark one hatches an agile scarab. */
     private fun hatch(egg: Npc) {
         val brown = eggs.remove(egg) ?: return
         val at = raid.realOf(egg.coords)
         despawn(egg)
         at ?: return
-        graphic(kephri_spotanims.egg_explode, at)
-        sound(ToaExtraSynths.kephri_egg_explode)
-        for (player in challengePlayers()) {
-            val there = raid.realOf(player.coords) ?: continue
-            if (max(abs(there.x - at.x), abs(there.z - at.z)) <= 1) {
-                player.mes("You are damaged by a nearby egg explosion!")
-                hurtFlat(player, maxHit(8))
-            }
-        }
         if (!brown) {
+            graphic(EXPLOSIONS[env.random.of(4)], at)
+            sound(ToaExtraSynths.kephri_egg_explode)
+            val top = (EGG_EXPLODE_MAX * damageFactor).toInt()
+            for (player in challengePlayers()) {
+                val there = raid.realOf(player.coords) ?: continue
+                if (max(abs(there.x - at.x), abs(there.z - at.z)) <= 1) {
+                    player.mes("You are damaged by a nearby egg explosion!")
+                    hurtFlat(player, env.random.of(top / 5, top))
+                }
+            }
             return
         }
+        graphic(kephri_spotanims.egg_break, at)
         // Dung on a dark egg kills the scarab the moment it hatches (wiki).
         if (at in dung) {
             return
@@ -712,16 +816,20 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     // Dung
     // ------------------------------------------------------------------------------------------
 
+    /** Flies on the target, the throw 5 ticks later, her next auto 8 after it (TSPS). */
     private fun prepareDung(boss: Npc, players: List<Player>) {
-        attackTicks += 7
+        attackTicks += THROW_WARNING + AFTER_THROW - ATTACK_SPEED
         val first = players[playerIndex % players.size]
         val second = players[(playerIndex + 1) % players.size]
         val mud = raid.settings.isActive(Inv.BLOWING_MUD)
         first.spotanim(kephri_spotanims.player_flies)
-        if (mud) {
+        if (mud && second !== first) {
             second.spotanim(kephri_spotanims.player_flies)
         }
-        later(4) {
+        later(THROW_WARNING) {
+            if (dead) {
+                return@later
+            }
             dungAttack(boss, first, force = false)
             if (mud && second !== first) {
                 dungAttack(boss, second, force = false)
@@ -745,29 +853,34 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val dz = at.z - CENTRE.z
         var stepX = Integer.signum(dx)
         var stepZ = Integer.signum(dz)
-        if (abs(abs(dz) - abs(dx)) > 1) {
+        // Straight when the smaller offset is under half the larger, else diagonal (130 of 132).
+        if (minOf(abs(dx), abs(dz)) * 2 < max(abs(dx), abs(dz))) {
             if (abs(dx) > abs(dz)) stepZ = 0 else stepX = 0
         }
         if (stepX == 0 && stepZ == 0) {
             stepX = 1
         }
+        // As far as 8 minus her ring's distance, short of walls and dung.
         var end = at
-        repeat((8 - max(abs(dx), abs(dz))).coerceAtLeast(0)) {
+        for (step in 0 until (8 - max(abs(dx), abs(dz))).coerceAtLeast(0)) {
             val next = end.translate(stepX, stepZ)
             if (!walkable(next) || !room.inChallenge(next) || next in dung) {
-                return@repeat
+                break
             }
             end = next
         }
-        player.mes("<col=ef0083>Kephri throws you back!</col>")
+        player.mes("<col=ff289d>Kephri throws you back!</col>")
         player.anim(kephri_seqs.player_thrown)
         player.spotanim(kephri_spotanims.stun, height = 124)
-        knockback(player, end, facing = facingToward(end, CENTRE), cycles = 60)
-        val start = CoordGrid(CENTRE.x + dx.coerceIn(-2, 2), CENTRE.z + dz.coerceIn(-2, 2), Z)
-        val path = line(start, end)
-        if (path.isEmpty()) {
-            return
-        }
+        val distance = max(abs(end.x - at.x), abs(end.z - at.z))
+        knockback(
+            player,
+            end,
+            facing = facingToward(end, CENTRE),
+            cycles = if (distance >= 5) 60 else 30,
+        )
+        // The dung falls from the tile they were thrown from to where they land.
+        val path = listOf(at) + line(at, end)
         later(2) {
             path.forEachIndexed { index, tile ->
                 graphic(kephri_spotanims.dung, tile, delay = index * 10)
@@ -816,7 +929,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             if (at !in dung) {
                 continue
             }
-            hurtFlat(player, maxHit(3))
+            hurtFlat(player, (DUNG_FLOOR_HIT * damageFactor).toInt().coerceAtLeast(1))
             val free = freeTileNear(at)
             if (free == null) {
                 // Nowhere to go: the dung keeps hurting (wiki: a quick death).
@@ -855,25 +968,21 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     // Swarms and overlords
     // ------------------------------------------------------------------------------------------
 
+    /**
+     * A swarm at the next spawn point clockwise (sometimes one further on). From path level 2 every
+     * 8th of a sleep, from 4 every 6th, is a trio on all three of the point's tiles (TSPS).
+     */
     private fun spawnSwarm(medic: Boolean) {
-        val base = SWARM_SPAWNS[swarmIndex]
-        val alongX = swarmIndex in SWARM_ALONG_X
-        fun offset(delta: Int) = if (alongX) base.translate(delta, 0) else base.translate(0, delta)
-        // From path level 2 a trio comes now and then (wiki).
-        if (
-            !medic &&
-                pathLevel > 1 &&
-                // Every 8th swarm at path levels 2-3, every 6th from 4 (TSPS's captures).
-                ++tripleSwarmCycle >= if (pathLevel > 3) 6 else 8
-        ) {
-            tripleSwarmCycle = 0
-            for (i in 0 until 3) {
-                addSwarm(offset(i), medic)
+        val point = SWARM_POINTS[swarmIndex]
+        val every = if (pathLevel >= 4) 6 else 8
+        if (!medic && pathLevel >= 2 && swarmsCome % every == 0) {
+            for (tile in point) {
+                addSwarm(tile, medic)
             }
         } else {
-            addSwarm(offset(env.random.of(4)), medic)
+            addSwarm(point[env.random.of(point.size)], medic)
         }
-        swarmIndex = (swarmIndex + env.random.of(1, 2)) % SWARM_SPAWNS.size
+        swarmIndex = (swarmIndex + env.random.of(1, 2)) % SWARM_POINTS.size
     }
 
     private fun addSwarm(tile: CoordGrid, medic: Boolean) {
@@ -882,7 +991,10 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         swarms[npc] = Swarm(npc, medic)
     }
 
-    /** Swarms crawl to her; one that reaches her while she is dazed restores her (wiki: ~10%). */
+    /**
+     * Swarms wait 3 ticks, then crawl to her a tile a tick (a medic's every other tick); one that
+     * reaches her heals her 8-11% of her maximum (TSPS's fit of about 700 heals).
+     */
     private fun tickSwarms(boss: Npc) {
         for (swarm in swarms.values.toList()) {
             if (!swarm.npc.isSlotAssigned || swarm.fading) {
@@ -894,14 +1006,15 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             }
             val at = raid.realOf(swarm.npc.coords) ?: continue
             if (max(abs(at.x - CENTRE.x), abs(at.z - CENTRE.z)) <= 3) {
-                if (isDazed) {
-                    // TSPS's fit of about 700 swarm heals: 8-11% of her maximum.
-                    val low = if (swarm.medic) 0.18 else 0.08
-                    val high = if (swarm.medic) 0.20 else 0.11
-                    heal(boss, low + (high - low) * env.random.of(101) / 100.0)
-                }
+                heal(boss, SWARM_HEAL_LOW, SWARM_HEAL_HIGH)
                 fade(swarm)
                 continue
+            }
+            if (swarm.medic) {
+                swarm.resting = !swarm.resting
+                if (swarm.resting) {
+                    continue
+                }
             }
             stepToward(swarm.npc, raid.regionOf(CENTRE), keepOff = false)
         }
@@ -921,7 +1034,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     private fun spawnOverlord(kind: Overlord) {
-        if (!isStarted || kephri == null) {
+        if (!isStarted || kephri == null || dead) {
             return
         }
         val (type, tile) =
@@ -943,7 +1056,7 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     maxHit = SOLDIER_MAX,
                 ),
                 range = 1,
-                speed = 6,
+                speed = SOLDIER_SPEED,
             )
         }
     }
@@ -962,49 +1075,58 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     }
 
     /**
-     * The soldier heals her 8 ticks after it comes and every 6 after (TSPS's captures), 1.5-1.8% of
-     * her maximum scaled by its own health (TSPS's fit).
+     * The soldier sends a heal 8 ticks after it comes and every 6 after, landing the tick after
+     * (TSPS's captures): 1.5-1.8% of her maximum scaled by its own health (TSPS's fit).
      */
     private fun tickSoldier(boss: Npc, npc: Npc, state: OverlordState) {
-        if (state.heals >= SOLDIER_HEALS || state.healTicks <= 0) {
+        if (--state.healTicks > 0) {
             return
         }
-        if (--state.healTicks == 1) {
-            projectile(
-                raid.realOf(npc.coords) ?: return,
-                CENTRE,
-                kephri_spotanims.heal,
-                toa_projanims.splash,
-            )
-        } else if (state.healTicks <= 0) {
-            state.healTicks = SOLDIER_HEAL_TICKS
-            state.heals++
+        state.healTicks = SOLDIER_HEAL_TICKS
+        val from = raid.realOf(npc.coords) ?: return
+        projectile(from, CENTRE, kephri_spotanims.heal, toa_projanims.splash)
+        later(1) {
+            if (!npc.isSlotAssigned || npc.hitpoints <= 0) {
+                return@later
+            }
             val share = npc.hitpoints.toDouble() / npc.baseHitpointsLvl.coerceAtLeast(1)
-            heal(boss, share * (0.015 + 0.003 * env.random.of(101) / 100.0))
+            heal(boss, SOLDIER_HEAL_LOW * share, SOLDIER_HEAL_HIGH * share)
         }
     }
 
-    /** The spitter spits at everyone within 8 tiles every 3 ticks, through prayer, and poisons. */
+    /**
+     * The spitter spits at everyone within 10 tiles 5 ticks after it comes and every 3 after,
+     * through prayer (a fifth with Protect from Missiles), and poisons.
+     */
     private fun tickSpitter(npc: Npc, state: OverlordState, players: List<Player>) {
         if (--state.attackTicks > 0) {
             return
         }
-        state.attackTicks = 3
+        state.attackTicks = SPITTER_SPEED
         npc.anim(kephri_seqs.spit)
+        val from = raid.realOf(npc.coords) ?: return
         for (player in players) {
             if (gap(npc, player.coords) > SPITTER_RANGE) {
                 continue
             }
             val at = raid.realOf(player.coords) ?: continue
-            val from = raid.realOf(npc.coords) ?: continue
-            projectile(from, at, kephri_spotanims.spit, projanims.arrow)
-            later(2) {
+            val distance = max(abs(at.x - from.x), abs(at.z - from.z))
+            val lands = 36 + 14 + distance * 5
+            projectile(
+                from,
+                at,
+                kephri_spotanims.spit,
+                projanims.arrow,
+                flight = 36..lands,
+                heights = 24 to 31,
+            )
+            later((ceilTicks(lands) - 1).coerceAtLeast(1)) {
                 if (player !in challengePlayers()) {
                     return@later
                 }
                 var damage = env.random.of(0, maxHit(SPITTER_MAX))
                 if (player.vars[varbits.protect_from_missiles] == 1) {
-                    damage = damage / 5
+                    damage /= 5
                 }
                 hurtFlat(player, damage)
                 env.poison.poison(player, SPITTER_POISON)
@@ -1012,7 +1134,10 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
     }
 
-    /** The arcane scarab charges a blast at everyone; hits make it fly off and land elsewhere. */
+    /**
+     * The arcane scarab charges from 5 ticks after it lands, a step every 3; on the 9th it fires at
+     * everyone and flies off, landing on the next tile 2 ticks later (TSPS).
+     */
     private fun tickArcane(npc: Npc, state: OverlordState, players: List<Player>) {
         if (state.flying > 0) {
             if (--state.flying == 0) {
@@ -1021,29 +1146,37 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     env.collision,
                     raid.regionOf(ARCANE_TILES[state.tileIndex++ % ARCANE_TILES.size]),
                 )
-                state.chargeDelay = 5
+                state.chargeDelay = ARCANE_CHARGE_FIRST
             }
             return
         }
         if (state.chargeDelay <= 0 || --state.chargeDelay > 0) {
             return
         }
-        state.chargeDelay = 3
+        state.chargeDelay = ARCANE_CHARGE_TICKS
         state.charges++
         val sw = raid.realOf(npc.coords) ?: return
         if (state.charges >= ARCANE_CHARGES) {
             val origin = sw.translate(1, 1)
             for (player in players) {
                 val at = raid.realOf(player.coords) ?: continue
-                projectile(origin, at, kephri_spotanims.arcane_charge, toa_projanims.orb)
-                later(3) {
+                projectile(
+                    origin,
+                    at,
+                    kephri_spotanims.arcane_charge,
+                    toa_projanims.orb,
+                    flight = 0..ARCANE_FLIGHT,
+                    heights = 0 to 0,
+                    angle = 20,
+                )
+                later(ceilTicks(ARCANE_FLIGHT) - 1) {
                     if (player !in challengePlayers()) {
                         return@later
                     }
                     val base = maxHit(ARCANE_MAX)
                     var damage = env.random.of(base / 2, base)
                     if (player.vars[varbits.protect_from_magic] == 1) {
-                        damage = damage * 33 / 100
+                        damage /= 3
                     }
                     hurtFlat(player, damage)
                 }
@@ -1061,39 +1194,72 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     private fun arcaneFlyAway(npc: Npc, state: OverlordState) {
         npc.anim(kephri_seqs.arcane_up)
+        raid.realOf(npc.coords)?.let { sw ->
+            for (i in 0 until minOf(state.charges, ARCANE_RING.size)) {
+                graphic(
+                    kephri_spotanims.arcane_disperse,
+                    sw.translate(ARCANE_RING[i].first, ARCANE_RING[i].second),
+                )
+            }
+        }
         state.charges = 0
-        state.flying = 2
-        state.moderateHits = 0
+        state.flying = ARCANE_LAND_TICKS
+        state.hits = 0
     }
+
+    private fun ceilTicks(cycles: Int): Int = (cycles + 29) / 30
 
     companion object {
         const val Z = 0
         val SPAWN = CoordGrid(3549, 5406, Z)
         val CENTRE = CoordGrid(3551, 5408, Z)
-        val THROW_START = CoordGrid(3550, 5409, Z)
-        val THROW_SECOND = CoordGrid(3551, 5408, Z)
 
-        /** A falling fireball: from far above the tile to the floor, landing 3 ticks later. */
-        val FIREBALL_HEIGHTS = 250 to 0
-        val FIREBALL_FLIGHT = 0..90
+        /** The rising fireball: 39 to 90 cycles, heights 175-250, angle 50 (TSPS). */
+        val RISE_FLIGHT = 39..90
+        val RISE_HEIGHTS = 175 to 250
+        const val RISE_ANGLE = 50
 
-        /**
-         * The six swarm spawn points, clockwise from the north: N, NE, SE, S, SW, NW (wiki). Each
-         * is the first of four tiles along its edge. The east and west ones are TSPS's tiles; the
-         * north and south ones sit midway between TSPS's two on those edges.
-         */
-        val SWARM_SPAWNS =
+        /** The falling fireball and the exploding scarabs: angle 115 (TSPS). */
+        val FALL_HEIGHTS = 250 to 9
+        val BOMBER_HEIGHTS = 450 to 38
+        const val FALL_ANGLE = 115
+        const val EXPLOSION_HEIGHT = 38
+
+        /** Eggs: 70 to 120 cycles, heights 86-0, angle 14 (TSPS). */
+        val EGG_FLIGHT = 70..120
+        val EGG_HEIGHTS = 86 to 0
+        const val EGG_ANGLE = 14
+
+        /** Clockwise from the north-east, three tiles each (TSPS: the wiki's six points). */
+        val SWARM_POINTS =
             listOf(
-                CoordGrid(3549, 5416, Z),
-                CoordGrid(3559, 5410, Z),
-                CoordGrid(3559, 5404, Z),
-                CoordGrid(3549, 5400, Z),
-                CoordGrid(3543, 5404, Z),
-                CoordGrid(3543, 5410, Z),
+                listOf(
+                    CoordGrid(3559, 5411, Z),
+                    CoordGrid(3559, 5412, Z),
+                    CoordGrid(3559, 5413, Z),
+                ),
+                listOf(
+                    CoordGrid(3559, 5403, Z),
+                    CoordGrid(3559, 5404, Z),
+                    CoordGrid(3559, 5405, Z),
+                ),
+                listOf(
+                    CoordGrid(3551, 5400, Z),
+                    CoordGrid(3552, 5400, Z),
+                    CoordGrid(3553, 5400, Z),
+                ),
+                listOf(
+                    CoordGrid(3543, 5403, Z),
+                    CoordGrid(3543, 5404, Z),
+                    CoordGrid(3543, 5405, Z),
+                ),
+                listOf(
+                    CoordGrid(3543, 5411, Z),
+                    CoordGrid(3543, 5412, Z),
+                    CoordGrid(3543, 5413, Z),
+                ),
+                listOf(CoordGrid(3551, 5416, Z), CoordGrid(3552, 5416, Z), CoordGrid(3553, 5416, Z)),
             )
-
-        /** Spawn points on the north and south edges, whose four tiles run east-west. */
-        val SWARM_ALONG_X = setOf(0, 3)
         val EGG_TILES =
             listOf(
                 CoordGrid(3551, 5404, Z),
@@ -1108,13 +1274,6 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 CoordGrid(3553, 5414, Z),
                 CoordGrid(3555, 5408, Z),
                 CoordGrid(3557, 5410, Z),
-            )
-        val FLY_BOMB_SOURCES =
-            listOf(
-                CoordGrid(3542, 5417, Z),
-                CoordGrid(3560, 5417, Z),
-                CoordGrid(3560, 5398, Z),
-                CoordGrid(3542, 5398, Z),
             )
         val SOLDIER_SPAWN = CoordGrid(3556, 5407, Z)
         val SPITTER_SPAWN = CoordGrid(3556, 5413, Z)
@@ -1131,34 +1290,69 @@ class KephriRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             )
         val ARCANE_RING = listOf(0 to 0, 0 to 1, 0 to 2, 1 to 2, 2 to 2, 2 to 1, 2 to 0, 1 to 0)
 
+        val EXPLOSIONS =
+            listOf(
+                kephri_spotanims.egg_explode,
+                kephri_spotanims.bomb_explode,
+                kephri_spotanims.explosion_three,
+                kephri_spotanims.explosion_four,
+            )
+
         const val FINAL_HITPOINTS = 80
+        const val BASE_DEFENCE = 80
+        const val MIN_DEFENCE = 60
         const val ATTACK_SPEED = 6
+        const val FIRST_SPECIAL_AFTER = 3
+        const val AUTOS_BETWEEN_SPECIALS = 5
+        const val THROW_WARNING = 5
+        const val AFTER_THROW = 8
+        const val AFTER_WAKE = 7
+        const val FIREBALL_FALL_DELAY = 3
         const val FIREBALL_MAX = 24
-        const val FLY_BOMB_BASE = 5
-        const val FLY_BOMB_TICKS = 12
+        const val AERIAL_FACTOR = 1.25
+        const val DEATH_TICKS = 3
+        val SLEEP_TICKS = listOf(54, 51)
+        val SLEEP_TICKS_MEDIC = listOf(51, 48)
+        val SLEEP_TICKS_MEDIC_LOW_PATH = listOf(51, 60)
+        const val SWARM_WAIT = 3
+        const val SWARM_FIRST_LONG_SLEEP = 5
+        const val SWARM_FIRST = 6
+        const val SWARM_HEAL_LOW = 0.08
+        const val SWARM_HEAL_HIGH = 0.11
+        val MEDIC_INTERVALS = listOf(12, 10, 8, 8)
+        const val MEDIC_FIRST_EXTRA = 6
+        const val BOMBER_FIRST = 7
+        const val BOMBER_INTERVAL = 12
+        const val BOMBER_FLIGHT = 4
+
         /** Eggs land 4 ticks after the throw and go off 15 later (TSPS, 135 samples). */
         const val EGG_LANDS = 4
         const val EGG_FUSE = 15
-        const val FLY_BOMB_FALL = 4
+        const val EGG_EXPLODE_MAX = 11
+        const val DUNG_FLOOR_HIT = 3.2
         const val HEAL_CAP = 1.15
-        const val FIRST_SWARMS = 28
-        const val SWARM_GRACE = 20
-        const val SECOND_SWARMS = 24
-        const val MEDIC_TICKS = 12
         const val AGILE_MAX = 5
-        const val AGILE_FLEE_RANGE = 2
+        const val AGILE_FLEE_RANGE = 3
         const val SHIELD_ALIVE_TICKS = 6
         const val SHIELD_DEAD_TICKS = 3
         const val SHIELD_BREAK_TICKS = 6
         const val SOLDIER_MAX = 17
-        const val SOLDIER_HEALS = Int.MAX_VALUE
+        const val SOLDIER_SPEED = 7
+        const val SOLDIER_FIRST_HEAL = 8
         const val SOLDIER_HEAL_TICKS = 6
+        const val SOLDIER_HEAL_LOW = 0.015
+        const val SOLDIER_HEAL_HIGH = 0.018
         const val SPITTER_MAX = 10
-        const val SPITTER_RANGE = 8
+        const val SPITTER_RANGE = 10
+        const val SPITTER_FIRST = 5
+        const val SPITTER_SPEED = 3
         const val SPITTER_POISON = 6
         const val ARCANE_CHARGES = 9
-        const val ARCANE_MAX = 65
-        const val ARCANE_HEAVY = 40
-        const val ARCANE_MODERATE = 15
+        const val ARCANE_CHARGE_FIRST = 5
+        const val ARCANE_CHARGE_TICKS = 3
+        const val ARCANE_LAND_TICKS = 2
+        const val ARCANE_FLIGHT = 115
+        const val ARCANE_MAX = 66
+        const val ARCANE_RELOCATE_DAMAGE = 39
     }
 }

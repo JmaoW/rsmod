@@ -23,6 +23,7 @@ import org.rsmod.content.areas.misc.isleofsouls.event.LeagueAnnouncer
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueEvent
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueStandings
 import org.rsmod.content.areas.misc.isleofsouls.lobby.SoulWarsLobby
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.teams.Team
@@ -56,6 +57,7 @@ constructor(
     private val modLevels: ModLevelTypeList,
     private val protectedAccess: ProtectedAccessLauncher,
     private val random: GameRandom,
+    private val race: RaceTracker,
 ) {
     private val logger = InlineLogger()
 
@@ -293,6 +295,8 @@ constructor(
                     points = tracker.points(team),
                     tasks = tracker.taskCount(team),
                     rank = standing?.rank,
+                    racePoints = race.points(team.id),
+                    claims = race.claimCount(team.id),
                     members =
                         teams.memberNames(team).zip(team.members).map { (shown, login) ->
                             TeamMemberView(login = login, name = shown.name, online = shown.online)
@@ -361,8 +365,10 @@ constructor(
         val affected: List<Team>
         val cleared: Int
         var liftedFreeze = false
+        var claims = 0
         if (teamId == null) {
             cleared = teams.resetAllProgress()
+            claims = race.resetAll()
             liftedFreeze = event.unfreeze()
             affected = teams.teams.toList()
         } else {
@@ -376,8 +382,8 @@ constructor(
             teams.onlineMembers(team).forEach(membership::refresh)
         }
         val who = if (teamId == null) "every team" else "team $teamId"
-        return "Cleared $cleared completed task(s) for $who (a backup of team-progress.json was " +
-            "kept)." +
+        val raceNote = if (teamId == null) " and $claims team task completion(s)" else ""
+        return "Cleared $cleared completed task(s)$raceNote for $who (backups were kept)." +
             if (liftedFreeze) " The standings freeze was lifted." else ""
     }
 
@@ -457,6 +463,9 @@ data class TeamView(
     val tasks: Int,
     val rank: Int?,
     val members: List<TeamMemberView>,
+    /** Race points and claims, which decide [rank]; [points] are League Points. */
+    val racePoints: Int = 0,
+    val claims: Int = 0,
 )
 
 data class TeamsView(

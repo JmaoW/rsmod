@@ -74,12 +74,17 @@ constructor(
     /**
      * Makes [npc] attack the single player [target]. Returns `false` (and does nothing) if the
      * target cannot be attacked. [onImpact] is told when the hit lands.
+     *
+     * [presetDamage], when given, is used instead of rolling the hit: for a script that rolled the
+     * accuracy itself because it needs to know whether the attack landed (a drain that comes with
+     * any hit that landed, a 0 included).
      */
     public fun attack(
         npc: Npc,
         target: Player,
         attack: NpcAttack,
         playAnim: Boolean = true,
+        presetDamage: Int? = null,
         onImpact: NpcImpactListener? = null,
     ): Boolean {
         if (!target.isValidTarget()) {
@@ -119,7 +124,7 @@ constructor(
         // Damage is capped to the target's hitpoints now, not on impact, so a player who eats
         // while the hit is in flight survives it ("tick-eating"). The impact modifier can only
         // lower the damage from here.
-        val rolled = rollDamage(npc, target, attack)
+        val rolled = presetDamage ?: rollDamage(npc, target, attack)
         val cap = target.hitpoints
         val damage = minOf(rolled, cap)
 

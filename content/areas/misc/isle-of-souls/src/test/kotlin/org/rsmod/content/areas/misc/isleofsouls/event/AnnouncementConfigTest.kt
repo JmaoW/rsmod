@@ -9,13 +9,12 @@ import org.junit.jupiter.api.Test
 
 class AnnouncementConfigTest {
     @Test
-    fun `the defaults announce elite and master tasks, first hard tasks, 99s, deaths and the lead`() {
+    fun `the defaults leave league tasks to the race and announce 99s, deaths and the lead`() {
         val config = AnnouncementConfig()
 
-        assertEquals(TaskAnnouncement.Completed, config.forTask(258, "elite", firstTeam = false))
-        assertEquals(TaskAnnouncement.Completed, config.forTask(1, "master", firstTeam = true))
-        assertEquals(TaskAnnouncement.FirstTeam, config.forTask(309, "hard", firstTeam = true))
-        assertNull(config.forTask(309, "hard", firstTeam = false))
+        assertNull(config.forTask(258, "elite", firstTeam = false))
+        assertNull(config.forTask(1, "master", firstTeam = true))
+        assertNull(config.forTask(309, "hard", firstTeam = true))
         assertNull(config.forTask(303, "easy", firstTeam = true))
         assertTrue(config.announcesLevel(99))
         assertFalse(config.announcesLevel(98))

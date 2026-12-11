@@ -12,6 +12,7 @@ import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.script.advanced.onAdvanceStat
 import org.rsmod.api.script.onCommand
 import org.rsmod.api.script.onEvent
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTriggers
 import org.rsmod.content.areas.misc.isleofsouls.tasks.EchoPromises
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueLevelTasks
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskCompleted
@@ -35,6 +36,7 @@ constructor(
     private val levelTasks: LeagueLevelTasks,
     private val skillcapes: LeagueSkillcapes,
     private val levelUps: LevelUpNotifications,
+    private val race: RaceTriggers,
 ) : PluginScript() {
     @OptIn(InternalApi::class)
     override fun ScriptContext.startup() {
@@ -51,6 +53,7 @@ constructor(
             announcer.levelReached(player, stat, player.statBase(stat))
             skillcapes.onLevelUp(player, stat, player.statBase(stat))
             levelTasks.onLevelUp(player)
+            race.levelUp(player, stat)
         }
 
         onEvent<PlayerDeathEvents.Died> { announcer.died(player) }

@@ -202,6 +202,30 @@ class OsrsDropDataTest {
         }
 
     @Test
+    fun GameTestState.`the Kraken rolls its full trident, tentacle and pet on their own`() =
+        runRealData { deps ->
+            val boss = deps.npcTypes.values.first { it.internalName == "slayer_kraken_boss" }
+            val table = checkNotNull(deps.dropTables.forNpc(boss.id)) { "the Kraken has a table" }
+            fun entries(list: List<DropEntry>): Map<String, DropEntry> =
+                list
+                    .mapNotNull { entry ->
+                        (entry.outcome as? DropOutcome.Item)?.stack?.let {
+                            (deps.objTypes[it.obj].internalName ?: "") to entry
+                        }
+                    }
+                    .toMap()
+            val main = entries(table.main)
+            assertTrue(main.size >= 30, "the wiki's table: ${main.size} lines")
+            val tertiary = entries(table.tertiary)
+            val trident = checkNotNull(tertiary["tots"]) { "the full trident: ${tertiary.keys}" }
+            assertTrue(trident.boosted, "the trident is boosted")
+            val tentacle = checkNotNull(tertiary["kraken_tentacle"]) { "the kraken tentacle" }
+            assertTrue(tentacle.boosted, "the tentacle is boosted (boosted.toml)")
+            assertTrue("krakenpet" in tertiary, "the pet is tertiary: ${tertiary.keys}")
+            assertTrue(tertiary.keys.any { "clue" in it }, "an elite clue: ${tertiary.keys}")
+        }
+
+    @Test
     fun GameTestState.`the cave kraken has a table, and so does its whirlpool`() =
         runRealData { deps ->
             val items = deps.itemsOf("Cave kraken")

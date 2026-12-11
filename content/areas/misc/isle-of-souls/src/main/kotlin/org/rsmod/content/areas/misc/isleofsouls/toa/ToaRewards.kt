@@ -74,7 +74,8 @@ class ToaLootEntry(val obj: UnpackedObjType, val count: Int)
  * by their own loot points, or fossilised dung below 1,500 of them. The pet is one roll for the
  * team, given out the same way; the thread, the keris jewels and the clue are rolled on their own
  * for each player. The league's drop-rate relics ([relicBoost]) and [EventSettings]'
- * `toa.uniqueMultiplier` scale the unique chance for the event.
+ * `toa.uniqueMultiplier` scale the unique chance for the event; `toa.guaranteedUnique` (the event's
+ * default) skips the roll so every raid has one.
  */
 @Singleton
 class ToaRewards
@@ -164,6 +165,14 @@ constructor(
     }
 
     private fun uniqueWinner(raid: ToaRaid, level: Int): Pair<ToaMember, ToaUnique>? {
+        if (EventSettings.current.toa.guaranteedUnique) {
+            // The event's guaranteed purple: no chance roll, no out-of-level miss, and someone
+            // always gets it, even with no loot points or a roll on a leaver's share.
+            val unique = ToaLootMath.pickTeamUnique(level, pick)
+            val active = raid.active
+            val member = byShare(raid) ?: active.getOrNull(pick(active.size.coerceAtLeast(1)))
+            return member?.let { it to unique }
+        }
         val chance =
             min(
                 ToaLootMath.uniqueChance(raid.points.teamLootPoints, level) *

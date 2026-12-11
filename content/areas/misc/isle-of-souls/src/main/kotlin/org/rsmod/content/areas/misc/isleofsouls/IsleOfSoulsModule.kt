@@ -14,6 +14,8 @@ import org.rsmod.content.areas.misc.isleofsouls.cerberus.Cerberus
 import org.rsmod.content.areas.misc.isleofsouls.cerberus.EchoCerberus
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.Colosseum
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.ColosseumWeapons
+import org.rsmod.content.areas.misc.isleofsouls.construction.HouseBuilding
+import org.rsmod.content.areas.misc.isleofsouls.construction.TeamHouses
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.DagannothKings
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.EchoDagannothKings
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueAnnouncer
@@ -29,6 +31,7 @@ import org.rsmod.content.areas.misc.isleofsouls.grotesque.EchoGrotesqueGuardians
 import org.rsmod.content.areas.misc.isleofsouls.grotesque.GrotesqueGuardians
 import org.rsmod.content.areas.misc.isleofsouls.hespori.HesporiFights
 import org.rsmod.content.areas.misc.isleofsouls.hespori.NaturesReprisalWeapons
+import org.rsmod.content.areas.misc.isleofsouls.hydra.AlchemicalHydra
 import org.rsmod.content.areas.misc.isleofsouls.inferno.Inferno
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstanceLoginPipeline
 import org.rsmod.content.areas.misc.isleofsouls.instances.TeamInstances
@@ -42,6 +45,9 @@ import org.rsmod.content.areas.misc.isleofsouls.magic.IsleTeleportProvider
 import org.rsmod.content.areas.misc.isleofsouls.magic.LeagueSpellTeams
 import org.rsmod.content.areas.misc.isleofsouls.masteries.LeagueMasteryTracker
 import org.rsmod.content.areas.misc.isleofsouls.pets.Pets
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTriggers
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceWikiFeed
 import org.rsmod.content.areas.misc.isleofsouls.relics.LeagueGoldenGod
 import org.rsmod.content.areas.misc.isleofsouls.relics.LeagueRunDrainMod
 import org.rsmod.content.areas.misc.isleofsouls.relics.LeagueXpMod
@@ -86,6 +92,9 @@ class IsleOfSoulsModule : PluginModule() {
         bindInstance<LeagueStandings>()
         bindInstance<LeagueAnnouncer>()
         bindInstance<LeagueScoreboard>()
+        bindInstance<RaceTracker>()
+        bindInstance<RaceTriggers>()
+        bindInstance<RaceWikiFeed>()
         bindInstance<FightCaves>()
         bindInstance<Inferno>()
         bindInstance<Gauntlet>()
@@ -109,8 +118,12 @@ class IsleOfSoulsModule : PluginModule() {
         bindInstance<EchoThermy>()
         bindInstance<HesporiFights>()
         bindInstance<Colosseum>()
+        bindInstance<AlchemicalHydra>()
         // Every player's follower lives here: one pet system for the whole isle.
         bindInstance<Pets>()
+        // Team houses: the saved layouts and their live copies, and building in them.
+        bindInstance<TeamHouses>()
+        bindInstance<HouseBuilding>()
 
         // The teleport spells go to places on the isle, not to the cache's real-world towns.
         bindProvider<TeleportDestinations>(IsleTeleportProvider::class.java)

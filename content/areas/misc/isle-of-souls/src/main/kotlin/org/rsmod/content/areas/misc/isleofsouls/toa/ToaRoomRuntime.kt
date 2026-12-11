@@ -586,6 +586,7 @@ abstract class ToaRoomRuntime(protected val env: ToaRoomEnv, val raid: ToaRaid, 
         type: ProjAnimType,
         flight: IntRange? = null,
         heights: Pair<Int, Int>? = null,
+        angle: Int? = null,
     ) {
         val proj =
             ProjAnim.fromCoordToCoord(
@@ -597,7 +598,7 @@ abstract class ToaRoomRuntime(protected val env: ToaRoomEnv, val raid: ToaRaid, 
         val timed = flight?.let { proj.copy(startTime = it.first, endTime = it.last) } ?: proj
         val placed =
             heights?.let { timed.copy(startHeight = it.first, endHeight = it.second) } ?: timed
-        env.worldRepo.projAnim(placed)
+        env.worldRepo.projAnim(angle?.let { placed.copy(angle = it) } ?: placed)
     }
 
     /** A graphic on the real tile [real] that only [viewer] sees. */

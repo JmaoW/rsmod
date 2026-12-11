@@ -17,7 +17,7 @@ object BaseNpcs : NpcReferences() {
     val uri_emote_1 = find("trail_master_uri", 2255033183848053726)
     val uri_emote_2 = find("uri_emote", 4998005704130117537)
     val diary_emote_npc = find("diary_emote_npc", 8481684566064664364)
-    val corp_beast = find("corp_beast", 5604977903323694725)
+    val corp_beast = find("corp_beast", 5604977903323467744)
     val imp = find("imp", 61762237712635356)
     val farming_tools_leprechaun = find("farming_tools_leprechaun", 5428755996588687321)
 

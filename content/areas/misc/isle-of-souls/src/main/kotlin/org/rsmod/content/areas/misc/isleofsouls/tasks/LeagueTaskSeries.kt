@@ -34,6 +34,13 @@ internal object LeagueTaskSeries {
             listOf(1392, 1393, 1394),
             // Defeat the Thermonuclear Smoke Devil 50 / 150 / 300 times (the isle's own tasks).
             listOf(1873, 1874, 1875),
+            // Defeat the Kraken Boss 50 / 150 / 300 Times.
+            listOf(728, 729, 730),
+            // Defeat the Corporeal Beast 50 / 150 / 250 Times.
+            listOf(1005, 1006, 1007),
+            // 50 / 150 / 300 Alchemical Hydra Kills.
+            listOf(111, 112, 113),
+
             // Kill 25 / 75 Echo Bosses.
             listOf(1796, 1797),
             // Defeat any God Wars Dungeon boss 100 / 250 / 500 times.

@@ -43,3 +43,7 @@
 42	gargboss_tick
 43	player_design_refresh
 44	barrows_tick
+45	kraken_tick
+46	corp_tick
+47	hydra_tick
+48	karuulm_heat

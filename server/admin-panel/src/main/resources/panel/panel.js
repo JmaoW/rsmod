@@ -408,7 +408,7 @@ async function loadTeams() {
           h("span", { class: "team-name", text: `${team.id}. ${team.name}` }),
           h("span", {
             class: "team-stats",
-            text: `${team.rank ? "#" + team.rank + " · " : ""}${team.points} points · ${team.tasks} tasks`,
+            text: `${team.rank ? "#" + team.rank + " · " : ""}${team.racePoints} team points · ${team.claims} completed · ${team.points} league points · ${team.tasks} tasks`,
           }),
           h("span", { class: "spacer" }),
           h("button", {
@@ -506,7 +506,7 @@ $("team-create").addEventListener("submit", (event) => {
 $("btn-freeze").addEventListener("click", () => act(api("/api/event/freeze", {}), loadTeams));
 $("btn-unfreeze").addEventListener("click", () => act(api("/api/event/unfreeze", {}), loadTeams));
 $("btn-reset-all").addEventListener("click", () => {
-  if (prompt("Type RESET ALL to clear every team's progress.") !== "RESET ALL") return;
+  if (prompt("Type RESET ALL to clear every team's progress and every team task completion.") !== "RESET ALL") return;
   act(api("/api/teams/reset", { all: true, confirm: true }), loadTeams);
 });
 

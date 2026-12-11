@@ -13,7 +13,7 @@
 // This is a .js file rather than .json so the page also works when opened straight from disk.
 
 window.ISLE_CONTENT = {
-  updated: "2026-11-29",
+  updated: "2026-12-04",
   sections: [
     {
       id: "skills",
@@ -69,7 +69,11 @@ window.ISLE_CONTENT = {
         { name: "Cerberus", priority: "P1", built: 90, tested: "no", about: "The full fight in a team lair behind the Key Master's winches, reached from the Taverley Dungeon. Crystal boots and infernal tools can be made.", left: "Some numbers are guesses.", doc: "isle_of_souls_cerberus.md" },
         { name: "Grotesque Guardians", priority: "P1", built: 100, tested: "no", about: "Raulyn in the Slayer Tower Basement takes players into the sealed Slayer Tower (all floors, stairs, chains, monsters); a brittle key from gargoyles unlocks the roof for good; 75 Slayer. Team roof, the Cloister Bell with a cutscene and Quick-start, the full four-phase fight with rock hammer finishes, drops, Noon, granite items and guardian boots, tasks.", left: "Special-attack timings and the prison flame are guesses. Needs packCache and a real-client check.", doc: "isle_of_souls_grotesque_guardians.md" },
         { name: "Thermonuclear smoke devil", priority: "P1", built: 90, tested: "no", about: "The wiki fight in a team lair behind the crevice in the Smoke Devil Dungeon, with its four smoke devils and a smoky lair.", left: "The smoke numbers are guesses.", doc: "isle_of_souls_thermonuclear_smoke_devil.md" },
-        { name: "Hespori", priority: "P2", built: 90, tested: "no", about: "The wiki fight in a cave of your own beside the farm: grow a seed, dig at it, kill the buds, beware the entangle; clear the dead plant for 12,600 XP and the drops. Hespori seeds come from farming.", left: "The entangle timing is a guess. Needs a real-client check.", doc: "isle_of_souls_hespori.md" }
+        { name: "Hespori", priority: "P2", built: 90, tested: "no", about: "The wiki fight in a cave of your own beside the farm: grow a seed, dig at it, kill the buds, beware the entangle; clear the dead plant for 12,600 XP and the drops. Hespori seeds come from farming.", left: "The entangle timing is a guess. Needs a real-client check.", doc: "isle_of_souls_hespori.md" },
+        { name: "Kraken", priority: "P2", built: 90, tested: "no", about: "The full fight in a team pool behind the crevice in Kraken Cove (87 Slayer): four tentacles, then the Kraken, magic only. Tridents, the abyssal tentacle and Lieve's enhancement.", left: "Configure-Charges, combination runes and rune pouch charging are not built. Needs a real-client check.", doc: "isle_of_souls_kraken.md" },
+        { name: "Corporeal Beast", priority: "P2", built: 90, tested: "no", about: "The full fight in a team lair through a cave in the Revenant Caves: three spells, the stomp, the dark energy core, the damage overlay. Spirit shields can be made.", left: "The melee type and the stunned core's drain rate are guesses. Needs a real-client check.", doc: "isle_of_souls_corporeal_beast.md" },
+        { name: "Alchemical Hydra", priority: "P2", built: 90, tested: "no", about: "The full fight in a team chamber behind the Alchemical door in the Karuulm Slayer Dungeon (95 Slayer): four forms, vents, poison, lightning and fire. Ring pieces in order, lance, gloves, boots, bonecrusher, Hydra slayer helmet, the dungeon's heat.", left: "A few messages are guesses. Needs a real-client check.", doc: "isle_of_souls_alchemical_hydra.md" },
+        { name: "Barrows", priority: "P2", built: 90, tested: "no", about: "The real hill by boat from the isle: six brothers, crypts, the tunnels with the puzzle, the chest and its reward screen. A run of your own per player.", left: "Dharok's scaling and the creatures' stats are approximate; the puzzle and reward screens need a real-client check.", doc: "isle_of_souls_barrows.md" }
       ]
     },
     {
@@ -162,8 +166,9 @@ window.ISLE_CONTENT = {
     {
       id: "progress",
       name: "Tasks and progression",
-      blurb: "Tasks earn your team points, points unlock relic tiers, and the most points wins.",
+      blurb: "Tasks earn your team League Points, which unlock relic tiers. Team tasks decide who wins.",
       items: [
+        { name: "Team tasks", priority: "P0", built: 90, tested: "no", about: "111 team tasks (easy, medium and hard); only the first player to complete each one earns its points, for their team. Team points decide the standings; completions are broadcast and listed on the Leaderboards page, which updates itself while the server runs.", left: "Not tried in the game yet. Admins can fix one with ::teamtaskcomplete and ::teamtaskreopen.", doc: "isle_of_souls_race_tasks.md" },
         { name: "Leagues screens", priority: "P0", built: 100, tested: "passed", about: "The Leagues tab, task list, relic picker, task tracker, points and pop-ups.", left: "" },
         { name: "League task list", priority: "P0", built: 80, tested: "no", about: "Raging Echoes tasks that the isle can support, plus new ones for isle content. Grows as content is added.", left: "Check every task can be completed, and add tasks for content still to come." },
         { name: "Relic tier thresholds", priority: "P0", built: 0, tested: "no", about: "How many points unlock each tier.", left: "Set last, from the finished task list and XP rates." },

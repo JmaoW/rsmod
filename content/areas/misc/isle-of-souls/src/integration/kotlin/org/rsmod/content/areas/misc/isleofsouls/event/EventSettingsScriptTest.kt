@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.drops.DropResult
 import org.rsmod.api.drops.NpcDropEvents
@@ -27,6 +28,8 @@ import org.rsmod.game.entity.player.SessionStateEvent
 import org.rsmod.game.type.npc.UnpackedNpcType
 import org.rsmod.map.CoordGrid
 
+/** Swaps the global [EventSettings.current], so it runs apart from other tests that do. */
+@ResourceLock(EventSettings.TEST_LOCK)
 class EventSettingsScriptTest {
     class Deps @Inject constructor(val autosave: AutosaveSettings)
 

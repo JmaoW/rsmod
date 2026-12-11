@@ -149,7 +149,6 @@
   el("f-prio").addEventListener("change", function (e) { state.prio = e.target.value; renderSections(); });
   el("f-built").addEventListener("change", function (e) { state.built = e.target.value; renderSections(); });
 
-  el("footer").textContent = "Last updated " + data.updated + ".";
   renderStats();
   render();
 })();

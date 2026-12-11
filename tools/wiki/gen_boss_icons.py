@@ -31,6 +31,7 @@ SPRITES = {
     "gauntlet": 4278, "hunllef": 4278, "corrupted_gauntlet": 4295,
     "colosseum": 5636, "sol": 5636,
     "cerberus": 4280, "grotesque_guardians": 4264, "thermonuclear_smoke_devil": 4277, "hespori": 4271,
+    "kraken": 4275, "corporeal_beast": 4287, "alchemical_hydra": 4289, "barrows": 4267,
 }
 
 

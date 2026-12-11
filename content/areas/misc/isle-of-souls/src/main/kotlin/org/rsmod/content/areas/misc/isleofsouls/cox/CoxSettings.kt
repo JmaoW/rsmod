@@ -8,16 +8,26 @@ package org.rsmod.content.areas.misc.isleofsouls.cox
  * - `teamUniques`: when one raider gets a unique, everyone else who started the raid gets one of
  *   their own (the league rule the Tombs of Amascut and the Theatre of Blood use).
  * - `teamUniquesFromPoints`: team uniques only for raids with at least this many total points.
+ * - `guaranteedUnique`: every completed raid gives a unique, whatever its points (on by default for
+ *   the event; with `teamUniques` that means a purple for everyone).
  */
 data class CoxSettings(
     val partyCap: Int = DEFAULT_PARTY_CAP,
     val uniqueMultiplier: Double = 1.0,
     val teamUniques: Boolean = true,
     val teamUniquesFromPoints: Int = 0,
+    val guaranteedUnique: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_PARTY_CAP = 100
         const val MAX_PARTY_CAP = 100
-        val KEYS = setOf("partyCap", "uniqueMultiplier", "teamUniques", "teamUniquesFromPoints")
+        val KEYS =
+            setOf(
+                "partyCap",
+                "uniqueMultiplier",
+                "teamUniques",
+                "teamUniquesFromPoints",
+                "guaranteedUnique",
+            )
     }
 }

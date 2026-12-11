@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.ColosseumSettings
 import org.rsmod.content.areas.misc.isleofsouls.cox.CoxSettings
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceSettings
 import org.rsmod.content.areas.misc.isleofsouls.tob.TobSettings
 
 /** When a change to an `event-settings.json` key reaches the game after a live reload. */
@@ -75,6 +76,7 @@ object EventSettingsKeys {
         val top = path.substringBefore('.')
         return when {
             top in RESCALE_KEYS -> SettingTiming.Rescale
+            path.startsWith("race.points.") -> SettingTiming.Rescale
             top in NEW_RUN_KEYS -> SettingTiming.NewRuns
             top in RAID_KEYS -> SettingTiming.NextRaid
             top == "colosseum" && path !in COLOSSEUM_LIVE -> SettingTiming.NewRuns
@@ -149,6 +151,7 @@ object EventSettingsKeys {
     private const val PVP = "PvP areas"
     private const val SUPPLIES = "Global supplies"
     private const val WORLD = "World"
+    private const val RACE = "Team tasks"
 
     private fun json(value: Any): String = mapper.writeValueAsString(value)
 
@@ -288,6 +291,14 @@ object EventSettingsKeys {
                 "Raid level from which a unique goes to the whole team.",
             ),
             SettingField(
+                "toa.guaranteedUnique",
+                "ToA guaranteed unique",
+                RAIDS,
+                SettingKind.Flag,
+                "true",
+                "Whether every completed ToA raid gives a unique.",
+            ),
+            SettingField(
                 "tob.partyCap",
                 "ToB party cap",
                 RAIDS,
@@ -310,6 +321,14 @@ object EventSettingsKeys {
                 SettingKind.Flag,
                 "true",
                 "Whether a ToB unique goes to the whole team.",
+            ),
+            SettingField(
+                "tob.guaranteedUnique",
+                "ToB guaranteed unique",
+                RAIDS,
+                SettingKind.Flag,
+                "true",
+                "Whether every completed ToB raid gives a unique.",
             ),
             SettingField(
                 "cox.partyCap",
@@ -342,6 +361,14 @@ object EventSettingsKeys {
                 SettingKind.Whole,
                 "0",
                 "Raid points from which a unique goes to the whole team.",
+            ),
+            SettingField(
+                "cox.guaranteedUnique",
+                "CoX guaranteed unique",
+                RAIDS,
+                SettingKind.Flag,
+                "true",
+                "Whether every completed CoX raid gives a unique.",
             ),
             SettingField(
                 "fightCaveMode",
@@ -595,6 +622,29 @@ object EventSettingsKeys {
                 "Off: one teammate in the team bank at a time (\"is using this bank\"). " +
                     "Players already in keep their screen open.",
             ),
+            SettingField(
+                "race.open",
+                "Team tasks open",
+                RACE,
+                SettingKind.Flag,
+                "false",
+                "On: team tasks can be completed. Turn on when the event starts; nothing done " +
+                    "before counts.",
+            ),
+            racePoints("easy", "Easy", RaceSettings.DEFAULT_EASY),
+            racePoints("medium", "Medium", RaceSettings.DEFAULT_MEDIUM),
+            racePoints("hard", "Hard", RaceSettings.DEFAULT_HARD),
+        )
+
+    private fun racePoints(key: String, label: String, default: Int) =
+        SettingField(
+            "race.points.$key",
+            "$label team task points",
+            RACE,
+            SettingKind.Whole,
+            json(default),
+            "Team points for each $key team task. Team totals are worked out from completions, so " +
+                "changing this changes points already earned.",
         )
 
     private fun supply(

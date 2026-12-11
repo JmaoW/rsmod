@@ -284,6 +284,7 @@ class TobRaidTest {
             raid.member(alice)?.damageIn?.put(TobRoom.Verzik, 900)
             raid.member(bob)?.damageIn?.put(TobRoom.Verzik, 300)
             // Dice that never give a unique or a tertiary; the common rolls are the last lines.
+            EventSettings.current = EventSettings(tob = TobSettings(guaranteedUnique = false))
             deps.rewards.pick = { n -> n - 1 }
             deps.raids.raidWon(raid)
 
@@ -305,6 +306,22 @@ class TobRaidTest {
             deps.rewards.takeAll(alice, toBank = true)
             assertFalse(deps.rewards.hasLoot(alice))
             assertEquals(0, alice.vars[tob_varbits.should_have_loot])
+        }
+
+    @Test
+    fun GameTestState.`with guaranteed uniques even the worst dice give everyone a unique`() =
+        runTobTest { deps, alice, bob ->
+            deps.party(alice, bob)
+            deps.raids.enter(alice)
+            deps.raids.enter(bob)
+            val raid = checkNotNull(deps.raids.raidOf(alice))
+            raid.member(alice)?.damageIn?.put(TobRoom.Verzik, 900)
+            raid.member(bob)?.damageIn?.put(TobRoom.Verzik, 300)
+            deps.rewards.pick = { n -> n - 1 }
+            deps.raids.raidWon(raid)
+            assertTrue(raid.uniqueFound)
+            assertNotNull(raid.member(alice)?.unclaimed?.unique)
+            assertNotNull(raid.member(bob)?.unclaimed?.unique)
         }
 
     @Test

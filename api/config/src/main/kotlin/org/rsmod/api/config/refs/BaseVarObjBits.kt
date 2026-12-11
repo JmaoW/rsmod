@@ -43,6 +43,17 @@ object BaseVarObjBits : VarObjBitBuilder() {
             endBit = 14
         }
 
+    /**
+     * The charges in a trident of the seas or of the swamp, normal or enhanced (up to 20,000). The
+     * fully charged trident of the seas the Kraken drops (`tots`) has none stored: it counts as a
+     * full 2,500 until it is first used, checked or uncharged.
+     */
+    val trident_charges =
+        build("trident_charges") {
+            startBit = 0
+            endBit = 14
+        }
+
     val stamina_charges =
         build("stamina_charges") {
             startBit = 0

@@ -213,9 +213,15 @@ constructor(
                     HeatSource.Fire
                 name.equals("Range", ignoreCase = true) ||
                     name.equals("Cooking range", ignoreCase = true) -> HeatSource.Range
+                name in HOUSE_FIRES -> HeatSource.Fire
+                name in HOUSE_RANGES -> HeatSource.Range
                 else -> null
             }
         }
+
+        /** A player-owned house kitchen's stoves (Wiki: Stove space): the firepits are fires. */
+        private val HOUSE_FIRES = setOf("Firepit", "Firepit with hook", "Firepit with pot")
+        private val HOUSE_RANGES = setOf("Small oven", "Large oven", "Steel range", "Fancy range")
 
         internal fun withArticle(name: String): String =
             when {

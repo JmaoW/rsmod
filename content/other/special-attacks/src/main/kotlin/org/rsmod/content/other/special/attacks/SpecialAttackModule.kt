@@ -5,6 +5,7 @@ import org.rsmod.api.weapons.WeaponMap
 import org.rsmod.content.other.special.attacks.boost.CombatBoostSpecials
 import org.rsmod.content.other.special.attacks.boost.StatBoostSpecialAttacks
 import org.rsmod.content.other.special.attacks.magic.StaffSpecials
+import org.rsmod.content.other.special.attacks.magic.TridentWeapons
 import org.rsmod.content.other.special.attacks.melee.ClawSpecials
 import org.rsmod.content.other.special.attacks.melee.DaggerSpecials
 import org.rsmod.content.other.special.attacks.melee.DragonLongswordSpecialAttack
@@ -43,5 +44,6 @@ class SpecialAttackModule : PluginModule() {
         addSetBinding<SpecialAttackMap>(StaffSpecials::class.java)
         addSetBinding<SpecialAttackMap>(RareRangedSpecials::class.java)
         addSetBinding<WeaponMap>(ToxicBlowpipeWeapons::class.java)
+        addSetBinding<WeaponMap>(TridentWeapons::class.java)
     }
 }

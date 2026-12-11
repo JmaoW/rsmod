@@ -49,6 +49,17 @@ class PvpFights @Inject constructor() {
         return now - fight.last <= RETALIATION_TICKS && fight.aggressor == target.fightId
     }
 
+    /**
+     * Whether [a] and [b] attacked each other (either way round) within the last
+     * [RETALIATION_TICKS]. Player hero points are never cleared, so this tells a real killer from
+     * someone who hit the victim long ago.
+     */
+    fun recentlyFought(a: Player, b: Player): Boolean {
+        val key = minOf(a.fightId, b.fightId) to maxOf(a.fightId, b.fightId)
+        val fight = fights[key] ?: return false
+        return a.currentMapClock - fight.last <= RETALIATION_TICKS
+    }
+
     /** The player's account-wide id; the slot only for a player who has none yet. */
     private val Player.fightId: Long
         get() = uuid ?: slotId.toLong()

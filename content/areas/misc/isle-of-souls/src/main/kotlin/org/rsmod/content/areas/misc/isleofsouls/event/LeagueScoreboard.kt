@@ -7,17 +7,23 @@ import java.nio.file.Path
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
 import org.rsmod.content.areas.misc.isleofsouls.teams.teamJson
 
-/** One line of the scoreboard. */
+/**
+ * One line of the scoreboard. [points] are race points, which decide the ranking; [claims] is how
+ * many race tasks the team is named on, and [leaguePoints] and [tasks] are its league task totals.
+ */
 data class ScoreboardRow(
     val rank: Int,
     val name: String,
     val points: Int,
     val tasks: Int,
     val players: List<String>,
+    val claims: Int = 0,
+    val leaguePoints: Int = 0,
 )
 
 /** Everything the scoreboard shows. [frozenAt] is set while the standings are frozen. */
@@ -35,6 +41,7 @@ constructor(
     private val teams: LeagueTeams,
     private val standings: LeagueStandings,
     private val event: LeagueEvent,
+    private val race: RaceTracker,
 ) {
     private var dir: Path? = null
 
@@ -43,6 +50,7 @@ constructor(
         this.dir = dir
         teams.onChange(::refresh)
         event.onChange(::refresh)
+        race.onChange(::refresh)
         refresh()
     }
 
@@ -68,6 +76,8 @@ constructor(
                     standing.points,
                     standing.tasks,
                     players,
+                    standing.claims,
+                    standing.leaguePoints,
                 )
             }
         return ScoreboardData(event.frozenAt, System.currentTimeMillis(), rows)
@@ -95,6 +105,8 @@ object ScoreboardRender {
             node.put("rank", row.rank)
             node.put("name", row.name)
             node.put("points", row.points)
+            node.put("claims", row.claims)
+            node.put("leaguePoints", row.leaguePoints)
             node.put("tasks", row.tasks)
             val players = node.putArray("players")
             row.players.forEach(players::add)
@@ -111,11 +123,12 @@ object ScoreboardRender {
             }
         val body =
             if (data.rows.isEmpty()) {
-                "<tr><td colspan=\"5\" class=\"empty\">No teams yet.</td></tr>"
+                "<tr><td colspan=\"7\" class=\"empty\">No teams yet.</td></tr>"
             } else {
                 data.rows.joinToString("\n") { row ->
                     "<tr><td class=\"rank\">${row.rank}</td><td class=\"team\">${escape(row.name)}</td>" +
-                        "<td class=\"num\">${row.points}</td><td class=\"num\">${row.tasks}</td>" +
+                        "<td class=\"num\">${row.points}</td><td class=\"num\">${row.claims}</td>" +
+                        "<td class=\"num\">${row.leaguePoints}</td><td class=\"num\">${row.tasks}</td>" +
                         "<td>${escape(row.players.joinToString(", "))}</td></tr>"
                 }
             }
@@ -144,7 +157,7 @@ object ScoreboardRender {
             <h1>League standings</h1>
             $banner
             <table>
-            <tr><th>#</th><th>Team</th><th class="num">Points</th><th class="num">Tasks</th><th>Players</th></tr>
+            <tr><th>#</th><th>Team</th><th class="num">Team points</th><th class="num">Completed</th><th class="num">League points</th><th class="num">Tasks</th><th>Players</th></tr>
             $body
             </table>
             <p class="updated">Updated ${time(data.updatedAt)}</p>

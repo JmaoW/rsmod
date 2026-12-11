@@ -57,6 +57,8 @@ object ZebakLocs : LocReferences() {
     val rock_block = find("invisible_type8_blocking_active")
     val blood = listOf(find("bloodsplatter1"), find("bloodsplatter2"), find("bloodsplatter3"))
     val climbing_rock = find("toa_zebak_climbing_rock")
+    val pillar = find("toa_zebak_pillar04_default01")
+    val pillar_shaking = find("toa_zebak_pillar04_shake01")
 }
 
 object ZebakSeqs : SeqReferences() {
@@ -78,6 +80,7 @@ object ZebakSeqs : SeqReferences() {
     val slide = find("agilityarena_player_spikedback")
     val jug_move = find("human_leverdown")
     val croc_bite = find("croc_attack_merge")
+    val rock_crumble = find("vmi_mining_boulder_small_destroy")
 }
 
 object ZebakSpotanims : SpotanimReferences() {
@@ -102,6 +105,8 @@ object ZebakSpotanims : SpotanimReferences() {
     val roar = find("zebak_roar_wave_dust")
     val jug_break = find("zebak_waterjug_break")
     val acid_gone = find("waterstrike_impact")
+    val rock_break = find("zebak_shield_break")
+    val dust = find("zebak_dustfall01")
 }
 
 /**
@@ -118,6 +123,14 @@ object ZebakSpotanims : SpotanimReferences() {
  * healing, the clouds losing 2 per tile, the invocations. From TSPS (OpenRune captures): the
  * timings of everything, the acid and barrage damage, the jug rules, the volley's flight.
  */
+/** One roar's captured tiles: its jugs, its acid pools and the area its rocks fall in. */
+class ZebakRoarPlan(
+    val jugs: List<CoordGrid>,
+    val pools: List<CoordGrid>,
+    val rockMin: CoordGrid,
+    val rockMax: CoordGrid,
+)
+
 class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     ToaRoomRuntime(env, raid, ToaRoom.CrondisBoss) {
     private enum class Special {
@@ -174,6 +187,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     private var barrageNext = true
     private var cloudsSouth = false
     private var wavesSouth = true
+    private var roarsDone = 0
+    private var wavesDone = 0
     private var bloodTicks = -1
 
     private val acid = LinkedHashMap<CoordGrid, Boolean>()
@@ -224,6 +239,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         cloudsSouth = env.random.of(2) == 0
         // The first waves always come from the south, the next from the north (wiki).
         wavesSouth = true
+        roarsDone = 0
+        wavesDone = 0
         attackSpeed = BASE_SPEED - minOf(2, pathLevel / 2)
         attackTicks = FIRST_ATTACK
         // He lies facing east, out over the island (TSPS).
@@ -295,6 +312,7 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
         bleeding.clear()
         standingIn.clear()
+        restoreLocs()
     }
 
     override fun hitpointsGone(npc: Npc) {
@@ -304,7 +322,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         complete()
         npc.anim(zebak_seqs.death)
         tail?.anim(zebak_seqs.tail_death)
-        later(3) {
+        // The dead forms as he settles, 4 ticks on (TSPS: 235/03431 ticks 195-199).
+        later(DEATH_FORM_TICKS) {
             npc.transmog(env.npcTypes[zebak_npcs.dead], Int.MAX_VALUE)
             tail?.transmog(env.npcTypes[zebak_npcs.tail_dead], Int.MAX_VALUE)
         }
@@ -461,7 +480,16 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 enraged -> zebak_spotanims.ranged_rise_enraged
                 else -> zebak_spotanims.ranged_rise
             }
-        projectile(VOLLEY_START, VOLLEY_SPLIT, rising, toa_projanims.volley_rise)
+        // It rises for 120 client cycles whatever the distance and bursts at its peak 4 ticks in;
+        // the fragments take 90 cycles and the hit lands at 8 (TSPS: 223/00014 361-369).
+        projectile(
+            VOLLEY_START,
+            VOLLEY_SPLIT,
+            rising,
+            toa_projanims.volley_rise,
+            flight = VOLLEY_RISE_FLIGHT,
+            heights = 50 to 175,
+        )
         later(VOLLEY_SPLIT_TICKS) {
             if (!isStarted) {
                 return@later
@@ -478,7 +506,14 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             val attack = NpcAttack(style, maxHit = MAX_VOLLEY, hitDelay = VOLLEY_HIT_TICKS)
             for (player in challengePlayers()) {
                 val at = raid.realOf(player.coords) ?: continue
-                projectile(VOLLEY_SPLIT, at, fragment, toa_projanims.volley_fragment)
+                projectile(
+                    VOLLEY_SPLIT,
+                    at,
+                    fragment,
+                    toa_projanims.volley_fragment,
+                    flight = VOLLEY_FRAGMENT_FLIGHT,
+                    heights = 175 to 22,
+                )
                 player.spotanim(
                     if (magic) zebak_spotanims.magic_impact else zebak_spotanims.ranged_impact,
                     delay = 90,
@@ -496,7 +531,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         for (tile in BLOOD_SPELL_TILES) {
             graphic(zebak_spotanims.blood, tile)
         }
-        later(2) {
+        // The barrage or the clouds 3 ticks after the blood shows (TSPS's fit of 13 raids).
+        later(BLOOD_EFFECT_TICKS) {
             val players = challengePlayers()
             if (players.isEmpty()) {
                 return@later
@@ -512,11 +548,11 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
      */
     private fun bloodBarrage(players: List<Player>) {
         val boss = zebak ?: return
-        var heal = 0
-        val base = maxHit(BARRAGE_MIN)
+        var heal = 0.0
         val reach = if (raid.settings.isActive(Inv.ARTERIAL_SPRAY)) 2 else 1
         for (player in players) {
-            val damage = env.random.of(base, base + BARRAGE_SPREAD)
+            // 8-11, not scaled (wiki).
+            val damage = env.random.of(BARRAGE_MIN, BARRAGE_MAX)
             val at = raid.realOf(player.coords) ?: continue
             for (victim in players) {
                 val there = raid.realOf(victim.coords) ?: continue
@@ -527,22 +563,24 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                     continue
                 }
                 heal +=
-                    if (raid.settings.isActive(Inv.ARTERIAL_SPRAY)) damage * 2 else damage * 2 / 3
+                    if (raid.settings.isActive(Inv.ARTERIAL_SPRAY)) damage * 2.0 else damage * 0.66
                 hurtFlat(victim, damage)
             }
             player.spotanim(zebak_spotanims.blood)
             player.soundSynth(toa_synths.zebak_barrage)
         }
-        if (heal > 0) {
-            boss.healHitpoints(heal)
+        if (heal >= 1) {
+            boss.healHitpoints(heal.toInt())
         }
     }
 
     private fun bloodClouds() {
         val many = raid.settings.isActive(Inv.BLOOD_THINNERS)
         val base = if (cloudsSouth) BLOOD_CLOUD_TILES[1] else BLOOD_CLOUD_TILES[0]
-        repeat(if (many) 3 else 1) { i ->
-            val tile = base.translate(i, if (cloudsSouth) i / 2 else -(i / 2))
+        // On the centre, or with Blood Thinners three about it (TSPS: 14 tiles over 13 raids).
+        repeat(if (many) 3 else 1) {
+            val tile =
+                if (many) base.translate(env.random.of(-1, 1), env.random.of(-1, 1)) else base
             val type = if (many) zebak_npcs.blood_cloud_small else zebak_npcs.blood_cloud
             val npc = spawn(type, tile, scale = false, points = 0.0)
             clouds[npc] = Cloud(npc).also { it.switchAt = now + env.random.of(10, 20) }
@@ -614,10 +652,9 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             val last = standingIn[player.accountId]
             val hot = last != null && now - last <= ACID_MEMORY
             standingIn[player.accountId] = now
-            hurtFlat(
-                player,
-                env.random.of(maxHit(ACID_MIN), maxHit(if (hot) ACID_HOT else ACID_MAX)),
-            )
+            val factor = ToaScaling.damageFactor(raid.raidLevel, pathLevel)
+            val top = ((if (hot) ACID_HOT else ACID_MAX) * factor).toInt()
+            hurtFlat(player, env.random.of(maxHit(ACID_MIN), top.coerceAtLeast(maxHit(ACID_MIN))))
             env.poison.poison(player, ACID_POISON)
         }
         for (tile in acid.keys) {
@@ -830,7 +867,10 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     /**
      * Rocks, jugs and acid rain down; then he roars three times and only those behind a rock stay
-     * put. His next attack comes 10 ticks on; the roar holds it 11 (TSPS).
+     * put. TSPS's capture (223/00014 T=437): thrown at 1, the first rock lands at 5 and the rest
+     * with the jugs and acid at 6; his autos carry on from 10; the roar at 33, its dust at 36, 38
+     * and 40 and each push a tick after; the first breaks every jug; the rocks crumble at 42 and
+     * are gone at 45.
      */
     private fun roarSpecial(boss: Npc) {
         busy = true
@@ -846,69 +886,66 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         later(33) {
             if (roaring) {
                 animate(zebak_seqs.roar, zebak_seqs.tail_roar)
+                sound(ToaExtraSynths.zebak_roar, delay = 16)
                 attackTicks = max(attackTicks, 11)
             }
         }
         for ((index, tick) in listOf(36, 38, 40).withIndex()) {
             later(tick) {
                 if (roaring) {
+                    roarDust()
+                }
+            }
+            later(tick + 1) {
+                if (roaring) {
                     roar(first = index == 0)
+                }
+            }
+        }
+        later(ROCKS_CRUMBLE) {
+            if (roaring) {
+                for (npc in rocks.keys) {
+                    npc.anim(zebak_seqs.rock_crumble)
+                }
+            }
+        }
+        later(ROCKS_CLEARED) {
+            if (roaring) {
+                for ((npc, tile) in rocks.toList()) {
+                    graphic(zebak_spotanims.rock_break, tile)
+                    removeRock(npc)
                 }
             }
         }
         later(58) {
             if (roaring) {
                 roaring = false
-                for (npc in rocks.keys.toList()) {
-                    removeRock(npc)
-                }
                 busy = false
             }
         }
     }
 
+    /** Throws this roar's rocks, jugs and acid onto their tiles (TSPS's captured sets). */
     private fun throwRocks(): Boolean {
-        val picked = pickRocks() ?: return false
-        val jugTiles = pickJugs(picked)
-        val pools = freeTiles(GROUND_MIN, GROUND_MAX, picked).take(6)
-        val rockPools = picked.map { it.translate(2, 0) }.filter { it !in pools }
+        val plan = if (roarsDone++ == 0) ROAR_FIRST else ROAR_SECOND
+        val picked = pickRocks(plan) ?: return false
+        val jugTiles = shuffled(plan.jugs).take(env.random.of(ROAR_JUGS_MIN, ROAR_JUGS_MAX))
+        val pools = pickPools(plan.pools, ROAR_EXTRA_POOLS, picked + jugTiles)
         sound(toa_synths.zebak_jugs)
         for (tile in pools) {
-            projectile(VOLLEY_START, tile, zebak_spotanims.acid, toa_projanims.lob)
-        }
-        for (tile in rockPools) {
-            projectile(VOLLEY_START, tile, zebak_spotanims.acid_rock, toa_projanims.lob)
-        }
-        for (tile in picked) {
-            projectile(VOLLEY_START, tile, zebak_spotanims.rock, toa_projanims.lob)
+            projectile(VOLLEY_START, tile, zebak_spotanims.acid, toa_projanims.lob, THROW_FLIGHT)
         }
         for (tile in jugTiles) {
-            projectile(VOLLEY_START, tile, zebak_spotanims.jug, toa_projanims.lob)
+            projectile(VOLLEY_START, tile, zebak_spotanims.jug, toa_projanims.lob, THROW_FLIGHT)
         }
+        // The first rock lands a tick sooner.
+        for ((index, tile) in picked.withIndex()) {
+            val flight = if (index == 0) THROW_FAST_FLIGHT else THROW_FLIGHT
+            projectile(VOLLEY_START, tile, zebak_spotanims.rock, toa_projanims.lob, flight)
+        }
+        later(4) { placeRock(picked[0]) }
         later(5) {
-            for (tile in picked) {
-                val npc =
-                    spawn(
-                        zebak_npcs.rock,
-                        tile,
-                        scale = false,
-                        points = 0.0,
-                        hitpoints = ROCK_HITPOINTS,
-                    )
-                removeAcid(tile)
-                sound(ToaExtraSynths.zebak_boulder_land)
-                placeLoc(tile, zebak_locs.rock_block, LocShape.CentrepieceStraight, LocAngle[0])
-                rocks[npc] = tile
-                for (player in challengePlayers()) {
-                    if (raid.realOf(player.coords) == tile) {
-                        hurtFlat(player, env.random.of(2, 5))
-                        nudgeOff(player)
-                    }
-                }
-            }
-            for (tile in rockPools) {
-                addAcid(tile, spread = true, guaranteed = true)
-            }
+            picked.drop(1).forEach(::placeRock)
             for (tile in pools) {
                 addAcid(tile, spread = true, guaranteed = false)
             }
@@ -917,54 +954,60 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         return true
     }
 
-    /** Two or three rocks (three alone), each in a row of its own, with room behind them. */
-    private fun pickRocks(): List<CoordGrid>? {
-        val free = freeTiles(ROCK_MIN, ROCK_MAX)
-        val base = free.firstOrNull() ?: return null
-        val set = free.toHashSet()
-        val picks = ArrayList<CoordGrid>()
-        for (dz in -6..6) {
-            val row =
-                (-3..3)
-                    .map { base.translate(it, dz) }
-                    .filter { it in set && it.translate(1, 0) in set }
-            if (row.isNotEmpty()) {
-                picks += row[env.random.of(row.size)]
+    private fun placeRock(tile: CoordGrid) {
+        if (!isStarted) {
+            return
+        }
+        val npc =
+            spawn(zebak_npcs.rock, tile, scale = false, points = 0.0, hitpoints = ROCK_HITPOINTS)
+        removeAcid(tile)
+        sound(ToaExtraSynths.zebak_boulder_land)
+        placeLoc(tile, zebak_locs.rock_block, LocShape.CentrepieceStraight, LocAngle[0])
+        graphic(zebak_spotanims.roar, tile)
+        rocks[npc] = tile
+        for (player in challengePlayers()) {
+            if (raid.realOf(player.coords) == tile) {
+                hurtFlat(player, env.random.of(2, 5))
+                nudgeOff(player)
             }
         }
-        if (picks.isEmpty()) {
-            return null
-        }
-        return shuffled(picks).take(if (teamSize > 1) 2 else 3)
     }
 
-    /** One jug for each rock that can be pushed into it, and about as many decoys (TSPS). */
-    private fun pickJugs(rockTiles: List<CoordGrid>): List<CoordGrid> {
-        val free =
-            freeTiles(GROUND_MIN, GROUND_MAX, rockTiles).filter {
-                it.x != GROUND_MIN.x &&
-                    it.x != GROUND_MAX.x &&
-                    it.z != GROUND_MIN.z &&
-                    it.z != GROUND_MAX.z
+    /**
+     * Two or three rocks in a chain (TSPS's captures): in the first roar's area each a row north of
+     * the last, wrapping; in the second's each 1-2 rows south.
+     */
+    private fun pickRocks(plan: ZebakRoarPlan): List<CoordGrid>? {
+        val count = env.random.of(2, 3)
+        val span = plan.rockMax.z - plan.rockMin.z + 1
+        var z = env.random.of(plan.rockMin.z, plan.rockMax.z)
+        val picks = LinkedHashSet<CoordGrid>()
+        repeat(count) {
+            val tile = CoordGrid(env.random.of(plan.rockMin.x, plan.rockMax.x), z, Z)
+            if (walkable(tile)) {
+                picks += tile
             }
-        val useful = ArrayList<CoordGrid>()
-        val others = ArrayList<CoordGrid>()
-        for (tile in free) {
-            val lines =
-                rockTiles.any { rock ->
-                    val dx = rock.x - tile.x
-                    val dz = rock.z - tile.z
-                    when {
-                        abs(dx) > 10 || abs(dz) > 10 -> false
-                        dx >= 0 && dz == 0 -> false
-                        abs(dz) < 2 && dx > -4 && dx < 0 -> false
-                        else -> abs(abs(dz) - abs(dx)) < 2 || dx in -2..0 || abs(dz) <= 1
-                    }
+            z =
+                if (plan === ROAR_FIRST) {
+                    plan.rockMin.z + (z - plan.rockMin.z + 1) % span
+                } else {
+                    max(plan.rockMin.z, z - env.random.of(1, 2))
                 }
-            (if (lines) useful else others) += tile
         }
-        val jugs = useful.take(rockTiles.size)
-        return jugs + others.take(minOf(jugs.size, max(0, env.random.of(6, 8) - jugs.size)))
+        return picks.toList().ifEmpty { null }
+    }
+
+    /** The fixed pools that are free and [extra] more at random, off the jugs and rocks. */
+    private fun pickPools(
+        fixed: List<CoordGrid>,
+        extra: IntRange,
+        exclude: List<CoordGrid>,
+    ): List<CoordGrid> {
+        val pools = fixed.filter { it !in exclude }
+        val more =
+            freeTiles(GROUND_MIN, GROUND_MAX, exclude + pools)
+                .take(env.random.of(extra.first, extra.last))
+        return pools + more
     }
 
     /** Jugs on the real [tiles] (public for the tests). */
@@ -981,9 +1024,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
     }
 
-    /** One roar: the unsheltered are pushed and hurt, each rock takes 50, the first chips jugs. */
-    private fun roar(first: Boolean) {
-        sound(ToaExtraSynths.zebak_roar, delay = 16)
+    /** A roar's dust over every tile the rocks don't shelter, the tick before it lands. */
+    private fun roarDust() {
         for (x in GROUND_MIN.x..GROUND_MAX.x) {
             for (z in GROUND_MIN.z..GROUND_MAX.z) {
                 if (sheltered(x, z) || isRockTile(CoordGrid(x, z, Z))) {
@@ -993,6 +1035,13 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
                 graphic(zebak_spotanims.roar, CoordGrid(x, z, Z), delay = delay)
             }
         }
+    }
+
+    /**
+     * One roar lands: the unsheltered are pushed and hurt, each rock takes 50, and the first breaks
+     * every jug a tick later (TSPS).
+     */
+    private fun roar(first: Boolean) {
         for (player in challengePlayers()) {
             val at = raid.realOf(player.coords) ?: continue
             if (isSwimming(player) || sheltered(at.x, at.z)) {
@@ -1008,9 +1057,9 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         }
         if (first) {
             for (jug in jugs.values) {
-                jug.npc.hitpoints = (jug.npc.hitpoints - 5).coerceAtLeast(0)
-                if (jug.npc.hitpoints <= 0 && jug.breakAt == 0) {
-                    jug.breakAt = now
+                if (jug.breakAt == 0) {
+                    jug.rolling = false
+                    jug.breakAt = now + 1
                 }
             }
         }
@@ -1120,14 +1169,24 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         busy = true
         attackTicks = 15
         animate(zebak_seqs.shoot, zebak_seqs.tail_shoot)
-        val jugTiles = freeTiles(GROUND_MIN, GROUND_MAX).take(env.random.of(6, 8))
-        val pools = freeTiles(GROUND_MIN, GROUND_MAX, jugTiles).take(16)
+        // The captured jug tiles, and each iteration's pools with some at random (TSPS).
+        val jugTiles = WAVE_JUGS
+        val pools =
+            pickPools(WAVE_POOLS[minOf(wavesDone, WAVE_POOLS.size - 1)], WAVE_EXTRA_POOLS, jugTiles)
+        wavesDone++
         later(1) {
+            sound(toa_synths.zebak_jugs)
             for (tile in pools) {
-                projectile(VOLLEY_START, tile, zebak_spotanims.acid, toa_projanims.lob)
+                projectile(
+                    VOLLEY_START,
+                    tile,
+                    zebak_spotanims.acid,
+                    toa_projanims.lob,
+                    THROW_FLIGHT,
+                )
             }
             for (tile in jugTiles) {
-                projectile(VOLLEY_START, tile, zebak_spotanims.jug, toa_projanims.lob)
+                projectile(VOLLEY_START, tile, zebak_spotanims.jug, toa_projanims.lob, THROW_FLIGHT)
             }
         }
         val south = wavesSouth
@@ -1150,16 +1209,27 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             sound(ToaExtraSynths.wave_rock_c, delay = 200)
             sound(ToaExtraSynths.wave_rock_c, delay = 530)
             sound(ToaExtraSynths.wave_rock_c, delay = 920)
-        }
-        // Every two path levels close one hole of the gap (wiki).
-        val holes = 3 - minOf(2, pathLevel / 2)
-        var skip = -1
-        for (tick in listOf(14, 21, 28)) {
-            later(tick) {
-                val gap = if (skip == -1) env.random.of(13) else 12 - skip
-                spawnWave(south, gap, holes)
-                skip = if (skip == -1) gap else -1
+            // The pillars behind him shake (TSPS).
+            for ((tile, back) in PILLARS) {
+                swapLoc(
+                    tile,
+                    listOf(zebak_locs.pillar, zebak_locs.pillar_shaking),
+                    zebak_locs.pillar_shaking,
+                )
+                graphic(zebak_spotanims.dust, tile.translate(1, 0), height = 30)
+                later(back) {
+                    swapLoc(
+                        tile,
+                        listOf(zebak_locs.pillar, zebak_locs.pillar_shaking),
+                        zebak_locs.pillar,
+                    )
+                }
             }
+        }
+        // Every two path levels close one hole of the gap (wiki), rolled for each row (TSPS).
+        val holes = 3 - minOf(2, pathLevel / 2)
+        for (tick in listOf(14, 21, 28)) {
+            later(tick) { spawnWave(south, env.random.of(0, 12 - holes), holes) }
         }
         later(45) {
             busy = false
@@ -1171,12 +1241,8 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
     fun spawnWave(south: Boolean, gap: Int, holes: Int) {
         val base = if (south) WAVE_SOUTH else WAVE_NORTH
         for (x in 0 until WAVE_WIDTH) {
-            if (x >= 4) {
-                val open =
-                    (0 until holes).any { hole -> x - 4 == gap + if (gap < 6) hole else -hole }
-                if (open) {
-                    continue
-                }
+            if (x - 4 >= gap && x - 4 < gap + holes) {
+                continue
             }
             val npc = spawn(zebak_npcs.wave, base.translate(x, 0), scale = false, points = 0.0)
             // Waves sweep through everything: the island's invisible edge walls, Zebak, jugs and
@@ -1198,7 +1264,7 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             val here = raid.realOf(npc.coords) ?: continue
             for (player in players) {
                 if (raid.realOf(player.coords) == here && !isSwimming(player)) {
-                    push(player, 0, wave.step, 4, scream = false)
+                    push(player, 0, wave.step, WAVE_PUSH, scream = false)
                 }
             }
             for (jug in jugs.values) {
@@ -1227,7 +1293,7 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
 
     /**
      * Pushed up to [distance] tiles as far as the floor allows, and hurt; a wave that runs out of
-     * floor throws the player into the water (5 tiles, TSPS).
+     * floor throws the player over the edge onto the water's row (TSPS: 227/01852 tick 22050).
      */
     private fun push(player: Player, dx: Int, dz: Int, distance: Int, scream: Boolean) {
         val at = raid.realOf(player.coords) ?: return
@@ -1236,10 +1302,11 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
             moved++
         }
         var intoWater = false
-        if (!scream && moved < distance) {
-            val water = at.translate(dx * WATER_JUMP, dz * WATER_JUMP)
+        if (!scream && moved < distance && dz != 0) {
+            val row = if (dz > 0) WATER_ROW_NORTH else WATER_ROW_SOUTH
+            val water = CoordGrid(at.x, row, Z)
             if (isWater(water) && walkable(water)) {
-                moved = WATER_JUMP
+                moved = abs(row - at.z)
                 intoWater = true
             }
         }
@@ -1295,8 +1362,6 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val TAIL_SPAWN = CoordGrid(3909, 5403, Z)
         val GROUND_MIN = CoordGrid(3926, 5398, Z)
         val GROUND_MAX = CoordGrid(3942, 5418, Z)
-        val ROCK_MIN = CoordGrid(3925, 5401, Z)
-        val ROCK_MAX = CoordGrid(3935, 5415, Z)
         val MIDDLE = CoordGrid(3926, 5408, Z)
         val VOLLEY_START = CoordGrid(3925, 5408, Z)
         val VOLLEY_SPLIT = CoordGrid(3933, 5408, Z)
@@ -1304,19 +1369,21 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         val WAVE_SOUTH = CoordGrid(3923, 5397, Z)
         val WAVE_NORTH = CoordGrid(3923, 5419, Z)
         val BLOOD_SPELL_TILES = listOf(CoordGrid(3924, 5406, Z), CoordGrid(3925, 5410, Z))
-        val BLOOD_CLOUD_TILES = listOf(CoordGrid(3931, 5413, Z), CoordGrid(3934, 5401, Z))
+        val BLOOD_CLOUD_TILES = listOf(CoordGrid(3933, 5415, Z), CoordGrid(3933, 5401, Z))
 
         /** The rock steps out of the water (the map's own locs). */
         val CLIMBING_ROCKS = listOf(CoordGrid(3933, 5397, Z), CoordGrid(3933, 5419, Z))
 
+        /** The water crocodiles' spawns (TSPS: 227/01759 tick 510; two share a tile). */
         val WATER_CROCS =
             listOf(
                 CoordGrid(3948, 5408, Z),
-                CoordGrid(3935, 5422, Z),
-                CoordGrid(3934, 5420, Z),
+                CoordGrid(3948, 5408, Z),
+                CoordGrid(3936, 5422, Z),
+                CoordGrid(3941, 5420, Z),
                 CoordGrid(3921, 5418, Z),
-                CoordGrid(3937, 5396, Z),
-                CoordGrid(3937, 5395, Z),
+                CoordGrid(3936, 5395, Z),
+                CoordGrid(3938, 5395, Z),
                 CoordGrid(3919, 5403, Z),
             )
 
@@ -1333,23 +1400,173 @@ class ZebakRuntime(env: ToaRoomEnv, raid: ToaRaid) :
         const val BITE_THROUGH = 50
         const val MAX_VOLLEY = 16
         const val VOLLEY_SPLIT_TICKS = 4
-        const val VOLLEY_HIT_TICKS = 3
+        const val VOLLEY_HIT_TICKS = 4
+        val VOLLEY_RISE_FLIGHT = 60..120
+        val VOLLEY_FRAGMENT_FLIGHT = 0..90
+        const val DEATH_FORM_TICKS = 4
         const val MAX_SCREAM = 20
         const val MIN_WAVE = 6
         const val MAX_WAVE = 10
-        const val WATER_JUMP = 5
+        /** A wave pushes 3 tiles, or off the edge onto the water's row (TSPS, 18 samples). */
+        const val WAVE_PUSH = 3
+        const val WATER_ROW_NORTH = 5420
+        const val WATER_ROW_SOUTH = 5396
         const val WAVE_WIDTH = 21
-        const val WAVE_LENGTH = 23
+        const val WAVE_LENGTH = 25
         const val ACID_MIN = 2
-        const val ACID_MAX = 6
-        const val ACID_HOT = 12
+        const val ACID_MAX = 6.0
+        const val ACID_HOT = 11.7
         const val ACID_MEMORY = 30
         const val ACID_POISON = 2
         const val BARRAGE_MIN = 8
-        const val BARRAGE_SPREAD = 3
+        const val BARRAGE_MAX = 11
+        const val BLOOD_EFFECT_TICKS = 3
         const val BLOOD_FIRST = 77
         const val BLOOD_EVERY = 45
         const val ROCK_HITPOINTS = 150
+        const val ROCKS_CRUMBLE = 42
+        const val ROCKS_CLEARED = 45
+        const val ROAR_JUGS_MIN = 6
+        const val ROAR_JUGS_MAX = 8
+        val ROAR_EXTRA_POOLS = 2..10
+        val WAVE_EXTRA_POOLS = 3..10
+
+        /** Everything he spits flies 30-150 client cycles; one rock lands a tick sooner (TSPS). */
+        val THROW_FLIGHT = 30..150
+        val THROW_FAST_FLIGHT = 30..120
+
+        /** The pillars behind him that shake as the waves come, and when each settles. */
+        val PILLARS = listOf(CoordGrid(3907, 5406, Z) to 8, CoordGrid(3907, 5410, Z) to 6)
+
+        private fun tiles(vararg xz: Int): List<CoordGrid> =
+            xz.toList().chunked(2).map { (x, z) -> CoordGrid(x, z, Z) }
+
+        /** Each roar's jugs, pools and rock area: fixed tiles (TSPS, 37 and 7 captured roars). */
+        val ROAR_FIRST =
+            ZebakRoarPlan(
+                jugs =
+                    tiles(
+                        3940,
+                        5409,
+                        3939,
+                        5407,
+                        3929,
+                        5403,
+                        3931,
+                        5402,
+                        3938,
+                        5414,
+                        3936,
+                        5406,
+                        3939,
+                        5413,
+                        3939,
+                        5402,
+                        3929,
+                        5414,
+                        3940,
+                        5408,
+                    ),
+                pools =
+                    tiles(3929, 5406, 3929, 5409, 3929, 5412, 3931, 5405, 3931, 5408, 3931, 5411),
+                rockMin = CoordGrid(3927, 5405, Z),
+                rockMax = CoordGrid(3929, 5411, Z),
+            )
+        val ROAR_SECOND =
+            ZebakRoarPlan(
+                jugs =
+                    tiles(
+                        3940,
+                        5406,
+                        3932,
+                        5414,
+                        3940,
+                        5409,
+                        3936,
+                        5414,
+                        3931,
+                        5412,
+                        3937,
+                        5402,
+                        3935,
+                        5401,
+                        3931,
+                        5407,
+                    ),
+                pools =
+                    tiles(
+                        3934,
+                        5404,
+                        3934,
+                        5410,
+                        3936,
+                        5403,
+                        3936,
+                        5406,
+                        3936,
+                        5409,
+                        3936,
+                        5412,
+                        3934,
+                        5407,
+                        3934,
+                        5413,
+                    ),
+                rockMin = CoordGrid(3932, 5403, Z),
+                rockMax = CoordGrid(3934, 5413, Z),
+            )
+
+        /** The waves' jugs and each iteration's pools (TSPS, 35 and 5 captured). */
+        val WAVE_JUGS = tiles(3930, 5408, 3934, 5401, 3931, 5408, 3935, 5402, 3937, 5414)
+        val WAVE_POOLS =
+            listOf(
+                tiles(
+                    3929,
+                    5404,
+                    3929,
+                    5417,
+                    3935,
+                    5408,
+                    3937,
+                    5405,
+                    3938,
+                    5411,
+                    3939,
+                    5402,
+                    3941,
+                    5413,
+                    3931,
+                    5414,
+                    3932,
+                    5406,
+                    3933,
+                    5411,
+                ),
+                tiles(
+                    3928,
+                    5403,
+                    3928,
+                    5406,
+                    3928,
+                    5410,
+                    3928,
+                    5416,
+                    3931,
+                    5404,
+                    3937,
+                    5399,
+                    3937,
+                    5402,
+                    3937,
+                    5414,
+                    3937,
+                    5417,
+                    3940,
+                    5404,
+                    3942,
+                    5404,
+                ),
+            )
         const val ROAR_ROCK_DAMAGE = 50
         /** A pushed jug rolls 11 tiles (TSPS, 45 captured rolls). */
         const val JUG_ROLL_TILES = 11

@@ -1,5 +1,4 @@
-// Renders the Bosses index (bosses.html) and the boss pages (boss.html?b=<id>, and the echo version
-// of a boss at boss.html?b=<id>_echo) from data/bosses.js (hand-written) and data/bosses-generated.js
+// Renders the Bosses index (bosses.html) and the boss pages (boss.html?b=<id>) from data/bosses.js (hand-written) and data/bosses-generated.js
 // (from the game code).
 (function () {
   "use strict";
@@ -12,6 +11,18 @@
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  // The item's icon (assets/items, from tools/wiki/gen_item_icons.py), or nothing if it has none.
+  function icon(name) {
+    var icons = window.ISLE_ITEM_ICONS || {};
+    var file = icons[name] || icons[String(name).replace(/ \([\d,]+\)$/, "")];
+    return file ? '<img class="ico" src="assets/items/' + file + '" alt="" loading="lazy"> ' : "";
+  }
+
+  // An item's name as the tables show it: without its state, "Scythe of vitur (uncharged)" is the scythe.
+  function label(name) {
+    return esc(String(name).replace(/ \((uncharged|empty|full|unf)\)$/, ""));
   }
 
   // Seconds that `ticks` of respawn time take at the league's respawn speed.
@@ -68,11 +79,6 @@
 
   // ------------------------------------------------------------------ index page
 
-  // The echo version of a boss has its own page, boss.html?b=<id>_echo.
-  function echoHref(p) {
-    return "boss.html?b=" + encodeURIComponent(p.id + "_echo");
-  }
-
   function tile(p, href) {
     var t = el(p.built === false && !href ? "div" : "a", "skill-tile centred-tile" + (p.built === false ? " soon" : ""));
     t.href = href || "boss.html?b=" + encodeURIComponent(p.id);
@@ -93,16 +99,6 @@
       sec.appendChild(grid);
       root.appendChild(sec);
     });
-    var echoes = H.pages.filter(function (p) { return p.echo; });
-    if (echoes.length) {
-      var sec = el("section", "skill-group");
-      sec.appendChild(el("h2", null, "Echo bosses"));
-      var grid = el("div", "skill-grid");
-      echoes.forEach(function (p) { grid.appendChild(tile(p, echoHref(p))); });
-      sec.appendChild(grid);
-      root.appendChild(sec);
-    }
-    document.getElementById("footer").textContent = "Last updated " + H.updated + ". Generated data from " + (G.generated || "?") + ".";
   }
 
   // ------------------------------------------------------------------ boss page
@@ -114,7 +110,7 @@
   function dataTable(cols, rows, numCols) {
     var head = cols.map(function (c, i) { return "<th" + (numCols[i] ? ' class="n"' : "") + ">" + c + "</th>"; }).join("");
     var body = rows.map(function (r) {
-      return "<tr" + (r.faded ? ' class="faded"' : "") + ">" + r.cells.map(function (v, i) {
+      return "<tr" + (r.faded ? ' class="faded"' : r.cls ? ' class="' + r.cls + '"' : "") + ">" + r.cells.map(function (v, i) {
         return "<td" + (numCols[i] ? ' class="n"' : "") + ">" + v + "</td>";
       }).join("") + "</tr>";
     }).join("");
@@ -164,8 +160,7 @@
   }
 
   function itemCell(r) {
-    return (r.unique ? "<b>" + esc(r.item) + "</b>" : esc(r.item)) + qty(r) +
-      (r.boosted ? ' <span class="pill boost">boosted</span>' : "") +
+    return (r.table ? "" : icon(r.item)) + label(r.item) + qty(r) +
       (r.table ? ' <span class="muted">(a roll on that table)</span>' : "");
   }
 
@@ -204,25 +199,50 @@
     var rows = [];
     fights.forEach(function (f) {
       ((G.fights[f.id] || {}).uniques || []).forEach(function (u) {
-        rows.push({ cells: [(fights.length > 1 ? '<span class="muted">' + esc(f.name) + ":</span> " : "") + "<b>" + esc(u.item) + "</b>" +
-          (u.boosted ? ' <span class="pill boost">boosted</span>' : ""), esc(u.base)].concat(boostCells(u)) });
+        rows.push({ cells: [(fights.length > 1 ? '<span class="muted">' + esc(f.name) + ":</span> " : "") + icon(u.item) + label(u.item), esc(u.base)].concat(boostCells(u)) });
       });
     });
     if (!rows.length) return "";
-    return "<h3>Uniques and pets, chance per kill</h3>" +
-      dataTable(["Item", "Chance"].concat(boostCols()), rows, [false, true].concat(tiers().map(function () { return true; })));
+    return dataTable(["Item", "Chance"].concat(boostCols()), rows, [false, true].concat(tiers().map(function () { return true; })));
   }
 
+  // The echo boss's own drops, shown in the main boss's table with an "Echo" tag and a highlight.
+  function echoRows(page) {
+    var t = (G.pages[page.id] || {}).echo;
+    return page.echo && t && t.tertiary ? t.tertiary : [];
+  }
+
+  // Just a table: the generated uniques where there are some, else the hand-written rows (page.drops),
+  // then the echo drops.
   function dropsHtml(page, gen) {
-    var fights = (page.fights || []).filter(function (f) { return ((G.fights[f.id] || {}).tables || []).length; });
-    var html = paras(page.loot);
-    if (!fights.length) return html;
-    html += uniquesHtml(fights);
-    html += "<h3>Full drop tables</h3>";
-    fights.forEach(function (f) {
-      G.fights[f.id].tables.forEach(function (t) { html += tableHtml(t, false); });
+    var echo = echoRows(page).map(function (r) {
+      return { r: r };
     });
-    return html;
+    var fights = (page.fights || []).filter(function (f) { return ((G.fights[f.id] || {}).uniques || []).length; });
+    var tag = '<span class="echo-tag">Echo</span> ';
+    var cols = ["Item", "Chance"].concat(boostCols());
+    var nCols = [false, true].concat(tiers().map(function () { return true; }));
+    var eRows = echo.map(function (e) {
+      return { cls: "echo", cells: [tag + itemCell(e.r), esc(e.r.text || "Always")].concat(boostCells(e.r)) };
+    });
+    if (fights.length) {
+      var rows = [];
+      fights.forEach(function (f) {
+        ((G.fights[f.id] || {}).uniques || []).forEach(function (u) {
+          rows.push({ cells: [(fights.length > 1 ? '<span class="muted">' + esc(f.name) + ":</span> " : "") + icon(u.item) + label(u.item), esc(u.base)].concat(boostCells(u)) });
+        });
+      });
+      return dataTable(cols, rows.concat(eRows), nCols);
+    }
+    var list = page.drops || [];
+    var plain = !eRows.length && list.every(function (r) { return r[1] === list[0][1]; });
+    var rows2 = list.map(function (r) {
+      return { cells: plain ? [icon(r[0]) + label(r[0])] : [icon(r[0]) + label(r[0]), esc(r[1].replace(/^1 in /, "1/"))] };
+    });
+    if (eRows.length) {
+      return dataTable(["Item", "Chance"], rows2.concat(eRows.map(function (e) { return { cls: "echo", cells: e.cells.slice(0, 2) }; })), [false, true]);
+    }
+    return dataTable(plain ? ["Item"] : ["Item", "Chance"], rows2, plain ? [false] : [false, true]);
   }
 
   function entrancesHtml(gen) {
@@ -230,10 +250,8 @@
     if (!es.length) return "";
     return '<ul class="places">' + es.map(function (e) {
       var where = e.area ? esc(e.areaTitle) + (e.dir ? ", " + esc(e.dir) : "") : "";
-      return '<li><div class="place-name">' + esc(e.label) + ' <span class="coords" title="Tile coordinates">' + e.x + ", " + e.z +
-        (e.level ? ", level " + e.level : "") + "</span></div>" +
-        '<div class="things">' + (e.area ? '<span class="thing">' + where + '</span><span class="pill passed">You can walk there</span>'
-          : '<span class="pill no">No walking route found</span>') + "</div></li>";
+      return '<li><div class="place-name">' + esc(e.label) + "</div>" +
+        (where ? '<div class="things"><span class="thing">' + where + "</span></div>" : "") + "</li>";
     }).join("") + "</ul>";
   }
 
@@ -270,38 +288,18 @@
     return cats.map(function (c) {
       var items = c.items.map(function (n, i) {
         var missing = fromTables && page.built !== false && !c.fromDrops[i];
-        return '<span class="thing' + (missing ? " faded" : "") + '"' + (missing ? ' title="Not in these drop tables"' : "") + ">" + esc(n) + "</span>";
+        return '<span class="thing' + (missing ? " faded" : "") + '"' + (missing ? ' title="Not in these drop tables"' : "") + ">" + icon(n) + label(n) + "</span>";
       }).join("");
       return (cats.length > 1 ? "<h3>" + esc(c.name) + "</h3>" : "") + '<div class="things">' + items + "</div>";
     }).join("") + (fromTables && page.built !== false && cats.some(function (c) { return c.fromDrops.indexOf(false) !== -1; })
       ? "<p class='muted'>Faded slots don't come from the drop tables above.</p>" : "");
   }
 
-  function echoLink(page) {
-    return '<p>The harder echo version of this boss is <a href="' + echoHref(page) + '">' + esc(page.echo.name) + "</a>.</p>";
-  }
-
-  // The echo version's own page: what it is, and the drops planned for it.
-  function renderEcho(root, parent) {
-    var e = parent.echo;
-    var gen = G.pages[parent.id] || {};
-    var t = gen.echo;
-    var group = H.groups.filter(function (g) { return g.id === parent.group; })[0];
-    document.title = e.name + " · The Nest RSPS wiki";
-    var html = '<p class="crumbs"><a href="bosses.html">Bosses</a> &rsaquo; ' + esc(group ? group.name : "") +
-      ' &rsaquo; <a href="boss.html?b=' + encodeURIComponent(parent.id) + '">' + esc(parent.name) + "</a> &rsaquo; " + esc(e.name) + "</p>" +
-      '<div class="page-head centred-head"><h1>' + esc(e.name) + "</h1>" + pageIcons(parent) + "</div>";
-    html += section("overview", "Overview", "<p>" + rich(e.text) + "</p>");
-    if (t && t.tertiary && t.tertiary.length) {
-      html += section("drops", "Planned drops", "<p>" + t.tertiary.map(function (r) { return esc(r.item) + " " + esc(r.text); }).join(", ") +
-        (t.inherits && t.inherits.length ? ", on top of the normal " + esc(t.inherits[0].join(", ")) + " table." : ".") + "</p>");
-    }
-    html += '<p class="footer">Text last edited ' + esc(H.updated) + ".</p>";
-    root.innerHTML = html;
-  }
-
   function tasksHtml(ts) {
     if (!ts || !ts.length) return "<p>No league tasks for this yet.</p>";
+    ts = ts.slice().sort(function (a, b) {
+      return (a.points || 0) - (b.points || 0) || a.name.localeCompare(b.name, undefined, { numeric: true });
+    });
     var total = ts.reduce(function (n, t) { return n + (t.points || 0); }, 0);
     var dead = ts.filter(function (t) { return !t.live; }).length;
     var rows = ts.map(function (t) {
@@ -319,8 +317,6 @@
     var root = document.getElementById("boss");
     var id = new URLSearchParams(location.search).get("b");
     var page = H.pages.filter(function (p) { return p.id === id; })[0];
-    var echoOf = page ? null : H.pages.filter(function (p) { return p.echo && p.id + "_echo" === id; })[0];
-    if (echoOf) { renderEcho(root, echoOf); return; }
     if (!page) {
       root.innerHTML = '<div class="page-head"><h1>Boss not found</h1><p>There is no boss page called that. <a href="bosses.html">Back to Bosses</a>.</p></div>';
       return;
@@ -340,39 +336,16 @@
       html += '<div class="notice"><b>PvP is on here.</b> Other players can attack you on the way in' +
         (page.pvp === "wildernessBossLairs" ? " and inside the lairs" : "") + ".</div>";
     }
-    (gen.entrances || []).forEach(function (e) {
-      if (!e.area) html += '<div class="notice">No walking route was found to the ' + esc(e.label.toLowerCase()) + " (" + e.x + ", " + e.z + "). It may not be reachable yet.</div>";
-    });
-
-    var hasDrops = (page.fights || []).some(function (f) { return ((G.fights[f.id] || {}).tables || []).length; }) || (page.loot && page.loot.length);
-    var nav = [["overview", "Overview"]];
+    var hasDrops = (page.fights || []).some(function (f) { return ((G.fights[f.id] || {}).uniques || []).length; }) || (page.drops && page.drops.length) || echoRows(page).length;
+    var nav = [];
     if (page.getThere) nav.push(["there", "Getting there"]);
-    if (page.team) nav.push(["team", "Teams and kills"]);
-    if (gen.waves) nav.push(["waves", "Waves"]);
-    if (page.fights) nav.push(["fight", page.fights.length > 1 ? "The fights" : "The fight"]);
-    if (built && hasDrops) nav.push(["drops", "Loot"]);
-    if (gen.clog && gen.clog.length) nav.push(["clog", "Collection log"]);
-    if (page.echo) nav.push(["echo", "Echo version"]);
+    if (built && hasDrops) nav.push(["drops", "Drops"]);
     if (built) nav.push(["tasks", "League tasks"]);
     html += '<nav class="toc">' + nav.map(function (n) { return '<a href="#' + n[0] + '">' + esc(n[1]) + "</a>"; }).join("") + "</nav>";
 
-    html += section("overview", "Overview", paras(page.intro));
     if (page.getThere) html += section("there", "Getting there", paras(page.getThere) + entrancesHtml(gen));
-    if (page.team) html += section("team", "Teams and kills", "<ul class='bullets'>" + page.team.map(function (t) { return "<li>" + rich(t) + "</li>"; }).join("") + "</ul>");
-    if (gen.waves) html += section("waves", "Waves", wavesHtml(gen, page));
-    if (page.fights) {
-      html += section("fight", page.fights.length > 1 ? "The fights" : "The fight", page.fights.map(fightHtml).join(""));
-    } else if (!built) {
-      var stats = [];
-      Object.keys(G.fights).forEach(function (k) { if (k === page.id) stats = G.fights[k].stats; });
-      if (stats.length) html += section("fight", "Stats", "<p class='muted'>From the game cache, for when it is built.</p>" + statsHtml(stats));
-    }
-    if (built && hasDrops) html += section("drops", "Loot", dropsHtml(page, gen));
-    if (gen.clog && gen.clog.length) html += section("clog", "Collection log", clogHtml(gen, page));
-    if (page.echo) html += section("echo", "Echo version", echoLink(page));
+    if (built && hasDrops) html += section("drops", "Drops", dropsHtml(page, gen));
     if (built) html += section("tasks", "League tasks", tasksHtml(gen.tasks));
-    html += '<p class="footer">Stats, drops, places and tasks generated from the game code on ' + esc(G.generated || "?") +
-      ". Text last edited " + esc(H.updated) + ".</p>";
     root.innerHTML = html;
     if (location.hash) {
       var target = document.getElementById(location.hash.slice(1));

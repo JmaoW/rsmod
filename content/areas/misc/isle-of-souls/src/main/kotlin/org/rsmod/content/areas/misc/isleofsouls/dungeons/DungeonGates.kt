@@ -12,9 +12,6 @@ import org.rsmod.map.CoordGrid
 
 /** The doors, pillars and bridges the dungeons' gates are clicked on. */
 object DungeonGateLocs : LocReferences() {
-    val hydra_door = find("karuulm_hydra_room_door")
-    val hydra_door_m = find("karuulm_hydra_room_door_m")
-
     val bandos_door = find("godwars_icecave_bandos_door")
     val grapple_pillar = find("godwars_grapple_pillar")
 
@@ -213,24 +210,6 @@ const val KILL_COUNT = 40
 object DungeonGates {
     private val locs = DungeonGateLocs
 
-    val hydraDoorUpper =
-        DungeonGate(
-            key = "hydra_door_upper",
-            name = "Alchemical door",
-            clicks = listOf(GateClick(locs.hydra_door, CoordGrid(1355, 10259, 0))),
-            a = CoordGrid(1354, 10259, 0),
-            b = CoordGrid(1356, 10259, 0),
-        )
-
-    val hydraDoorLower =
-        DungeonGate(
-            key = "hydra_door_lower",
-            name = "Alchemical door",
-            clicks = listOf(GateClick(locs.hydra_door_m, CoordGrid(1355, 10258, 0))),
-            a = CoordGrid(1354, 10258, 0),
-            b = CoordGrid(1356, 10258, 0),
-        )
-
     /**
      * Bandos' big door: 70 Strength, the Wiki says, to ring the gong (with a hammer if
      * [GodWarsCrossingItems] is on).
@@ -318,8 +297,6 @@ object DungeonGates {
 
     val all: List<DungeonGate> =
         listOf(
-            hydraDoorUpper,
-            hydraDoorLower,
             bandosDoor,
             armadylPillar,
             zamorakBridge,

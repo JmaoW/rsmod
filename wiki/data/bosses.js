@@ -20,7 +20,7 @@
 //   team        lines: how a team shares it (instance, loot, kill count, respawn)
 //   fights      [{id, name, text: [paragraphs], attacks: [{name, text}]}]: one per boss on the page,
 //               id = the key into bosses-generated.js "fights"
-//   loot        paragraphs on how loot is handed out, above the drop tables
+//   drops       [item, chance] rows, only for pages the generated data has no unique table for
 //   echo        {name, tracker, text}: the planned echo version
 //   differences lines on what is different from the main game or left out
 //   osrs        the OSRS Wiki page
@@ -30,7 +30,7 @@
 // come from the event settings.
 
 window.ISLE_BOSSES = {
-  updated: "2026-12-02",
+  updated: "2026-12-04",
   intro: [
     "Bosses are fought as a team: most put your team in a private copy of the lair, so you never wait for another team. Kills count for the whole team's tasks.",
     "Drop rates on these pages are the main game's. Drops marked <b>boosted</b> get the league's relic drop boost on top, shown in their own columns."
@@ -71,10 +71,7 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "Zulrah's scales come <b>{zulrahScales}x</b> as fast in this league.",
-        "Use a chisel on a tanzanite fang, magic fang or serpentine visage to dismantle it for 20,000 scales."
-      ],
+
       differences: [
         "Melee is not limited to halberds (she is in the water anyway).",
         "The cloud, orb and surfacing tiles come from another server's data, not the main game. They may be a little off.",
@@ -112,10 +109,7 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "<b>Vorkath's head</b> is guaranteed on your 10th kill and every 50th after that (50, 100, 150...), as well as the normal 1 in 50.",
-        "Use the head on Ava's accumulator with 75 mithril arrows in your pack to make <b>Ava's assembler</b>. The <b>dragonbone necklace</b> restores 1-5 Prayer for each bone you bury."
-      ],
+
       differences: [
         "In a team, only the target is frozen or shot at by the acid special; the others can keep attacking (but he is immune during the spawn and halved during acid for everyone).",
         "The fireball's shadow is an isle addition (the main game has none).",
@@ -270,9 +264,7 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "Use Bryophyta's essence on a battlestaff (62 Crafting) to make <b>Bryophyta's staff</b>, and charge it with nature runes."
-      ],
+
       differences: [
         "Bryophyta's staff never saves a nature rune (the main game saves 1 in 15).",
         "Her mossy key is 1 in 16 on a moss giant task too (the main game gives 1 in 8).",
@@ -384,9 +376,7 @@ window.ISLE_BOSSES = {
           text: ["150 hitpoints in each form. Vet'ion's fight with smaller numbers: lightning up to 26, bash up to 26."]
         }
       ],
-      loot: [
-        "Use the Voidwaker hilt, blade and gem on each other to make the <b>Voidwaker</b>."
-      ],
+
       differences: [
         "No fee, no kill-count gate, no teleport lock, no Wilderness diary or Slayer requirements.",
         "The lair doors are in the Revenant Caves rather than on the Wilderness surface.",
@@ -486,8 +476,10 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "Each player inside gets a <b>fire cape</b>, <b>8,032 Tokkul</b> and a <b>1 in 200</b> chance of the TzRek-Jad pet."
+      drops: [
+        ["Fire cape", "Always"],
+        ["Tokkul (8,032)", "Always"],
+        ["TzRek-Jad", "1 in 200"]
       ],
       differences: [
         "The event chooses between the full 63 waves and a short version; players can't pick.",
@@ -524,9 +516,10 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "Each player inside gets an <b>infernal cape</b>, <b>16,440 Tokkul</b> and a <b>1 in 100</b> chance of Jal-Nib-Rek.",
-        "Once you have beaten Zuk, TzHaar-Ket-Keh's <i>Exchange</i> trades an infernal cape for another 1 in 100 chance of Jal-Nib-Rek (not while you own the pet)."
+      drops: [
+        ["Infernal cape", "Always"],
+        ["Tokkul (16,440)", "Always"],
+        ["Jal-Nib-Rek", "1 in 100"]
       ],
       differences: [
         "The event chooses between the full 69 waves and a short version.",
@@ -562,10 +555,24 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "The chance of a purple (unique) depends on the raid level and the party's loot points (up to 55%). The league's drop relics multiply it on top: each player's boost counts by their share of the points. The pet is not boosted.",
-        "One unique roll and one pet roll per raid, on the whole party's points, handed to a player by their share. When the raid gives a purple, everyone else still in the raid also gets a unique of their own in place of their common loot (from raid level <b>{toaTeamUniques}</b> up).",
-        "Bosses hand out their book once per player, and their trophy to the top damage dealer."
+      drops: [
+        ["Tumeken's guardian", "Varies"],
+        ["Tumeken's shadow (uncharged)", "Varies"],
+        ["Elidinis' ward", "Varies"],
+        ["Masori mask", "Varies"],
+        ["Masori body", "Varies"],
+        ["Masori chaps", "Varies"],
+        ["Lightbearer", "Varies"],
+        ["Osmumten's fang", "Varies"],
+        ["Thread of elidinis", "Varies"],
+        ["Breach of the scarab", "Varies"],
+        ["Eye of the corruptor", "Varies"],
+        ["Jewel of the sun", "Varies"],
+        ["Jewel of amascut", "Varies"],
+        ["Menaphite ornament kit", "Varies"],
+        ["Cursed phalanx", "Varies"],
+        ["Masori crafting kit", "Varies"],
+        ["Cache of runes", "Varies"]
       ],
       differences: [
         "Raids below level 150 (Entry mode) don't count for the completion tasks, as in the main game.",
@@ -603,10 +610,19 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "One roll for a purple (unique) per raid, at the wiki's rate (1 in 9.1 with no deaths). The league's drop relics multiply it on top, each player's boost counting by their share of the party's points. Lil' Zik is not boosted.",
-        "The finder gets the unique. When team uniques are on (they are by default), everyone else still in the raid gets a unique of their own in place of their common loot.",
-        "Each player's loot waits in their own monumental chest in the vault (purple if it holds a unique). Leave before opening it and it goes to the Rewards Chest by Ver Sinhaza's bank."
+      drops: [
+        ["Lil' Zik", "Varies"],
+        ["Scythe of vitur (uncharged)", "Varies"],
+        ["Ghrazi rapier", "Varies"],
+        ["Sanguinesti staff (uncharged)", "Varies"],
+        ["Justiciar faceguard", "Varies"],
+        ["Justiciar chestguard", "Varies"],
+        ["Justiciar legguards", "Varies"],
+        ["Avernic defender hilt", "Varies"],
+        ["Vial of blood", "Varies"],
+        ["Sanguine dust", "Varies"],
+        ["Holy ornament kit", "Varies"],
+        ["Sanguine ornament kit", "Varies"]
       ],
       differences: [
         "Normal mode only. Parties of up to {tobCap} (the main game stops at 5).",
@@ -646,11 +662,25 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "The chance of a unique is the wiki's: 1% for every 8,676 points the party earns (65.7% at 570,000; more points roll more). The league's drop relics multiply it on top, with each player's boost counting by their share of the points. The olmlet is not boosted.",
-        "When team uniques are on (they are by default), everyone else in the raid also gets a unique of their own in place of their commons.",
-        "Loot waits in the ancient chest at the end. Leaving with loot still in it sends it to your bank.",
-        "Challenge Mode within the target time adds the twisted ancestral kit (1 in 75) and metamorphic dust (1 in 400). Captain Rimor hands out capes for Challenge Mode completions."
+      drops: [
+        ["Olmlet", "Varies"],
+        ["Twisted bow", "Varies"],
+        ["Elder maul", "Varies"],
+        ["Kodai insignia", "Varies"],
+        ["Dragon claws", "Varies"],
+        ["Ancestral hat", "Varies"],
+        ["Ancestral robe top", "Varies"],
+        ["Ancestral robe bottom", "Varies"],
+        ["Dinh's bulwark", "Varies"],
+        ["Dexterous prayer scroll", "Varies"],
+        ["Arcane prayer scroll", "Varies"],
+        ["Dragon hunter crossbow", "Varies"],
+        ["Twisted buckler", "Varies"],
+        ["Torn prayer scroll", "Varies"],
+        ["Dark relic", "Varies"],
+        ["Onyx", "Varies"],
+        ["Twisted ancestral colour kit", "1 in 75 (Challenge Mode)"],
+        ["Metamorphic dust", "1 in 400 (Challenge Mode)"]
       ],
       differences: [
         "Parties are made on the board only (there is no friends chat), so the channel's rank rules are left out.",
@@ -690,9 +720,14 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "A Hunllef kill gives crystal shards and two rolls on the reward chest (three in Corrupted, plus the cape the first time). Anything else gives one item from the smaller table, by points.",
-        "Tertiary rolls: elite clue, crystal weapon seed, crystal armour seed, enhanced crystal weapon seed and the Youngllef pet."
+      drops: [
+        ["Crystal shards", "Always"],
+        ["Youngllef", "Varies"],
+        ["Crystal armour seed", "Varies"],
+        ["Crystal weapon seed", "Varies"],
+        ["Enhanced crystal weapon seed", "Varies"],
+        ["Elite clue scroll", "Varies"],
+        ["Gauntlet cape", "First Corrupted kill"]
       ],
       echo: { name: "Corrupted Hunllef (Echo)", tracker: "Corrupted Hunllef (echo)", text: "Built, as it was in Raging Echoes, its fight following recordings of the real thing. Beating the Corrupted Hunllef always puts a <b>Tirannwn echo orb</b> in the chest if you have none. Carry it to either Gauntlet entrance and you are asked <i>Fight the Echo of the Hunllef?</i>; your teammate joins the same run. There is no gathering: you start beside the Hunllef's room wearing perfected corrupted armour and the halberd, with the bow, the staff, a perfected crystal dagger, 14 paddlefish and two Egniol potions in your pack. The Echo has 1,100 hitpoints. 5 ticks after you arrive it prays against all three styles at once, and it keeps that prayer until the dagger's special breaks it; the style of your next attack after the special is the one it then prays against. At 75%, 50% and 25% it prays against all three again at your next attack, broken or not, and waits 6 ticks before attacking. It attacks every 4 ticks (5 after its 4th attack of a style), and each attack hits twice at once: up to 35 a hit, or up to 7 with the right prayer, and with the prayer most hits miss. The last ranged attack before it switches to magic is usually a striped orb: turn your overhead prayer off before it lands, or take 19-33 and lose your prayers and 25-30 Prayer. The first magic attack after a plain ranged run is usually the prayer-disabling shot (never after the orb). Every 9 to 14 attacks it summons 2-4 of its own tornadoes, which chase you for 20 ticks. Route tornadoes walk round the edge of the room and across its diagonals: one from the start, one more at each of those marks; one catching you hits 17-26 and turns your prayers off. The floor turns crimson then orange in set patterns, one after another, faster as it weakens. Tornadoes and orange tiles hurt you if you were still on them at the end of the last tick. The chest gives the normal Corrupted loot plus the <b>crystal blessing</b> (1 in 15, and always on your 30th kill if you have not had one). Worn in the ammo slot, the blessing gives your melee attacks the crystal armour bonus the crystal bow gets." },
       differences: [
@@ -730,9 +765,16 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "Each cleared wave adds its loot to each player's chest. Beating Sol gives each player wave 12's loot with Dizana's quiver, and a 1 in 200 chance of Smol Heredit.",
-        "Splinters charge Dizana's quiver; the Shrine of Ralos in the lobby blesses it for 150,000 splinters. An echo crystal on guardian boots makes echo boots."
+      drops: [
+        ["Dizana's quiver (uncharged)", "Always"],
+        ["Smol Heredit", "1 in 200"],
+        ["Sunfire fanatic helm", "Varies"],
+        ["Sunfire fanatic cuirass", "Varies"],
+        ["Sunfire fanatic chausses", "Varies"],
+        ["Echo crystal", "Varies"],
+        ["Tonalztics of ralos (uncharged)", "Varies"],
+        ["Sunfire splinters", "Varies"],
+        ["Uncut onyx", "Varies"]
       ],
       echo: {
         name: "Sol Heredit (Echo)", tracker: "Sol Heredit (echo)",
@@ -744,6 +786,81 @@ window.ISLE_BOSSES = {
         "Some numbers are guesses and may need tuning."
       ],
       osrs: "Fortis Colosseum"
+    },
+    {
+      id: "barrows", name: "Barrows", group: "raids", tracker: ["Barrows"],
+      summary: "The six Barrows brothers in their crypts, the tunnels below and the chest at the middle.",
+      intro: [
+        "The real Barrows hill, with all six brothers, their crypts, the tunnels and the chest. Each player has a run of their own: which brothers you have killed, which one hides the tunnel and the doors' layout are yours alone, and they survive logging out."
+      ],
+      getThere: [
+        "<i>Board</i> the <b>Swamp Boaty</b> or talk to Cyreg Paddlehorn beside it, {dir:barrows_boat}. Either takes you straight to the hill, just inside its north gate. The <b>Barrows Teleport</b> spell lands on the same spot.",
+        "The hill is walled in: talk to Cyreg on the hill to go back to the isle, or teleport out (free). A spade lies by where you arrive and comes back after it is taken."
+      ],
+      team: [
+        "The hill is shared by everyone, but each run is your own: a brother you wake fights you, and the creatures in the tunnels are yours.",
+        "Prayer drains every 30 ticks in the crypts and tunnels (8, plus 1 for each brother you have killed).",
+        "Dying or teleporting out ends what is up: the brothers and creatures go away. A looted run starts again with your next dig."
+      ],
+      fights: [
+        {
+          id: "barrows", name: "The brothers",
+          text: [
+            "<i>Dig</i> with a spade on a brother's mound to drop into his crypt, and <i>Search</i> his sarcophagus to wake him (\"You dare disturb my rest!\"). His first attack comes 3 ticks after he rises. The stairs take you back up.",
+            "One brother's sarcophagus hides the tunnel instead (\"You've found a hidden tunnel, do you want to enter?\"). He doesn't rise there: he rises at the chest when you open it.",
+            "A brother gives up if you get more than 8 tiles from where he rose (\"We'll finish this later...\") or go into the tunnels while he is up."
+          ],
+          attacks: [
+            { name: "Ahrim the Blighted", text: "Magic, up to 20, from a distance. A quarter of his hits also lower your Strength by 5." },
+            { name: "Dharok the Wretched", text: "Melee, up to 29, and up to twice that as his hitpoints fall. Kill him fast or from a distance." },
+            { name: "Guthan the Infested", text: "Melee, up to 24. A quarter of his hits heal him by the damage." },
+            { name: "Karil the Tainted", text: "Ranged, up to 20, from a distance. A quarter of his hits lower your Agility by 20%." },
+            { name: "Torag the Corrupted", text: "Melee, up to 23. A quarter of his hits take 20% of your run energy." },
+            { name: "Verac the Defiled", text: "Melee, up to 23. A quarter of his hits ignore your prayer and always land." }
+          ]
+        },
+        {
+          id: "tunnels", name: "The tunnels",
+          text: [
+            "Nine rooms joined by doors, with the chest in the middle room. Every door you go through raises something beside you: a skeleton, a bloodworm, a crypt rat, or (12 times in 128) a brother you have not killed yet.",
+            "One of the four doors into the middle room is held by a puzzle: pick the shape that finishes the pattern (\"You hear the doors' locking mechanism grind open.\"). A wrong answer shifts the doors around (\"Wrong! The passages shift around you.\").",
+            "The ladders in the corner rooms climb up to the tunnel brother's crypt."
+          ]
+        }
+      ],
+      drops: [
+        ["Ahrim's hood", "Varies"],
+        ["Ahrim's robetop", "Varies"],
+        ["Ahrim's robeskirt", "Varies"],
+        ["Ahrim's staff", "Varies"],
+        ["Dharok's helm", "Varies"],
+        ["Dharok's platebody", "Varies"],
+        ["Dharok's platelegs", "Varies"],
+        ["Dharok's greataxe", "Varies"],
+        ["Guthan's helm", "Varies"],
+        ["Guthan's platebody", "Varies"],
+        ["Guthan's chainskirt", "Varies"],
+        ["Guthan's warspear", "Varies"],
+        ["Karil's coif", "Varies"],
+        ["Karil's leathertop", "Varies"],
+        ["Karil's leatherskirt", "Varies"],
+        ["Karil's crossbow", "Varies"],
+        ["Torag's helm", "Varies"],
+        ["Torag's platebody", "Varies"],
+        ["Torag's platelegs", "Varies"],
+        ["Torag's hammers", "Varies"],
+        ["Verac's helm", "Varies"],
+        ["Verac's brassard", "Varies"],
+        ["Verac's plateskirt", "Varies"],
+        ["Verac's flail", "Varies"]
+      ],
+      differences: [
+        "Barrows gear does not degrade in this league. Cyreg on the hill can still repair it (<i>Repair my Barrows equipment</i>).",
+        "The relic drop boost does not apply to the chest.",
+        "All four exit ladders show at once, the brothers get no hint arrow, and Dharok's damage and the creatures' stats are approximate.",
+        "No ghommal's hilt or brothers' faces, and no Combat Achievements."
+      ],
+      osrs: "Barrows"
     },
 
     // ------------------------------------------------------------------ planned
@@ -776,13 +893,7 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "Use a <b>primordial</b>, <b>pegasian</b> or <b>eternal crystal</b> on dragon, ranger or infinity boots to make primordial, pegasian or eternal boots. You need 60 Magic and 60 Runecraft, and get 200 experience in each.",
-        "Use the <b>smouldering stone</b> on a dragon axe (61 Woodcutting, 85 Firemaking), dragon pickaxe (61 Mining, 85 Smithing) or dragon harpoon (75 Fishing, 85 Cooking) to make the infernal tool, with 5,000 charges. Boosts don't count. You get 200 experience in the tool's skill and 350 in the other.",
-        "While a charged infernal tool is wielded or carried, each log, ore or fish has a 1 in 3 chance to be burnt, smelted or cooked away: half the Firemaking or Cooking experience (no level needed), or the wiki's Smithing experience per ore. Each one spends a charge. The harpoon only cooks fish caught with a harpoon; clay and amethyst are never smelted.",
-        "<b>Toggle</b> turns the burning off or on, <b>Check</b> shows the charges left. A smouldering stone or the dragon tool adds 5,000 charges at any time. With none left the tool is uncharged and works like the dragon one.",
-        "A relic that auto-burns, smelts, cooks or fletches goes first, so the tool keeps its charges for those."
-      ],
+
       echo: { name: "Cerberus (Echo)", tracker: "Cerberus (echo)", text: "Built, as she was in Raging Echoes. Cerberus drops the <b>Asgarnia echo orb</b> (1 in 10, and always by your 10th kill if you have none); carry it and a winch asks which Cerberus you want to face. The Echo has a lair of her own and 1,620 hitpoints. She attacks in blocks of eight, one style each (magic, then ranged, then melee); her 4th and 8th attacks are two lava lines that spread towards where you stood and stay for the rest of the fight. After each block, and once below half hitpoints, three rows of souls attack front row first: pray against each or take 30 (they drain no Prayer). She drops <b>the dogsword</b> (1 in 25, and always on your 50th kill if you have not had one) and also rolls Cerberus' table." },
       differences: [
         "No Slayer task is needed, as in Raging Echoes. All three winches lead to the same lair.",
@@ -876,6 +987,128 @@ window.ISLE_BOSSES = {
       osrs: "Thermonuclear smoke devil"
     },
     {
+      id: "kraken", name: "Kraken", group: "bosses", tracker: ["Kraken"],
+      summary: "The Kraken of Kraken Cove: wake four tentacles and then the boss in a pool of your own, and hurt them with magic.",
+      intro: [
+        "The Kraken sleeps under a big whirlpool in a pool of your team's own, with four smaller whirlpools round it, each hiding an <b>Enormous tentacle</b>. Only magic really hurts them."
+      ],
+      getThere: [
+        "Go into Kraken Cove, {dir:kraken}, and head north to the crevice in the cove's wall.",
+        "<i>Enter</i> (or <i>Private</i>: every team has its own pool anyway, so no fee) to squeeze into your team's pool. You need <b>87 Slayer</b> (boosts don't count) but no Slayer task. <i>Peek</i> tells you how many of your team are inside.",
+        "The crevice inside the pool takes you back to the cove."
+      ],
+      team: [
+        "Your team gets its own pool. Nothing in it attacks until someone wakes it.",
+        "<i>Disturb</i> the four small whirlpools (from up to 10 tiles away) to raise the tentacles; once none of them is still asleep, <i>Disturb</i> the big whirlpool to raise the Kraken. Before that, \"Nothing happens.\"",
+        "Or use a <b>fishing explosive</b> on the big whirlpool: the tentacles rise two ticks after it lands and the Kraken two ticks after them (from 3 tiles away, 8 and 10 ticks after the throw). Leaving the pool before the tentacles rise calls it off.",
+        "The pool is multi-combat. Drops fall under the player who gets them, since the Kraken is in deep water.",
+        "A tentacle killed while the Kraken sleeps comes back on its own. Once the Kraken is up, killed tentacles stay dead; killing the Kraken takes the tentacles with it, and all five whirlpools come back together {secs:12} later."
+      ],
+      fights: [
+        {
+          id: "kraken", name: "Kraken",
+          text: [
+            "Neither the Kraken nor the tentacles ever move: they cast at you from where they are, every 4 ticks, wherever you stand in the pool.",
+            "<b>Magic only.</b> Ranged hits deal a seventh of their damage (at least 1 unless they rolled 0), and melee deals nothing (\"You can't attack it properly like that.\"). They are weak to earth spells."
+          ],
+          attacks: [
+            { name: "Kraken: fire blast", text: "Magic, up to 28 (it looks like Fire Wave). It is typeless: protection prayers do nothing." },
+            { name: "Tentacle: water blast", text: "Up to 2 each (it looks like Water Wave), magical ranged (their Ranged against your Magic defence), also typeless." }
+          ]
+        }
+      ],
+
+      differences: [
+        "No Slayer task is needed, as for the echo bosses in Raging Echoes. Boosts still don't count towards the 87 Slayer.",
+        "A worn-out abyssal tentacle puts the kraken tentacle in your pack (or at your feet), not in your hand.",
+        "Not built: Configure-Charges from the bank, charging with combination runes or a rune pouch, and combining two tentacles' attacks."
+      ],
+      osrs: "Kraken"
+    },
+    {
+      id: "corporeal_beast", name: "Corporeal Beast", group: "bosses", tracker: ["Corporeal Beast"],
+      pvp: "revenantCaves",
+      summary: "The Corporeal Beast in a lair of your own off the Revenant Caves: big magic hits, the stomp and the dark energy core.",
+      intro: [
+        "The Corporeal Beast, with its full fight, in a copy of its lair for your team. It has 2,000 hitpoints. Melee and ranged hits do <b>half damage</b>, unless the hit is a stab with a spear, a halberd or Osmumten's fang. Magic does full damage."
+      ],
+      getThere: [
+        "Go into the Revenant Caves (entrance {dir:revenant}). The Beast's cave is against the south wall of the big cavern west of Spindel's lair door. <i>Enter</i> it to crawl into your team's lair, for free. You can't go in while you are in combat.",
+        "You arrive in the lair's lobby. The passage to the east takes you into the Beast's room (<i>Go-through</i>); <i>Peek</i> at it to hear how many of your team are in there. The cave in the lobby takes you back to the Revenant Caves."
+      ],
+      team: [
+        "Your team gets its own lair. The Beast only attacks players in its room, and does nothing while the room is empty.",
+        "If the room is left empty it heals: 75, then 85, 95 and so on every 7 ticks, and everyone's damage count is wiped. With 8 or more of you in the room it heals 5 a player every 7 ticks.",
+        "The player who did the most damage gets the drops. An overlay in the room shows your damage so far.",
+        "It comes back {secs:50} after a kill for whoever is still in the lair."
+      ],
+      fights: [
+        {
+          id: "corporeal_beast", name: "Corporeal Beast",
+          text: [
+            "An attack every 4 ticks, from up to 15 tiles away. Beside one of its sides (not a corner) it swipes 40% of the time; otherwise it picks one of its three spells.",
+            "Drained stats come back a level every 20 ticks."
+          ],
+          attacks: [
+            { name: "Melee swipe", text: "Up to 33, only when you stand beside it. Protect from Melee blocks it." },
+            { name: "Magic", text: "Up to 65. Protect from Magic only takes a third off every spell, the splits included." },
+            { name: "Draining magic", text: "Up to 55. Any hit that lands, even a 0, drains 1-2 Magic or Prayer and heals the Beast by half the damage. The spectral spirit shield halves the drain." },
+            { name: "Splitting magic", text: "Up to 40 on the tile it aims at (30 beside it), then six splits land within 3 tiles for up to 30 (20 beside them). They hit anyone standing there, not only the target." },
+            { name: "Stomp", text: "Every 7 ticks, anyone standing under the Beast takes 30-51, whatever their prayer." },
+            { name: "Dark energy core", text: "A hit of 32 or more has a 1 in 8 chance to call it out (and below 1,000 hitpoints, each of the Beast's attacks does). Every 2 ticks it takes 5-13 from each player beside it and heals the Beast by as much; with nobody beside it, it jumps to another player. Poison stuns it once until its next jump. It has 25 hitpoints." }
+          ]
+        }
+      ],
+
+      differences: [
+        "Every lair is private and free: there is no ironman room, no clan portal and no Abbot Langley to make the shields for you.",
+        "The melee swipe's type (crush) and the time a stunned core takes to drain you are guesses."
+      ],
+      osrs: "Corporeal Beast"
+    },
+    {
+      id: "alchemical_hydra", name: "Alchemical Hydra", group: "bosses", tracker: ["Alchemical Hydra"],
+      summary: "The four-headed hydra of the Karuulm Slayer Dungeon: four forms, coloured vents, poison, lightning and fire.",
+      intro: [
+        "The full Alchemical Hydra fight in a chamber of your own behind the Alchemical door. It loses a head at 75%, 50% and 25% of its 1,100 hitpoints and changes form each time: serpentine (green), electric (blue), flame (red), then enraged."
+      ],
+      getThere: [
+        "Go into the Karuulm Slayer Dungeon (entrance {dir:karuulm}) and make your way to the Alchemical door at its east end.",
+        "<b>The dungeon is extremely hot</b>: outside the cool chamber where the elevator lands, you take 4 damage every tick unless you wear boots of stone, boots of brimstone or granite boots.",
+        "<i>Open</i> (or <i>Quick-open</i>) the door to enter your team's chamber. You need <b>95 Slayer</b> (boosts don't count) but no Slayer task. Inside, the door is jammed while the Hydra lives and lets you out once it is dead. Teleports always work."
+      ],
+      team: [
+        "Your team gets its own chamber. The Hydra keeps one target: it stays put while they are within 4 tiles of it and walks after them otherwise.",
+        "Drops fall at its middle. It comes back {secs:43} after a kill for whoever is still inside.",
+        "After a kill everyone in the chamber is told how long the fight took and their personal best."
+      ],
+      fights: [
+        {
+          id: "alchemical_hydra", name: "Alchemical Hydra",
+          text: [
+            "An attack every 6 ticks from up to 10 tiles away (every 4 when enraged). It uses three attacks of one style, sways its heads and switches between ranged and magic. Enraged, it switches every attack.",
+            "Its 4th attack in each form is that form's special, then every 10th after.",
+            "<b>The vents.</b> The first three forms are shielded: your hits do a quarter of their damage. The three vents in the room erupt every 8 ticks. Lure the Hydra onto the right vent to break its shield: <b>red</b> for the serpentine form, <b>green</b> for the electric form, <b>blue</b> for the flame form. Any other vent under it makes it hit harder.",
+            "It can't be killed before it is enraged (it stops at 1 hitpoint and changes form), and it can't be hurt while it changes."
+          ],
+          attacks: [
+            { name: "Ranged and magic", text: "Up to 17 a head when two heads attack (the serpentine form, and the electric form's magic), up to 35 from one head (the electric form's ranged and the flame form), up to 55 enraged. Pray against the style." },
+            { name: "Poison (serpentine and enraged)", text: "Five blobs, the first on your tile. Each splashes a 3x3 that poisons you and leaves a burning pool for 13 ticks. Move off." },
+            { name: "Lightning (electric)", text: "A ball lands in the middle of the room and four currents close in on you for 12 ticks. One that reaches you hits and binds you." },
+            { name: "Fire (flame)", text: "It walks back to where it spawned and stuns everyone, breathes a wall of fire to either side of you, then sends a fire down the gap that follows you. The fires stay 56 ticks and burn for 5 every 5 ticks." }
+          ]
+        }
+      ],
+
+      differences: [
+        "No Slayer task is needed. Boosts still don't count towards the 95 Slayer.",
+        "Otto swaps spears for hastae straight away: no Barbarian Training. The Lithkren machinery stands by the Hydra's door instead of in the Lithkren Vault.",
+        "The bonecrusher is sold in the Slayer shop and needs no ectotokens or charges.",
+        "A few messages (the boots, the helmet, the necklace) are guesses. No Combat Achievements."
+      ],
+      osrs: "Alchemical Hydra"
+    },
+    {
       id: "hespori", name: "Hespori", group: "bosses", tracker: ["Hespori"],
       summary: "The Farming boss: grow a Hespori seed in your patch in the cave beside the farm, dig at it, and fight it in a cave of your own.",
       intro: [
@@ -902,9 +1135,7 @@ window.ISLE_BOSSES = {
           ]
         }
       ],
-      loot: [
-        "Clearing the dead Hespori rolls its table: a roll of seeds, a roll of anima seeds, and the bottomless compost bucket. Every clear also gives the <b>Kourend echo orb</b> if you have none in your pack or bank. Tangleroot comes from the Farming pet roll as you clear it."
-      ],
+
       echo: { name: "Hespori (Echo)", tracker: "Hespori (echo)", text: "Built, as it was in Raging Echoes. Carry the <b>Kourend echo orb</b> and the cave entrance asks which you want to face; the Echo needs no seed but empties your patch (a planted seed is lost). It rises a few ticks after you arrive, with 900 hitpoints and 14 flowers: a W of five on the north and south sides and four on the east wall. At 75% and 25% all of them open: the north and south ones pray against magic and missiles (kill them with melee), the east ones against melee. At 50% the east ones and four to six others open, all praying against melee. Flowers can be attacked again at once. Its spores hit like the normal one's; its large magic projectile hits up to 52 unless you pray against it as it lands, and it casts none while flowers are open. With its spores it sometimes lobs a slow seed at your quarter of the cave, which bursts for 30+ on anyone still there. Clear the dead Echo with a spade for its drops: the Hespori's table plus <b>Nature's reprisal</b> (1 in 15, and always on your 30th kill if you have not had one), a two-handed weapon that fights with melee, ranged or magic (pick the style like a salamander) from up to 7 tiles away. Charge it with a nature rune and five earth runes a charge (up to 5,000); each attack uses one." },
       differences: [
         "The Hespori grows at once, and its seeds come from farming on the isle (in the main game they come from farming contract seed packs).",

@@ -57,6 +57,7 @@ object SlayerObjs : ObjReferences() {
     val broad_bolts_unfinished_pack = find("pack_slayer_broad_bolt_unfinished")
     val rock_thrownhammer = find("slayer_rock_thrownhammer")
     val boots_of_stone = find("boots_of_stone")
+    val bonecrusher = find("bonecrusher")
     val reinforced_goggles = find("slayer_reinforced_goggles")
     val anti_dragon_shield = find("antidragonbreathshield")
     val slayer_staff_enchanted = find("slayer_staff_enchanted")
@@ -126,15 +127,24 @@ object SlayerShop {
             // Not on the Wiki's list: Ava's quest is not on the isle, so the shop sells the
             // accumulator for [AVAS_ACCUMULATOR_COST] instead.
             Item(SlayerObjs.avas_accumulator, 10, 100),
+            // Not on the Wiki's list: the isle has no Morytania diary, so the shop sells the
+            // bonecrusher for [BONECRUSHER_COST] instead (charges are not used on the isle).
+            Item(SlayerObjs.bonecrusher, 10, 100),
         )
 
     const val AVAS_ACCUMULATOR_COST = 100_000
+
+    const val BONECRUSHER_COST = 100_000
 }
 
-/** Sets the accumulator's value, which the shop prices it from. Needs `packCache`. */
+/**
+ * Sets the accumulator's and the bonecrusher's values, which the shop prices them from. Needs
+ * `packCache`.
+ */
 internal object SlayerShopObjEdits : ObjEditor() {
     init {
         edit(SlayerObjs.avas_accumulator) { cost = SlayerShop.AVAS_ACCUMULATOR_COST }
+        edit(SlayerObjs.bonecrusher) { cost = SlayerShop.BONECRUSHER_COST }
     }
 }
 

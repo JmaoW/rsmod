@@ -521,10 +521,6 @@ npc = 'kahlith_alchemical_hunter'
 coords = '0_21_160_4_3'
 
 [[spawn]]
-npc = 'hydraboss'
-coords = '0_21_160_20_25'
-
-[[spawn]]
 npc = 'drake'
 coords = '1_21_160_4_2'
 
@@ -9557,18 +9553,6 @@ npc = 'slayer_kraken_sub'
 coords = '0_35_156_34_25'
 
 [[spawn]]
-npc = 'slayer_kraken_boss_tentacle_whirlpool'
-coords = '0_35_156_35_50'
-
-[[spawn]]
-npc = 'slayer_kraken_boss_tentacle_whirlpool'
-coords = '0_35_156_35_54'
-
-[[spawn]]
-npc = 'slayer_kraken_boss_whirlpool'
-coords = '0_35_156_38_50'
-
-[[spawn]]
 npc = 'waterfiend_strongholdcave'
 coords = '0_35_156_40_5'
 
@@ -9579,14 +9563,6 @@ coords = '0_35_156_40_26'
 [[spawn]]
 npc = 'waterfiend_strongholdcave'
 coords = '0_35_156_41_3'
-
-[[spawn]]
-npc = 'slayer_kraken_boss_tentacle_whirlpool'
-coords = '0_35_156_44_50'
-
-[[spawn]]
-npc = 'slayer_kraken_boss_tentacle_whirlpool'
-coords = '0_35_156_44_54'
 
 [[spawn]]
 npc = 'waterfiend_strongholdcave'
@@ -31487,14 +31463,6 @@ coords = '1_45_159_13_20'
 [[spawn]]
 npc = 'blandebir'
 coords = '1_45_159_35_18'
-
-[[spawn]]
-npc = 'corp_beast'
-coords = '2_46_66_49_30'
-
-[[spawn]]
-npc = 'corp_beast'
-coords = '2_46_68_49_30'
 
 [[spawn]]
 npc = 'abyssalsire_lung'

@@ -6,6 +6,7 @@ import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat.counted
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat.green
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat.grey
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat.number
+import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat.racePoints
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat.red
 
 /**
@@ -35,6 +36,12 @@ object TeamMessages {
         "Your team, ${blue(team)}, has earned ${number(points)} League " +
             "${if (points == 1) "Point" else "Points"} from ${counted(tasks, "task")}."
 
+    /** `::myteam`'s race line: points, claims and rank. */
+    fun raceSummary(points: Int, claims: Int, rank: Int?, teams: Int): String {
+        val place = if (rank == null) "" else ", ranked ${number(rank)} of ${number(teams)}"
+        return "Team tasks: ${racePoints(points)} from ${counted(claims, "completed task")}$place."
+    }
+
     fun teammates(names: List<String>): String =
         if (names.isEmpty()) {
             "You have no teammates yet."
@@ -42,15 +49,25 @@ object TeamMessages {
             "Teammates: ${names.joinToString(", ", transform = ::blue)}."
         }
 
-    /** One line of `::teams`: `Alpha - 340 pts, 1 task - Alice, Bob`. */
-    fun teamLine(name: String, points: Int, tasks: Int, members: List<MemberName>): String {
+    /**
+     * One line of `::teams`: `1. Alpha - 12 team pts, 4 completed, 340 league pts - Alice, Bob`.
+     */
+    fun teamLine(
+        rank: Int,
+        name: String,
+        points: Int,
+        claims: Int,
+        leaguePoints: Int,
+        members: List<MemberName>,
+    ): String {
         val players =
             if (members.isEmpty()) {
                 grey("no players")
             } else {
                 members.joinToString(", ") { if (it.online) green(it.name) else grey(it.name) }
             }
-        return "${blue(name)} - ${number(points)} pts, ${counted(tasks, "task")} - $players"
+        return "$rank. ${blue(name)} - ${number(points)} team pts, ${number(claims)} completed, " +
+            "${number(leaguePoints)} league pts - $players"
     }
 
     /** Sent to a player an admin has just put on a team. */
@@ -106,7 +123,7 @@ object TeamMessages {
     }
 
     fun resetAllPrompt(): String =
-        "This erases ${red("every")} team's tasks, points and counters. " +
+        "This erases ${red("every")} team's tasks, points, counters and team task completions. " +
             "Type ${blue("::teamreset all confirm")} to do it."
 
     fun cleared(tasks: Int, team: String?, id: Int): String {
@@ -115,8 +132,9 @@ object TeamMessages {
             "The old progress was backed up first."
     }
 
-    fun clearedAll(tasks: Int): String =
-        "${green("Cleared:")} ${counted(tasks, "task")} across every team. " +
+    fun clearedAll(tasks: Int, claims: Int): String =
+        "${green("Cleared:")} ${counted(tasks, "task")} and ${counted(claims, "team task completion")} " +
+            "across every team. " +
             "The old progress was backed up first."
 
     fun leagueResetBlocked(team: String, id: Int): String =

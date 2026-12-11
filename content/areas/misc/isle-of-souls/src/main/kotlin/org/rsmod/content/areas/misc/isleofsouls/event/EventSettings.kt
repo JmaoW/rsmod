@@ -10,6 +10,7 @@ import org.rsmod.content.areas.misc.isleofsouls.colosseum.ColosseumSettings
 import org.rsmod.content.areas.misc.isleofsouls.cox.CoxSettings
 import org.rsmod.content.areas.misc.isleofsouls.fightcaves.FightCaveSettings
 import org.rsmod.content.areas.misc.isleofsouls.pvp.PvpSettings
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceSettings
 import org.rsmod.content.areas.misc.isleofsouls.supplies.SupplySettings
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.areas.misc.isleofsouls.toa.ToaSettings
@@ -39,7 +40,8 @@ import org.rsmod.content.skills.farming.FarmingSettings
  *                  "ringGlory": 0 },
  *   "petOdds": 1.0,
  *   "farmingGrowthMultiplier": 20.0,
- *   "supplies": { "enabled": true, "hitpointsPerRoll": 150, "bossRolls": 2, ... }
+ *   "supplies": { "enabled": true, "hitpointsPerRoll": 150, "bossRolls": 2, ... },
+ *   "race": { "open": false, "points": { "easy": 1, "medium": 3, "hard": 5 } }
  * }
  * ```
  *
@@ -94,6 +96,8 @@ class EventSettings(
     val petOdds: Double = DEFAULT_PET_ODDS,
     /** The global supplies table, its boss bonuses and crate, and Nurse Milo's rations. */
     val supplies: SupplySettings = SupplySettings(),
+    /** The race tasks: whether claims are open, and each tier's points (see [RaceSettings]). */
+    val race: RaceSettings = RaceSettings(),
     /** Keys in the file that no setting reads, most likely typos. */
     val unknownKeys: List<String> = emptyList(),
 ) {
@@ -123,6 +127,9 @@ class EventSettings(
 
         /** What content reads. Replaced at startup by [EventSettingsScript]. */
         @Volatile var current: EventSettings = EventSettings()
+
+        /** A JUnit resource lock name for tests that swap [current]. */
+        const val TEST_LOCK = "isle.EventSettings.current"
 
         /**
          * The settings file as last applied, at startup or by a live reload
@@ -161,6 +168,8 @@ class EventSettings(
             val cox = root.obj("cox")
             val colosseum = root.obj("colosseum")
             val supplies = root.obj("supplies")
+            val race = root.obj("race")
+            val raceSettings = race.raceSettings()
             val known =
                 OTHER_KEYS +
                     setOf(
@@ -184,6 +193,7 @@ class EventSettings(
                         "petOdds",
                         "farmingGrowthMultiplier",
                         "supplies",
+                        "race",
                     )
             val unknown =
                 root.unknown(known) +
@@ -198,7 +208,9 @@ class EventSettings(
                     tob.unknown(TobSettings.KEYS, "tob.") +
                     cox.unknown(CoxSettings.KEYS, "cox.") +
                     colosseum.unknown(ColosseumSettings.KEYS, "colosseum.") +
-                    supplies.unknown(SupplySettings.KEYS, "supplies.")
+                    supplies.unknown(SupplySettings.KEYS, "supplies.") +
+                    race.unknown(RaceSettings.KEYS, "race.") +
+                    race?.get("points").unknown(RaceSettings.POINT_KEYS, "race.points.")
             return EventSettings(
                 baseXpRate = root.number("baseXpRate", above = 0.0),
                 xpBase = xp.number("base", above = 0.0, path = "xpMultiplier") ?: DEFAULT_XP_BASE,
@@ -245,6 +257,7 @@ class EventSettings(
                 colosseum = colosseum.colosseumSettings(),
                 petOdds = root.number("petOdds", above = 0.0) ?: DEFAULT_PET_ODDS,
                 supplies = supplies.supplySettings(),
+                race = raceSettings,
                 unknownKeys = unknown,
             )
         }
@@ -283,6 +296,12 @@ class EventSettings(
             return node.asBoolean()
         }
 
+        private fun JsonNode.raidFlag(key: String, path: String): Boolean? =
+            get(key)?.let { node ->
+                require(node.isBoolean) { "$path.$key must be true or false, not $node" }
+                node.asBoolean()
+            }
+
         private fun JsonNode?.toaSettings(): ToaSettings {
             if (this == null) {
                 return ToaSettings()
@@ -291,7 +310,8 @@ class EventSettings(
             require(paths <= 4) { "toa.pathsRequired must be 1 to 4, not $paths" }
             val unique = number("uniqueMultiplier", above = 0.0, path = "toa") ?: 1.0
             val teamUniques = whole("teamUniquesFromLevel", atLeast = 0, path = "toa") ?: 0
-            return ToaSettings(paths, unique, teamUniques)
+            val guaranteed = raidFlag("guaranteedUnique", "toa") ?: true
+            return ToaSettings(paths, unique, teamUniques, guaranteed)
         }
 
         private fun JsonNode?.tobSettings(): TobSettings {
@@ -308,7 +328,8 @@ class EventSettings(
                     require(node.isBoolean) { "tob.teamUniques must be true or false, not $node" }
                     node.asBoolean()
                 } ?: true
-            return TobSettings(cap, unique, teamUniques)
+            val guaranteed = raidFlag("guaranteedUnique", "tob") ?: true
+            return TobSettings(cap, unique, teamUniques, guaranteed)
         }
 
         private fun JsonNode?.coxSettings(): CoxSettings {
@@ -326,7 +347,8 @@ class EventSettings(
                     node.asBoolean()
                 } ?: true
             val from = whole("teamUniquesFromPoints", atLeast = 0, path = "cox") ?: 0
-            return CoxSettings(cap, unique, teamUniques, from)
+            val guaranteed = raidFlag("guaranteedUnique", "cox") ?: true
+            return CoxSettings(cap, unique, teamUniques, from, guaranteed)
         }
 
         private fun JsonNode?.colosseumSettings(): ColosseumSettings {
@@ -357,6 +379,28 @@ class EventSettings(
                 shortenedWaves = shortened,
                 bankChestGlory = whole("bankChestGlory", atLeast = 0, path = "colosseum") ?: 0,
                 ringGlory = whole("ringGlory", atLeast = 0, path = "colosseum") ?: 0,
+            )
+        }
+
+        private fun JsonNode?.raceSettings(): RaceSettings {
+            if (this == null) {
+                return RaceSettings()
+            }
+            val points = get("points")
+            require(points == null || points.isObject) {
+                "race.points must be a JSON object, not $points"
+            }
+            return RaceSettings(
+                open = raidFlag("open", "race") ?: false,
+                easy =
+                    points.whole("easy", atLeast = 0, path = "race.points")
+                        ?: RaceSettings.DEFAULT_EASY,
+                medium =
+                    points.whole("medium", atLeast = 0, path = "race.points")
+                        ?: RaceSettings.DEFAULT_MEDIUM,
+                hard =
+                    points.whole("hard", atLeast = 0, path = "race.points")
+                        ?: RaceSettings.DEFAULT_HARD,
             )
         }
 

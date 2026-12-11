@@ -198,8 +198,10 @@ class TobRulesTest {
     fun `the event file sets the party cap and the unique chance`() {
         val settings =
             EventSettings.parse(
-                """{"tob": {"partyCap": 5, "uniqueMultiplier": 2.5, "teamUniques": false}}"""
+                """{"tob": {"partyCap": 5, "uniqueMultiplier": 2.5, "teamUniques": false,
+                    "guaranteedUnique": false}}"""
             )
+        assertFalse(settings.tob.guaranteedUnique)
         assertEquals(5, settings.tob.partyCap)
         assertEquals(2.5, settings.tob.uniqueMultiplier, 1e-9)
         assertFalse(settings.tob.teamUniques)
@@ -207,6 +209,9 @@ class TobRulesTest {
         val defaults = EventSettings.parse("{}")
         assertEquals(8, defaults.tob.partyCap)
         assertTrue(defaults.tob.teamUniques)
+        assertTrue(defaults.tob.guaranteedUnique)
+        assertTrue(defaults.toa.guaranteedUnique)
+        assertTrue(defaults.cox.guaranteedUnique)
         assertThrows(IllegalArgumentException::class.java) {
             EventSettings.parse("""{"tob": {"partyCap": 9}}""")
         }

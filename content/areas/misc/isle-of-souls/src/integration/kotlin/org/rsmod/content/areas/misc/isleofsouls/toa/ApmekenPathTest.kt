@@ -3,6 +3,7 @@ package org.rsmod.content.areas.misc.isleofsouls.toa
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rsmod.api.config.refs.stats
@@ -60,6 +61,28 @@ class ApmekenPathTest {
         assertTrue(room.isCompleted, "eight waves cleared")
         assertEquals(ApmekenPuzzleRuntime.WAVE_COUNT, room.wave)
     }
+
+    @Test
+    fun GameTestState.`the barrier on the far side goes when the room is won`() =
+        runPuzzle { run, room ->
+            val tiles = ApmekenPuzzleRuntime.EXIT_BARRIER
+            for (tile in tiles) {
+                room.placeLoc(tile, toa_locs.path_barrier)
+            }
+            room.start()
+            for (tile in tiles) {
+                assertNotNull(
+                    run.deps.locRepo.findExact(run.raid.regionOf(tile), toa_locs.path_barrier)
+                )
+            }
+            room.complete()
+            for (tile in tiles) {
+                assertNull(
+                    run.deps.locRepo.findExact(run.raid.regionOf(tile), toa_locs.path_barrier),
+                    "$tile",
+                )
+            }
+        }
 
     @Test
     fun GameTestState.`the first player into the room holds the sight`() = runPuzzle { run, room ->
@@ -139,6 +162,26 @@ class ApmekenPathTest {
         assertTrue(room.inBoulderPhase || room.boulderCount > 0, "the boulders come")
         assertTrue(room.boulderCount > 0)
     }
+
+    @Test
+    fun GameTestState.`each set of boulders rolls two ticks after her throw, every eight ticks`() =
+        runBaba { run, room ->
+            room.start()
+            val boss = checkNotNull(room.baba)
+            boss.hitpoints = boss.baseHitpointsLvl * 60 / 100
+            tickRoom(run)
+            assertTrue(room.inBoulderPhase, "the phase begins on the tick she reaches 66%")
+            // Leap at 3, scream at 5, first throw at 7, its boulders at 9 (TSPS's capture).
+            tickRoom(run, 8)
+            assertEquals(0, room.boulderCount, "thrown, still in the air")
+            tickRoom(run)
+            assertEquals(BaBaRuntime.BOULDER_STARTS.size, room.boulderCount, "the first set rolls")
+            val first = room.boulderNpcs().toSet()
+            tickRoom(run, BaBaRuntime.THROW_INTERVAL - 1)
+            assertTrue(room.boulderNpcs().all { it in first }, "no new set yet")
+            tickRoom(run)
+            assertTrue(room.boulderNpcs().any { it !in first }, "the next set, 8 later")
+        }
 
     @Test
     fun GameTestState.`ranged always lands its max hit on the cracked boulder`() =

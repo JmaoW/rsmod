@@ -536,24 +536,6 @@ class DungeonGodWarsTest {
         assertEquals(dungeon.front, landed)
     }
 
-    @Test
-    fun GameTestState.`karuulm's alchemical doors let you through both ways`() =
-        runGodWarsTest { _ ->
-            for (gate in listOf(DungeonGates.hydraDoorUpper, DungeonGates.hydraDoorLower)) {
-                val click = gate.clicks.first()
-                val door =
-                    loc(
-                        checkNotNull(click.coords),
-                        click.type,
-                        LocShape.WallStraight,
-                        LocAngle.East,
-                    )
-                allocZoneCollision(gate.b)
-                assertEquals(gate.b, use(door, gate.a), "${gate.key} in")
-                assertEquals(gate.a, use(door, gate.b), "${gate.key} out")
-            }
-        }
-
     private class KaruulmCase(
         val link: DungeonLink,
         val stand: CoordGrid,

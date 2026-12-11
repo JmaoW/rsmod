@@ -21,6 +21,9 @@ object LeagueChat {
     /** Offline players and other quiet text. */
     const val GREY = "7a7467"
 
+    /** Team task headings, such as the ::teamtasks list. */
+    const val GOLD = "8a5a00"
+
     private val command = Regex("::\\w+")
     private val wordBreaks = Regex("[ _-]+")
 
@@ -32,11 +35,16 @@ object LeagueChat {
 
     fun grey(text: Any): String = colour(GREY, text)
 
+    fun gold(text: Any): String = colour(GOLD, text)
+
     /** A whole number in blue, with thousands separators: `1,240`. */
     fun number(value: Int): String = blue(format(value))
 
     /** `340 League Points`, all in blue, with the singular for exactly one. */
     fun points(value: Int): String = blue("${format(value)} League ${plural(value, "Point")}")
+
+    /** `12 team points`, all in blue, with the singular for exactly one. */
+    fun racePoints(value: Int): String = blue("${format(value)} team ${plural(value, "point")}")
 
     /** A blue count followed by its noun: `12 tasks`, `1 task`. */
     fun counted(value: Int, noun: String): String = "${number(value)} ${plural(value, noun)}"
