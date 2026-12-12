@@ -8,6 +8,8 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.ProductionBatch
+import org.rsmod.api.player.stat.StationMaterial
+import org.rsmod.api.player.stat.WorkStations
 import org.rsmod.api.player.stat.smithingLvl
 import org.rsmod.api.script.onOpLoc4
 import org.rsmod.api.script.onOpLocU
@@ -75,11 +77,16 @@ constructor(
     }
 
     private fun ProtectedAccess.start(loc: BoundLocInfo, recipe: SmeltingBar, quantity: Int) {
+        // A bank-linked furnace (see [WorkStations]) fetches the ores, and "All" means the bank.
+        if (!hasIngredients(recipe)) {
+            restock(loc, recipe)
+        }
         if (!canSmelt(recipe)) {
             return
         }
-        jobs[player] = SmeltJob(recipe, quantity)
-        actionDelay = mapClock + SMELT_DELAY
+        val linked = WorkStations.bankLinked(player, loc.coords) && quantity >= MAX_QUANTITY
+        jobs[player] = SmeltJob(recipe, if (linked) Int.MAX_VALUE else quantity)
+        actionDelay = mapClock + WorkStations.delay(player, loc.coords, SMELT_DELAY)
         skillAnimDelay = mapClock + ANIM_INTERVAL
         anim(SmithingSeqs.smelt)
         soundSynth(synths.skill_smelt)
@@ -88,6 +95,9 @@ constructor(
 
     private fun ProtectedAccess.smeltNext(loc: BoundLocInfo) {
         val job = jobs[player] ?: return
+        if (!hasIngredients(job.recipe)) {
+            restock(loc, job.recipe)
+        }
         if (!canSmelt(job.recipe)) {
             stop()
             return
@@ -99,7 +109,7 @@ constructor(
         }
 
         if (actionDelay < mapClock) {
-            actionDelay = mapClock + SMELT_DELAY
+            actionDelay = mapClock + WorkStations.delay(player, loc.coords, SMELT_DELAY)
         } else if (actionDelay == mapClock) {
             // A [ProductionBatch] rule smelts the whole job at once.
             ProductionBatch.make(player, job.remaining) { first ->
@@ -109,6 +119,9 @@ constructor(
                 }
                 more
             }
+            if (job.remaining > 0 && !hasIngredients(job.recipe)) {
+                restock(loc, job.recipe)
+            }
             if (job.remaining <= 0 || !hasIngredients(job.recipe)) {
                 stop()
                 return
@@ -117,6 +130,15 @@ constructor(
 
         opLoc4(loc)
     }
+
+    /** At a bank-linked furnace: banks the bars made and takes out more ore. */
+    private fun ProtectedAccess.restock(loc: BoundLocInfo, recipe: SmeltingBar): Boolean =
+        WorkStations.restock(
+            access = this,
+            station = loc.coords,
+            materials = recipe.ingredients.map { StationMaterial(it.ore, it.count) },
+            products = listOf(recipe.bar),
+        )
 
     private fun ProtectedAccess.smeltOne(job: SmeltJob) {
         val recipe = job.recipe

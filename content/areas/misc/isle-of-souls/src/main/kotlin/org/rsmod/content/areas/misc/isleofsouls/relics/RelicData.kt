@@ -24,7 +24,7 @@ object RelicData {
             listOf("Golden God", "Reloaded", "Equilibrium"),
             listOf("Treasure Arbiter", "Production Master", "Slayer Master"),
             listOf("Total Recall", "Banker's Note"),
-            listOf("Pocket Kingdom", "Grimoire", "Overgrown"),
+            listOf("Pocket Workshop", "Grimoire", "Overgrown"),
             listOf("Specialist", "Guardian", "Last Stand"),
         )
 

@@ -73,7 +73,7 @@ The order matters because early items unblock everything after them (section 9).
 | Teams | Done, 64 tests pass, **not yet tried in a real client**: roster file, shared tasks/points/bank/loot, rankings, freeze, announcements, scoreboard |
 | Instances | `TeamInstances` done, **not yet tried in a real client** (no real content uses it yet) |
 | Skills | Mining, woodcutting, fishing, cooking, firemaking, smithing, fletching and prayer built and wired to tasks; gem cutting partly |
-| Relics | 22 of 23 relics have effects (2026-12-02); left: Pocket Kingdom |
+| Relics | All 23 relics have effects (Pocket Workshop built 2026-12-12) |
 | Combat content | Combat engine exists, but there are **no drop tables, no combat NPC content, no bosses and no two-player NPC targeting** |
 | Combat masteries | Screen, unlock rules, points and the 10 mastery tasks (state only) are built and tested; **no combat effects yet** (section 3.6) |
 
@@ -180,7 +180,7 @@ a repick; tier 3 teleports become island teleports.
 | 5 | Treasure Arbiter | Done 2026-11-26: clue creatures and impling jars at least 1/15, 10x geodes/nests/bottles, caskets always roll the maximum | Check in client |
 | 5 | Slayer Master | Done 2026-10-11: always on task, free perks and store, 100th-kill bonus XP | Check in client |
 | 6 | Total Recall, Banker's Note | Done 2026-11-03: crystal of echoes (not in instances), banker's note (Toggle guessed) | Check in client |
-| 7 | Pocket Kingdom | Nothing | **(decided)** replaced by "Pocket Workshop": portable furnace, anvil, range and loom (no Miscellania) |
+| 7 | Pocket Workshop (was Pocket Kingdom) | Done 2026-12-12: furnace, anvil, range, spinning wheel, sawmill or altar set up beside you; no collision, team-only, bank-linked, double speed (`docs/isle_of_souls_pocket_workshop_plan.md`) | `packCache`, check in client (item name/ops, relic text, open/close graphics) |
 | 7 | Grimoire | Done 2026-11-03: arcane grimoire swaps spellbooks | Check in client |
 | 7 | Overgrown | Done 2026-11-26: crops never sicken or die, 75% seed save, grown crops harvest into the team bank and replant with ultracompost | Check in client |
 | 8 | Specialist | Done 2026-11-03: 20% cost, 2x accuracy, refunds | Check in client |

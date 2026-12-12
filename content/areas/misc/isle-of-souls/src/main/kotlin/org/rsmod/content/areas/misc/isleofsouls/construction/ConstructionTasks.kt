@@ -18,6 +18,8 @@ class ConstructionTasks(private val tracker: LeagueTaskTracker) : ConstructionLi
             is ConstructionEvent.RoomBuilt -> tracker.complete(player, TASK_ROOM)
             is ConstructionEvent.FurnitureBuilt ->
                 FURNITURE_TASKS[event.piece.key]?.let { tracker.complete(player, it) }
+            is ConstructionEvent.RoomRemoved,
+            is ConstructionEvent.FurnitureRemoved -> Unit
         }
     }
 

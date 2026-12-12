@@ -24,11 +24,16 @@ constructor(
     private val collision: CollisionFlagMap,
     private val locTypes: LocTypeList,
     private val locZones: LocZoneStorage,
+    private val ghosts: GhostLocs = GhostLocs(),
 ) {
     private val mapLocs: ZoneLocMap by locZones::mapLocs
     private val spawnedLocs: ZoneLocMap by locZones::spawnedLocs
 
-    public fun add(loc: LocInfo): LocRegistryResult.Add {
+    /**
+     * Adds [loc]. With [collision] `false` it is a ghost (see [GhostLocs]): seen and usable, but
+     * nothing is blocked by it.
+     */
+    public fun add(loc: LocInfo, collision: Boolean = true): LocRegistryResult.Add {
         check(!RegionRegistry.inWorkingArea(loc.coords)) {
             "Cannot add loc to region-reserved area with `LocRegistryNormal`."
         }
@@ -45,6 +50,7 @@ constructor(
             spawnZone[locZoneKey.packed] = loc.entity.packed
         }
 
+        if (collision) ghosts.unmark(loc) else ghosts.mark(loc)
         addLocCollision(loc)
         updates.locAdd(loc)
 
@@ -248,11 +254,18 @@ constructor(
     }
 
     private fun addLocCollision(loc: LocInfo) {
+        if (loc in ghosts) {
+            return
+        }
         val type = locTypes[loc.id] ?: return
         collision.addLoc(loc, type)
     }
 
     private fun removeLocCollision(loc: LocInfo) {
+        if (loc in ghosts) {
+            ghosts.unmark(loc)
+            return
+        }
         val type = locTypes[loc.id] ?: return
         collision.removeLoc(loc, type)
     }

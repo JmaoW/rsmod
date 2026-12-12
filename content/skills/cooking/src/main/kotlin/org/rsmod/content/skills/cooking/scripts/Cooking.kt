@@ -8,6 +8,8 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.ProductionBatch
+import org.rsmod.api.player.stat.StationMaterial
+import org.rsmod.api.player.stat.WorkStations
 import org.rsmod.api.player.stat.cookingLvl
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc4
@@ -71,6 +73,7 @@ constructor(
         val food =
             inv.filterNotNull { CookingFoods.forRaw(objTypes[it]) != null }
                 .firstNotNullOfOrNull { CookingFoods.forRaw(objTypes[it]) }
+                ?: bankedFood(loc, source)
         if (food == null) {
             mes("You have nothing to cook.")
             return
@@ -78,12 +81,38 @@ constructor(
         start(loc, source, food)
     }
 
+    /**
+     * At a bank-linked range (see [WorkStations]) with nothing raw carried: the first banked food
+     * the player can cook there, which is taken out of the bank.
+     */
+    private fun ProtectedAccess.bankedFood(loc: BoundLocInfo, source: HeatSource): CookableFood? {
+        if (!WorkStations.bankLinked(player, loc.coords)) {
+            return null
+        }
+        val food =
+            bank.filterNotNull().firstNotNullOfOrNull { obj ->
+                CookingFoods.forRaw(objTypes[obj])?.takeIf {
+                    it.rate(source) != null && player.cookingLvl >= it.level
+                }
+            } ?: return null
+        return food.takeIf { restock(loc, it) }
+    }
+
+    /** At a bank-linked range: banks what was cooked (and burnt) and takes out more raw food. */
+    private fun ProtectedAccess.restock(loc: BoundLocInfo, food: CookableFood): Boolean =
+        WorkStations.restock(
+            access = this,
+            station = loc.coords,
+            materials = listOf(StationMaterial(food.raw)),
+            products = listOfNotNull(food.cooked, food.burnt, food.leaves),
+        )
+
     private fun ProtectedAccess.start(loc: BoundLocInfo, source: HeatSource, food: CookableFood) {
         if (!canCook(food, source)) {
             return
         }
         cooking[player] = food
-        actionDelay = mapClock + COOK_DELAY
+        actionDelay = mapClock + WorkStations.delay(player, loc.coords, COOK_DELAY)
         skillAnimDelay = mapClock + ANIM_INTERVAL
         anim(animFor(source))
         opLoc4(loc)
@@ -91,6 +120,9 @@ constructor(
 
     private fun ProtectedAccess.cookNext(loc: BoundLocInfo, source: HeatSource) {
         val food = cooking[player] ?: return
+        if (food.raw !in inv) {
+            restock(loc, food)
+        }
         if (food.raw !in inv) {
             stop()
             return
@@ -106,11 +138,14 @@ constructor(
         }
 
         if (actionDelay < mapClock) {
-            actionDelay = mapClock + COOK_DELAY
+            actionDelay = mapClock + WorkStations.delay(player, loc.coords, COOK_DELAY)
         } else if (actionDelay == mapClock) {
             // A [ProductionBatch] rule cooks every piece of the food in the inventory at once.
             repeat(ProductionBatch.actions(player, invTotal(inv, food.raw))) {
                 cookOne(food, source)
+            }
+            if (food.raw !in inv) {
+                restock(loc, food)
             }
             if (food.raw !in inv) {
                 stop()

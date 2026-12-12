@@ -42,7 +42,7 @@ class LeagueRelicTrackerTest {
         // Tier 6 has only two relics, so tier 7 starts at card 17.
         assertEquals(RelicChoice(5, 1, "Total Recall"), RelicData.choiceForCard(15))
         assertEquals(RelicChoice(5, 2, "Banker's Note"), RelicData.choiceForCard(16))
-        assertEquals(RelicChoice(6, 1, "Pocket Kingdom"), RelicData.choiceForCard(17))
+        assertEquals(RelicChoice(6, 1, "Pocket Workshop"), RelicData.choiceForCard(17))
         assertEquals(RelicChoice(7, 3, "Last Stand"), RelicData.choiceForCard(22))
         assertNull(RelicData.choiceForCard(23))
         assertNull(RelicData.choiceForCard(-1))

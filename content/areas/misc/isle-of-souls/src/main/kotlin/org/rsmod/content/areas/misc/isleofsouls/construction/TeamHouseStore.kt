@@ -51,6 +51,31 @@ class TeamHouse(var style: Int, val rooms: MutableMap<RoomPos, PlacedRoom>) {
     fun exitPortals(): Int =
         rooms.values.count { room -> room.furniture.containsValue(EXIT_PORTAL) }
 
+    /**
+     * Moves the room at [from] to [to], turned [rotation], with its furniture and where its portals
+     * lead. [from] and [to] may be the same slot (the room only turns).
+     */
+    fun moveRoom(from: RoomPos, to: RoomPos, rotation: Int) {
+        val room = rooms.remove(from) ?: return
+        rooms[to] = PlacedRoom(room.type, rotation and 3, room.furniture)
+        if (from == to) {
+            return
+        }
+        val prefix = "$from/"
+        val moved = portals.filterKeys { it.startsWith(prefix) }
+        for ((key, place) in moved) {
+            portals.remove(key)
+            portals["$to/" + key.removePrefix(prefix)] = place
+        }
+    }
+
+    /** Takes out the room at [pos] and where its portals led. */
+    fun removeRoom(pos: RoomPos): PlacedRoom? {
+        val room = rooms.remove(pos) ?: return null
+        portals.keys.removeAll { it.startsWith("$pos/") }
+        return room
+    }
+
     companion object {
         const val EXIT_PORTAL = "EXIT_PORTAL"
 

@@ -9,6 +9,8 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.ProductionBatch
+import org.rsmod.api.player.stat.StationMaterial
+import org.rsmod.api.player.stat.WorkStations
 import org.rsmod.api.player.stat.craftingLvl
 import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.content.skills.crafting.configs.CraftingMethod
@@ -20,9 +22,13 @@ import org.rsmod.content.skills.crafting.configs.CraftingSynths
 import org.rsmod.game.entity.Player
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.ObjTypeList
+import org.rsmod.map.CoordGrid
 
-/** A crafting job in progress: [recipe] still has [remaining] actions left to make. */
-class CraftJob(val recipe: CraftingRecipe, var remaining: Int)
+/**
+ * A crafting job in progress: [recipe] still has [remaining] actions left to make. [station] is the
+ * loc it is made at, if any (a spinning wheel, a furnace), for the [WorkStations] hooks.
+ */
+class CraftJob(val recipe: CraftingRecipe, var remaining: Int, val station: CoordGrid? = null)
 
 /**
  * Makes things for every crafting script: checks the tools, level and materials, uses them up,
@@ -37,13 +43,35 @@ constructor(private val objTypes: ObjTypeList, private val xpMods: XpModifiers) 
     /** How many actions each player has done on their current spool of thread. */
     private val threadUses = WeakHashMap<Player, Int>()
 
-    /** Checks [recipe] and, if it can be made, starts [actions] actions of it. */
-    fun start(access: ProtectedAccess, recipe: CraftingRecipe, actions: Int) {
+    /**
+     * Checks [recipe] and, if it can be made, starts [actions] actions of it. A bank-linked
+     * [station] (see [WorkStations]) fetches the materials, and asking for [MAX_ACTIONS] or more
+     * there means everything the bank holds.
+     */
+    fun start(
+        access: ProtectedAccess,
+        recipe: CraftingRecipe,
+        actions: Int,
+        station: CoordGrid? = null,
+    ) {
+        if (!access.canMake(recipe, notify = false)) {
+            restock(access, recipe, station)
+        }
         if (!access.canMake(recipe, notify = true)) {
             return
         }
-        schedule(access, CraftJob(recipe, actions))
+        val linked = WorkStations.bankLinked(access.player, station) && actions >= MAX_ACTIONS
+        schedule(access, CraftJob(recipe, if (linked) Int.MAX_VALUE else actions, station))
     }
+
+    /** At a bank-linked station: banks what was made and takes out more materials. */
+    private fun restock(access: ProtectedAccess, recipe: CraftingRecipe, station: CoordGrid?) =
+        WorkStations.restock(
+            access = access,
+            station = station,
+            materials = recipe.inputs.map { StationMaterial(it.options, it.count) },
+            products = listOf(recipe.product) + recipe.returns,
+        )
 
     /**
      * Makes one action of [job] (more with a [ProductionBatch] rule), then queues the next unless
@@ -51,6 +79,9 @@ constructor(private val objTypes: ObjTypeList, private val xpMods: XpModifiers) 
      */
     fun next(access: ProtectedAccess, job: CraftJob) {
         val recipe = job.recipe
+        if (!access.canMake(recipe, notify = false)) {
+            restock(access, recipe, job.station)
+        }
         val made =
             ProductionBatch.make(access.player, job.remaining) { first ->
                 access.canMake(recipe, notify = first) && access.makeOnce(recipe)
@@ -60,6 +91,9 @@ constructor(private val objTypes: ObjTypeList, private val xpMods: XpModifiers) 
             return
         }
         job.remaining -= made
+        if (job.remaining > 0 && !access.canMake(recipe, notify = false)) {
+            restock(access, recipe, job.station)
+        }
         // Running out of materials after the first action ends the job without a message.
         if (job.remaining > 0 && access.canMake(recipe, notify = false)) {
             schedule(access, job)
@@ -71,7 +105,8 @@ constructor(private val objTypes: ObjTypeList, private val xpMods: XpModifiers) 
     private fun schedule(access: ProtectedAccess, job: CraftJob) {
         job.recipe.anim?.let { access.anim(it) }
         access.playCraftSound(job.recipe)
-        access.weakQueue(CraftingQueues.make, job.recipe.method.ticks, job)
+        val ticks = WorkStations.ticks(access.player, job.station, job.recipe.method.ticks)
+        access.weakQueue(CraftingQueues.make, ticks, job)
     }
 
     /** The sound of a crafting action, by the animation it plays (captured by tsps). */
@@ -283,6 +318,9 @@ constructor(private val objTypes: ObjTypeList, private val xpMods: XpModifiers) 
     private class Failure(val gives: ObjType?, val message: String, val xp: Double?)
 
     companion object {
+        /** A job of this many actions (an inventory's worth) is "All" at a bank-linked station. */
+        const val MAX_ACTIONS = 28
+
         fun withArticle(name: String): String =
             if (name.first() in "aeiou") "an $name" else "a $name"
 

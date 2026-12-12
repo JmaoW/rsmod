@@ -3496,6 +3496,11 @@ public class ProtectedAccess(
         return context.objTypes[type].name
     }
 
+    /** Whether [type] stacks in an inventory (stackable or noted). */
+    public fun ocStackable(type: ObjType): Boolean {
+        return context.objTypes[type].isStackable
+    }
+
     public fun <T : Any> ocParam(obj: InvObj, type: ParamType<T>): T {
         return context.objTypes[obj].param(type)
     }

@@ -15,6 +15,8 @@ import org.rsmod.content.areas.misc.isleofsouls.cerberus.EchoCerberus
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.Colosseum
 import org.rsmod.content.areas.misc.isleofsouls.colosseum.ColosseumWeapons
 import org.rsmod.content.areas.misc.isleofsouls.construction.HouseBuilding
+import org.rsmod.content.areas.misc.isleofsouls.construction.HouseLoadingScreen
+import org.rsmod.content.areas.misc.isleofsouls.construction.HouseViewer
 import org.rsmod.content.areas.misc.isleofsouls.construction.TeamHouses
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.DagannothKings
 import org.rsmod.content.areas.misc.isleofsouls.dagannothkings.EchoDagannothKings
@@ -124,6 +126,8 @@ class IsleOfSoulsModule : PluginModule() {
         // Team houses: the saved layouts and their live copies, and building in them.
         bindInstance<TeamHouses>()
         bindInstance<HouseBuilding>()
+        bindInstance<HouseLoadingScreen>()
+        bindInstance<HouseViewer>()
 
         // The teleport spells go to places on the isle, not to the cache's real-world towns.
         bindProvider<TeleportDestinations>(IsleTeleportProvider::class.java)

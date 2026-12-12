@@ -32,6 +32,9 @@ object IsleOfSoulsObjs : ObjReferences() {
     /** Handed out by the Guardian relic. */
     val guardian_horn = find("league_guardian_summon")
 
+    /** The pocket kingdom item, renamed the Pocket workshop; handed out by the relic. */
+    val pocket_workshop = find("league_relic_pocket_kingdom_item")
+
     val dragon_bones = find("dragon_bones")
     val wyvern_bones = find("wyvern_bones")
 

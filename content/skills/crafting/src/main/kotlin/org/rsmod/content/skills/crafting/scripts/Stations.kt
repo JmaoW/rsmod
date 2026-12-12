@@ -14,6 +14,7 @@ import org.rsmod.content.skills.crafting.configs.CraftingStation
 import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.game.type.loc.UnpackedLocType
 import org.rsmod.game.type.obj.ObjType
+import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -39,10 +40,10 @@ constructor(private val locTypes: LocTypeList, private val maker: CraftingMaker)
     }
 
     private fun ScriptContext.registerStation(type: UnpackedLocType, station: StationInfo) {
-        if (!onOpLocNamed(type, station.op) { choose(station.station, null) }) {
+        if (!onOpLocNamed(type, station.op) { choose(station.station, null, it.coords) }) {
             return
         }
-        onOpLocU(type) { choose(station.station, it.objType) }
+        onOpLocU(type) { choose(station.station, it.objType, it.loc.coords) }
     }
 
     private fun ScriptContext.registerFurnace(type: UnpackedLocType) {
@@ -50,12 +51,19 @@ constructor(private val locTypes: LocTypeList, private val maker: CraftingMaker)
             return
         }
         for (obj in listOf(CraftingObjs.bucket_of_sand, CraftingObjs.soda_ash)) {
-            onOpLocU(type, obj) { melt() }
+            onOpLocU(type, obj) { melt(it.loc.coords) }
         }
     }
 
-    /** Lists what [station] makes (from [with] if the player used something on it). */
-    private suspend fun ProtectedAccess.choose(station: CraftingStation, with: ObjType?) {
+    /**
+     * Lists what [station] makes (from [with] if the player used something on it). [at] is the
+     * loc's tile, for the [org.rsmod.api.player.stat.WorkStations] hooks.
+     */
+    private suspend fun ProtectedAccess.choose(
+        station: CraftingStation,
+        with: ObjType?,
+        at: CoordGrid,
+    ) {
         var recipes = CraftingRecipes.at(station)
         if (with != null) {
             recipes = recipes.filter { uses(it, with) }
@@ -70,12 +78,12 @@ constructor(private val locTypes: LocTypeList, private val maker: CraftingMaker)
                 options = recipes.map { it.product },
                 maxQuantity = MAX_QUANTITY,
             )
-        maker.start(this, recipes[choice.index], choice.quantity)
+        maker.start(this, recipes[choice.index], choice.quantity, at)
     }
 
     /** Sand or soda ash used on a furnace makes molten glass until the materials run out. */
-    private fun ProtectedAccess.melt() {
-        maker.start(this, CraftingRecipes.at(CraftingStation.Furnace).first(), MAX_QUANTITY)
+    private fun ProtectedAccess.melt(at: CoordGrid) {
+        maker.start(this, CraftingRecipes.at(CraftingStation.Furnace).first(), MAX_QUANTITY, at)
     }
 
     private fun uses(recipe: CraftingRecipe, obj: ObjType): Boolean =

@@ -8,6 +8,7 @@ import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.ui.ifSetPlayerModelSelf
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.npc.NpcRepository
+import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onGameStartup
 import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfModalButton
@@ -18,6 +19,7 @@ import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerSoftTimer
 import org.rsmod.content.areas.misc.isleofsouls.standFacing
 import org.rsmod.events.EventBus
+import org.rsmod.events.UnboundEvent
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.player.Appearance
@@ -28,6 +30,12 @@ import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
+
+/**
+ * Asks for the character creator, unlocked and starting from the player's look (a house wardrobe,
+ * dresser or shaving stand; the Makeover Mage opens it the same way).
+ */
+class OpenPlayerDesign(val player: Player) : UnboundEvent
 
 /**
  * The character creator (interface 679, `player_design`).
@@ -76,6 +84,7 @@ constructor(
             }
         }
         onIfClose(MakeoverInterfaces.player_design) { closed(player) }
+        onEvent<OpenPlayerDesign> { openCreator(player, locked = false) }
 
         onOpNpc1(MakeoverNpcs.makeover_mage) { talk(it.npc) }
         onOpNpc4(MakeoverNpcs.makeover_mage) { openFromMage() }

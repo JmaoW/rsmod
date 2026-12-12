@@ -3,6 +3,7 @@ package org.rsmod.content.areas.misc.isleofsouls.construction
 import com.google.inject.AbstractModule
 import com.google.inject.Scopes
 import jakarta.inject.Inject
+import net.rsprot.protocol.game.outgoing.misc.player.MessageGame
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -27,6 +28,8 @@ import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.map.LocZoneStorage
 import org.rsmod.game.map.xtea.XteaMap
+import org.rsmod.game.type.enums.EnumTypeList
+import org.rsmod.game.type.interf.IfButtonOp
 import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.map.CoordGrid
 import org.rsmod.routefinder.collision.CollisionFlagMap
@@ -40,6 +43,8 @@ class ConstructionTest {
             bind(LeagueTaskTracker::class.java).`in`(Scopes.SINGLETON)
             bind(TeamHouses::class.java).`in`(Scopes.SINGLETON)
             bind(HouseBuilding::class.java).`in`(Scopes.SINGLETON)
+            bind(HouseLoadingScreen::class.java).`in`(Scopes.SINGLETON)
+            bind(HouseViewer::class.java).`in`(Scopes.SINGLETON)
             bind(ConstructionScript::class.java).`in`(Scopes.SINGLETON)
         }
     }
@@ -56,6 +61,10 @@ class ConstructionTest {
         val xtea: XteaMap,
         val locZones: LocZoneStorage,
         val locTypeList: LocTypeList,
+        val viewer: HouseViewer,
+        val building: HouseBuilding,
+        val nexus: HouseNexus,
+        val enums: EnumTypeList,
     )
 
     /** alice and bob, on team 1, whose house is back to the starting garden. */
@@ -108,6 +117,30 @@ class ConstructionTest {
             3 -> player.opLoc4(loc)
             else -> player.opLoc5(loc)
         }
+    }
+
+    /** Clicks op [name] of the multiloc [info] as its variant [variant] shows it. */
+    private fun GameTestScope.opVariant(player: Player, info: LocInfo, variant: Int, name: String) {
+        val index = locTypes[variant]!!.op.indexOfFirst { it.equals(name, ignoreCase = true) }
+        check(index in 0..4) { "$variant has no op $name" }
+        val loc = bound(info)
+        when (index) {
+            0 -> player.opLoc1(loc)
+            1 -> player.opLoc2(loc)
+            2 -> player.opLoc3(loc)
+            3 -> player.opLoc4(loc)
+            else -> player.opLoc5(loc)
+        }
+    }
+
+    /** Advances [ticks] ticks, gathering the main player's game messages on the way. */
+    private fun GameTestScope.advanceGathering(ticks: Int): List<String> {
+        val seen = mutableListOf<String>()
+        repeat(ticks) {
+            advance()
+            seen += client.mapOf(MessageGame::message)
+        }
+        return seen
     }
 
     private fun GameTestScope.walkable(deps: Deps, coords: CoordGrid): Boolean {
@@ -328,6 +361,8 @@ class ConstructionTest {
 
             val room = deps.houses.house(TEAM).room(pos)!!
             assertEquals("CRUDE_WOODEN_CHAIR", room.furniture["CHAIR_1"])
+            // Hammered in one a tick: the chair's two nails, no more.
+            assertEquals(8, bob.inv.count(objTypes[poh_objs.nails]))
             assertTrue(bob.statMap.getFineXP(stats.construction) > 0, "Construction experience")
             val chairLoc = data.furniture.getValue("CRUDE_WOODEN_CHAIR").locs.first()
             val chair = locsIn(deps, copy, pos).firstOrNull { it.id == chairLoc }
@@ -396,6 +431,214 @@ class ConstructionTest {
 
             assertEquals(0, alice.inv.count(objTypes[objs.bones]))
             assertTrue(alice.statMap.getFineXP(stats.prayer) > 0, "Prayer experience")
+        }
+
+    @Test
+    fun GameTestState.`the viewer turns a room where it stands`() = runHouseTest { deps, alice, _ ->
+        val pos = HouseGrid.START.offset(1, 0)
+        addRoom(deps, pos, "PARLOUR", "CHAIR_1" to "CRUDE_WOODEN_CHAIR")
+        deps.script.enter(alice, HouseMode.Building)
+        advance(ticks = 4)
+
+        deps.viewer.openFromOptions(alice)
+        assertTrue(alice.ui.containsModal(poh_interfaces.viewer))
+        // The rooms are listed floor by floor, then by x: the garden, then the parlour.
+        alice.ifButton(poh_components.viewer_rooms[1])
+        advance()
+        alice.ifButton(poh_components.viewer_rotate)
+        advance()
+        alice.ifButton(poh_components.viewer_clockwise)
+        advance()
+        alice.ifButton(poh_components.viewer_done)
+        advance(ticks = 4)
+
+        val room = deps.houses.house(TEAM).room(pos)!!
+        assertEquals(1, room.rotation)
+        assertEquals("CRUDE_WOODEN_CHAIR", room.furniture["CHAIR_1"], "the furniture stays")
+        assertTrue(alice.ui.containsModal(poh_interfaces.viewer), "the viewer opens again")
+    }
+
+    @Test
+    fun GameTestState.`the viewer moves a room and whoever stands in it`() =
+        runHouseTest { deps, alice, bob ->
+            val from = HouseGrid.START.offset(1, 0)
+            val to = HouseGrid.START.offset(0, 1)
+            addRoom(deps, from, "PARLOUR", "CHAIR_1" to "CRUDE_WOODEN_CHAIR")
+            deps.script.enter(alice, HouseMode.Building)
+            deps.script.enter(bob, HouseMode.Building)
+            advance(ticks = 4)
+            val copy = deps.houses.copyOf(bob)!!
+            val base = copy.zone(from).toCoords()
+            bob.placeAt(deps.houses.landing(copy, base.translate(3, 3)))
+            advance()
+            assertEquals(from, copy.slotAt(bob.coords))
+
+            deps.viewer.openFromOptions(alice)
+            alice.ifButton(poh_components.viewer_rooms[1])
+            advance()
+            alice.ifButton(poh_components.viewer_move)
+            advance()
+            val slot = to.level * 81 + to.z * 9 + to.x
+            alice.ifButton(poh_components.viewer_map, slot, IfButtonOp.Op1)
+            advance()
+            alice.ifButton(poh_components.viewer_done)
+            advance(ticks = 4)
+
+            val house = deps.houses.house(TEAM)
+            assertEquals(null, house.room(from))
+            assertEquals("CRUDE_WOODEN_CHAIR", house.room(to)?.furniture?.get("CHAIR_1"))
+            assertEquals(to, copy.slotAt(bob.coords), "bob went with the room")
+        }
+
+    @Test
+    fun GameTestState.`a room holding up another can't be moved`() =
+        runHouseTest { deps, alice, _ ->
+            val pos = HouseGrid.START.offset(1, 0)
+            addRoom(deps, pos, "SKILL_HALL_UP")
+            addRoom(deps, pos.above(), "SKILL_HALL_DOWN")
+            val house = deps.houses.house(TEAM)
+
+            val refusal = deps.building.moveRefusal(alice, house, pos, HouseGrid.START.offset(0, 1))
+
+            assertEquals(
+                "That room is supporting something else, so it can't be moved.",
+                refusal?.text,
+            )
+        }
+
+    @Test
+    fun GameTestState.`a chair can be sat on, and standing up ends it`() =
+        runHouseTest { deps, alice, _ ->
+            val pos = HouseGrid.START.offset(1, 0)
+            addRoom(deps, pos, "PARLOUR", "CHAIR_1" to "CRUDE_WOODEN_CHAIR")
+            deps.script.enter(alice, HouseMode.Normal)
+            advance()
+            val copy = deps.houses.copyOf(alice)!!
+            val chairId = deps.houses.data.furniture.getValue("CRUDE_WOODEN_CHAIR").locs.first()
+            val chair = locsIn(deps, copy, pos).first { it.id == chairId }
+            val front = deps.houses.landing(copy, chair.coords.translateZ(-1))
+            alice.placeAt(front)
+
+            op(alice, chair, "Sit-on")
+            val said = advanceGathering(10)
+
+            assertEquals(chair.coords, alice.coords, "messages: $said, front $front")
+            assertNotNull(alice.bas, "the sitting pose")
+
+            alice.placeAt(front)
+            advance(ticks = 2)
+            assertEquals(null, alice.bas)
+        }
+
+    @Test
+    fun GameTestState.`one of a pair of burners lights on its own`() =
+        runHouseTest { deps, alice, _ ->
+            val pos = HouseGrid.START.offset(1, 0)
+            addRoom(deps, pos, "CHAPEL", "LAMP" to "INCENSE_BURNER")
+            deps.script.enter(alice, HouseMode.Normal)
+            advance()
+            val copy = deps.houses.copyOf(alice)!!
+            val burnerId = deps.houses.data.furniture.getValue("INCENSE_BURNER").locs.first()
+            val burner = locsIn(deps, copy, pos).first { it.id == burnerId }
+            alice.placeAt(deps.houses.landing(copy, burner.coords.translateZ(-1)))
+            alice.setBaseLevel(stats.firemaking, 99)
+            alice.setCurrentLevel(stats.firemaking, 99)
+            alice.clearInv()
+            alice.inv[0] = InvObj(objTypes[poh_objs.tinderbox])
+            alice.inv[1] = InvObj(objTypes[poh_objs.marrentill])
+
+            op(alice, burner, "Light")
+            val said = advanceGathering(4)
+
+            assertEquals(1, deps.houses.litCount(TEAM, pos, "LAMP"), "messages: $said")
+            val lit = locsIn(deps, copy, pos).count { it.id == burnerId + 1 }
+            assertEquals(1, lit, "only the lamp that was lit burns")
+        }
+
+    @Test
+    fun GameTestState.`the jewellery box opens its screen and keeps the last pick`() =
+        runHouseTest { deps, alice, _ ->
+            val pos = HouseGrid.START.offset(1, 0)
+            addRoom(deps, pos, "ACHIEVEMENT_GALLERY", "JEWELLERY_BOX" to "ORNATE_JEWELLERY_BOX")
+            deps.script.enter(alice, HouseMode.Normal)
+            advance()
+            val copy = deps.houses.copyOf(alice)!!
+            val boxId = deps.houses.data.furniture.getValue("ORNATE_JEWELLERY_BOX").locs.first()
+            val box = locsIn(deps, copy, pos).first { it.id == boxId }
+            alice.placeAt(deps.houses.landing(copy, box.coords.translateZ(-1)))
+            val variant = locTypes[boxId]!!.multiLoc.first().toInt() and 0xFFFF
+
+            opVariant(alice, box, variant, "Teleport Menu")
+            advanceUntil({ alice.ui.containsModal(poh_interfaces.jewellery_box) }, timeoutTicks = 6)
+            // Emir's Arena: not on the isle, but remembered for the quick op.
+            alice.resumePauseButton(poh_components.jewellery_box_universe, 0)
+            val said = advanceGathering(2)
+
+            assertTrue(!alice.ui.containsModal(poh_interfaces.jewellery_box), "still open: $said")
+            assertEquals(1, alice.vars[poh_varbits.jewellery_box_last])
+        }
+
+    @Test
+    fun GameTestState.`a destination is added to the nexus and teleported to`() =
+        runHouseTest { deps, alice, _ ->
+            val pos = HouseGrid.START.offset(1, 0)
+            addRoom(deps, pos, "PORTAL_NEXUS", "PORTAL_NEXUS" to "MARBLE_PORTAL_NEXUS")
+            deps.script.enter(alice, HouseMode.Normal)
+            advance()
+            val copy = deps.houses.copyOf(alice)!!
+            val nexusId = deps.houses.data.furniture.getValue("MARBLE_PORTAL_NEXUS").locs.first()
+            val nexus = locsIn(deps, copy, pos).first { it.id == nexusId }
+            alice.placeAt(deps.houses.landing(copy, nexus.coords.translateZ(-1)))
+
+            val reachable = deps.nexus.all.values.filter { deps.nexus.landing(it.id) != null }
+            println("Nexus destinations on the isle: ${reachable.map { it.name }}")
+            val varrock = deps.nexus.all.values.first { it.name == "Varrock" }
+            val landing = deps.nexus.landing(varrock.id)
+            assertNotNull(landing, "Varrock goes somewhere")
+            val row =
+                deps.enums[HouseNexus.LIST_ENUM]!!
+                    .primitiveMap
+                    .entries
+                    .first { it.value == varrock.id }
+                    .key as Int
+            alice.setBaseLevel(stats.magic, 99)
+            alice.clearInv()
+            varrock.runes.forEachIndexed { slot, (rune, amount) ->
+                alice.inv[slot] = InvObj(objTypes[rune]!!, amount)
+            }
+
+            op(alice, nexus, "Configuration")
+            advanceUntil({ alice.ui.containsModal(poh_interfaces.nexus_config) }, timeoutTicks = 6)
+            alice.ifButtonD(
+                poh_components.nexus_non_slotted,
+                row,
+                null,
+                poh_components.nexus_slotted,
+                1,
+                null,
+            )
+            advance()
+            alice.ifButton(poh_components.nexus_confirm)
+            advance()
+
+            assertEquals(varrock.id, alice.vars[poh_varbits.nexus_slots[0]])
+            assertTrue(
+                varrock.runes.all { (rune, _) -> alice.inv.count(objTypes[rune]!!) == 0 },
+                "runes paid",
+            )
+
+            allocZoneCollision(landing!!)
+            op(alice, nexus, "Teleport Menu")
+            advanceUntil({ alice.ui.containsModal(poh_interfaces.nexus_menu) }, timeoutTicks = 6)
+            alice.resumePauseButton(poh_components.nexus_menu_rows, 0)
+            val said = advanceGathering(2)
+
+            assertEquals(
+                landing,
+                alice.coords,
+                "messages: $said, menu open ${alice.ui.containsModal(poh_interfaces.nexus_menu)}, " +
+                    "slots ${deps.nexus.slotsOf(alice)}",
+            )
         }
 
     private companion object {

@@ -1,10 +1,13 @@
 package org.rsmod.content.areas.misc.isleofsouls.construction
 
 import jakarta.inject.Inject
+import org.rsmod.api.combat.commons.magic.Spellbook
 import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.synths
+import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.config.refs.varps
+import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.player.events.interact.LocEvents
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
@@ -16,6 +19,7 @@ import org.rsmod.api.player.ui.ifClose
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.world.WorldRepository
+import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpLoc1
@@ -27,6 +31,7 @@ import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.DungeonEntered
 import org.rsmod.content.areas.misc.isleofsouls.dungeons.PlayerPoison
+import org.rsmod.content.areas.misc.isleofsouls.makeover.OpenPlayerDesign
 import org.rsmod.content.areas.misc.isleofsouls.relics.RelicPlace
 import org.rsmod.content.areas.misc.isleofsouls.relics.TeleportRelic
 import org.rsmod.content.areas.misc.isleofsouls.relics.TeleportRelicPlaces
@@ -37,12 +42,14 @@ import org.rsmod.content.skills.prayer.configs.PrayerBones
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
 import org.rsmod.game.loc.BoundLocInfo
+import org.rsmod.game.type.bas.UnpackedBasType
 import org.rsmod.game.type.enums.EnumTypeList
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.stat.StatTypeList
+import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -72,6 +79,7 @@ constructor(
     private val tracker: LeagueTaskTracker,
     private val eventBus: EventBus,
     private val launcher: ProtectedAccessLauncher,
+    private val nexus: HouseNexus,
 ) : PluginScript() {
     private val data: ConstructionData
         get() = houses.data
@@ -93,6 +101,20 @@ constructor(
         registerWorkshop()
         registerStudy()
         registerUpgrades()
+        registerActions()
+        with(nexus) { register() }
+        building.addListener { player, event ->
+            val gone =
+                when (event) {
+                    is ConstructionEvent.FurnitureRemoved -> event.piece in HouseNexus.TIERS
+                    is ConstructionEvent.RoomRemoved ->
+                        event.room.furniture.values.any { it in HouseNexus.TIERS }
+                    else -> false
+                }
+            if (gone) {
+                nexus.forget(player)
+            }
+        }
     }
 
     // ---- Where furniture is ----
@@ -128,11 +150,17 @@ constructor(
         val ids =
             keys.flatMap { data.furniture[it]?.locs.orEmpty() }.filter { it >= 0 }.toMutableSet()
         for (id in ids.toList()) {
-            val type = locTypes[id] ?: continue
-            type.multiLoc.forEach { variant -> if (variant >= 0) ids += variant.toInt() }
+            ids += variantsOf(id)
         }
         return ids
     }
+
+    /**
+     * The multiloc variants of loc [id]. The cache keeps them as unsigned shorts (65535 for none),
+     * so ids past 32767, such as the jewellery boxes' 37520 and up, read negative as plain shorts.
+     */
+    private fun variantsOf(id: Int): List<Int> =
+        locTypes[id]?.multiLoc?.map { it.toInt() and 0xFFFF }?.filter { it != 0xFFFF }.orEmpty()
 
     private fun opIndex(id: Int, name: String): Int? {
         val type = locTypes[id] ?: return null
@@ -278,17 +306,13 @@ constructor(
         }
     }
 
-    /** The lit burners in the altar's room: both of a lamp space's when it is lit. */
+    /** The lit burners in the altar's room: each of a lamp space's two lights on its own. */
     private fun litBurners(spot: Spot): Int {
         val room = spot.house.room(spot.pos) ?: return 0
         var lit = 0
         for ((hotspot, piece) in room.furniture) {
-            if (piece in TeamHouses.BURNERS && houses.isLit(spot.copy.owner, spot.pos, hotspot)) {
-                lit +=
-                    houses
-                        .hotspotPlacements(spot.copy, spot.house, spot.pos, hotspot)
-                        .size
-                        .coerceAtLeast(1)
+            if (piece in TeamHouses.BURNERS) {
+                lit += houses.litCount(spot.copy.owner, spot.pos, hotspot)
             }
         }
         return lit.coerceAtMost(2)
@@ -316,14 +340,24 @@ constructor(
         anim(poh_seqs.light_torch)
         spam("You burn some marrentill in the incense burner.")
         val until = mapClock + BURNER_TICKS + level + random.of(0, level)
-        houses.light(spot.copy.owner, spot.pos, spot.hotspot, until)
+        val placement =
+            houses
+                .hotspotPlacements(spot.copy, spot.house, spot.pos, spot.hotspot)
+                .indexOf(loc.coords)
+                .coerceAtLeast(0)
+        houses.light(spot.copy.owner, spot.pos, spot.hotspot, placement, until)
     }
 
     // ---- Achievement gallery and quest hall: jewellery box, mounted glory ----
 
     private fun ScriptContext.registerGallery() {
-        for ((key, slots) in JEWELLERY_BOXES) {
-            onOp(locsOf(key), "Teleport Menu") { loc -> jewelleryMenu(loc, slots) }
+        for ((key, box) in JEWELLERY_BOXES) {
+            val ids = locsOf(key)
+            onOp(ids, "Teleport Menu") { loc -> jewelleryMenu(loc, box) }
+            // The quick op is named after the last destination (poh_jewellerybox_multi).
+            for ((label, _) in JEWELLERY.take(box.slots)) {
+                onOp(ids, label) { loc -> jewelleryLast(loc, box) }
+            }
         }
         val glory = locsOf("MOUNTED_AMULET_OF_GLORY")
         for ((label, placeKey) in GLORY) {
@@ -339,20 +373,49 @@ constructor(
         }
     }
 
-    /** The box's destinations that the isle has, as far as its tier reaches (tsps order). */
-    private suspend fun ProtectedAccess.jewelleryMenu(loc: BoundLocInfo, slots: Int) {
+    /**
+     * The jewellery box (`poh_jewellery_box`, rsprox captures via tsps): script 1685 lays out the
+     * tier's destinations, striking out those whose mask bit is clear (0 Tears of Guthix, 1
+     * Kourend, 2 Miscellania, 3 Dondakan's Rock, 4 Fortis Colosseum); a pick is a pause button on
+     * the universe layer with the slot as sub. The isle has the Colosseum and the Farming Guild's
+     * farm, so only bits 1 and 4 are set; any other destination it lacks says so.
+     */
+    private suspend fun ProtectedAccess.jewelleryMenu(loc: BoundLocInfo, box: JewelleryBox) {
         spot(loc) ?: return
-        val offered =
-            JEWELLERY.take(slots).mapNotNull { (label, key) ->
-                key?.let(::placeByKey)?.let { label to it }
-            }
-        if (offered.isEmpty()) {
-            mes("None of this box's destinations are on the Isle of Souls.")
+        val name = locTypes[loc.id]?.name ?: "Jewellery Box"
+        ifSetEvents(poh_components.jewellery_box_universe, 0 until box.slots, IfEvent.PauseButton)
+        ifOpenMainModal(poh_interfaces.jewellery_box)
+        runClientScript(JEWELLERY_BOX_INIT, box.tier, name, JEWELLERY_MASK)
+        val input = pauseButton()
+        ifClose()
+        if (!input.component.isType(poh_components.jewellery_box_universe)) {
             return
         }
-        val picked = menu("Jewellery Box", hotkeys = true, offered.map { it.first })
-        val place = offered.getOrNull(picked)?.second ?: return
-        ifClose()
+        jewelleryTeleport(input.subcomponent, box)
+    }
+
+    /** The quick op: the box's last destination. */
+    private suspend fun ProtectedAccess.jewelleryLast(loc: BoundLocInfo, box: JewelleryBox) {
+        spot(loc) ?: return
+        val slot = player.vars[poh_varbits.jewellery_box_last] - 1
+        if (slot !in 0 until box.slots) {
+            jewelleryMenu(loc, box)
+            return
+        }
+        jewelleryTeleport(slot, box)
+    }
+
+    private suspend fun ProtectedAccess.jewelleryTeleport(slot: Int, box: JewelleryBox) {
+        if (slot !in 0 until box.slots) {
+            return
+        }
+        val (label, key) = JEWELLERY[slot]
+        VarPlayerIntMapSetter.set(player, poh_varbits.jewellery_box_last, slot + 1)
+        val place = key?.let(::placeByKey)
+        if (place == null) {
+            mes("$label is not on the Isle of Souls.")
+            return
+        }
         teleport(place)
     }
 
@@ -365,14 +428,18 @@ constructor(
         val directed = TeamHouses.DIRECTED_PORTALS.values.flatten().toSet()
         onOp(directed, "Enter") { loc -> enterPortal(loc) }
         onOp(directed, "Remove") { loc -> with(building) { remove(loc) } }
-        val nexus = locsOf(NEXUSES)
-        onOp(nexus, "Teleport Menu") { loc -> nexusMenu(loc) }
-        onOp(nexus, "Teleport") { loc -> nexusLast(loc) }
-        onOp(nexus, "Configuration") { loc ->
-            spot(loc) ?: return@onOp
-            mes(
-                "On the isle the nexus reaches every place the isle's teleports know; there is nothing to set."
-            )
+        val nexusLocs = locsOf(NEXUSES)
+        onOp(nexusLocs, "Teleport Menu") { loc ->
+            val spot = spot(loc) ?: return@onOp
+            with(nexus) { teleportMenu(spot.piece) }
+        }
+        onOp(nexusLocs, "Teleport") { loc ->
+            val spot = spot(loc) ?: return@onOp
+            with(nexus) { leftClick(loc, spot.piece) }
+        }
+        onOp(nexusLocs, "Configuration") { loc ->
+            val spot = spot(loc) ?: return@onOp
+            with(nexus) { configure(spot.copy.owner, spot.piece) }
         }
     }
 
@@ -410,28 +477,6 @@ constructor(
             return
         }
         teleport(place)
-    }
-
-    private suspend fun ProtectedAccess.nexusMenu(loc: BoundLocInfo) {
-        val spot = spot(loc) ?: return
-        val place = choosePlace("Portal Nexus") ?: return
-        val owner = spot.copy.owner
-        houses.house(owner).nexusLast = place.key
-        houses.changed(owner)
-        ifClose()
-        teleport(place)
-        tracker.complete(player, ConstructionTasks.TASK_NEXUS)
-    }
-
-    private suspend fun ProtectedAccess.nexusLast(loc: BoundLocInfo) {
-        val spot = spot(loc) ?: return
-        val place = spot.house.nexusLast?.let(::placeByKey)
-        if (place == null) {
-            mes("The nexus has not taken you anywhere yet. Use its Teleport Menu first.")
-            return
-        }
-        teleport(place)
-        tracker.complete(player, ConstructionTasks.TASK_NEXUS)
     }
 
     /** Every isle place the teleport relics know, under their headings. */
@@ -784,20 +829,272 @@ constructor(
         resetSpotanim()
     }
 
+    // ---- Small actions: seats, clocks, instruments, dressers, altars, and the rest ----
+
+    /** Who sits where: the seat's tile and the house copy, until they move off it. */
+    private class Seat(val coords: CoordGrid, val copy: HouseCopy)
+
+    private val seated = hashMapOf<Player, Seat>()
+
+    /**
+     * The small furniture actions (plan F6, from the furniture op audit), by op name. Runs after
+     * the other sections, so a piece that already has the op keeps its own action. Ops with no
+     * script get the engine's own "Nothing interesting happens.", so nothing else is registered: a
+     * blanket fallback would also take ops of locs other content shares (CoX storage units).
+     */
+    private fun ScriptContext.registerActions() {
+        onEvent<GameLifecycle.StartCycle> { standUpMoved() }
+        val actions = actionsByName()
+        // Stairs and the exit portal are ConstructionScript's, every op.
+        val ids =
+            locsOf(data.furniture.keys) - locsOf(Stairs.ALL.keys) - locsOf(TeamHouse.EXIT_PORTAL)
+        for (id in ids) {
+            val type = locTypes[id] ?: continue
+            for (name in type.op) {
+                if (name.isNullOrBlank() || name in CONSTRUCTION_OPS) {
+                    continue
+                }
+                val action = actions[name.lowercase()] ?: continue
+                onOp(listOf(id), name) { loc -> action(loc) }
+            }
+        }
+    }
+
+    private fun actionsByName(): Map<String, suspend ProtectedAccess.(BoundLocInfo) -> Unit> =
+        mapOf(
+            "sit-on" to { loc -> sit(loc) },
+            "read" to { loc -> read(loc) },
+            "play" to { loc -> play(loc) },
+            "preen" to { loc -> preen(loc) },
+            "haircut" to { loc -> restyle(loc) },
+            "shave" to { loc -> restyle(loc) },
+            "change-clothes" to { loc -> restyle(loc) },
+            "admire" to { loc -> admire(loc) },
+            "ring" to
+                { loc ->
+                    spot(loc)?.let {
+                        mes("You ring the bell, but there are no servants on the isle.")
+                    }
+                },
+            "observe" to
+                { loc ->
+                    spot(loc)?.let {
+                        mes("You look through the telescope. The sky is clear tonight.")
+                    }
+                },
+            "lock" to
+                { loc ->
+                    spot(loc)?.let { mes("On the isle only your own team can enter your house.") }
+                },
+            "venerate" to { loc -> venerate(loc) },
+            "standard" to { loc -> spot(loc)?.let { swapBook(Spellbook.Standard) } },
+            "ancient" to { loc -> spot(loc)?.let { swapBook(Spellbook.Ancients) } },
+            "lunar" to { loc -> spot(loc)?.let { swapBook(Spellbook.Lunars) } },
+            "arceuus" to { loc -> spot(loc)?.let { swapBook(Spellbook.Arceuus) } },
+        )
+
+    private fun ProtectedAccess.nothing(loc: BoundLocInfo) {
+        spot(loc) ?: return
+        mes("Nothing interesting happens.")
+    }
+
+    /**
+     * "Sit-on" (tsps `sitOnChair`, from captures): the player turns, and two ticks later is on the
+     * seat with its sitting pose as their stand animation, until they move off it. A seat holds
+     * one.
+     */
+    private suspend fun ProtectedAccess.sit(loc: BoundLocInfo) {
+        val spot = spot(loc) ?: return
+        val ready = seatPose(spot.piece) ?: return nothing(loc)
+        if (seated[player]?.coords == loc.coords) {
+            return
+        }
+        val taken =
+            seated.any { (other, seat) ->
+                other !== player && seat.coords == loc.coords && other.coords == seat.coords
+            }
+        if (taken) {
+            mes("Someone is already sitting there.")
+            return
+        }
+        standUp(player)
+        val front = player.coords
+        faceSquare(loc.coords)
+        delay(CHAIR_TURN_TICKS)
+        if (houses.copyAt(loc.coords) !== spot.copy || player.coords != front) {
+            return
+        }
+        telejump(loc.coords)
+        faceSquare(front)
+        seated[player] = Seat(loc.coords, spot.copy)
+        player.bas =
+            UnpackedBasType(
+                readyAnim = ready,
+                turnOnSpot = poh_seqs.human_turn,
+                walkForward = poh_seqs.human_walk_f,
+                walkBack = poh_seqs.human_walk_b,
+                walkLeft = poh_seqs.human_walk_l,
+                walkRight = poh_seqs.human_walk_r,
+                running = poh_seqs.human_running,
+                internalId = null,
+                internalName = null,
+            )
+        anim(poh_seqs.chair_sit)
+    }
+
+    /** The sitting pose of [piece] (tsps: parlour chairs, dining benches, thrones, in order). */
+    private fun seatPose(piece: String): org.rsmod.game.type.seq.SeqType? {
+        PARLOUR_CHAIRS.indexOf(piece)
+            .takeIf { it >= 0 }
+            ?.let {
+                return poh_seqs.chair_ready[it]
+            }
+        DINING_BENCHES.indexOf(piece)
+            .takeIf { it >= 0 }
+            ?.let {
+                return poh_seqs.bench_ready[it]
+            }
+        THRONES.indexOf(piece)
+            .takeIf { it >= 0 }
+            ?.let {
+                return poh_seqs.throne_ready[it]
+            }
+        // Ours: the other benches (garden, and the second dining-bench spaces) sit as a bench.
+        return if (piece.endsWith("_BENCH") || piece.endsWith("_BENCH_2")) {
+            poh_seqs.bench_ready.first()
+        } else {
+            null
+        }
+    }
+
+    private fun standUpMoved() {
+        if (seated.isEmpty()) {
+            return
+        }
+        val moved =
+            seated.filter { (player, seat) ->
+                player.coords != seat.coords || !seat.copy.registered
+            }
+        for (player in moved.keys) {
+            standUp(player)
+        }
+    }
+
+    private fun standUp(player: Player) {
+        if (seated.remove(player) != null) {
+            player.bas = null
+        }
+    }
+
+    /** "Read" on the clocks (tsps, from the Wiki); anything else that reads has nothing to say. */
+    private fun ProtectedAccess.read(loc: BoundLocInfo) {
+        val spot = spot(loc) ?: return
+        if (spot.piece in CLOCKS) {
+            mes("It's Rune o'clock.")
+        } else {
+            mes("Nothing interesting happens.")
+        }
+    }
+
+    /**
+     * "Play" on the chapel's instruments (tsps `Altars`): the windchimes and bells swing as the
+     * player plays them; the organ is the player alone. The sounds aren't named in this cache's
+     * symbols, so they are left out.
+     */
+    private fun ProtectedAccess.play(loc: BoundLocInfo) {
+        val spot = spot(loc) ?: return
+        when (spot.piece) {
+            "WINDCHIMES" -> {
+                anim(poh_seqs.use_windchimes)
+                locAnim(world, loc, poh_seqs.windchimes)
+            }
+            "BELLS" -> {
+                anim(poh_seqs.use_windchimes)
+                locAnim(world, loc, poh_seqs.musical_bells)
+            }
+            "ORGAN" -> anim(poh_seqs.use_organ)
+            else -> mes("Nothing interesting happens.")
+        }
+    }
+
+    /** "Preen" at a dresser (tsps): the pose and one of five lines. */
+    private suspend fun ProtectedAccess.preen(loc: BoundLocInfo) {
+        spot(loc) ?: return
+        anim(poh_seqs.pose_at_dresser)
+        val line = PREEN_LINES[random.of(0, PREEN_LINES.size - 1)]
+        startDialogue { chatPlayer(happy, line) }
+    }
+
+    /** Haircut, Shave and Change-clothes: the character creator, from the player's look. */
+    private fun ProtectedAccess.restyle(loc: BoundLocInfo) {
+        spot(loc) ?: return
+        publish(OpenPlayerDesign(player))
+    }
+
+    private fun ProtectedAccess.admire(loc: BoundLocInfo) {
+        spot(loc) ?: return
+        anim(poh_seqs.admire)
+    }
+
+    /**
+     * "Venerate" on a house altar: the ancient, lunar and dark altars turn between the standard
+     * spellbook and their own; the occult altar offers all four (Wiki: Altar space).
+     */
+    private suspend fun ProtectedAccess.venerate(loc: BoundLocInfo) {
+        val spot = spot(loc) ?: return
+        val own =
+            when (spot.piece) {
+                "ANCIENT_ALTAR" -> Spellbook.Ancients
+                "LUNAR_ALTAR" -> Spellbook.Lunars
+                "DARK_ALTAR" -> Spellbook.Arceuus
+                else -> null
+            }
+        if (own != null) {
+            val current = player.vars[varbits.spellbook]
+            swapBook(if (current == own.varValue) Spellbook.Standard else own)
+            return
+        }
+        val book =
+            choice4(
+                "Standard",
+                Spellbook.Standard,
+                "Ancient Magicks",
+                Spellbook.Ancients,
+                "Lunar",
+                Spellbook.Lunars,
+                "Arceuus",
+                Spellbook.Arceuus,
+                title = "Choose a spellbook",
+            )
+        swapBook(book)
+    }
+
+    private fun ProtectedAccess.swapBook(book: Spellbook) {
+        if (player.vars[varbits.spellbook] == book.varValue) {
+            mes("You are already using the ${bookName(book)} spellbook.")
+            return
+        }
+        anim(poh_seqs.pray)
+        VarPlayerIntMapSetter.set(player, varbits.spellbook, book.varValue)
+        mes("Your mind clears and you turn to the ${bookName(book)} spellbook.")
+    }
+
+    private fun bookName(book: Spellbook): String =
+        when (book) {
+            Spellbook.Standard -> "standard"
+            Spellbook.Ancients -> "Ancient Magicks"
+            Spellbook.Lunars -> "Lunar"
+            Spellbook.Arceuus -> "Arceuus"
+        }
+
     // ---- Upgrades ----
 
     /** "Upgrade" on pools, tool stores, jewellery boxes and the nexus: building mode's upgrade. */
     private fun ScriptContext.registerUpgrades() {
-        val ids =
-            data.allFurnitureLocs.flatMap { id ->
-                listOf(id) + (locTypes[id]?.multiLoc?.map { it.toInt() } ?: emptyList())
-            }
+        val ids = data.allFurnitureLocs.flatMap { id -> listOf(id) + variantsOf(id) }
         onOp(ids.filter { it >= 0 }.toSet(), "Upgrade") { loc -> with(building) { upgrade(loc) } }
         // Multiloc variants (the jewellery box) are only reached through their own ids.
-        val variants =
-            data.allFurnitureLocs.flatMap { id ->
-                locTypes[id]?.multiLoc?.map { it.toInt() } ?: emptyList()
-            }
+        val variants = data.allFurnitureLocs.flatMap { id -> variantsOf(id) }
         onOp(variants.filter { it >= 0 }.toSet(), "Remove") { loc ->
             with(building) { remove(loc) }
         }
@@ -850,10 +1147,15 @@ constructor(
 
         private val JEWELLERY_BOXES =
             mapOf(
-                "BASIC_JEWELLERY_BOX" to 9,
-                "FANCY_JEWELLERY_BOX" to 19,
-                "ORNATE_JEWELLERY_BOX" to 27,
+                "BASIC_JEWELLERY_BOX" to JewelleryBox(1, 9),
+                "FANCY_JEWELLERY_BOX" to JewelleryBox(2, 19),
+                "ORNATE_JEWELLERY_BOX" to JewelleryBox(3, 27),
             )
+
+        private const val JEWELLERY_BOX_INIT = 1685
+
+        /** Kourend (the farm) and Fortis Colosseum are on the isle; the rest is struck out. */
+        private const val JEWELLERY_MASK = 0b10010
 
         /**
          * The box's 27 destinations in its own order (tsps `jewellery-box.json`), each with the
@@ -902,7 +1204,73 @@ constructor(
                 "Al Kharid" to "boss_kalphite_queen",
             )
 
+        private data class JewelleryBox(val tier: Int, val slots: Int)
+
         private val PORTAL_HOTSPOTS = listOf("PORTAL_1", "PORTAL_2", "PORTAL_3")
+
+        /**
+         * Furniture ops ConstructionScript handles (building and stairs), which the small actions
+         * must never take.
+         */
+        private val CONSTRUCTION_OPS =
+            setOf(
+                "Build",
+                "Remove",
+                "Remove-room",
+                "Open",
+                "Close",
+                "Climb",
+                "Climb-up",
+                "Climb-down",
+                "Enter",
+                "Upgrade",
+            )
+
+        private val PARLOUR_CHAIRS =
+            listOf(
+                "CRUDE_WOODEN_CHAIR",
+                "WOODEN_CHAIR",
+                "ROCKING_CHAIR",
+                "OAK_CHAIR",
+                "OAK_ARMCHAIR",
+                "TEAK_ARMCHAIR",
+                "MAHOGANY_ARMCHAIR",
+            )
+        private val DINING_BENCHES =
+            listOf(
+                "WOODEN_BENCH",
+                "OAK_BENCH",
+                "CARVED_OAK_BENCH",
+                "TEAK_BENCH",
+                "CARVED_TEAK_BENCH",
+                "MAHOGANY_BENCH",
+                "GILDED_BENCH",
+            )
+        private val THRONES =
+            listOf(
+                "OAK_THRONE",
+                "TEAK_THRONE",
+                "MAHOGANY_THRONE",
+                "GILDED_THRONE",
+                "SKELETON_THRONE",
+                "CRYSTAL_THRONE",
+                "DEMONIC_THRONE",
+            )
+
+        /** A half-turn takes 32 client cycles: two ticks before sitting (tsps). */
+        private const val CHAIR_TURN_TICKS = 2
+
+        private val CLOCKS = setOf("OAK_CLOCK", "TEAK_CLOCK", "GILDED_CLOCK")
+
+        /** Preening at a dresser (tsps, from the Wiki). */
+        private val PREEN_LINES =
+            listOf(
+                "Looking good!",
+                "Do I look okay?",
+                "How about this?",
+                "Hmm, how do I look?",
+                "Hmm...",
+            )
         private val NEXUSES =
             listOf("MARBLE_PORTAL_NEXUS", "GILDED_PORTAL_NEXUS", "CRYSTALLINE_PORTAL_NEXUS")
 

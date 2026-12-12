@@ -29,6 +29,7 @@ enum class RelicItem(val tier: Int, val option: Int, val item: ObjType) {
     FairysFlight(2, 3, isle_objs.fairy_mushroom),
     TotalRecall(5, 1, isle_objs.crystal_of_echoes),
     BankersNote(5, 2, isle_objs.bankers_note),
+    PocketWorkshop(6, 1, isle_objs.pocket_workshop),
     Grimoire(6, 2, isle_objs.arcane_grimoire),
     Guardian(7, 2, isle_objs.guardian_horn),
 }

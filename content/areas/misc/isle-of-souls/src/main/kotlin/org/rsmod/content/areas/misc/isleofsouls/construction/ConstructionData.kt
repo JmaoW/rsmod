@@ -110,6 +110,7 @@ private constructor(
                     RoomType(
                         key = node["key"].textValue(),
                         id = node["id"].intValue(),
+                        row = node["row"]?.intValue() ?: 0,
                         name = node["name"].textValue(),
                         chunk = TemplateChunk(node["chunkX"].intValue(), node["chunkZ"].intValue()),
                         level = node["level"].intValue(),
@@ -208,6 +209,8 @@ data class RoomType(
     val key: String,
     /** The room's id in the room list (interface 212) and in the cache. */
     val id: Int,
+    /** Its row of the cache's room table, which the house viewer draws from. */
+    val row: Int,
     val name: String,
     val chunk: TemplateChunk,
     val level: Int,

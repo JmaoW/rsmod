@@ -11,8 +11,6 @@ import org.rsmod.api.player.events.interact.LocEvents
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessLauncher
-import org.rsmod.api.player.ui.ifCloseOverlay
-import org.rsmod.api.player.ui.ifOpenFullOverlay
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.ui.ifSetText
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
@@ -45,7 +43,6 @@ import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueFiles
 import org.rsmod.content.skills.magic.utility.scripts.SpellCaster
 import org.rsmod.events.EventBus
-import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.loc.BoundLocInfo
@@ -75,15 +72,13 @@ constructor(
     private val locTypes: LocTypeList,
     private val npcTypes: NpcTypeList,
     private val objTypes: ObjTypeList,
-    private val mapClock: MapClock,
     private val eventBus: EventBus,
     private val protectedAccess: ProtectedAccessLauncher,
     private val caster: SpellCaster,
     private val tracker: LeagueTaskTracker,
+    private val loading: HouseLoadingScreen,
+    private val viewer: HouseViewer,
 ) : PluginScript() {
-    /** Players looking at the loading screen, and the tick it comes down. */
-    private val loading = hashMapOf<Player, Int>()
-
     /** Loc ops this script took, so no loc gets the same op twice. */
     private val taken = hashSetOf<Pair<Int, Int>>()
 
@@ -109,6 +104,7 @@ constructor(
         }
 
         registerHouseLocs()
+        with(viewer) { register() }
 
         // The logout event comes before the save: whoever logs out in a house wakes up outside.
         onPlayerLogout {
@@ -116,7 +112,8 @@ constructor(
                 player.coords = HOUSE_RETURN
                 player.buildingModeVar = 0
             }
-            loading.remove(player)
+            loading.forget(player)
+            viewer.forget(player)
         }
 
         onIfOpen(poh_interfaces.options) { syncOptions(player) }
@@ -150,9 +147,7 @@ constructor(
         onIfOverlayButton(poh_components.options_call_servant) {
             player.mes("There are no servants on the isle.")
         }
-        onIfOverlayButton(poh_components.options_viewer) {
-            player.mes("Build and remove rooms through their doorways and stairs.")
-        }
+        onIfOverlayButton(poh_components.options_viewer) { viewer.openFromOptions(player) }
 
         registerTeleports()
         registerCommands()
@@ -287,26 +282,17 @@ constructor(
         houses.copyOf(player) ?: return false
         houses.leave(player, HOUSE_RETURN)
         player.buildingModeVar = 0
-        loading.remove(player)?.let { player.ifCloseOverlay(poh_interfaces.loading, eventBus) }
+        loading.remove(player)
         return true
     }
 
     private fun showLoading(player: Player) {
-        player.ifOpenFullOverlay(poh_interfaces.loading, eventBus)
-        loading[player] = mapClock.cycle + LOADING_TICKS
+        loading.show(player)
     }
 
     private fun tick() {
         houses.expireBurners()
-        if (loading.isEmpty()) {
-            return
-        }
-        val now = mapClock.cycle
-        val done = loading.filterValues { it <= now }.keys
-        for (player in done) {
-            loading.remove(player)
-            player.ifCloseOverlay(poh_interfaces.loading, eventBus)
-        }
+        loading.tick()
     }
 
     // ---- House Options ----
@@ -593,7 +579,7 @@ constructor(
         house.rooms[next] =
             PlacedRoom(type.key, room.rotation, linkedMapOf(hotspot.key to piece.key))
         houses.changed(copy.owner)
-        houses.rebuildRooms(copy.owner)
+        loading.showAll(houses.rebuildRooms(copy.owner))
         building.notify(player, ConstructionEvent.RoomBuilt(type))
     }
 
@@ -733,8 +719,6 @@ constructor(
 
         /** Where players come out of a house: in front of the lobby portal. */
         val HOUSE_RETURN = CoordGrid(2218, 2862, 0)
-
-        const val LOADING_TICKS = 3
 
         private const val TELEPORT_COOLDOWN = 5
         private const val SPELL_TICKS = 3

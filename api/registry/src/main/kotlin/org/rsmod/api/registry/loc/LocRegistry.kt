@@ -16,11 +16,15 @@ constructor(
     private val normalReg: LocRegistryNormal,
     private val regionReg: LocRegistryRegion,
 ) {
-    public fun add(loc: LocInfo): LocRegistryResult.Add =
+    /**
+     * Adds [loc]. With [collision] `false` it is a ghost (see [GhostLocs]): players see it and can
+     * use it, but it blocks nothing, and removing it later leaves the tile's collision alone.
+     */
+    public fun add(loc: LocInfo, collision: Boolean = true): LocRegistryResult.Add =
         if (inRegionArea(loc.coords)) {
-            regionReg.add(loc)
+            regionReg.add(loc, collision)
         } else {
-            normalReg.add(loc)
+            normalReg.add(loc, collision)
         }
 
     public fun del(loc: LocInfo): LocRegistryResult.Delete =

@@ -54,6 +54,9 @@ enum class HouseMode {
     Building,
 }
 
+/** A room moved or turned: players standing in it go with it. */
+data class RoomMove(val from: RoomPos, val to: RoomPos, val oldRotation: Int, val newRotation: Int)
+
 /** A loc of a room's template chunk, as the map has it (before the room turns). */
 class TemplateLoc(
     val id: Int,
@@ -239,14 +242,29 @@ constructor(
 
     // ---- Lit burners ----
 
-    private fun litKey(owner: Int, pos: RoomPos, hotspot: String) = "$owner/$pos/$hotspot"
+    /** A burner's key: one per placement, as each lamp space of a pair lights on its own. */
+    private fun litKey(owner: Int, pos: RoomPos, hotspot: String, placement: Int) =
+        "$owner/$pos/$hotspot/$placement"
 
-    fun isLit(owner: Int, pos: RoomPos, hotspot: String): Boolean =
-        (lit[litKey(owner, pos, hotspot)] ?: 0) > mapClock.cycle
+    fun isLit(owner: Int, pos: RoomPos, hotspot: String, placement: Int): Boolean =
+        (lit[litKey(owner, pos, hotspot, placement)] ?: 0) > mapClock.cycle
 
-    fun light(owner: Int, pos: RoomPos, hotspot: String, until: Int) {
-        lit[litKey(owner, pos, hotspot)] = until
+    /** How many placements of [hotspot]'s burners are lit. */
+    fun litCount(owner: Int, pos: RoomPos, hotspot: String): Int {
+        val prefix = "$owner/$pos/$hotspot/"
+        val now = mapClock.cycle
+        return lit.count { (key, until) -> key.startsWith(prefix) && until > now }
+    }
+
+    fun light(owner: Int, pos: RoomPos, hotspot: String, placement: Int, until: Int) {
+        lit[litKey(owner, pos, hotspot, placement)] = until
         refreshRoom(owner, pos)
+    }
+
+    /** Puts out every burner of the room at [pos] (the room moved, turned or went). */
+    fun forgetLit(owner: Int, pos: RoomPos) {
+        val prefix = "$owner/$pos/"
+        lit.keys.removeAll { it.startsWith(prefix) }
     }
 
     /** Puts out every burner whose time is up, and draws it unlit. */
@@ -416,22 +434,50 @@ constructor(
 
     /**
      * Draws [owner]'s rooms again in every live copy (a room built, removed or turned, a new
-     * style), and sends the region again to everyone inside. Anyone left where a room went is put
-     * in front of the exit portal.
+     * style), and sends the region again to everyone inside. Players standing in a room of [moves]
+     * go with it, to the same spot in the room as it is turned now. Anyone left where a room went
+     * is put in front of the exit portal.
+     *
+     * Returns everyone who was inside, for the loading screen.
      */
-    fun rebuildRooms(owner: Int) {
+    fun rebuildRooms(owner: Int, moves: List<RoomMove> = emptyList()): List<Player> {
         val house = house(owner)
+        val everyone = mutableListOf<Player>()
         for (copy in liveCopies(owner)) {
+            val inside = playersIn(copy)
+            // Where each player goes, worked out on the old layout.
+            val targets =
+                inside.associateWith { player ->
+                    val slot = copy.slotAt(player.coords)
+                    moves.firstOrNull { it.from == slot }?.let { move -> moved(copy, player, move) }
+                }
             redraw(copy, house)
-            for (player in playersIn(copy)) {
+            for (player in inside) {
+                val target = targets[player]
+                if (target != null) {
+                    PathingEntityCommon.telejump(player, collision, target)
+                }
                 val slot = copy.slotAt(player.coords)
                 val lost = slot.inGrid && slot.level != HouseGrid.GROUND && house.room(slot) == null
                 if (lost || !walkable(player.coords)) {
                     PathingEntityCommon.telejump(player, collision, entry(copy, house))
                 }
                 player.requestRegionRebuild()
+                everyone += player
             }
         }
+        return everyone
+    }
+
+    /** Where [player], standing in the room [move] takes away, stands in the room afterwards. */
+    private fun moved(copy: HouseCopy, player: Player, move: RoomMove): CoordGrid {
+        val local = ZoneGrid(player.coords.x and 7, player.coords.z and 7, 0)
+        // Back to the template's way round, then turned as the room is now.
+        val unturned = RegionRotations.translateCoords((4 - move.oldRotation) and 3, local)
+        val turned =
+            RegionRotations.translateCoords(move.newRotation, ZoneGrid(unturned.x, unturned.z, 0))
+        val base = copy.zone(move.to).toCoords()
+        return CoordGrid(base.x + turned.x, base.z + turned.z, base.level)
     }
 
     /** Swaps every zone of [copy] for what [house] has there now, and draws its furniture. */
@@ -466,6 +512,11 @@ constructor(
                         ?.let { locRepo.del(it, Int.MAX_VALUE) }
                 }
                 copy.doors.removeAll(leaves)
+                // Replacing the zone wipes what is drawn in it, open leaves of the next room's
+                // doorways included: draw those again afterwards.
+                copy.doors
+                    .filter { it.drawn?.let { drawn -> ZoneKey.from(drawn.coords) } == zone }
+                    .forEach { it.drawn = null }
                 regionReg.replaceZone(copy.region, zone, zoneCopy)
                 decorateRoom(copy, house, pos)
                 drawDoors(copy, house)
@@ -589,7 +640,11 @@ constructor(
                 return directed.getOrNull(PORTAL_SLOTS.indexOf(kind.hotspot.key))
                     ?: directed.first()
             }
-            if (loc >= 0 && piece.key in BURNERS && isLit(copy.owner, pos, kind.hotspot.key)) {
+            if (
+                loc >= 0 &&
+                    piece.key in BURNERS &&
+                    isLit(copy.owner, pos, kind.hotspot.key, placementIndex(style, type, t))
+            ) {
                 // A lit burner is the next loc (Wiki: Incense burner; tsps draws it so).
                 return loc + 1
             }
@@ -720,6 +775,15 @@ constructor(
                 }
                 .toList()
         }
+
+    /** Which of its hotspot's placements template loc [t] is, in template order. */
+    fun placementIndex(style: HouseStyle, type: RoomType, t: TemplateLoc): Int {
+        val key = data.hotspotIn(type, t.id)?.hotspot?.key ?: return 0
+        return templateLocs(style, type)
+            .filter { data.hotspotIn(type, it.id)?.hotspot?.key == key }
+            .indexOf(t)
+            .coerceAtLeast(0)
+    }
 
     /** A loc of the template that is a space to build on ("Build"). */
     fun isBuildHotspot(id: Int): Boolean =

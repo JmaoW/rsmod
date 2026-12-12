@@ -31,8 +31,12 @@ constructor(
     private val addDurations = ArrayDeque<LocCycleDuration>()
     private val delDurations = ArrayDeque<LocCycleDuration>()
 
-    public fun add(loc: LocInfo, duration: Int): Boolean {
-        val add = locReg.add(loc)
+    /**
+     * Adds [loc] for [duration] cycles (`Int.MAX_VALUE` for good). With [collision] `false` it
+     * blocks nothing (see [org.rsmod.api.registry.loc.GhostLocs]).
+     */
+    public fun add(loc: LocInfo, duration: Int, collision: Boolean = true): Boolean {
+        val add = locReg.add(loc, collision)
 
         if (!add.isSuccess()) {
             return false
@@ -56,11 +60,12 @@ constructor(
         duration: Int,
         angle: LocAngle,
         shape: LocShape,
+        collision: Boolean = true,
     ): LocInfo {
         val layer = LocLayerConstants.of(shape.id)
         val entity = LocEntity(type.id, shape.id, angle.id)
         val loc = LocInfo(layer, coords, entity)
-        add(loc, duration)
+        add(loc, duration, collision)
         return loc
     }
 

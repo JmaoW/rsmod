@@ -35,11 +35,13 @@ constructor(
     private val locTypes: LocTypeList,
     private val locZones: LocZoneStorage,
     private val regions: RegionRegistry,
+    private val ghosts: GhostLocs = GhostLocs(),
 ) {
     private val mapLocs: ZoneLocMap by locZones::mapLocs
     private val spawnedLocs: ZoneLocMap by locZones::spawnedLocs
 
-    public fun add(loc: LocInfo): LocRegistryResult.Add {
+    /** Adds [loc]; with [collision] `false` it is a ghost (see [GhostLocs]). */
+    public fun add(loc: LocInfo, collision: Boolean = true): LocRegistryResult.Add {
         val region = regions[loc.coords] ?: return LocRegistryResult.Add.RegionNotRegistered
         val regionZone = ZoneKey.from(loc.coords)
         val copiedZone = regions[regionZone]
@@ -67,6 +69,7 @@ constructor(
             resolvedLoc = loc
         }
 
+        if (collision) ghosts.unmark(resolvedLoc) else ghosts.mark(resolvedLoc)
         addLocCollision(resolvedLoc)
         updates.locAdd(resolvedLoc)
 
@@ -553,11 +556,18 @@ constructor(
     private data class NormalMapping(val normalZone: ZoneKey, val normalLocKey: LocZoneKey)
 
     private fun addLocCollision(loc: LocInfo) {
+        if (loc in ghosts) {
+            return
+        }
         val type = locTypes[loc.id] ?: return
         collision.addLoc(loc, type)
     }
 
     private fun removeLocCollision(loc: LocInfo) {
+        if (loc in ghosts) {
+            ghosts.unmark(loc)
+            return
+        }
         val type = locTypes[loc.id] ?: return
         collision.removeLoc(loc, type)
     }

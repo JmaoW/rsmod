@@ -7,6 +7,8 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.ProductionBatch
+import org.rsmod.api.player.stat.StationMaterial
+import org.rsmod.api.player.stat.WorkStations
 import org.rsmod.api.player.stat.smithingLvl
 import org.rsmod.api.player.vars.intVarBit
 import org.rsmod.api.script.onIfModalButton
@@ -90,6 +92,11 @@ constructor(private val locTypes: LocTypeList, private val xpMods: XpModifiers) 
             mes("You need a hammer to work the metal with.")
             return
         }
+        // A bank-linked anvil (see [WorkStations]) fetches bars of the metal, or the best banked.
+        val fetch = metal ?: SmithingMetal.entries.lastOrNull { invTotal(bank, it.bar) > 0 }
+        if (fetch != null && fetch.bar !in inv) {
+            restock(loc, StationMaterial(fetch.bar), products = emptyList())
+        }
         val shown = metal ?: bestMetal()
         if (shown == null) {
             mes("You do not have any bars to work with.")
@@ -111,7 +118,7 @@ constructor(private val locTypes: LocTypeList, private val xpMods: XpModifiers) 
             return
         }
         jobs[player] = SmithJob(product)
-        actionDelay = mapClock + SMITH_DELAY
+        actionDelay = mapClock + WorkStations.delay(player, session.loc.coords, SMITH_DELAY)
         skillAnimDelay = mapClock + ANIM_INTERVAL
         anim(SmithingSeqs.smith)
         opLoc4(session.loc)
@@ -119,6 +126,9 @@ constructor(private val locTypes: LocTypeList, private val xpMods: XpModifiers) 
 
     private fun ProtectedAccess.smithNext(loc: BoundLocInfo) {
         val job = jobs[player] ?: return
+        if (hasHammer() && !hasBars(job.product)) {
+            restock(loc, job.product)
+        }
         if (!hasHammer() || !hasBars(job.product)) {
             stop()
             return
@@ -130,7 +140,7 @@ constructor(private val locTypes: LocTypeList, private val xpMods: XpModifiers) 
         }
 
         if (actionDelay < mapClock) {
-            actionDelay = mapClock + SMITH_DELAY
+            actionDelay = mapClock + WorkStations.delay(player, loc.coords, SMITH_DELAY)
         } else if (actionDelay == mapClock) {
             // A [ProductionBatch] rule smiths as many as the bars allow at once.
             val possible = invTotal(inv, job.product.metal.bar) / job.product.bars
@@ -143,6 +153,9 @@ constructor(private val locTypes: LocTypeList, private val xpMods: XpModifiers) 
                 return
             }
             if (!hasBars(job.product)) {
+                restock(loc, job.product)
+            }
+            if (!hasBars(job.product)) {
                 stop()
                 return
             }
@@ -150,6 +163,16 @@ constructor(private val locTypes: LocTypeList, private val xpMods: XpModifiers) 
 
         opLoc4(loc)
     }
+
+    /** At a bank-linked anvil: banks what was smithed and takes out more bars. */
+    private fun ProtectedAccess.restock(loc: BoundLocInfo, product: SmithingProduct): Boolean =
+        restock(loc, StationMaterial(product.metal.bar, product.bars), listOf(product.obj))
+
+    private fun ProtectedAccess.restock(
+        loc: BoundLocInfo,
+        bars: StationMaterial,
+        products: List<ObjType>,
+    ): Boolean = WorkStations.restock(this, loc.coords, listOf(bars), products)
 
     private fun ProtectedAccess.smithOne(product: SmithingProduct): Boolean {
         val metal = product.metal

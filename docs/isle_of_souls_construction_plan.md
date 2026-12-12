@@ -93,6 +93,171 @@ and struct changes need `packCache`.
 - "Purchase a house" completes on first entry.
 - Doors open into the next zone (an open leaf swings over the room edge).
 
+## Follow-up pass (planned and built 2026-12-12)
+
+Closes most of the "Simplified or left out" list above. The user picked all four extras on
+2026-12-12: real teleport screens, small furniture actions, real nails, visual fixes. The source
+for every flow is tsps (`House.Construction.js` viewer code, `Instance.Construction.js`
+`canMoveRoom`/`moveRoom`/`rotateRoom`, `docs/construction.md`), which records live from rsprox
+captures.
+
+### F1. House viewer (422): open and show
+
+- House Options "Viewer" (`poh_options:viewer`) opens `poh_viewer` as a main modal, in building
+  mode only ("The layout viewer is only for building mode."). Any teammate may open it, as anyone
+  may build.
+- One client script 1376 call per built room: list index, the room's `poh_room` row (DB table
+  111), and the packed slot `x | z<<3 | level<<6 | rot<<8 | roomId<<10`, with each hotspot's
+  furniture choice (DB table 112 rows) in 5-bit fields from bit 15. The script carries bit 31 of
+  the first word in bit 30 of the second (tsps comment). Then grid script 1382
+  (`rooms, 0, (2<<28)|(7<<14)|7, player level`).
+- Events: map (child 5) slots 0-242 op1 and op6, room children 6-43 op1, buttons 63-69 op1, child
+  46 op2. Varbits `poh_viewer_selectedroom`, `_destination` (`level*81 + z*9 + x + 1`; 244 while
+  choosing a move target), `_rot`, `_enable_rot`, `_type`, `_selecteddoors`, `_adjacentdoors`.
+- Done when: the real client draws the team's house in the viewer and a room click selects it.
+  **Stop for a real-client check here** before F2: this screen has never been sent by this server.
+
+### F2. Viewer actions: move, rotate, delete, add
+
+- Buttons: 63 Move, 64 Rotate, 65 Clockwise, 66 Anticlockwise, 67 Delete, 68 Cancel, 69 Done.
+- **Rotate** turns a built room in place and keeps its furniture (hotspots are room-relative).
+  **Move** picks a target slot on the map (op1), then rotate/Done; the room keeps its furniture.
+- Move refusals as live (message boxes): "That room can only go underground." / "... on ground
+  level.", "That room is supporting something else, so it can't be moved.", "You can't move it
+  above itself. It would fall down.", "You can't put it above that room.", plus the build
+  refusals for size and support.
+- **Add**: op6 on an empty slot opens the room list (212); the picked room shows in the viewer
+  (slot -1 of script 1376), Clockwise/Anticlockwise turn it, Done pays and builds, Cancel goes
+  back. Same checks and coins as building through a door.
+- **Delete**: the existing "Remove the parlour?" flow, then the viewer opens again.
+- Done/Delete rebuild both copies behind the loading screen, then reopen the viewer (live: rebuilt
+  a tick later, screen closed the tick after).
+- My default: a player standing in a room that moves or turns goes with it (same spot in the
+  room, turned with it); everyone else keeps their tile. The exit portal landing follows the
+  garden if it moves.
+
+### F3. Room menu gaps
+
+- A second costume room, portal nexus or menagerie: "You can only build one of those rooms." with
+  "Move the room here." / "Cancel." ("Move your menagerie here."), then the rotate menu; the move
+  is free. If it can't move: "You already have one of those rooms. " and why.
+- Floor warnings (red message box) before "Remove the ...?": "Warning: If you remove this room you
+  may be unable to access the basement from the ground floor." (basement room with stairs up),
+  "... the basement level." (ground room with stairs down), "... the upper floor from the
+  ground." (upper hall).
+
+### F4. Nails and visual fixes
+
+- **Nails**: nothing taken on the pick; one nail per tick, best first, "You use a nail." (spam),
+  the build animation each tick and synth 938 every second tick; the last nail takes the rest of
+  the materials and gives the XP. Running out: "You don't have enough nails left.". No bending.
+- **Doors**: open leaves drawn inside their own room, as live, not swung over the edge.
+- **Burners**: each lamp space lights on its own.
+
+### F5. Real teleport screens
+
+- **Jewellery box**: Teleport Menu opens interface 590 through script 1685 (tier, name,
+  requirement bits); a pick is `resume_pausebutton` on 590:0 with the slot. Places with no isle
+  destination are struck out with a refusal. Varbit 2308 = slot + 1 after a teleport, so the
+  box's multiloc names its quick-teleport op (last destination).
+- **Portal nexus**: Teleport Menu opens `telenexus_teleport` (17), Configuration `telenexus`
+  (19), using enums 1375/1377 and the `poh_nexus_tele_<n>` / `poh_nexus_left_click` varbits. The
+  Teleport op goes to the left-click destination. Only isle places can be added. My defaults:
+  each player keeps their own slots (the varbits are per player, as live); adding a destination
+  costs the live price (1,000x the spell's runes) and needs the spell's Magic level; slot limits
+  4/8/41 by tier. No Scry Mode. Removing the nexus or its room asks the live warnings and
+  clears the slots of the player who removes it.
+
+### F6. Small furniture actions (looks only)
+
+First a cache audit: every op on every furniture loc and its multiloc variants, listing the ones
+with no handler. Then, from tsps's captures, as many of these as the audit turns up:
+
+- Chairs, benches and thrones: Sit (the chair-sit animations, up on any move).
+- Mirrors and dressers: Preen, Haircut / Shave (the makeover screen); wardrobes and drawers:
+  Change-clothes menus.
+- Clocks ("It's Rune o'clock."), chapel windchimes, bells and organ (Play).
+- Kettles and tea on the kitchen stoves; drinking gives the cup's Construction boost (+1/+2/+3).
+  Beer barrels fill a beer glass.
+- Bookcases: the bookcase screen (910) with the books the isle can give.
+- Anything left: one honest line ("Nothing interesting happens.") rather than a dead click.
+
+Still out: servants, games-room games, menagerie pets, combat ring fights, scrying, telescope,
+crystal ball, costume storage, house parties.
+
+### Tests
+
+Each step adds to `ConstructionTest`: viewer open and refusal outside building mode; rotate in
+place keeps furniture; move keeps furniture, refuses each captured case, moves a player in the
+room; add and delete from the viewer; move-the-room-here; floor warnings; nails per tick and
+running out; jewellery box and nexus picks; a sample of the F6 actions. F1, F2 and F5 also need a
+real-client check, as screens 422, 590, 17 and 19 have never been sent by this server.
+
+### As built (2026-12-12)
+
+Built in one go at the user's request, so the "stop for a real-client check" after F1 was skipped:
+screens 422, 590, 17 and 19 pass the integration tests but **have not been seen in the real
+client yet**. Nothing is committed.
+
+- **Viewer** (`HouseViewer.kt`): opened from House Options in building mode, in the player's own
+  team's house. Rooms are listed floor by floor, then x, then z (that order is the list children
+  6-43). Script 1376 gets the room's dbrow from `construction_data.json` (`row`) but **no
+  furniture fields** (bits 15+): the isle has no DB 112 rows to send, so the viewer shows bare
+  rooms. Rotate, move, add (op6 on an empty slot), delete and the exit-portal button work as in
+  F2; every change goes through `HouseBuilding.commitRoom` / `commitMove` / `removeRoom` and the
+  viewer reopens as the loading screen comes down.
+- **Loading screen** (`HouseLoadingScreen.kt`): one shared singleton now (ConstructionScript and
+  HouseBuilding). Room builds, moves, turns and removals show it to everyone inside for 2 ticks.
+- **Moves** (`TeamHouse.moveRoom`): the room keeps its furniture and its directed portals'
+  destinations; its burners go out. `TeamHouses.rebuildRooms(owner, moves)` carries players in a
+  moved room to the same spot, turned with it; everyone else keeps their tile.
+- **Move refusals** (`HouseBuilding.moveRefusal`): the captured boxes from F2, plus size and
+  "There is already a room there.". The underground/ground-level wording uses "go" (tsps's
+  move wording), not "be built".
+- **One-only rooms** (F3): door and viewer both offer "Move the room here." / "Move your
+  menagerie here."; a refused move prefixes "You already have one of those rooms. ".
+- **Floor warnings** before "Remove the X?": the three stair cases and the nexus room warning.
+  Removing a nexus shows the nexus warning first. Both clear the remover's nexus slots
+  (`ConstructionEvent.FurnitureRemoved` / `RoomRemoved`).
+- **Nails** as F4: pick, then one nail a tick, best first, "You use a nail.", anim every tick,
+  synth 938 every second; stopping mid-way keeps the nails used. A flatpack uses none.
+- **Doors**: changed from the plan. tsps (from live) swings open leaves into the neighbouring
+  tile just as we did, so the direction stays; the real bug was that replacing a room's zone
+  wiped a neighbour's open leaf drawn in it. `resetRoom` now marks such leaves undrawn and draws
+  them again.
+- **Burners**: lit state is per placement (`TeamHouses.light(..., placement, ...)`,
+  `litCount`); the prayer bonus counts lit placements, at most 2.
+- **Jewellery box**: interface 590 via script 1685 (tier 1/2/3, loc name, mask `0b10010`: the
+  Kourend bit for the farm and the Colosseum bit). A pick or the quick op (named after
+  `poh_jewellerybox_multi`) goes to the isle place or says "X is not on the Isle of Souls.".
+- **Nexus** (`HouseNexus.kt`): both screens as tsps. Destinations come from enums 1375/1377; a
+  destination goes where its teleport spell goes on the isle (struct name -> spell `spell_name`
+  -> `TeleportDestinations`), alternates where their base spell goes. A destination whose spell
+  has no isle place can be dragged in but Done refuses it. Per-player varbits; adding costs the
+  struct's runes (already 1,000x) and its Magic level; crystalline holds 35, as the rev 233 cache
+  has only 35 slot varbits. Scry Mode says it isn't on the isle. **Deviation:** the engine only
+  accepts a drag when both ends have the drag-target flag, so the unslotted list and the portal
+  layer get `DragTarget` as well as tsps's flags; check this in the client. The old chat menus,
+  `TeamHouse.nexusLast` and the relic-place nexus list are no longer used for the nexus.
+- **Furniture actions** (F6): Sit-on (parlour chairs, dining benches, thrones with their own
+  poses; other benches use the first bench pose, a guess; stands up on any move), Read on clocks,
+  Play on windchimes/bells/organ (anims only: their synths and jingle have no names in our
+  symbols, so no sound), Preen, Haircut/Shave/Change-clothes (open the character creator through
+  the new `OpenPlayerDesign` event), Admire, Venerate and the spellbook ops on the house altars,
+  and short lines for Ring, Observe and Lock. These skip stairs, the exit portal and the ops
+  ConstructionScript owns (Build, Remove, Remove-room, Open, Close, Climb*, Enter, Upgrade). Every
+  other op already gets the engine's own "Nothing interesting happens." (no script registered),
+  so no fallback is registered: an early blanket one took loc 29770's op from `CoxStorage`.
+  **Not done from F6:** kettles and tea boosts, beer barrels, and the bookcase screen.
+- **Bug fixed on the way:** `LocType.multiLoc` is a `ShortArray` of unsigned ids, so every
+  variant past 32767 (all the jewellery boxes', 37520 and up) read negative and was skipped:
+  the box's Teleport Menu and quick ops never had handlers. `HouseFurnitureScript.variantsOf`
+  reads them `and 0xFFFF` (65535 = none).
+- **Tests:** `ConstructionTest` has 17 (7 new: viewer turn, viewer move with a player inside,
+  supporting-room refusal, sitting, one burner of a pair, jewellery box screen, nexus add +
+  teleport); the chair test now checks two nails used. All pass in the sandbox, as do the
+  Pocket Workshop tests. 31 of the nexus's destinations reach an isle place.
+
 ## My defaults (say if any is wrong)
 
 - **Real rules:** each room's and piece's level, coin cost, materials and XP as in the real game

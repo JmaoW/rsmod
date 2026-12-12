@@ -34,6 +34,12 @@ sealed class ConstructionEvent {
 
     data class RoomBuilt(val room: RoomType) : ConstructionEvent()
 
+    /** A room taken out of [owner]'s house, with what stood in it. */
+    data class RoomRemoved(val owner: Int, val room: PlacedRoom) : ConstructionEvent()
+
+    /** A piece of furniture taken out of [owner]'s house. */
+    data class FurnitureRemoved(val owner: Int, val piece: String) : ConstructionEvent()
+
     data object EnteredHouse : ConstructionEvent()
 }
 
@@ -54,6 +60,7 @@ constructor(
     private val xpMods: XpModifiers,
     private val locRepo: LocRepository,
     private val seqTypes: SeqTypeList,
+    private val loading: HouseLoadingScreen,
 ) {
     private val data: ConstructionData
         get() = houses.data
@@ -138,26 +145,38 @@ constructor(
             refuse(refusal)
             return
         }
-        anim(seqTypes[piece.anim] ?: seqTypes.getValue(SEQ_BUILD))
+        val buildSeq = seqTypes[piece.anim] ?: seqTypes.getValue(SEQ_BUILD)
+        anim(buildSeq)
         if (!piece.silent) {
             soundSynth(poh_synths.build)
         }
-        // Real builds hammer one nail a tick; a few ticks here, whatever the count.
-        val ticks = if (piece.nails() > 0) piece.nails().coerceIn(1, MAX_NAIL_TICKS) else 1
-        repeat(ticks) {
+        val nails = if (flatpackHeld(player, piece) == null) piece.nails() else 0
+        if (nails == 0) {
             delay(1)
-            if (piece.nails() > 0 && it % 2 == 1) {
+        }
+        // Nothing goes on the pick; each tick after it takes one nail, the best first, with the
+        // hammer every tick and its sound every second (tsps captures, recording 268).
+        for (tick in 0 until nails) {
+            delay(1)
+            if (!stillThere(copy, pos, hotspot, existing)) {
+                return
+            }
+            if (!useNail()) {
+                mes("You don't have enough nails left.")
+                return
+            }
+            spam("You use a nail.")
+            anim(buildSeq)
+            if (tick % 2 == 1) {
                 soundSynth(poh_synths.build)
             }
         }
         // The house may have changed while hammering (a teammate, a room taken out).
-        val now = houses.house(copy.owner)
-        val nowRoom = now.room(pos)
-        if (!copy.registered || nowRoom == null || nowRoom.furniture[hotspot.key] != existing) {
-            mes("You stop building: something changed in the room.")
+        if (!stillThere(copy, pos, hotspot, existing)) {
             return
         }
-        val again = buildRefusal(player, existing, piece)
+        val nowRoom = houses.house(copy.owner).room(pos) ?: return
+        val again = buildRefusal(player, existing, piece, nailsUsed = nails > 0)
         if (again != null) {
             refuse(again)
             return
@@ -167,13 +186,39 @@ constructor(
             // A flatpack is the piece ready-made: no materials, and no experience (Wiki).
             invDel(inv, flatpack, 1)
         } else {
-            takeMaterials(piece)
+            takeMaterials(piece, skipNails = nails > 0)
             rewardBuild(piece)
         }
         nowRoom.furniture[hotspot.key] = piece.savesAs ?: piece.key
         houses.changed(copy.owner)
         houses.refreshRoom(copy.owner, pos)
         notify(player, ConstructionEvent.FurnitureBuilt(piece, hotspot.key, nowRoom.type))
+    }
+
+    /** Whether [hotspot] in the room at [pos] still holds [existing]; else says it stopped. */
+    private fun ProtectedAccess.stillThere(
+        copy: HouseCopy,
+        pos: RoomPos,
+        hotspot: Hotspot,
+        existing: String?,
+    ): Boolean {
+        val room = houses.house(copy.owner).room(pos)
+        if (!copy.registered || room == null || room.furniture[hotspot.key] != existing) {
+            mes("You stop building: something changed in the room.")
+            return false
+        }
+        return true
+    }
+
+    /** Takes one nail, the best first (Wiki: Nails). `false` if there are none left. */
+    private fun ProtectedAccess.useNail(): Boolean {
+        for (type in nailTypes().reversed()) {
+            if (inv.count(type) > 0) {
+                invDel(inv, type, 1)
+                return true
+            }
+        }
+        return false
     }
 
     /** Opens the build menu with [choices]; the pick, or `null` if it closed. */
@@ -214,8 +259,16 @@ constructor(
     private fun materialName(obj: Int): String =
         if (obj == NAILS_ANY) "Nails" else objTypes[obj]?.name ?: "Unknown"
 
-    /** Why [player] can't build [piece] where [existing] stands, or `null` if they can. */
-    fun buildRefusal(player: Player, existing: String?, piece: Furniture): Refusal? {
+    /**
+     * Why [player] can't build [piece] where [existing] stands, or `null` if they can. With
+     * [nailsUsed] the nails are already in (hammered in one a tick) and are not asked for again.
+     */
+    fun buildRefusal(
+        player: Player,
+        existing: String?,
+        piece: Furniture,
+        nailsUsed: Boolean = false,
+    ): Refusal? {
         if (player.stat(stats.construction) < piece.level) {
             return Refusal.Chat("You need Construction level ${piece.level} to build that.")
         }
@@ -242,7 +295,10 @@ constructor(
                 "That can only be built by upgrading the previous piece of furniture."
             )
         }
-        val missing = piece.materials.map { it to (count(player.inv, it.obj) < it.count) }
+        val missing =
+            piece.materials
+                .filter { !nailsUsed || it.obj != NAILS_ANY }
+                .map { it to (count(player.inv, it.obj) < it.count) }
         if (missing.any { it.second }) {
             val listed =
                 missing.joinToString(", ") { (material, short) ->
@@ -289,9 +345,12 @@ constructor(
         }
     }
 
-    fun ProtectedAccess.takeMaterials(piece: Furniture) {
+    fun ProtectedAccess.takeMaterials(piece: Furniture, skipNails: Boolean = false) {
         for (material in piece.materials) {
             if (material.obj == NAILS_ANY) {
+                if (skipNails) {
+                    continue
+                }
                 var left = material.count
                 // The best nails go first (Wiki: Nails).
                 for (type in nailTypes().reversed()) {
@@ -342,6 +401,9 @@ constructor(
             mesbox("Your house must have at least one exit portal.")
             return
         }
+        if (pieceKey in NEXUSES) {
+            mesbox(NEXUS_REMOVAL_WARNING)
+        }
         val sure = choice2("Yes", true, "No", false, title = "Really remove it?")
         if (!sure) {
             return
@@ -355,6 +417,7 @@ constructor(
         houses.house(copy.owner).portals.remove(house.portalKey(pos, hotspotKey))
         houses.changed(copy.owner)
         houses.resetRoom(copy.owner, pos)
+        notify(player, ConstructionEvent.FurnitureRemoved(copy.owner, pieceKey))
     }
 
     /** The hotspot whose furniture [loc] is part of, in the room at [pos]. */
@@ -402,36 +465,81 @@ constructor(
         removeRoom(copy, if (inTarget) pos else target)
     }
 
-    private suspend fun ProtectedAccess.chooseRoom(copy: HouseCopy, target: RoomPos) {
+    /**
+     * The room list (interface 212) for [target]: the room picked, or `null`. Upstairs, the halls
+     * are their top-floor halves. Says so when the room isn't one the isle has.
+     */
+    suspend fun ProtectedAccess.pickRoom(target: RoomPos): RoomType? {
         ifOpenMainModal(poh_interfaces.add_room)
         ifSetEvents(poh_components.add_room_list, 1..ROOM_LIST_SIZE, IfEvent.PauseButton)
         val input = pauseButton()
         ifClose()
         var id = input.subcomponent
-        // Upstairs, the halls are their top floor halves.
         if (target.level == HouseGrid.UPSTAIRS && (id == SKILL_HALL_UP || id == QUEST_HALL_UP)) {
             id++
         }
         val type = data.roomsById[id]
         if (type == null) {
             mes("That room is not available on the isle.")
+        }
+        return type
+    }
+
+    private suspend fun ProtectedAccess.chooseRoom(copy: HouseCopy, target: RoomPos) {
+        val type = pickRoom(target) ?: return
+        val house = houses.house(copy.owner)
+        val existing = onlyOneExisting(house, type)
+        if (existing != null) {
+            val moving = offerMove(house, type, existing, target) ?: return
+            placeRoom(copy, target, type, rotation = null, moving = moving)
             return
         }
         placeRoom(copy, target, type, rotation = null)
     }
 
     /**
+     * A costume room, portal nexus or menagerie the house already has (tsps captures): "You can
+     * only build one of those rooms." with "Move the room here." / "Cancel.". The slot of the room
+     * to move, or `null` (refused or cancelled).
+     */
+    suspend fun ProtectedAccess.offerMove(
+        house: TeamHouse,
+        type: RoomType,
+        existing: RoomPos,
+        target: RoomPos,
+    ): RoomPos? {
+        val menagerie = type.key in MENAGERIES
+        val title =
+            if (menagerie) "You can only build one menagerie."
+            else "You can only build one of those rooms."
+        val move = if (menagerie) "Move your menagerie here." else "Move the room here."
+        if (!choice2(move, true, "Cancel.", false, title = title)) {
+            return null
+        }
+        val refusal = moveRefusal(player, house, existing, target)
+        if (refusal != null) {
+            mesbox("You already have one of those rooms. ${refusal.text}")
+            return null
+        }
+        return existing
+    }
+
+    /**
      * Shows [type] at [target], to be turned and built from the chat ("Select an option"), then
      * builds it. [rotation] `null` starts it turned so one of its doorways meets a neighbour's.
+     * With [moving], the room standing there moves here instead, for free.
      */
     suspend fun ProtectedAccess.placeRoom(
         copy: HouseCopy,
         target: RoomPos,
         type: RoomType,
         rotation: Int?,
+        moving: RoomPos? = null,
     ) {
         val house = houses.house(copy.owner)
-        val refusal = roomRefusal(player, house, type, target)
+        val refusal =
+            if (moving != null) moveRefusal(player, house, moving, target)
+            else roomRefusal(player, house, type, target)
         if (refusal != null) {
             refuse(refusal)
             return
@@ -468,20 +576,85 @@ constructor(
                 else -> return
             }
         }
-        val now = houses.house(copy.owner)
+        if (moving != null) {
+            commitMove(copy.owner, moving, target, turn)
+        } else {
+            commitRoom(copy.owner, target, type, turn)
+        }
+    }
+
+    /**
+     * Builds [type] at [target] turned [turn]: checked again, the coins taken, the house rebuilt
+     * behind the loading screen. [then] runs for the builder as the screen comes down.
+     */
+    fun ProtectedAccess.commitRoom(
+        owner: Int,
+        target: RoomPos,
+        type: RoomType,
+        turn: Int,
+        then: ((Player) -> Unit)? = null,
+    ): Boolean {
+        val now = houses.house(owner)
         val again = roomRefusal(player, now, type, target)
         if (again != null) {
-            refuse(again)
-            return
+            when (again) {
+                is Refusal.Chat -> mes(again.text)
+                is Refusal.Box -> mes(again.text)
+            }
+            return false
         }
         if (type.cost > 0 && !invTakeFee(type.cost)) {
             mes(CANT_AFFORD_ROOM)
-            return
+            return false
         }
-        now.rooms[target] = PlacedRoom(type.key, turn, linkedMapOf())
-        houses.changed(copy.owner)
-        houses.rebuildRooms(copy.owner)
+        now.rooms[target] = PlacedRoom(type.key, turn and 3, linkedMapOf())
+        houses.changed(owner)
+        rebuild(owner, emptyList(), then)
         notify(player, ConstructionEvent.RoomBuilt(type))
+        return true
+    }
+
+    /**
+     * Moves the room at [from] to [to] (or turns it where it stands, when they are the same),
+     * turned [turn], with its furniture. Free (tsps captures).
+     */
+    fun ProtectedAccess.commitMove(
+        owner: Int,
+        from: RoomPos,
+        to: RoomPos,
+        turn: Int,
+        then: ((Player) -> Unit)? = null,
+    ): Boolean {
+        val house = houses.house(owner)
+        val room = house.room(from) ?: return false
+        if (from != to) {
+            val refusal = moveRefusal(player, house, from, to)
+            if (refusal != null) {
+                mes(refusal.text)
+                return false
+            }
+        }
+        val move = RoomMove(from, to, room.rotation, turn and 3)
+        house.moveRoom(from, to, turn)
+        houses.forgetLit(owner, from)
+        houses.changed(owner)
+        rebuild(owner, listOf(move), then)
+        return true
+    }
+
+    /** Rebuilds [owner]'s house behind the loading screen for everyone inside. */
+    private fun ProtectedAccess.rebuild(
+        owner: Int,
+        moves: List<RoomMove>,
+        then: ((Player) -> Unit)?,
+    ) {
+        val inside = houses.rebuildRooms(owner, moves)
+        for (other in inside) {
+            if (other !== player) {
+                loading.show(other, HouseLoadingScreen.REBUILD_TICKS)
+            }
+        }
+        loading.show(player, HouseLoadingScreen.REBUILD_TICKS, then)
     }
 
     /** Why [type] can't go at [target] for [player], or `null`. Coins are checked too. */
@@ -505,6 +678,20 @@ constructor(
         if (house.roomCount() >= max) {
             return Refusal.Box("You can only build $max rooms with your Construction level.")
         }
+        floorRefusal(house, type, target)?.let {
+            return it
+        }
+        if (onlyOneExisting(house, type) != null) {
+            return Refusal.Box("You can only build one of those rooms.")
+        }
+        if (player.inv.count(objTypes[objs.coins]) < type.cost) {
+            return Refusal.Chat(CANT_AFFORD_ROOM)
+        }
+        return null
+    }
+
+    /** The floors [type] may stand on, and the support a room upstairs needs. */
+    private fun floorRefusal(house: TeamHouse, type: RoomType, target: RoomPos): Refusal? {
         if (type.basement && target.level != HouseGrid.BASEMENT) {
             return Refusal.Box("That room can only be built underground.")
         }
@@ -520,20 +707,65 @@ constructor(
                 return Refusal.Box("You can't build a room that would have no room to support it.")
             }
         }
-        val only = onlyOne(type)
-        if (only.isNotEmpty() && house.rooms.values.any { it.type in only }) {
-            return Refusal.Box("You can only build one of those rooms.")
+        return null
+    }
+
+    /**
+     * Why the room at [from] can't move to [to], or `null` (tsps `canMoveRoom`, with the captured
+     * message boxes).
+     */
+    fun moveRefusal(player: Player, house: TeamHouse, from: RoomPos, to: RoomPos): Refusal? {
+        val room = house.room(from) ?: return Refusal.Chat("There is no room there.")
+        val type = data.roomsByKey[room.type] ?: return Refusal.Chat("There is no room there.")
+        if (!to.inGrid) {
+            return Refusal.Chat("That room location is outside your house.")
         }
-        if (player.inv.count(objTypes[objs.coins]) < type.cost) {
-            return Refusal.Chat(CANT_AFFORD_ROOM)
+        if (house.room(to) != null) {
+            return Refusal.Chat("There is already a room there.")
+        }
+        if (!fitsSize(house, to, player.stat(stats.construction), without = from)) {
+            return Refusal.Box("Your house is already the maximum length.")
+        }
+        if (from.level != HouseGrid.UPSTAIRS && house.room(from.above()) != null) {
+            return Refusal.Box("That room is supporting something else, so it can't be moved.")
+        }
+        if (type.basement && to.level != HouseGrid.BASEMENT) {
+            return Refusal.Box("That room can only go underground.")
+        }
+        if (!type.basement && to.level == HouseGrid.BASEMENT) {
+            return Refusal.Box("Only dungeon rooms can go underground.")
+        }
+        if (type.outdoors && to.level != HouseGrid.GROUND) {
+            return Refusal.Box("That room can only go on ground level.")
+        }
+        if (to.level == HouseGrid.UPSTAIRS) {
+            if (from.level == HouseGrid.GROUND && from.x == to.x && from.z == to.z) {
+                return Refusal.Box("You can't move it above itself. It would fall down.")
+            }
+            val below =
+                house.room(to.below())
+                    ?: return Refusal.Box(
+                        "You can't build a room that would have no room to support it."
+                    )
+            if (data.roomsByKey[below.type]?.outdoors != false) {
+                return Refusal.Box("You can't put it above that room.")
+            }
         }
         return null
     }
 
+    /** The slot of the one costume room, portal nexus or menagerie [type] would be a second of. */
+    fun onlyOneExisting(house: TeamHouse, type: RoomType): RoomPos? {
+        val only = onlyOne(type)
+        if (only.isEmpty()) {
+            return null
+        }
+        return house.rooms.entries.firstOrNull { it.value.type in only }?.key
+    }
+
     private fun onlyOne(type: RoomType): Set<String> =
         when (type.key) {
-            "MENAGERIE_INDOORS",
-            "MENAGERIE_OUTDOORS" -> setOf("MENAGERIE_INDOORS", "MENAGERIE_OUTDOORS")
+            in MENAGERIES -> MENAGERIES
             "COSTUME_ROOM",
             "PORTAL_NEXUS" -> setOf(type.key)
             else -> emptySet()
@@ -548,9 +780,16 @@ constructor(
             else -> 24
         }
 
-    /** Whether the house still fits its level's length with a room at [target]. */
-    private fun fitsSize(house: TeamHouse, target: RoomPos, level: Int): Boolean {
-        val slots = house.rooms.keys + target
+    /**
+     * Whether the house still fits its level's length with a room at [target] (and not [without]).
+     */
+    private fun fitsSize(
+        house: TeamHouse,
+        target: RoomPos,
+        level: Int,
+        without: RoomPos? = null,
+    ): Boolean {
+        val slots = house.rooms.keys - setOfNotNull(without) + target
         val size = minOf(7, 3 + level / 15)
         return slots.maxOf { it.x } - slots.minOf { it.x } < size &&
             slots.maxOf { it.z } - slots.minOf { it.z } < size
@@ -583,13 +822,17 @@ constructor(
         ((doors shl rotation) or (doors shr (4 - rotation))) and 15
 
     /** Turned so one of the room's doorways meets a neighbour's. */
-    private fun startingRotation(house: TeamHouse, type: RoomType, target: RoomPos): Int {
+    fun startingRotation(house: TeamHouse, type: RoomType, target: RoomPos): Int {
         val doors = templateDoorMask(house, type)
         val adjacent = adjacentDoorMask(house, target)
         return (0..3).firstOrNull { turnedDoors(doors, it) and adjacent != 0 } ?: 0
     }
 
-    private fun adjacentDoorMask(house: TeamHouse, target: RoomPos): Int {
+    /**
+     * The edges of [target] that a neighbour's doorway opens onto (north 0, east 1, south 2, west
+     * 3).
+     */
+    fun adjacentDoorMask(house: TeamHouse, target: RoomPos): Int {
         val offsets =
             arrayOf(intArrayOf(0, 1), intArrayOf(1, 0), intArrayOf(0, -1), intArrayOf(-1, 0))
         var mask = 0
@@ -660,28 +903,72 @@ constructor(
         }
     }
 
-    /** "Remove the parlour?" through a doorway or a staircase. */
-    suspend fun ProtectedAccess.removeRoom(copy: HouseCopy, target: RoomPos) {
-        val house = houses.house(copy.owner)
-        val room = house.room(target) ?: return
-        val type = data.roomsByKey[room.type] ?: return
+    /**
+     * "Remove the parlour?" through a doorway, a staircase or the house viewer, after the red
+     * warning a room with stairs (or a portal nexus) shows first. [then] runs for the player as the
+     * loading screen comes down, or straight away when nothing was removed.
+     */
+    suspend fun ProtectedAccess.removeRoom(
+        copy: HouseCopy,
+        target: RoomPos,
+        then: ((Player) -> Unit)? = null,
+    ) {
+        val owner = copy.owner
+        val removed = removeRoomAt(owner, target, then)
+        if (!removed) {
+            then?.invoke(player)
+        }
+    }
+
+    private suspend fun ProtectedAccess.removeRoomAt(
+        owner: Int,
+        target: RoomPos,
+        then: ((Player) -> Unit)?,
+    ): Boolean {
+        val house = houses.house(owner)
+        val room = house.room(target) ?: return false
+        val type = data.roomsByKey[room.type] ?: return false
         val refusal = removeRefusal(house, target)
         if (refusal != null) {
             refuse(refusal)
-            return
+            return false
         }
+        roomWarning(room, target)?.let { mesbox(it) }
         val sure = choice2("Yes", true, "No", false, title = "Remove the ${type.name}?")
         if (!sure) {
-            return
+            return false
         }
-        val now = houses.house(copy.owner)
+        val now = houses.house(owner)
         if (now.room(target) !== room || removeRefusal(now, target) != null) {
-            return
+            return false
         }
-        now.rooms.remove(target)
+        now.removeRoom(target)
+        houses.forgetLit(owner, target)
         mes("Room deleted!")
-        houses.changed(copy.owner)
-        houses.rebuildRooms(copy.owner)
+        houses.changed(owner)
+        rebuild(owner, emptyList(), then)
+        notify(player, ConstructionEvent.RoomRemoved(owner, room))
+        return true
+    }
+
+    /**
+     * The red warning before removing [room] (tsps captures, 16 recordings): a room whose stairs
+     * reach another floor, or one holding a portal nexus.
+     */
+    private fun roomWarning(room: PlacedRoom, target: RoomPos): String? {
+        if (room.furniture.values.any { it in NEXUSES }) {
+            return NEXUS_ROOM_WARNING
+        }
+        val stairs = Stairs.inRoom(room)?.second ?: return null
+        val where =
+            when {
+                target.level == HouseGrid.BASEMENT && stairs.up ->
+                    "the basement from the ground floor"
+                target.level == HouseGrid.GROUND && stairs.down -> "the basement level"
+                target.level == HouseGrid.UPSTAIRS -> "the upper floor from the ground"
+                else -> return null
+            }
+        return "$WARNING If you remove this room you may be unable to access $where."
     }
 
     fun removeRefusal(house: TeamHouse, target: RoomPos): Refusal? {
@@ -728,13 +1015,30 @@ constructor(
         const val NAILS_ANY = 1539
 
         const val WATERING_CAN = "watering-can"
-        const val MAX_NAIL_TICKS = 4
         const val FLOOR_DECOR_SHAPE = 22
 
         /** human_poh_build: the hammer. */
         const val SEQ_BUILD = 3676
 
         const val CANT_AFFORD_ROOM = "You can't afford to build that room."
+
+        /** A message box's red "Warning:" (tsps captures). */
+        const val WARNING = "<col=800000>Warning:<col=000000>"
+
+        val NEXUSES =
+            setOf("MARBLE_PORTAL_NEXUS", "GILDED_PORTAL_NEXUS", "CRYSTALLINE_PORTAL_NEXUS")
+
+        /** Shown before removing a nexus (rsprox recordings 2904, 4308, via tsps). */
+        const val NEXUS_REMOVAL_WARNING =
+            "$WARNING If you remove this nexus you will have to pay for your<br>" +
+                "<col=000000>upgrades and teleports to be used again."
+
+        /** Shown before removing the room a nexus stands in (recording 2904). */
+        const val NEXUS_ROOM_WARNING =
+            "$WARNING If you remove this room you will have to pay for your<br>" +
+                "<col=000000>teleports to be used in the nexus again."
+
+        private val MENAGERIES = setOf("MENAGERIE_INDOORS", "MENAGERIE_OUTDOORS")
 
         private const val CLOCKWISE = 1
         private const val ANTICLOCKWISE = 2

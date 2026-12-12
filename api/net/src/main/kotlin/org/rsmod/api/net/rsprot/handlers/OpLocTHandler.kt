@@ -6,7 +6,9 @@ import net.rsprot.protocol.game.incoming.locs.OpLocT
 import org.rsmod.api.net.rsprot.player.InterfaceEvents
 import org.rsmod.api.player.interact.LocTInteractions
 import org.rsmod.api.player.output.clearMapFlag
+import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.clearPendingAction
+import org.rsmod.api.player.stat.WorkStations
 import org.rsmod.api.player.vars.ctrlMoveSpeed
 import org.rsmod.api.registry.loc.LocRegistry
 import org.rsmod.events.EventBus
@@ -51,6 +53,13 @@ constructor(
             return
         }
         val type = locTypes[message.id] ?: return
+        val refusal = WorkStations.refusal(player, loc.coords)
+        if (refusal != null) {
+            player.mes(refusal)
+            player.clearMapFlag()
+            player.clearPendingAction(eventBus)
+            return
+        }
         val interfaceType = interfaceTypes[message.asComponent]
         val componentType = componentTypes[message.asComponent]
         val objType = message.selectedObj.takeIf { it != -1 }?.let(objTypes::get)

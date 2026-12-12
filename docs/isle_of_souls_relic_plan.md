@@ -321,7 +321,7 @@ effects. "Unique slayer monster" is each Slayer task kind. Check in client.
 - Workers cost 50% less, always have max approval, produce twice as many resources, and accrue
   resources hourly instead of daily.
 
-**Status:** ❌
+**Status:** ✅ Built 2026-12-12 as **Pocket Workshop** (`LeaguePocketWorkshop`, `PocketWorkshop`): the item sets a furnace, anvil, range, spinning wheel, sawmill or altar down beside you. Details in `docs/isle_of_souls_pocket_workshop_plan.md`.
 **Mini-league change:** _TBD_
 
 ### Grimoire
