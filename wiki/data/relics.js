@@ -234,12 +234,20 @@ window.ISLE_RELICS = {
     },
 
     // ------------------------------------------------------------------ tier 7
-    "Pocket Kingdom": {
-      name: "Pocket Workshop",
+    "Pocket Workshop": {
       tracker: "Pocket Workshop (tier 7)",
-      soon: "Not in the league yet",
-      summary: "Planned: a portable furnace, anvil, range and loom.",
-      effects: ["Planned: an item that works as a furnace, anvil, range and loom wherever you are. It replaces Raging Echoes' Pocket Kingdom, which needs content the isle doesn't have. (The Relics screen still says Pocket Kingdom.)"]
+      summary: "Set up a furnace, anvil, range, spinning wheel, sawmill or altar wherever you are.",
+      item: { name: "Pocket workshop", text: "Sets up a work station beside you." },
+      effects: [
+        "<i>Set up</i> asks which station you want: a furnace, an anvil, a range, a spinning wheel, a sawmill operator or an altar. It appears on a free tile next to you. <i>Last-station</i> sets up the one you picked last.",
+        "The furnace, anvil, range and spinning wheel work <b>twice as fast</b> and are <b>linked to your bank</b>: when your inventory runs out they bank what you made and take the next load of materials from the bank, until the bank runs out too. The anvil still needs a hammer in your inventory.",
+        "The sawmill operator takes logs and coins from your inventory and then your bank, and banks the planks.",
+        "The altar recharges Prayer and takes bones as a normal altar. It works everywhere, bosses and raids included.",
+        "Only you and your teammate can use your stations. Anyone can see them, but they never block anyone's way.",
+        "You have one station at a time. It packs itself away when you set up another, walk more than 15 tiles away, log out, or leave it unused for 5 minutes."
+      ],
+      notes: ["The isle's own relic: it replaces Raging Echoes' Pocket Kingdom, which needs Miscellania. There is no loom or pottery station.", "The bank-linked stations use your team's shared bank."],
+      helps: ["smithing", "cooking", "crafting", "construction", "prayer"]
     },
     "Grimoire": {
       tracker: "Grimoire (tier 7)",
@@ -248,7 +256,7 @@ window.ISLE_RELICS = {
       effects: [
         "<i>Change Spellbook</i> switches to the standard, Ancient, Lunar or Arceuus spellbook for free.",
         "<i>Previous Spellbook</i> switches back to the one you had before, and <i>Check Previous</i> tells you which that is.",
-        "It is the only way to leave the standard spellbook in the league."
+        "Works anywhere. On the isle, the Altar of the Occult south of the lobby also switches spellbooks."
       ],
       helps: ["magic"]
     },
@@ -285,7 +293,7 @@ window.ISLE_RELICS = {
         "With ranged or magic it also hits the monsters right next to your target (the whole isle is multi-combat).",
         "Its kills and drops are yours. It never attacks players, works alongside an Arceuus thrall, and leaves when you die or log out."
       ],
-      use: ["<i>Summon</i> and <i>Dismiss</i> on the horn call and send away the guardian. <i>Toggle-modes</i> switches the area attack off and on, and <i>Change-outfit</i> changes how it looks."],
+      use: ["<i>Summon</i> and <i>Dismiss</i> on the horn call and send away the guardian. <i>Toggle-modes</i> asks which to switch: area attacks in multi-combat (on to start with), or <b>auto-summon</b> (off to start with), which brings the guardian by itself whenever a monster near you is fighting you, as long as the horn is in your inventory. After you dismiss it with the horn, auto-summon waits until you summon it again. <i>Change-outfit</i> changes how it looks. Your choices are kept when you log out."],
       notes: ["It appears as the hooded guardian from the game's files; Change-outfit switches it to a Kourend royal guard or a white knight."]
     },
     "Last Stand": {
@@ -294,8 +302,8 @@ window.ISLE_RELICS = {
       effects: [
         "A hit that would kill you leaves you on 1 Hitpoint instead.",
         "Attack, Strength, Defence, Ranged and Magic jump to 255, then drain 16 a tick down to 15 above your base level.",
-        "For the next 16 ticks nothing can take you below 1 Hitpoint.",
-        "When those 16 ticks end, you heal by the damage you dealt during them (up to your Hitpoints level).",
+        "For the next 16 ticks nothing can take you below 1 Hitpoint, and nothing heals you: food, potions and other healing do nothing until it ends.",
+        "A red bar over your head fills with the damage you deal. When those 16 ticks end, you heal by that much (up to your Hitpoints level).",
         "It can't happen again for 3 minutes, unless you die first."
       ],
       notes: ["Logging out resets the 3-minute wait."]

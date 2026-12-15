@@ -1035,6 +1035,12 @@ def crafting(reach, all_tasks):
     starter = read(os.path.join(R.ISLE_KT, "starter", "StarterScript.kt"))
     fx, fz = map(int, re.search(r"val FURNACE = CoordGrid\((\d+), (\d+), 0\)", starter).groups())
     pts.append((reach.where(0, fx, fz) or "isle", 0, fx, fz, "Furnace"))
+    # The Soul Wars props StarterScript swaps for working ones (the flood fill only sees the props).
+    for const, label in (("SPINNING_WHEEL", "Spinning wheel"), ("POTTERY_WHEEL", "Potter's wheel")):
+        m = re.search(rf"val {const} = CoordGrid\((\d+), (\d+), 0\)", starter)
+        if m:
+            x, z = int(m.group(1)), int(m.group(2))
+            pts.append((reach.where(0, x, z) or "isle", 0, x, z, label))
     return {"tables": tables, "places": places(reach, pts), "tasks": skill_tasks(all_tasks, "crafting")}
 
 
@@ -1466,6 +1472,61 @@ def farming(reach, all_tasks, settings):
     }
 
 
+ROOM_FLOORS = {0: "Ground floor or upstairs", 1: "Basement", 2: "Ground floor only"}
+
+
+def construction(reach, all_tasks):
+    base = os.path.join(R.ISLE_KT, "construction")
+    data = json.load(open(os.path.join(ROOT, "content", "areas", "misc", "isle-of-souls", "src", "main", "resources",
+                                       "org", "rsmod", "content", "areas", "misc", "isleofsouls", "construction",
+                                       "construction_data.json"), encoding="utf-8"))
+
+    def cap(name):
+        return name[0].upper() + name[1:]
+
+    # The skill hall and quest hall come as two rooms each (stairs down and up); show them once.
+    rooms, seen = [], set()
+    for r in sorted(data["rooms"], key=lambda r: (r["level"], r["name"])):
+        if r["name"] in seen:
+            continue
+        seen.add(r["name"])
+        where = "Basement" if r["basement"] else ("Ground floor (outdoors)" if r["outdoors"] else
+                                                  ROOM_FLOORS.get(r["floorRestriction"], "Any floor"))
+        rooms.append([r["level"], cap(r["name"]), f"{r['cost']:,}", where])
+
+    agents = read(os.path.join(base, "HouseAgentsScript.kt"))
+    fees = dict(re.findall(r"(\w+_COST) = (\d+)", agents))
+    plank_objs = refs(os.path.join(base, "ConstructionConfigs.kt"))
+    planks = []
+    for name, log, plank, fee in re.findall(r'PlankRecipe\("(\w+)", poh_objs\.(\w+), poh_objs\.(\w+), (\w+)\)', agents):
+        planks.append([obj_name(plank_objs.get(plank, plank)), obj_name(plank_objs.get(log, log)),
+                       f"{int(fees.get(fee, 0)):,}"])
+
+    styles = [[s["level"], s["name"], f"{s['cost']:,}"] for s in sorted(data["styles"], key=lambda s: (s["level"], s["name"]))
+              if s["available"]]
+
+    script = read(os.path.join(base, "ConstructionScript.kt"))
+    coord = dict((k, (int(x), int(z))) for k, x, z in re.findall(r"val (\w+) = CoordGrid\((\d+), (\d+), 0\)", script))
+    pts = []
+    for key, label in (("HOUSE_PORTAL", "House portal"), ("SAWMILL_OPERATOR", "Sawmill operator"),
+                       ("ESTATE_AGENT", "Estate agent")):
+        if key in coord:
+            x, z = coord[key]
+            area = reach.where(0, x, z) or "isle"
+            pts.append((area, 0, x, z, label))
+    return {
+        "tables": [
+            {"id": "rooms", "title": "Rooms", "cols": ["Level", "Room", "Coins", "Where it can go"], "rows": rooms},
+            {"id": "planks", "title": "Planks from the sawmill operator", "cols": ["Plank", "Log", "Coins each"],
+             "rows": planks},
+            {"id": "styles", "title": "House styles", "cols": ["Level", "Style", "Coins"], "rows": styles,
+             "note": "Pick a style from the estate agent beside the house portal."},
+        ],
+        "places": places(reach, pts),
+        "tasks": skill_tasks(all_tasks, "construction"),
+    }
+
+
 def main():
     settings = json.load(open(os.path.join(ROOT, ".data", "league", "event-settings.json"), encoding="utf-8"))
     xp = settings.get("xpMultiplier", {})
@@ -1488,6 +1549,7 @@ def main():
             "prayer": prayer(reach, all_tasks),
             "hunter": hunter(reach, all_tasks, world),
             "farming": farming(reach, all_tasks, settings),
+            "construction": construction(reach, all_tasks),
             "smithing": smithing(reach, all_tasks),
             "cooking": cooking(reach, all_tasks),
             "fletching": fletching(all_tasks),

@@ -30,7 +30,7 @@
 // come from the event settings.
 
 window.ISLE_BOSSES = {
-  updated: "2026-12-04",
+  updated: "2026-12-14",
   intro: [
     "Bosses are fought as a team: most put your team in a private copy of the lair, so you never wait for another team. Kills count for the whole team's tasks.",
     "Drop rates on these pages are the main game's. Drops marked <b>boosted</b> get the league's relic drop boost on top, shown in their own columns."
@@ -1021,7 +1021,9 @@ window.ISLE_BOSSES = {
       differences: [
         "No Slayer task is needed, as for the echo bosses in Raging Echoes. Boosts still don't count towards the 87 Slayer.",
         "A worn-out abyssal tentacle puts the kraken tentacle in your pack (or at your feet), not in your hand.",
-        "Not built: Configure-Charges from the bank, charging with combination runes or a rune pouch, and combining two tentacles' attacks."
+        "Tridents charge with lava, smoke and steam runes as fire runes, and from the runes in your rune pouch. In the bank, <i>Configure-Charges</i> on a charged trident sets how many charges it tops up to, from the bank, when you take it out. The swamp trident's venom also works on spells cast by hand while it is wielded.",
+        "Using one abyssal tentacle on another combines their attacks, up to 20,000.",
+        "Not built: the rule that trident charges can't be used in dangerous PvP."
       ],
       osrs: "Kraken"
     },

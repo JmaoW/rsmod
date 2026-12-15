@@ -28,7 +28,7 @@
 // Text may use <b>, <i> and <a> tags.
 
 window.ISLE_SKILLS = {
-  updated: "2026-11-29",
+  updated: "2026-12-14",
   groups: [
     { id: "combat", name: "Combat" },
     { id: "gathering", name: "Gathering" },
@@ -84,22 +84,27 @@ window.ISLE_SKILLS = {
     {
       id: "magic", name: "Magic", group: "combat", tracker: ["Magic"], page: true,
       summary: "All four spellbooks, alchemy, island teleports and team spells.",
-      notice: "You start on the standard spellbook. The only way to change book is the Grimoire relic (tier 7), so Ancient, Lunar and Arceuus spells can't be used before then.",
-      intro: [
+            intro: [
         "Every spell in the four spellbooks is unlocked from the start, with no quests needed; you only need the level and the runes. Combat spells give their base XP plus 2 XP per damage. Utility spells (alchemy, Superheat Item, enchanting, charging orbs, Telekinetic Grab, Bones to Bananas and more) give their own XP.",
-        "Teleports keep their real level, runes and XP, but every one lands somewhere on the isle (see <i>Where teleports go</i>). Lunar team spells work on your teammate.",
+        "You start on the standard spellbook. The Altar of the Occult south of the lobby switches you to the standard, Ancient, Lunar or Arceuus book for free: <i>Venerate</i> asks which, or pick the book's own option on the altar. The Grimoire relic (tier 7) does the same from anywhere.",
+        "Teleports keep their real level, runes and XP, but every one lands somewhere on the isle (see <i>Where teleports go</i>). Teleport to House takes you into your team's house. Lunar team spells work on your teammate.",
         "Combat masteries (from the Leagues screen) add more on top: each mastery task gives 2 points to spend on melee, ranged or magic tiers. Magic masteries add damage the longer you wait between casts, bonus damage on high hits, faster casting and healing on big hits."
       ],
       where: [
         "On any monster, or by casting utility spells anywhere. Runes come from Runecraft and the Mage of Zamorak's shop."
       ],
+      gear: [
+        { name: "Altar of the Occult", text: "South of the lobby. Switches your spellbook for free, as often as you like." },
+        { name: "Rune pouch", text: "Holds three kinds of rune (four in a divine rune pouch), and spells use the runes in it. Use runes on it or <i>Open</i> it to fill it. In the bank its <i>Configure</i> option shows the pouch beside the bank, with four loadouts to save and swap. It's free from the Slayer rewards shop with the Slayer Master relic." },
+        { name: "Rune-picking", text: "With the <i>Rune-picking</i> setting on (both picking settings start on), runes you pick up go straight into your rune pouch when it already holds that rune. <i>Ammo-picking</i> does the same for the ammo you're wearing." }
+      ],
       relics: [
         { name: "Golden God", tier: 4, text: "High and Low Alchemy need no runes and no level, give 15% more coins, have a 65% chance not to use up the item, and repeat on the whole stack." },
-        { name: "Grimoire", tier: 7, text: "Gives the Arcane grimoire: switch to any spellbook and back for free." },
+        { name: "Grimoire", tier: 7, text: "Gives the Arcane grimoire: switch to any spellbook and back for free, from anywhere." },
         { name: "Equilibrium", tier: 4, text: "Every XP drop gives extra XP equal to 10% of your total level, or 20% in your lowest skill. The extra is not multiplied." }
       ],
       differences: [
-        "Tele Block and Teleport to Target do nothing (there's no target to send you to). Teleport to House is off.",
+        "Tele Block and Teleport to Target do nothing (there's no target to send you to).",
         "Left out: the Farming, Hunter and house spells (Geomancy, Cure Plant, Fertile Soil, Hunter Kit and others), and the Arceuus reanimation, Shadow Veil, Dark Lure, Corruption and Ward of Arceuus spells."
       ],
       osrs: "Magic"
@@ -134,18 +139,23 @@ window.ISLE_SKILLS = {
         { area: "isle", box: [2200, 2850, 2220, 2865], name: "Altar by the bank", text: "In the lobby plaza, just south of the bank chest." },
         { area: "tower", box: [1900, 9420, 1960, 9480], name: "Chaos altar", text: "Each bone offered here has a 50% chance not to be used up, so it's the best place to train." }
       ],
+      where: [
+        "The altars below, and the chapel in your team's house (see Construction), whose altar and lit incense burners give more XP per bone the better they are."
+      ],
       gear: [
         { name: "Bones", text: "Dropped by monsters. The better the monster, the better the bones: dragons, wyverns, drakes, hydras and the Dagannoth Kings give the most." }
       ],
       relics: [
         { name: "Golden God", tier: 4, text: "You can offer 20,000 coins on an altar for the same XP as a dragon bone (more coins make more offerings)." },
+        { name: "Pocket Workshop", tier: 7, text: "Its altar can be set up anywhere, bosses and raids included, to recharge Prayer or offer bones at the normal altar rate." },
         { name: "Equilibrium", tier: 4, text: "Every XP drop gives extra XP equal to 10% of your total level, or 20% in your lowest skill. The extra is not multiplied." }
       ],
       differences: [
         "Every prayer is unlocked from the start, with no quests or scrolls. Deadeye and Mystic Vigour (the scroll upgrades) are not.",
         "Smite and Retribution can be switched on, but do nothing yet.",
         "Both altars give 3.5 times the burying XP; the chaos altar also saves half the bones.",
-        "Not in the league: gilded altars, incense burners, the Ectofuntus, player-owned house altars, and bone shards."
+        "House altars and incense burners are in your team's house (see Construction).",
+        "Not in the league: the Ectofuntus and bone shards."
       ],
       osrs: "Prayer"
     },
@@ -324,6 +334,7 @@ window.ISLE_SKILLS = {
       relics: [
         { name: "Power Miner", tier: 1, text: "The Echo pickaxe can smelt ore into bars as you mine it, with Smithing XP and no level needed. Copper and tin make bronze, iron makes iron, coal makes steel, and mithril, adamantite and runite need no coal." },
         { name: "Production Master", tier: 5, text: "Smelting makes every bar your ores allow in one go, and smithing makes as many items as your bars allow." },
+        { name: "Pocket Workshop", tier: 7, text: "Sets up a furnace or an anvil beside you anywhere. It works twice as fast, takes ores or bars from your bank when your inventory runs out and banks what you make. The anvil still needs a hammer in your inventory." },
         { name: "Equilibrium", tier: 4, text: "Every XP drop gives extra XP equal to 10% of your total level, or 20% in your lowest skill. The extra is not multiplied." }
       ],
       differences: [
@@ -348,6 +359,7 @@ window.ISLE_SKILLS = {
       relics: [
         { name: "Animal Wrangler", tier: 1, text: "You never burn food. Fish you catch with the Echo harpoon are cooked as you catch them, with Cooking XP and no level needed." },
         { name: "Production Master", tier: 5, text: "Cooking on a fire or range cooks every raw piece in one go, and pies, pizzas and wine are made all at once." },
+        { name: "Pocket Workshop", tier: 7, text: "Sets up a range beside you anywhere. It cooks twice as fast, takes raw food from your bank when your inventory runs out (or the first raw food you can cook there, if you carry none) and banks what you cook." },
         { name: "Equilibrium", tier: 4, text: "Every XP drop gives extra XP equal to 10% of your total level, or 20% in your lowest skill. The extra is not multiplied." }
       ],
       differences: [
@@ -384,7 +396,7 @@ window.ISLE_SKILLS = {
     {
       id: "crafting", name: "Crafting", group: "production", tracker: ["Crafting"], page: true,
       summary: "Gems, leather, dragonhide, jewellery, battlestaves, pottery and glass.",
-      notice: "Right now there is no spinning wheel, loom, potter's wheel, pottery oven or tanner anywhere you can reach, so spinning, weaving, pottery and tanning hides can't be done yet. Gem cutting, jewellery, glass, battlestaves and sewing leather you already have all work.",
+      notice: "Right now there is no loom, pottery oven or tanner anywhere you can reach, so weaving, firing pottery and tanning hides can't be done yet. The spinning wheel by the flax field and the potter's wheel by the general store work, as do gem cutting, jewellery, glass, battlestaves and sewing leather you already have.",
       intro: [
         "Most Crafting is using one item on another: a chisel on an uncut gem, a needle on leather (with thread in your inventory), an orb on a battlestaff, a glassblowing pipe on molten glass. Pick what to make and how many from the menu.",
         "Jewellery is made at a furnace: use a gold or silver bar on it with the right mould (and gem) in your inventory, and choose from the jewellery screen. Strings for amulets come from wool."
@@ -402,6 +414,7 @@ window.ISLE_SKILLS = {
       relics: [
         { name: "Power Miner", tier: 1, text: "The Echo pickaxe can cut the gems you find while mining, with Crafting XP and no level needed." },
         { name: "Production Master", tier: 5, text: "Every crafting job makes all it can in one go." },
+        { name: "Pocket Workshop", tier: 7, text: "Sets up a furnace (jewellery and molten glass) or a spinning wheel beside you anywhere. It works twice as fast, takes materials from your bank when your inventory runs out and banks what you make." },
         { name: "Equilibrium", tier: 4, text: "Every XP drop gives extra XP equal to 10% of your total level, or 20% in your lowest skill. The extra is not multiplied." }
       ],
       differences: [
@@ -483,8 +496,44 @@ window.ISLE_SKILLS = {
       osrs: "Firemaking"
     },
     {
-      id: "construction", name: "Construction", group: "production", tracker: ["Construction"], page: false, soon: "Not in the league yet",
-      summary: "Not in the league yet."
+      id: "construction", name: "Construction", group: "production", tracker: ["Construction"], page: true,
+      summary: "Build your team's player-owned house: every room, furniture and the useful pieces.",
+      notice: "Building needs a saw as well as a hammer, and no shop or monster on the isle gives a saw yet. Until one is added, rooms can be added but most furniture can't be built.",
+      intro: [
+        "Your team shares <b>one house</b>. Any teammate can build or remove rooms and furniture in it, and only your team can go in. Every team starts with a garden and its exit portal.",
+        "Enter by the house portal in the Soul Wars lobby: <i>Home</i> goes in as normal, <i>Build mode</i> goes in to build. The two are separate copies of the same house, so one teammate can build while the other uses the pools and the altar. Teleport to House, house tablets and the Construction cape take you in too.",
+        "In build mode, use a door space to add a room (turn it, then build it), and a furniture space to pick from the build menu. Rooms cost coins; furniture takes planks, nails and the other materials the main game lists, with a hammer and a saw in your inventory. Nails go one a tick, best nails first.",
+        "How many rooms you can have depends on the Construction level of whoever builds: 24 up to level 25, one more every 6 levels after that, 37 at level 96 and 38 at 99. House Options has the layout viewer, where you can move, turn, add and delete rooms."
+      ],
+      where: [
+        "In your team's own house. Your team shares <b>one house</b>: either teammate can build or remove rooms and furniture, and only your team can go in. It starts as a garden with an exit portal.",
+        "Go in by the house portal next to the Soul Wars lobby bank: <i>Home</i> for the house as it is, <i>Build mode</i> to build. They are two copies of the same house, so one teammate can build while the other uses the pools and altar. Teleport to House, house tablets and the Construction cape take you in too.",
+        "In build mode, use a door space to add a room and a furniture space to build from its menu, with a hammer and a saw in your inventory. Rooms cost coins; furniture takes planks, nails and the materials the main game lists. You can have 24 rooms up to level 25, one more every 6 levels after that, 37 at level 96 and 38 at 99 (the level of whoever builds counts). <i>House Options</i> has the layout viewer, where rooms can be moved, turned, added and deleted."
+      ],
+      placeNames: [
+        { area: "isle", box: [2205, 2855, 2230, 2870], name: "By the Soul Wars lobby bank", text: "The house portal, with the sawmill operator on one side and the estate agent on the other." }
+      ],
+      gear: [
+        { name: "Sawmill operator", text: "Turns logs into planks for coins: 100 for a plank, 250 oak, 500 teak and 1,500 mahogany. Talk to him or use logs on him. Teak and mahogany trees grow in the north of the isle (see Woodcutting)." },
+        { name: "Estate agent", text: "Changes your house style. Basic wood (level 1), basic stone (10), whitewashed stone (20), Fremennik-style wood (30), tropical wood (40), fancy stone (50), Canifis (60) and Civitas (70)." },
+        { name: "Hammer and nails", text: "The general store sells hammers, and a free one lies by the south mine's anvil. Nails are smithed at an anvil (see Smithing)." },
+        { name: "Pools", text: "The superior garden's restoration, revitalisation, rejuvenation and fancier pools restore run energy, stats, Prayer and Hitpoints as in the main game." },
+        { name: "Chapel", text: "Use bones on the altar for more Prayer XP; lit incense burners raise it further, up to two burners." },
+        { name: "Jewellery box and mounted glory", text: "Teleport to the places on the isle that match their destinations. A place that isn't on the isle is struck out. The glory's Edgeville goes to the Soul Wars bank, Karamja to the Agility Arena and Al Kharid to the Kalphite Queen." },
+        { name: "Portal chamber and portal nexus", text: "Point the chamber's portals at isle places with the directing focus. The nexus has the real teleport and set-up screens: each player sets their own destinations, paying the runes the main game charges and needing the teleport's Magic level, and only places on the isle can be added." },
+        { name: "Kitchen, workshop and study", text: "Larders and shelves hand out ingredients, the sink fills vessels and the stoves cook like a range. Tool stores hold tools, the workbench makes flatpacks, and the lectern makes teleport tablets for places on the isle and house tablets." }
+      ],
+      relics: [
+        { name: "Pocket Workshop", tier: 7, text: "Its sawmill puts a sawmill operator beside you anywhere. He takes logs and coins from your inventory and then the bank, and banks the planks." },
+        { name: "Equilibrium", tier: 4, text: "Every XP drop gives extra XP equal to 10% of your total level, or 20% in your lowest skill. The extra is not multiplied." }
+      ],
+      differences: [
+        "One house per team, shared by both teammates, with a building copy and a normal copy side by side. Only your team can enter.",
+        "There is nothing to buy: every team starts with a house. The estate agent only changes the style.",
+        "The League hall is a 29th room, for XP and looks.",
+        "Not in the league: servants, Mahogany Homes, the games room's games, menagerie pets, combat ring fights, the scrying pool, telescope and crystal ball, costume room storage, house parties, kettles and tea, beer barrels and the bookcase."
+      ],
+      osrs: "Construction"
     },
     {
       id: "agility", name: "Agility", group: "utility", tracker: ["Agility"], page: true,
