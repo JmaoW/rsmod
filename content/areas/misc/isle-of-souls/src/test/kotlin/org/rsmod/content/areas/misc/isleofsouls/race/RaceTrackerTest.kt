@@ -188,6 +188,111 @@ class RaceTrackerTest {
     }
 
     @Test
+    fun `every change goes to the history, newest first`() {
+        val race = tracker().also { it.load(dir) }
+        val alice = login("alice")
+        val bob = login("bob")
+        race.newCycle()
+        race.attempt(alice, attack99)
+        race.attempt(bob, attack99)
+        race.adminUnclaim("S01", "panel", "wrong trigger")
+        race.adminClaim("S02", 2, "carl", "jamie", null)
+
+        val history = race.history.recent()
+        assertEquals(
+            listOf(
+                RaceHistoryKind.AdminCompleted,
+                RaceHistoryKind.Reopened,
+                RaceHistoryKind.Joined,
+                RaceHistoryKind.Completed,
+            ),
+            history.map { it.kind },
+        )
+        val reopen = history[1]
+        assertEquals("panel", reopen.by)
+        assertEquals("wrong trigger", reopen.reason)
+        assertEquals(listOf("alice", "bob"), reopen.claim?.claimants?.map { it.username })
+        assertEquals("game", history[3].by)
+        assertEquals(listOf(RaceHistoryKind.Reopened, RaceHistoryKind.Joined, RaceHistoryKind.Completed), race.history.recent(taskId = "s01").map { it.kind })
+
+        // The file is read back by a new tracker (and by the admin panel).
+        assertTrue(dir.resolve(RaceHistory.FILE).exists())
+        assertEquals(history, tracker().also { it.load(dir) }.history.recent())
+    }
+
+    @Test
+    fun `a reopened completion can be restored with its players and time`() {
+        val race = tracker().also { it.load(dir) }
+        race.newCycle()
+        race.attempt(login("alice"), attack99)
+        val original = checkNotNull(race.claimOf("S01"))
+        now = 5_000L
+        race.adminUnclaim("S01")
+
+        assertEquals(RaceAdminResult.Done, race.adminRestore("S01", null))
+        assertEquals(original, race.claimOf("S01"))
+        assertEquals(RaceAdminResult.AlreadyClaimed, race.adminRestore("S01", null))
+        assertEquals(RaceAdminResult.NoSuchReopen, race.adminRestore("S02", null))
+        assertEquals(RaceAdminResult.NoSuchReopen, tracker().adminRestore("S01", 123L))
+        assertEquals(RaceHistoryKind.Restored, race.history.recent().first().kind)
+    }
+
+    @Test
+    fun `an admin can add a missed team and backdate a completion`() {
+        val race = tracker().also { it.load(dir) }
+        now = 9_000L
+        assertEquals(RaceAdminResult.FutureTime, race.adminClaim("S01", 1, "alice", at = 10_000L))
+        assertEquals(RaceAdminResult.Done, race.adminClaim("S01", 1, "alice", at = 2_000L))
+        assertEquals(2_000L, race.claimOf("S01")?.at)
+
+        assertEquals(RaceAdminResult.TeamAlreadyOnTask, race.adminAddTeam("S01", 1, "bob"))
+        assertEquals(RaceAdminResult.NotClaimed, race.adminAddTeam("S02", 2, null))
+        assertEquals(RaceAdminResult.Done, race.adminAddTeam("S01", 2, null))
+        assertEquals(listOf(1, 2), race.claimOf("S01")?.teamIds)
+        assertEquals(2_000L, race.claimOf("S01")?.at)
+        assertEquals(1, race.points(2))
+
+        val announced = race.takeAdminClaimed()
+        assertEquals(listOf(listOf("alice"), listOf("carl")), announced.map { a -> a.claimants.map { it.username } })
+        assertTrue(race.takeAdminClaimed().isEmpty())
+    }
+
+    @Test
+    fun `admin replies say what happened`() {
+        val race = tracker().also { it.load(dir) }
+        val admin = RaceAdmin(race, teams)
+        val done = admin.complete("s01", 1, "bob", "panel", "  ")
+        assertTrue(done.ok)
+        assertTrue(done.message.contains("Alpha"), done.message)
+        assertNull(race.history.recent().first().reason)
+
+        assertFalse(admin.complete("S01", 2, null, "panel", null).ok)
+        val reopened = admin.reopen("S01", "panel", "dispute")
+        assertTrue(reopened.ok)
+        assertTrue(reopened.message.contains("Alpha lost"), reopened.message)
+        assertTrue(admin.restore("S01", null, "panel", null).ok)
+
+        val view = admin.tasks().tasks.first { it.id == "S01" }
+        assertEquals("Alpha", view.claim?.claimants?.single()?.teamName)
+        assertEquals(listOf("restored", "reopened", "admin-completed"), admin.history().map { it.kind })
+        assertTrue(admin.historyLine(race.history.recent()[1]).contains("\"dispute\""))
+    }
+
+    @Test
+    fun `a reason follows a lone dash in a command`() {
+        assertEquals(listOf("B07", "2") to "trigger missed", RaceScript.splitReason(listOf("B07", "2", "-", "trigger", "missed")))
+        assertEquals(listOf("B07") to null, RaceScript.splitReason(listOf("B07")))
+        assertEquals(listOf("B07", "2", "x-y") to null, RaceScript.splitReason(listOf("B07", "2", "x-y", "-")))
+    }
+
+    @Test
+    fun `a bad history line is skipped`() {
+        dir.resolve(RaceHistory.FILE).writeText("not json\n" + """{"at":1,"kind":"reset","by":"panel","note":"0 cleared"}""" + "\n")
+        val history = RaceHistory(dir.resolve(RaceHistory.FILE)).recent()
+        assertEquals(listOf(RaceHistoryKind.Reset), history.map { it.kind })
+    }
+
+    @Test
     fun `a full reset clears everything and keeps a backup`() {
         val race = tracker().also { it.load(dir) }
         race.attempt(login("alice"), attack99)
@@ -197,5 +302,8 @@ class RaceTrackerTest {
         assertTrue(race.claims.isEmpty())
         assertTrue(dir.resolve(RaceTracker.FILE).exists())
         assertEquals(1, dir.listDirectoryEntries("race-claims.*.bak.json").size)
+        val reset = race.history.recent().first()
+        assertEquals(RaceHistoryKind.Reset, reset.kind)
+        assertTrue(reset.note!!.startsWith("1 completion(s) cleared, backup race-claims."), reset.note)
     }
 }

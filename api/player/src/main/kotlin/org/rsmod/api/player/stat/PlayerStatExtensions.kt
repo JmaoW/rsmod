@@ -95,7 +95,7 @@ public fun Player.statAdd(stat: StatType, constant: Int, percent: Int) {
     val base = statBase(stat)
     val current = stat(stat)
     val calculated = current + (constant + (base * percent) / 100)
-    val cappedLevel = min(255, calculated)
+    val cappedLevel = if (isHealBlocked(stat)) current else min(255, calculated)
 
     statMap.setCurrentLevel(stat, cappedLevel.toByte())
     updateStat(stat)
@@ -241,7 +241,11 @@ public fun Player.statHeal(stat: StatType, constant: Int, percent: Int) {
     val calculated = current + (constant + (base * percent) / 100)
     // A stat that is already boosted above its base level is left untouched (`coerceIn` would
     // throw as `current` would be greater than `base`).
-    val cappedLevel = if (current >= base) current else calculated.coerceIn(current, base)
+    val cappedLevel =
+        when {
+            current >= base || isHealBlocked(stat) -> current
+            else -> calculated.coerceIn(current, base)
+        }
 
     statMap.setCurrentLevel(stat, cappedLevel.toByte())
     updateStat(stat)
@@ -257,6 +261,10 @@ public fun Player.statHeal(stat: StatType, constant: Int, percent: Int) {
 }
 
 @OptIn(InternalApi::class) internal fun Player.updateStat(stat: StatType) = markStatUpdate(stat)
+
+/** Whether a rise in [stat] is stopped by [HitpointsHealBlock] (only hitpoints ever are). */
+private fun Player.isHealBlocked(stat: StatType): Boolean =
+    stat.isType(stats.hitpoints) && HitpointsHealBlock.blocks(this)
 
 public fun Player.statRandom(
     random: GameRandom,

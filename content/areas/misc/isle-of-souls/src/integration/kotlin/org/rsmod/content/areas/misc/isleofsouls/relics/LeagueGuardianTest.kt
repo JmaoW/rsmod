@@ -4,6 +4,7 @@ import com.google.inject.AbstractModule
 import com.google.inject.Scopes
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -91,6 +92,13 @@ class LeagueGuardianTest {
                 else -> IfButtonOp.Op6
             }
         eventBus.publish(IfOverlayButton(player, components.inv_items, 0, obj, button))
+        advance(1)
+    }
+
+    /** "Toggle-modes", then option 1 (area attacks) or 2 (auto-summon) of its menu. */
+    private fun GameTestScope.toggle(option: Int) {
+        horn(3)
+        player.resumePauseButton(components.chatmenu_pbutton, option)
         advance(1)
     }
 
@@ -255,7 +263,9 @@ class LeagueGuardianTest {
             assertTrue(beside.hitpoints < 500, "the npc beside it is hit too")
             assertEquals(500, far.hitpoints)
 
-            horn(3)
+            toggle(1)
+            // A cast already thrown before the switch still lands.
+            advance(LeagueGuardian.ATTACK_INTERVAL)
             val before = beside.hitpoints
             advance(LeagueGuardian.ATTACK_INTERVAL * 4)
             assertEquals(before, beside.hitpoints, "area attacks switched off")
@@ -270,4 +280,89 @@ class LeagueGuardianTest {
         advance(LeagueGuardian.DURATION_TICKS)
         assertNull(guardian.guardianOf(player))
     }
+
+    @Test
+    fun GameTestState.`with auto-summon on a guardian appears when an npc fights the player`() =
+        runGuardianTest { guardian ->
+            choose(chosen = true)
+            player.inv[0] = InvObj(isle_objs.guardian_horn)
+            val target = monster()
+            player.aggressiveNpc = target.uid
+            advance(2)
+            assertNull(guardian.guardianOf(player), "auto-summon starts off")
+
+            toggle(2)
+            assertTrue(guardian.isAutoSummon(player))
+            advance(1)
+            assertNotNull(guardian.guardianOf(player), "summoned by itself")
+        }
+
+    @Test
+    fun GameTestState.`auto-summon waits for the player to be in combat`() =
+        runGuardianTest { guardian ->
+            choose(chosen = true)
+            player.inv[0] = InvObj(isle_objs.guardian_horn)
+            toggle(2)
+            advance(3)
+            assertNull(guardian.guardianOf(player), "no fight, no guardian")
+
+            val far = monster(at = spot.translateX(LeagueGuardian.RANGE + 2))
+            player.aggressiveNpc = far.uid
+            advance(2)
+            assertNull(guardian.guardianOf(player), "the npc is too far away")
+        }
+
+    @Test
+    fun GameTestState.`auto-summon needs the horn in the pack`() = runGuardianTest { guardian ->
+        choose(chosen = true)
+        player.inv[0] = InvObj(isle_objs.guardian_horn)
+        toggle(2)
+        player.inv[0] = null
+        player.aggressiveNpc = monster().uid
+        advance(2)
+        assertNull(guardian.guardianOf(player))
+    }
+
+    @Test
+    fun GameTestState.`dismissing holds auto-summon back until the horn summons again`() =
+        runGuardianTest { guardian ->
+            choose(chosen = true)
+            player.inv[0] = InvObj(isle_objs.guardian_horn)
+            toggle(2)
+            player.aggressiveNpc = monster().uid
+            advance(1)
+            assertNotNull(guardian.guardianOf(player))
+
+            horn(2)
+            advance(3)
+            assertNull(guardian.guardianOf(player), "held back after a dismissal")
+
+            horn(1)
+            assertNotNull(guardian.guardianOf(player), "the horn still summons")
+
+            // Out of combat its watch ends; the next fight brings a new one by itself.
+            player.aggressiveNpc = null
+            advance(LeagueGuardian.DURATION_TICKS)
+            assertNull(guardian.guardianOf(player))
+            player.aggressiveNpc = monster(at = spot.translateZ(2)).uid
+            advance(1)
+            assertNotNull(guardian.guardianOf(player), "a new one answers the next fight")
+        }
+
+    @Test
+    fun GameTestState.`the modes and the outfit are kept in a varp`() =
+        runGuardianTest { guardian ->
+            choose(chosen = true)
+            player.inv[0] = InvObj(isle_objs.guardian_horn)
+            assertFalse(guardian.isAreaOff(player))
+            toggle(1)
+            assertTrue(guardian.isAreaOff(player))
+            toggle(2)
+            horn(4)
+            assertEquals(1 or 2 or (1 shl 2), player.vars[GuardianVarps.modes])
+
+            toggle(1)
+            assertFalse(guardian.isAreaOff(player), "switched back on")
+            assertTrue(guardian.isAutoSummon(player))
+        }
 }

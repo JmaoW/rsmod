@@ -194,7 +194,7 @@ constructor(
 
                 val team = if (everyone) null else teams.team(id)
                 val cleared = if (everyone) teams.resetAllProgress() else teams.resetProgress(id)
-                val claims = if (everyone) race.resetAll() else 0
+                val claims = if (everyone) race.resetAll(player.username.lowercase()) else 0
                 // A full reset is a fresh start, so it also lifts a freeze left over from testing.
                 val liftedFreeze = everyone && event.unfreeze()
                 standings.syncLeader()

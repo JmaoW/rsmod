@@ -8,6 +8,7 @@ import org.rsmod.content.interfaces.bank.QuantityMode
 import org.rsmod.content.interfaces.bank.TabDisplayMode
 import org.rsmod.content.interfaces.bank.alwaysPlacehold
 import org.rsmod.content.interfaces.bank.bankFillerMode
+import org.rsmod.content.interfaces.bank.bankItemOptions
 import org.rsmod.content.interfaces.bank.configs.bank_components
 import org.rsmod.content.interfaces.bank.depositInvButton
 import org.rsmod.content.interfaces.bank.depositWornButton
@@ -49,6 +50,8 @@ constructor(private val bankScript: BankInvScript, private val objTypes: ObjType
         onIfModalButton(comps.inventory_item_options_toggle) { toggleInvItemOptions() }
         onIfModalButton(comps.deposit_inv_toggle) { depositInvButton = !depositInvButton }
         onIfModalButton(comps.deposit_worn_toggle) { depositWornButton = !depositWornButton }
+        // The client flips this one itself as well (cs2 7860); the server keeps it so it lasts.
+        onIfModalButton(comps.bank_item_options_toggle) { bankItemOptions = !bankItemOptions }
         onIfModalButton(comps.release_placehold) { selectReleasePlaceholders() }
         onIfModalButton(comps.bank_fillers_1) { bankFillerMode = BankFillerMode.One }
         onIfModalButton(comps.bank_fillers_10) { bankFillerMode = BankFillerMode.Ten }

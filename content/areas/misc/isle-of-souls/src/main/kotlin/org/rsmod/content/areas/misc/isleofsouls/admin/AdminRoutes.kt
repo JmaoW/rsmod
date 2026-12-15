@@ -77,6 +77,36 @@ object AdminRoutes {
             val teamId = if (all) null else req.int("teamId")
             game { resetProgress(teamId) }
         }
+        http.get("/race/tasks") { game { raceTasks() } }
+        http.post("/race/complete") { req ->
+            game {
+                raceComplete(
+                    req.text("task"),
+                    req.int("teamId"),
+                    req.textOrNull("username"),
+                    req.textOrNull("reason"),
+                    req.longOrNull("at"),
+                )
+            }
+        }
+        http.post("/race/addteam") { req ->
+            game {
+                raceAddTeam(
+                    req.text("task"),
+                    req.int("teamId"),
+                    req.textOrNull("username"),
+                    req.textOrNull("reason"),
+                )
+            }
+        }
+        http.post("/race/reopen") { req ->
+            game { raceReopen(req.text("task"), req.textOrNull("reason")) }
+        }
+        http.post("/race/restore") { req ->
+            game {
+                raceRestore(req.text("task"), req.longOrNull("reopenedAt"), req.textOrNull("reason"))
+            }
+        }
         http.post("/event/freeze") { game { freeze() } }
         http.post("/event/unfreeze") { game { unfreeze() } }
     }

@@ -23,6 +23,9 @@ import org.rsmod.content.areas.misc.isleofsouls.event.LeagueAnnouncer
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueEvent
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueStandings
 import org.rsmod.content.areas.misc.isleofsouls.lobby.SoulWarsLobby
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceAdmin
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceAdminReply
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTasksView
 import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
@@ -58,6 +61,7 @@ constructor(
     private val protectedAccess: ProtectedAccessLauncher,
     private val random: GameRandom,
     private val race: RaceTracker,
+    private val raceAdmin: RaceAdmin,
 ) {
     private val logger = InlineLogger()
 
@@ -368,7 +372,7 @@ constructor(
         var claims = 0
         if (teamId == null) {
             cleared = teams.resetAllProgress()
-            claims = race.resetAll()
+            claims = race.resetAll(RaceTracker.BY_PANEL)
             liftedFreeze = event.unfreeze()
             affected = teams.teams.toList()
         } else {
@@ -386,6 +390,31 @@ constructor(
         return "Cleared $cleared completed task(s)$raceNote for $who (backups were kept)." +
             if (liftedFreeze) " The standings freeze was lifted." else ""
     }
+
+    // ---- Team tasks ----
+
+    fun raceTasks(): RaceTasksView = raceAdmin.tasks()
+
+    fun raceComplete(
+        taskId: String,
+        teamId: Int,
+        username: String?,
+        reason: String?,
+        at: Long?,
+    ): String =
+        raceAdmin.complete(taskId, teamId, username, RaceTracker.BY_PANEL, reason, at).orThrow()
+
+    fun raceAddTeam(taskId: String, teamId: Int, username: String?, reason: String?): String =
+        raceAdmin.addTeam(taskId, teamId, username, RaceTracker.BY_PANEL, reason).orThrow()
+
+    fun raceReopen(taskId: String, reason: String?): String =
+        raceAdmin.reopen(taskId, RaceTracker.BY_PANEL, reason).orThrow()
+
+    fun raceRestore(taskId: String, reopenedAt: Long?, reason: String?): String =
+        raceAdmin.restore(taskId, reopenedAt, RaceTracker.BY_PANEL, reason).orThrow()
+
+    private fun RaceAdminReply.orThrow(): String =
+        if (ok) message else throw AdminApiException(409, message)
 
     fun freeze(): String {
         val snapshot = standings.live()

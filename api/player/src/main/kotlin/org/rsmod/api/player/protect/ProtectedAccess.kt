@@ -2783,6 +2783,20 @@ public class ProtectedAccess(
     }
 
     /**
+     * Waits for an obj the client picks from a list it drew by itself and answers with
+     * `RESUME_OBJDIALOG` (such as the bank's rune pouch loadout picker, cs2 4877). Unlike
+     * [objDialog], nothing is sent to the client.
+     *
+     * @throws ProtectedAccessLostException if the player could not retain protected access after
+     *   the coroutine suspension.
+     */
+    public suspend fun awaitObjDialog(): UnpackedObjType {
+        val modal = player.ui.getModalOrNull(components.mainmodal)
+        val input = coroutine.pause(ResumePObjDialogInput::class)
+        return resumeWithMainModalProtectedAccess(input.obj, modal)
+    }
+
+    /**
      * Returns `true` if the player selects the "Yes" confirmation to destroy the specified obj.
      *
      * @throws ProtectedAccessLostException if the player could not retain protected access after

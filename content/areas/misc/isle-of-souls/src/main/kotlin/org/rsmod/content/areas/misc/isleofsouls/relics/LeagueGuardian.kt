@@ -13,6 +13,8 @@ import org.rsmod.api.npc.hit.queueHit
 import org.rsmod.api.npc.isValidTarget
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.stat.hitpoints
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.typeNpcUidVarp
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.registry.npc.NpcRegistry
@@ -23,11 +25,14 @@ import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeld2
 import org.rsmod.api.script.onOpHeld3
 import org.rsmod.api.script.onOpHeld4
+import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerLogout
+import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.refs.npc.NpcReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
+import org.rsmod.api.type.refs.varp.VarpReferences
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat
 import org.rsmod.content.areas.misc.isleofsouls.configs.isle_objs
 import org.rsmod.game.entity.Npc
@@ -93,6 +98,20 @@ internal object GuardianNpcEdits : NpcEditor() {
     }
 }
 
+/**
+ * The horn's settings, kept over logout in one varp: bit 0 = area attacks off, bit 1 = auto-summon
+ * on, bits 2-3 = the outfit (an index into [GuardianNpcs.outfits]). Needs `packCache`.
+ */
+internal object GuardianVarpBuilder : VarpBuilder() {
+    init {
+        build("isle_guardian_modes") { permanent = true }
+    }
+}
+
+object GuardianVarps : VarpReferences() {
+    val modes = find("isle_guardian_modes")
+}
+
 object GuardianSpotanims : SpotanimReferences() {
     val summon = find("league5_summon_guardian_player_01_spotanim_01")
     val cast = find("league5_guardian_01_attack_magic_01_spotanim_01")
@@ -114,6 +133,12 @@ object GuardianSpotanims : SpotanimReferences() {
  * The hits are the player's, so the kills and drops are theirs. It never attacks players, works
  * alongside an Arceuus thrall, and leaves when the player dies or logs out.
  *
+ * "Toggle-modes" offers two switches, both kept over logout with the outfit
+ * ([GuardianVarps.modes]): the area attack (on at first) and auto-summon (off at first). With
+ * auto-summon on, a guardian appears by itself whenever an npc within [RANGE] is fighting the
+ * player and none is out, as long as the horn is in the pack. Dismissing it with the horn holds
+ * auto-summon back until the horn summons one again or auto-summon is switched back on.
+ *
  * It appears beside its owner and walks behind them ([NpcFollowWalker]), looking at its owner, or
  * at the npc they are fighting while that is within [RANGE].
  *
@@ -121,8 +146,9 @@ object GuardianSpotanims : SpotanimReferences() {
  * from where it stands.
  *
  * Guesses: the area attack reaches the npcs within one tile of the target; ranged and magic reach
- * [RANGE] tiles, like the Arceuus thralls; "Toggle-modes" only switches the area attack (the
- * auto-summon mode is not built) and the choice is not saved over logout.
+ * [RANGE] tiles, like the Arceuus thralls; "Toggle-modes" is a two-option menu; auto-summon needs
+ * the horn in the pack (not the bank) and counts "in combat" as an npc fighting the player; a
+ * dismissal holds it back as described above.
  */
 class LeagueGuardian
 @Inject
@@ -143,8 +169,12 @@ constructor(
     }
 
     private val guardians = WeakHashMap<Player, Guardian>()
-    private val outfits = WeakHashMap<Player, Int>()
-    private val areaOff = WeakHashMap<Player, Boolean>()
+
+    /** Players with auto-summon on, checked every tick. */
+    private val autoSummoners = WeakHashMap<Player, Unit>()
+
+    /** Players who dismissed their guardian with the horn: auto-summon waits for a new summon. */
+    private val heldBack = WeakHashMap<Player, Unit>()
 
     private var Player.aggressiveNpc: NpcUid? by typeNpcUidVarp(varps.aggressive_npc)
 
@@ -154,13 +184,36 @@ constructor(
     override fun ScriptContext.startup() {
         onOpHeld1(isle_objs.guardian_horn) { summon() }
         onOpHeld2(isle_objs.guardian_horn) { dismissByHorn() }
-        onOpHeld3(isle_objs.guardian_horn) { toggleArea() }
+        onOpHeld3(isle_objs.guardian_horn) { toggleModes() }
         onOpHeld4(isle_objs.guardian_horn) { changeOutfit() }
-        onPlayerLogout { dismiss(player) }
+        onPlayerLogin { if (isAutoSummon(player)) autoSummoners[player] = Unit }
+        onPlayerLogout {
+            dismiss(player)
+            autoSummoners.remove(player)
+            heldBack.remove(player)
+        }
         onEvent<PlayerDeathEvents.Died> { dismiss(player) }
         // In the line behind the owner the guardian walks last, after a pet and a thrall.
         walker.register(NpcFollowWalker.Rank.Guardian) { lateCycle() }
-        onEvent<GameLifecycle.LateCycle> { walker.lateCycle() }
+        onEvent<GameLifecycle.LateCycle> {
+            autoSummons()
+            walker.lateCycle()
+        }
+    }
+
+    fun isAreaOff(player: Player): Boolean = player.vars[GuardianVarps.modes] and AREA_OFF != 0
+
+    fun isAutoSummon(player: Player): Boolean =
+        player.vars[GuardianVarps.modes] and AUTO_SUMMON != 0
+
+    private fun outfitOf(player: Player): Int =
+        ((player.vars[GuardianVarps.modes] shr OUTFIT_SHIFT) and OUTFIT_MASK).coerceIn(
+            0,
+            GuardianNpcs.outfits.lastIndex,
+        )
+
+    private fun setModes(player: Player, modes: Int) {
+        VarPlayerIntMapSetter.set(player, GuardianVarps.modes, modes)
     }
 
     private fun ProtectedAccess.summon() {
@@ -168,6 +221,7 @@ constructor(
             return
         }
         dismiss(player)
+        heldBack.remove(player)
         if (!spawn(player)) {
             mes("There is no room for your guardian here.")
             return
@@ -179,7 +233,7 @@ constructor(
 
     /** Spawns [player]'s guardian beside them. @return whether there was room for it. */
     private fun spawn(player: Player, expires: Int? = null): Boolean {
-        val outfit = GuardianNpcs.outfits[outfits[player] ?: 0]
+        val outfit = GuardianNpcs.outfits[outfitOf(player)]
         val type = npcTypes[outfit]
         val npc = Npc(type, walker.tileBeside(player, type.size))
         walker.claim(npc)
@@ -202,25 +256,56 @@ constructor(
             return
         }
         dismiss(player)
+        if (isAutoSummon(player)) {
+            heldBack[player] = Unit
+        }
         mes("Your guardian departs.")
     }
 
-    private fun ProtectedAccess.toggleArea() {
+    private suspend fun ProtectedAccess.toggleModes() {
         if (!usable()) {
             return
         }
-        val off = areaOff[player] != true
-        areaOff[player] = off
+        val area = if (isAreaOff(player)) "off" else "on"
+        val auto = if (isAutoSummon(player)) "on" else "off"
+        val pickArea =
+            choice2(
+                "Area attacks in multi-combat (now $area).",
+                true,
+                "Auto-summon in combat (now $auto).",
+                false,
+                title = "Toggle which mode?",
+            )
+        if (pickArea) toggleArea() else toggleAutoSummon()
+    }
+
+    private fun ProtectedAccess.toggleArea() {
+        val off = !isAreaOff(player)
+        setModes(player, player.vars[GuardianVarps.modes] xor AREA_OFF)
         val state = if (off) "will no longer" else "will now"
         mes("Your guardian ${LeagueChat.blue(state)} use area attacks in multi-combat.")
+    }
+
+    private fun ProtectedAccess.toggleAutoSummon() {
+        val on = !isAutoSummon(player)
+        setModes(player, player.vars[GuardianVarps.modes] xor AUTO_SUMMON)
+        heldBack.remove(player)
+        if (on) {
+            autoSummoners[player] = Unit
+        } else {
+            autoSummoners.remove(player)
+        }
+        val state = if (on) "will now" else "will no longer"
+        mes("Your guardian ${LeagueChat.blue(state)} answer by itself when you are in combat.")
     }
 
     private fun ProtectedAccess.changeOutfit() {
         if (!usable()) {
             return
         }
-        val next = ((outfits[player] ?: 0) + 1) % GuardianNpcs.outfits.size
-        outfits[player] = next
+        val next = (outfitOf(player) + 1) % GuardianNpcs.outfits.size
+        val modes = player.vars[GuardianVarps.modes] and (OUTFIT_MASK shl OUTFIT_SHIFT).inv()
+        setModes(player, modes or (next shl OUTFIT_SHIFT))
         // Only the look changes: the same npc is transmogged, keeping its tile, walk and facing.
         val npc = guardians[player]?.npc
         if (npc != null) {
@@ -253,6 +338,37 @@ constructor(
             guardian.nextAttack = clock + ATTACK_INTERVAL
         }
         worldQueues.add(1) { tick(owner, guardian) }
+    }
+
+    /**
+     * Once a tick: summons a guardian for every player with auto-summon on who has none out while
+     * an npc nearby is fighting them.
+     */
+    private fun autoSummons() {
+        if (autoSummoners.isEmpty()) {
+            return
+        }
+        for (player in autoSummoners.keys.toList()) {
+            if (guardians[player] != null || player in heldBack) {
+                continue
+            }
+            if (player.slotId == PathingEntity.INVALID_SLOT || player.hitpoints <= 0) {
+                continue
+            }
+            val foe = foe(player)
+            if (foe == null || !player.isWithinDistance(foe, RANGE)) {
+                continue
+            }
+            if (!tools.isChosen(player, RelicItem.Guardian)) {
+                continue
+            }
+            if (!player.inv.contains(isle_objs.guardian_horn)) {
+                continue
+            }
+            if (spawn(player)) {
+                player.mes("Your guardian answers the call of battle.")
+            }
+        }
     }
 
     /**
@@ -292,13 +408,14 @@ constructor(
     }
 
     /** The npc [owner] is fighting, while it can be attacked and is within the guardian's reach. */
-    private fun target(owner: Player, npc: Npc): Npc? {
-        val uid = owner.aggressiveNpc ?: return null
+    private fun target(owner: Player, npc: Npc): Npc? =
+        foe(owner)?.takeIf { npc.isWithinDistance(it, RANGE) }
+
+    /** The npc fighting [player], while it is alive and can be attacked. */
+    private fun foe(player: Player): Npc? {
+        val uid = player.aggressiveNpc ?: return null
         val target = npcList[uid.slotId] ?: return null
         if (target.uid != uid || !target.isValidTarget() || target.hitpoints <= 0) {
-            return null
-        }
-        if (!npc.isWithinDistance(target, RANGE)) {
             return null
         }
         return target
@@ -323,7 +440,7 @@ constructor(
                 npc.anim(GuardianSeqs.cast)
                 npc.spotanim(GuardianSpotanims.cast)
                 cast(owner, npc, target, style)
-                if (areaOff[owner] != true) {
+                if (!isAreaOff(owner)) {
                     for (other in neighbours(target)) {
                         cast(owner, npc, other, style)
                     }
@@ -444,5 +561,10 @@ constructor(
         const val RANGE = 10
         const val AREA_RADIUS = 1
         const val LEASH = 15
+
+        private const val AREA_OFF = 1
+        private const val AUTO_SUMMON = 2
+        private const val OUTFIT_SHIFT = 2
+        private const val OUTFIT_MASK = 3
     }
 }

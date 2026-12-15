@@ -20,6 +20,7 @@ object BankVarBits : VarBitReferences() {
     val inventory_item_options = find("bank_hidesideops", 58785619281276)
     val deposit_inventory_button = find("bank_hidedepositinv", 58785619245511)
     val deposit_worn_items_button = find("bank_hidedepositworn", 54251826381959)
+    val bank_item_options = find("bank_bankops_toggle_on")
     val always_deposit_to_potion_store = find("bank_depositpotion", 92376903411390)
     val tutorial_current_page = find("hnt_hint_step", 138642199507322)
     val tutorial_total_pages = find("hnt_hint_max_step", 138642199530015)
@@ -38,6 +39,9 @@ object BankVarBits : VarBitReferences() {
     val selected_tab = find("bank_currenttab", 5925715131978)
 
     val disable_ifevents = find("bank_disable_ifevents")
+
+    /** The bank's side panel: 0 the inventory; 3 a rune pouch, 4 a divine one (cs2 491). */
+    val view_container = find("bank_viewcontainer")
 }
 
 internal object BankVarBitBuilder : VarBitBuilder() {
@@ -57,6 +61,9 @@ internal object BankVarBitBuilder : VarBitBuilder() {
 
 object BankVarps : VarpReferences() {
     val bank_serverside_vars = find("bank_serverside_vars")
+
+    /** The obj whose contents the side panel shows (with `bank_viewcontainer`), or -1. */
+    val view_container_obj = find("bank_viewcontainer_obj")
 }
 
 internal object BankVarpBuilder : VarpBuilder() {

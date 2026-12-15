@@ -5,6 +5,11 @@ import org.rsmod.content.areas.misc.isleofsouls.admin.TeamMemberView
 import org.rsmod.content.areas.misc.isleofsouls.admin.TeamView
 import org.rsmod.content.areas.misc.isleofsouls.admin.TeamsView
 import org.rsmod.content.areas.misc.isleofsouls.event.LeagueEvent
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceAdmin
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceAdminReply
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceHistory
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceHistoryView
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceTasksView
 import org.rsmod.content.areas.misc.isleofsouls.race.RaceTracker
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeaguePoints
 import org.rsmod.content.areas.misc.isleofsouls.teams.LeagueTeams
@@ -99,7 +104,7 @@ class OfflineTeams(private val dir: Path) {
                 teams.team(teamId) ?: throw PanelException("there is no team $teamId", 404)
                 teams.resetProgress(teamId)
             }
-        val claims = if (teamId == null) race(teams).resetAll() else 0
+        val claims = if (teamId == null) race(teams).resetAll(RaceTracker.BY_PANEL) else 0
         // A full reset is a fresh start, so it lifts a freeze too, as ::teamreset all does.
         val lifted =
             teamId == null &&
@@ -109,4 +114,47 @@ class OfflineTeams(private val dir: Path) {
         "Cleared $cleared completed task(s)$raceNote for $who (backups were kept)." +
             if (lifted) " The standings freeze was lifted." else ""
     }
+
+    // ---- Team tasks ----
+
+    private fun <T> withRace(block: (RaceAdmin) -> T): T = withTeams { teams ->
+        block(RaceAdmin(race(teams), teams))
+    }
+
+    /** Every team task and who completed it. Whether they are open is not known here. */
+    fun raceTasks(): RaceTasksView = withRace { it.tasks().copy(open = null) }
+
+    /**
+     * The newest [limit] lines of the team task history, read from the file. Used while the server
+     * runs too: only the server writes it, and each line is written whole.
+     */
+    fun raceHistory(limit: Int = RaceHistory.DEFAULT_LIMIT): List<RaceHistoryView> = withRace {
+        it.history(limit)
+    }
+
+    fun raceComplete(
+        taskId: String,
+        teamId: Int,
+        username: String?,
+        reason: String?,
+        at: Long?,
+    ): String = withRace {
+        it.complete(taskId, teamId, username, RaceTracker.BY_PANEL, reason, at).orThrow()
+    }
+
+    fun raceAddTeam(taskId: String, teamId: Int, username: String?, reason: String?): String =
+        withRace {
+            it.addTeam(taskId, teamId, username, RaceTracker.BY_PANEL, reason).orThrow()
+        }
+
+    fun raceReopen(taskId: String, reason: String?): String = withRace {
+        it.reopen(taskId, RaceTracker.BY_PANEL, reason).orThrow()
+    }
+
+    fun raceRestore(taskId: String, reopenedAt: Long?, reason: String?): String = withRace {
+        it.restore(taskId, reopenedAt, RaceTracker.BY_PANEL, reason).orThrow()
+    }
+
+    private fun RaceAdminReply.orThrow(): String =
+        if (ok) message else throw PanelException(message, 409)
 }

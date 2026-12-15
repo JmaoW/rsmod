@@ -304,7 +304,10 @@ isle module's `race/` package unless named otherwise.
 | Settings | `race.open` (off by default: nothing is claimed until an admin opens it) and `race.points.easy/medium/hard` in `event-settings.json`, live-reloadable, in the admin panel's "Race tasks" group (`RaceSettings.kt`) |
 | Claims | `RaceTracker` + `RaceClaimStore` -> `.data/league/race-claims.json`, also holding the counters (team boss kills, player Slayer tasks), counted only while the race is open. Team totals are worked out from the claims, so changing the points rescales them |
 | Triggers | `RaceTriggers` (one function per kind of event), wired up in `RaceScript`; level ups come from `LeagueEventScript`, mastery unlocks from `LeagueMasteryScript` |
-| Commands | `::teamtasks` (team points, rank, latest 5 completed tasks, how many are completed); admin `::teamtaskcomplete <task> <team-id> [player]` and `::teamtaskreopen <task>` |
+| Commands | `::teamtasks` (team points, rank, latest 5 completed tasks, how many are completed); admin `::teamtaskcomplete <task> <team-id> [player] [- reason]`, `::teamtaskaddteam <task> <team-id> [player] [- reason]`, `::teamtaskreopen <task> [- reason]`, `::teamtaskrestore <task> [- reason]` and `::teamtaskhistory [task]` (latest 5 changes) |
+| Admin changes | `RaceAdmin` (shared by the commands, the control API and the panel while the server is stopped). Complete (time defaults to now, can be backdated, never in the future), Add team (adds a missed team, keeps the completion's time), Reopen, Restore (puts back exactly what a reopen took away, original players and time; only while the task is open). Admin completes and added teams are broadcast like a player's completion; reopens and restores are silent. Reasons are optional everywhere (decided 2026-12-13) |
+| History | `RaceHistory` -> `.data/league/race-history.log`, one JSON line per change, never trimmed: player completions and same-tick joins (`by: game`), admin completes, added teams, reopens (holding the removed completion), restores and resets (count + backup name). `by` is `panel`, the admin's login, or `game` |
+| Admin panel | "Team tasks" tab: every task with filter/search, Complete / Add team forms (team, player from its members, optional time and reason), Reopen (prompt with the points lost and an optional reason), and the history with a Restore button on the newest reopen of a task that is still open. Online through the control API (`/race/tasks`, `/race/complete`, `/race/addteam`, `/race/reopen`, `/race/restore`); stopped through `OfflineTeams`. The history is read straight from the file in both cases. Each panel change also lands in the panel's own audit log |
 | Ranking | `TeamRanking`: race points, then League Points, then earliest latest-claim. `::teams`, `::myteam`, the scoreboard files, `event.json` freezes and the admin panel all show race points, claims and League Points |
 | Broadcasts | `LeagueAnnouncer` holds non-race lines until the end of the tick, drops the ones a claim covers, and caps the rest at 6 per 100 ticks (then "...and N more announcements") |
 | Resets | `::teamreset all confirm` and the admin panel's reset-all (online and offline) also clear race claims, after a `race-claims.<time>.bak.json` backup |
@@ -333,8 +336,9 @@ triggers were needed)
 
 - The live `.data/league/announcements.json` had the old task-line tiers; they were emptied to
   match decision 6. A fresh file gets the new defaults.
-- The admin panel shows race points but has no claim/unclaim buttons (the commands do it); claim
-  changes are not written to an audit log.
+- ~~The admin panel has no claim/unclaim buttons; claim changes are not audited~~: built
+  2026-12-13 (Team tasks tab, `race-history.log`, see the pieces table). Not yet clicked through in
+  a browser against a running server.
 - Which web server serves the wiki is still to pick.
 - No integration test yet for a full claim, and nothing has been seen in the client.
 

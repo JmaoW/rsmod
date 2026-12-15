@@ -6,6 +6,8 @@ import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.synths
 import org.rsmod.api.player.events.SkillingPet
 import org.rsmod.api.player.events.SkillingPetRoll
+import org.rsmod.api.player.interact.ObjIntakeHooks
+import org.rsmod.api.player.interact.rest
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.runecraftingLvl
@@ -40,13 +42,16 @@ import org.rsmod.plugin.scripts.ScriptContext
 // action (the wiki's multiple-rune table). A combination rune is made by using the runes or the
 // talisman of the *other* element on an altar: each rune has a 50% chance, always with a binding
 // necklace, and the talisman is used up either way. Using a talisman on its own altar together
-// with a plain tiara binds them into a talisman tiara.
+// with a plain tiara binds them into a talisman tiara. With "Rune-picking behaviour" on, the runes
+// made go into the rune pouch when it already holds that rune (an `ObjIntakeHooks` hook), and only
+// the rest goes into the inventory.
 class Runecrafting
 @Inject
 constructor(
     private val xpMods: XpModifiers,
     private val sites: RunecraftSites,
     private val objTypes: ObjTypeList,
+    private val intake: ObjIntakeHooks,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         for (altar in RuneAltars.all) {
@@ -94,7 +99,7 @@ constructor(
         val runes = essence * altar.runesPerEssence(level)
         invDel(inv, RunecraftObjs.pure_essence, pure)
         invDel(inv, RunecraftObjs.rune_essence, plain)
-        if (invAdd(inv, altar.rune, runes).failure) {
+        if (!giveRunes(altar.rune, runes)) {
             invAdd(inv, RunecraftObjs.pure_essence, pure)
             invAdd(inv, RunecraftObjs.rune_essence, plain)
             mes("You do not have enough inventory space to hold the runes.")
@@ -150,7 +155,7 @@ constructor(
             mes("You fail to combine the runes, and they are lost.")
             return
         }
-        if (invAdd(inv, combo.rune, made).failure) {
+        if (!giveRunes(combo.rune, made)) {
             mes("You do not have enough inventory space to hold the runes.")
             return
         }
@@ -160,6 +165,20 @@ constructor(
         )
         mes("You bind the temple's power into ${nameOf(combo.rune)}s.")
         publish(ComboRunesCrafted(player, altar, combo, made))
+    }
+
+    /**
+     * Gives [count] [rune]: what the rune pouch takes (see [ObjIntakeHooks]) goes there, the rest
+     * into the inventory. Gives nothing and returns false if the rest doesn't fit.
+     */
+    private fun ProtectedAccess.giveRunes(rune: ObjType, count: Int): Boolean {
+        val plan = intake.plan(player, rune, count)
+        val rest = plan.rest(count)
+        if (rest > 0 && invAdd(inv, rune, rest).failure) {
+            return false
+        }
+        plan?.commit()
+        return true
     }
 
     /**

@@ -7,6 +7,7 @@ import org.rsmod.api.death.PlayerDeathEvents
 import org.rsmod.api.npc.events.NpcHitEvents
 import org.rsmod.api.player.hit.events.PlayerHitEvents
 import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.stat.HitpointsHealBlock
 import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statAdd
@@ -15,20 +16,33 @@ import org.rsmod.api.player.stat.statHeal
 import org.rsmod.api.player.stat.statSub
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onPlayerSoftTimer
+import org.rsmod.api.type.refs.headbar.HeadbarReferences
 import org.rsmod.api.type.refs.timer.TimerReferences
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
+import org.rsmod.game.headbar.Headbar
 import org.rsmod.game.type.stat.StatType
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
 typealias last_stand_timers = LastStandTimers
 
+typealias last_stand_headbars = LastStandHeadbars
+
 object LastStandTimers : TimerReferences() {
     /** Runs every tick while Last Stand is active or the stats it boosted are draining. */
     val tick = find("league_last_stand_tick")
+}
+
+object LastStandHeadbars : HeadbarReferences() {
+    /**
+     * Headbar 77, unnamed in the cache: a 30-pixel dark red bar on black that stays up 12 seconds
+     * after each update, the newest red bar there and the only one that fits Last Stand's 16 ticks.
+     * Named in `.data/symbols/headbar.sym`.
+     */
+    val bar = find("last_stand")
 }
 
 /**
@@ -37,12 +51,13 @@ object LastStandTimers : TimerReferences() {
  * - Attack, Strength, Defence, Ranged and Magic jump to 255, then drain [DRAIN_PER_TICK] a tick
  *   until they are [BOOST_ABOVE_BASE] above the base level.
  * - For [DURATION_TICKS] ticks no hit can take the player below 1 hitpoint, so the hits taken in
- *   that time do nothing.
+ *   that time do nothing, and nothing can heal them ([HitpointsHealBlock]: food, potions,
+ *   regeneration, prayers and masteries; only the Crystal of Echoes still heals).
+ * - A red bar over their head fills with the heal they have built up, full meaning a full heal.
  * - When those ticks end, the player is healed by the damage they dealt during them (up to their
  *   base Hitpoints).
  *
- * It cannot trigger again for [COOLDOWN_TICKS] ticks; dying resets that. The wiki also says food
- * cannot heal above 1 hitpoint during the effect, which is not enforced here.
+ * It cannot trigger again for [COOLDOWN_TICKS] ticks; dying resets that.
  */
 class LeagueLastStand
 @Inject
@@ -70,6 +85,7 @@ constructor(
     }
 
     override fun ScriptContext.startup() {
+        HitpointsHealBlock.rule = ::isActive
         onEvent<PlayerHitEvents.Landing> { land(player, this) }
         onEvent<NpcHitEvents.Landing> {
             if (hit.isFromPlayer) {
@@ -109,6 +125,7 @@ constructor(
         }
         player.mes(LeagueChat.blue("Your Last Stand relic keeps you alive!"))
         player.softTimer(last_stand_timers.tick, 1)
+        showBar(player, state)
     }
 
     private fun dealt(attacker: Player, damage: Int) {
@@ -118,7 +135,29 @@ constructor(
         val state = states[attacker] ?: return
         if (mapClock.cycle < state.endsAt) {
             state.dealt += damage
+            showBar(attacker, state)
         }
+    }
+
+    /**
+     * Shows the red bar over [player]'s head, filled with the heal built up so far out of their
+     * base Hitpoints. Everyone nearby sees it.
+     */
+    private fun showBar(player: Player, state: State) {
+        val fill = barFill(player, state)
+        val id = last_stand_headbars.bar.id
+        player.showHeadbar(Headbar.fromNoSource(id, id, fill, fill, 0, 0))
+    }
+
+    /** How full [player]'s red bar is (of [BAR_SEGMENTS]), or `null` when Last Stand is not up. */
+    fun barFill(player: Player): Int? {
+        val state = states[player] ?: return null
+        return if (isActive(player)) barFill(player, state) else null
+    }
+
+    private fun barFill(player: Player, state: State): Int {
+        val max = player.statBase(stats.hitpoints).coerceAtLeast(1)
+        return (minOf(state.dealt, max) * BAR_SEGMENTS) / max
     }
 
     private fun tick(player: Player) {
@@ -164,6 +203,9 @@ constructor(
         const val DRAIN_PER_TICK = 16
         const val BOOST_ABOVE_BASE = 15
         const val MAX_LEVEL = 255
+
+        /** Headbar 77 sets no segment count, so it has the client's default of 30. */
+        const val BAR_SEGMENTS = 30
 
         private val boosted: List<StatType> =
             listOf(stats.attack, stats.strength, stats.defence, stats.ranged, stats.magic)

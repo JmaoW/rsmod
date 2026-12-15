@@ -21,6 +21,7 @@ import org.rsmod.content.interfaces.collectionlog.CollectionLogSlotFilled
 import org.rsmod.content.other.cluescrolls.ClueEvents
 import org.rsmod.content.skills.slayer.scripts.SlayerEvents
 import org.rsmod.content.skills.thieving.scripts.Pickpocketing
+import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
@@ -40,6 +41,7 @@ constructor(
     private val announcer: LeagueAnnouncer,
     private val standings: LeagueStandings,
     private val teams: LeagueTeams,
+    private val admin: RaceAdmin,
 ) : PluginScript() {
     private var tick = 0
 
@@ -51,6 +53,7 @@ constructor(
 
         onEvent<GameLifecycle.EndCycle> {
             announcer.flush(race.takeClaimed(), tick)
+            announcer.adminClaimed(race.takeAdminClaimed())
             standings.takeLeadChange()?.let(announcer::leadTaken)
         }
 
@@ -117,34 +120,96 @@ constructor(
 
         onCommand("teamtaskcomplete") {
             modLevel = modlevels.admin
-            desc = "Mark a team task completed by a team (and optionally name the player)"
+            desc = "Mark a team task completed by a team (optionally name the player and a reason)"
             invalidArgs =
                 TeamMessages.usage(
-                    "::teamtaskcomplete task team-id [player]",
-                    "::teamtaskcomplete B07 2",
+                    "::teamtaskcomplete task team-id [player] [- reason]",
+                    "::teamtaskcomplete B07 2 alice - trigger missed",
                 )
             cheat {
-                val task = args[0]
-                val teamId = args[1].toInt()
-                val username = args.drop(2).joinToString(" ").ifBlank { null }
-                val result = race.adminClaim(task, teamId, username)
-                player.mes(RaceMessages.admin(result, task, "Completed"))
+                val (words, reason) = splitReason(args)
+                val teamId = words[1].toInt()
+                val username = words.drop(2).joinToString(" ").ifBlank { null }
+                player.mes(admin.complete(words[0], teamId, username, by(player), reason).message)
+            }
+        }
+
+        onCommand("teamtaskaddteam") {
+            modLevel = modlevels.admin
+            desc = "Add another team to a completed team task, keeping its time"
+            invalidArgs =
+                TeamMessages.usage(
+                    "::teamtaskaddteam task team-id [player] [- reason]",
+                    "::teamtaskaddteam C03 4 carl - was in the raid",
+                )
+            cheat {
+                val (words, reason) = splitReason(args)
+                val teamId = words[1].toInt()
+                val username = words.drop(2).joinToString(" ").ifBlank { null }
+                player.mes(admin.addTeam(words[0], teamId, username, by(player), reason).message)
             }
         }
 
         onCommand("teamtaskreopen") {
             modLevel = modlevels.admin
             desc = "Reopen a team task, taking it back off whoever completed it"
-            invalidArgs = TeamMessages.usage("::teamtaskreopen task", "::teamtaskreopen B07")
+            invalidArgs =
+                TeamMessages.usage("::teamtaskreopen task [- reason]", "::teamtaskreopen B07")
             cheat {
-                val task = args[0]
-                val result = race.adminUnclaim(task)
-                player.mes(RaceMessages.admin(result, task, "Reopened"))
+                val (words, reason) = splitReason(args)
+                player.mes(admin.reopen(words[0], by(player), reason).message)
+            }
+        }
+
+        onCommand("teamtaskrestore") {
+            modLevel = modlevels.admin
+            desc = "Put back the completion a team task's latest reopen took away"
+            invalidArgs =
+                TeamMessages.usage("::teamtaskrestore task [- reason]", "::teamtaskrestore B07")
+            cheat {
+                val (words, reason) = splitReason(args)
+                player.mes(admin.restore(words[0], null, by(player), reason).message)
+            }
+        }
+
+        onCommand("teamtaskhistory") {
+            modLevel = modlevels.admin
+            desc = "Show the latest team task changes (all, or one task's)"
+            invalidArgs =
+                TeamMessages.usage("::teamtaskhistory [task]", "::teamtaskhistory B07")
+            cheat {
+                val taskId = args.firstOrNull()?.uppercase()
+                val entries = race.history.recent(HISTORY_LINES, taskId)
+                if (entries.isEmpty()) {
+                    player.mes(RaceMessages.HISTORY_EMPTY)
+                    return@cheat
+                }
+                player.mes(RaceMessages.historyHeader(taskId))
+                for (entry in entries) {
+                    player.mes(admin.historyLine(entry))
+                }
             }
         }
     }
 
-    private companion object {
+    /** The admin's login, as the history records who made a change. */
+    private fun by(player: Player): String = player.username.lowercase()
+
+    internal companion object {
         const val RECENT_CLAIMS = 5
+        const val HISTORY_LINES = 5
+
+        /**
+         * Splits a command's words at a lone `-`: the words before it, and the reason after it
+         * (`null` when there is none).
+         */
+        fun splitReason(args: List<String>): Pair<List<String>, String?> {
+            val dash = args.indexOf("-")
+            if (dash < 0) {
+                return args to null
+            }
+            val reason = args.drop(dash + 1).joinToString(" ").trim().ifEmpty { null }
+            return args.take(dash) to reason
+        }
     }
 }

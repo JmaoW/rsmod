@@ -38,6 +38,7 @@
     <nav class="tabs" id="tabs">
       <button data-tab="server" class="active">Server</button>
       <button data-tab="teams">Teams</button>
+      <button data-tab="teamtasks">Team tasks</button>
       <button data-tab="players">Players</button>
       <button data-tab="accounts">Accounts</button>
       <button data-tab="settings">Settings</button>
@@ -144,6 +145,33 @@
         <p class="muted small">Clears all shared tasks, points and counters (a backup is taken first)
           and lifts a standings freeze.</p>
         <button class="danger" id="btn-reset-all">Reset all progress</button>
+      </div>
+    </section>
+
+    <!-- Team tasks -->
+    <section class="tab" id="tab-teamtasks" hidden>
+      <div class="card">
+        <div class="row-between">
+          <h2>Team tasks</h2>
+          <span class="pill" id="tt-state"></span>
+        </div>
+        <p class="muted small" id="tt-mode"></p>
+        <div class="inline">
+          <select id="tt-filter">
+            <option value="all">All tasks</option>
+            <option value="open">Open</option>
+            <option value="done">Completed</option>
+          </select>
+          <input id="tt-search" placeholder="Search id, task, team or player">
+          <span class="muted small" id="tt-count"></span>
+        </div>
+        <table class="table" id="tt-table"></table>
+      </div>
+      <div class="card">
+        <h2>History</h2>
+        <p class="muted small">Every completion and admin change, newest first, from
+          <code>race-history.log</code>. A reopen can be restored while its task is still open.</p>
+        <table class="table" id="tt-history"></table>
       </div>
     </section>
 

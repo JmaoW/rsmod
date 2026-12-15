@@ -11,6 +11,7 @@ import org.rsmod.api.config.refs.invs
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.synths
 import org.rsmod.api.invtx.invCompress
+import org.rsmod.api.invtx.invDel
 import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
 import org.rsmod.api.player.bonus.WornBonuses
@@ -26,6 +27,8 @@ import org.rsmod.api.script.onIfModalButton
 import org.rsmod.api.script.onIfModalDrag
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerQueue
+import org.rsmod.content.interfaces.bank.BankMaterials
+import org.rsmod.content.interfaces.bank.BankObjEvents
 import org.rsmod.content.interfaces.bank.BankPeers
 import org.rsmod.content.interfaces.bank.BankTab
 import org.rsmod.content.interfaces.bank.QuantityMode
@@ -37,6 +40,7 @@ import org.rsmod.content.interfaces.bank.configs.bank_constants
 import org.rsmod.content.interfaces.bank.configs.bank_enums
 import org.rsmod.content.interfaces.bank.configs.bank_objs
 import org.rsmod.content.interfaces.bank.configs.bank_queues
+import org.rsmod.content.interfaces.bank.configs.bank_varbits
 import org.rsmod.content.interfaces.bank.insertMode
 import org.rsmod.content.interfaces.bank.lastQtyInput
 import org.rsmod.content.interfaces.bank.leftClickQtyMode
@@ -58,6 +62,7 @@ import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
 import org.rsmod.game.inv.isType
 import org.rsmod.game.type.interf.IfButtonOp
+import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.obj.Wearpos
@@ -145,16 +150,118 @@ constructor(
         onPlayerQueue(bank_queues.bank_compress) { compressBank() }
     }
 
+    /*
+     * The ops of an obj in the bank (rev 233, cs2 `bankmain_drawitem` -> script 669): 1 to 8 are
+     * the withdraw ops, 9 is "Configure-Charges" (shown only with the "Bank item options" setting
+     * on), 10 is "Placeholder" (withdraw all and leave a placeholder) and 11 is "Examine".
+     */
     private suspend fun ProtectedAccess.mainInvOp(
         slot: Int,
         op: IfButtonOp,
         clicked: UnpackedObjType?,
     ) {
-        if (op == IfButtonOp.Op10) {
+        if (op == IfButtonOp.Op11) {
             objExamine(bank, slot)
             return
         }
+        if (op == IfButtonOp.Op9) {
+            configureCharges(slot, clicked?.id)
+            return
+        }
         mainInvWithdraw(slot, op, clicked?.id)
+    }
+
+    /** "Configure-Charges": the content that owns the obj decides what it does. */
+    private suspend fun ProtectedAccess.configureCharges(clickedSlot: Int, clicked: Int?) {
+        val slot = clickedObjSlot(clickedSlot, clicked) ?: return clickedObjGone(clickedSlot)
+        val obj = bank[slot] ?: return resendSlot(bank, 0)
+        val type = objTypes[obj]
+        if (type.isPlaceholder || !publish(BankObjEvents.ConfigureCharges(type, slot))) {
+            mes("Nothing interesting happens.")
+        }
+    }
+
+    /** The bank's stock, for content that takes from or puts into it (see [BankMaterials]). */
+    internal fun ProtectedAccess.bankMaterials(): BankMaterials {
+        val access = this
+        return object : BankMaterials {
+            override fun count(type: ObjType): Int =
+                access.bank.sumOf { if (it != null && it.id == type.id) it.count else 0 }
+
+            override fun take(type: ObjType, count: Int): Boolean = access.takeFromBank(type, count)
+
+            override fun add(type: ObjType, count: Int): Int = access.addToBank(type, count)
+        }
+    }
+
+    /**
+     * Puts up to [count] of [type] into the bank from nowhere (content's own storage, such as a
+     * rune pouch's varbits), placed as [invDeposit] places a deposit: onto its placeholder or
+     * stack, otherwise into the selected tab. Returns how many went in.
+     */
+    private fun ProtectedAccess.addToBank(type: ObjType, count: Int): Int {
+        if (count <= 0) {
+            return 0
+        }
+        val tab = selectedTab
+        val held = bank.indexOfFirst { it?.id == type.id } != -1
+        val placeholder = objTypes.placeholder(objTypes[type])
+        val placeheld = bank.indexOfFirst { it?.id == placeholder.id } != -1
+        val freeTabSlot = tab.slotRange(this).firstOrNull { bank[it] == null }
+        val needsShift = !held && !placeheld && freeTabSlot == null && !tab.isMainTab
+        if (needsShift) {
+            for (other in BankTab.entries - tab) {
+                compressTabObjs(other)
+                trimGapsAndReturnTrailingGaps(other.slotRange(this))
+            }
+        }
+        val tabSlots = tab.slotRange(this)
+        val query =
+            player.invTransaction(bank) {
+                val bankInv = select(bank)
+                if (needsShift) {
+                    rightShift {
+                        this.from = bankInv
+                        this.startSlot = tabSlots.last + 1
+                        this.shiftCount = 1
+                    }
+                }
+                insert {
+                    this.into = bankInv
+                    this.obj = type.id
+                    this.count = count
+                    this.slot = freeTabSlot ?: tabSlots.first
+                    this.capacity = bankCapacity
+                }
+            }
+        val result = query.results.last()
+        if (!result.isOk() || result.completed <= 0) {
+            return 0
+        }
+        if (bank[tabSlots.last + 1]?.id == type.id) {
+            tab.increaseSize(this)
+        }
+        shareLayout()
+        return result.completed
+    }
+
+    private fun ProtectedAccess.takeFromBank(type: ObjType, count: Int): Boolean {
+        if (count <= 0) {
+            return true
+        }
+        val slot = bank.indexOfFirst { it?.id == type.id }
+        val held = if (slot == -1) 0 else bank[slot]?.count ?: 0
+        if (held < count) {
+            return false
+        }
+        val result = player.invDel(bank, type, count, slot = slot, placehold = alwaysPlacehold)
+        if (!result.success) {
+            return false
+        }
+        if (bank[slot] == null) {
+            notifySlotUpdate(slot)
+        }
+        return true
     }
 
     /**
@@ -218,7 +325,7 @@ constructor(
                 }
                 IfButtonOp.Op7 -> obj.count
                 IfButtonOp.Op8 -> obj.count - 1
-                IfButtonOp.Op9 -> obj.count
+                IfButtonOp.Op10 -> obj.count
                 else -> throw IllegalStateException("Invalid main inv op: $op")
             }
         if (op == IfButtonOp.Op6) {
@@ -226,6 +333,20 @@ constructor(
             // meanwhile.
             slot = clickedObjSlot(slot, obj.id) ?: return clickedObjGone(slot)
         }
+        // The side panel shows a container (a rune pouch): its content may take the obj instead.
+        if (vars[bank_varbits.view_container] > 0) {
+            val event = BankObjEvents.ViewWithdraw(objType, slot, count, bankMaterials())
+            publish(event)
+            if (event.handled) {
+                return
+            }
+        }
+        // Content may react to each obj withdrawn unnoted (bank-side charging): note which
+        // inventory slots already held it, so the new ones can be told apart afterwards.
+        val unnoted = !(withdrawCert && objType.canCert)
+        val announce = unnoted && eventBus.contains(BankObjEvents.Withdrawn::class.java, objType.id)
+        val heldBefore =
+            if (announce) inv.indices.filter { inv[it]?.id == objType.id }.toSet() else emptySet()
         val transaction =
             invMoveFromSlot(
                 from = bank,
@@ -234,7 +355,7 @@ constructor(
                 count = count,
                 strict = false,
                 cert = withdrawCert,
-                placehold = alwaysPlacehold || op == IfButtonOp.Op9,
+                placehold = alwaysPlacehold || op == IfButtonOp.Op10,
             )
         val result = transaction[0]
 
@@ -259,12 +380,30 @@ constructor(
             notifySlotUpdate(slot)
         }
 
+        if (announce) {
+            val materials = bankMaterials()
+            for (invSlot in inv.indices) {
+                if (invSlot !in heldBefore && inv[invSlot]?.id == objType.id) {
+                    publish(BankObjEvents.Withdrawn(objType, invSlot, materials))
+                }
+            }
+        }
+
         setBanksideExtraOps()
     }
 
     private suspend fun ProtectedAccess.sideInvOp(slot: Int, op: IfButtonOp) {
         if (op == IfButtonOp.Op10) {
             objExamine(inv, slot)
+            return
+        }
+        // Op 1 is "View" (looting bag, league second inventory) or "Configure" (rune pouches,
+        // pre-pot devices), set by cs2 `bankside_drawitem`. Its click runs `bankside_switchview`
+        // on the client, which swaps the bank's side panel by itself; content that owns the obj
+        // keeps the server in step (see [BankObjEvents.SideView]).
+        if (op == IfButtonOp.Op1) {
+            val obj = inv[slot] ?: return
+            publish(BankObjEvents.SideView(objTypes[obj], slot))
             return
         }
         val count =
@@ -1246,6 +1385,12 @@ constructor(
         val isConsumable = isFood || isPotion
         if (isConsumable) {
             opHeld1(slot)
+            return
+        }
+
+        val extraOp = BankObjEvents.SideExtraOp(type, slot)
+        publish(extraOp)
+        if (extraOp.handled) {
             return
         }
 

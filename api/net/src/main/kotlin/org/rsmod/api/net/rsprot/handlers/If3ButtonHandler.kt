@@ -45,6 +45,8 @@ constructor(
                 8 -> IfButtonOp.Op8
                 9 -> IfButtonOp.Op9
                 10 -> IfButtonOp.Op10
+                // The bank's main inventory has 11 ops in rev 233 ("Examine" is the 11th).
+                11 -> IfButtonOp.Op11
                 else -> throw NotImplementedError("Unhandled If3Button op: $this")
             }
 

@@ -23,7 +23,17 @@ object RaceMessages {
             RaceAdminResult.NoSuchTask -> "There is no team task \"$taskId\"."
             RaceAdminResult.NoSuchTeam -> "There is no team with that id."
             RaceAdminResult.AlreadyClaimed ->
-                "Team task ${taskId.uppercase()} is already completed: ::teamtaskreopen it first."
+                "Team task ${taskId.uppercase()} is already completed: reopen it first."
             RaceAdminResult.NotClaimed -> "Team task ${taskId.uppercase()} is not completed."
+            RaceAdminResult.TeamAlreadyOnTask ->
+                "That team already has team task ${taskId.uppercase()}."
+            RaceAdminResult.NoSuchReopen ->
+                "Team task ${taskId.uppercase()} has no reopened completion to restore."
+            RaceAdminResult.FutureTime -> "The completion time cannot be in the future."
         }
+
+    const val HISTORY_EMPTY = "No team task changes have been recorded yet."
+
+    fun historyHeader(taskId: String?): String =
+        gold(if (taskId == null) "Latest team task changes:" else "Latest changes to team task ${taskId.uppercase()}:")
 }

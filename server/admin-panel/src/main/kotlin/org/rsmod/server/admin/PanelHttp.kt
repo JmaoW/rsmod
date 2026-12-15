@@ -31,6 +31,17 @@ class PanelRequest(val body: JsonNode, val query: Map<String, String>, val sessi
 
     fun intOrNull(key: String): Int? = body.get(key)?.takeIf(JsonNode::canConvertToInt)?.asInt()
 
+    fun longOrNull(key: String): Long? {
+        val node = body.get(key)
+        if (node == null || node.isNull) {
+            return null
+        }
+        if (!node.canConvertToLong()) {
+            throw PanelException("\"$key\" must be a whole number")
+        }
+        return node.asLong()
+    }
+
     fun flag(key: String): Boolean = body.get(key)?.asBoolean() == true
 }
 

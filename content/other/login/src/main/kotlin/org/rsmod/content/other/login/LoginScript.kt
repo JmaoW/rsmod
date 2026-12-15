@@ -49,7 +49,6 @@ constructor(
     private var Player.chatboxUnlocked: Boolean by boolVarBit(varbits.has_displayname_transmitter)
     private var Player.hideRoofs by boolVarBit(varbits.option_hide_rooftops)
     private var Player.shiftClickDrop by boolVarBit(varbits.desktop_shiftclickdrop_enabled)
-    private var Player.ammoPicking by boolVarBit(varbits.take_ammo_toggle)
     // 1 = Esc closes interfaces: `[proc,toplevel_keypress]` only runs its Esc `if_close` when the
     // varbit is 1. The settings toggle (`keybinding_esc_click`) flips it with a client-side
     // `set_varbit`, which the server never hears about.
@@ -96,9 +95,9 @@ constructor(
         // The client-built settings screen never reports toggles to the server, so a saved value
         // would just be stale. Default shift-click drop on until that can be persisted.
         shiftClickDrop = true
-        // The same goes for "Ammo-picking behaviour" (off in vanilla): on, picked-up ammo goes onto
-        // the same ammo in the ammo slot, and darts into a blowpipe holding the same darts.
-        ammoPicking = true
+        // "Ammo-picking" and "Rune-picking behaviour" (off in vanilla) start on, once; the patched
+        // settings script reports later changes.
+        PickingSettings.applyDefaults(this)
         // Esc closing interfaces is on by default. Same stopgap as above: the saved value may be
         // stale, so Esc is forced back to closing interfaces on every login.
         escapeClosesInterfaces = true

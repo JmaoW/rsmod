@@ -1,5 +1,6 @@
 package org.rsmod.content.areas.misc.isleofsouls.kraken
 
+import org.rsmod.api.type.builders.varobjbit.VarObjBitBuilder
 import org.rsmod.api.type.editors.npc.NpcEditor
 import org.rsmod.api.type.refs.loc.LocReferences
 import org.rsmod.api.type.refs.npc.NpcReferences
@@ -101,6 +102,19 @@ object KrakenObjs : ObjReferences() {
     val toxic_trident_uncharged = find("toxic_tots_uncharged")
     val toxic_trident_e = find("toxic_tots_i_charged")
     val toxic_trident_e_uncharged = find("toxic_tots_i_uncharged")
+}
+
+/**
+ * Attacks an abyssal tentacle holds beyond its own 10,000, given by combining two tentacles (up to
+ * 10,000 more). They sit above `charges_16383` (the attacks made, bits 0-13) in the same var and
+ * are used first. Needs a sym line in `varobj.sym`.
+ */
+object KrakenVarObjs : VarObjBitBuilder() {
+    val tentacle_extra =
+        build("abyssal_tentacle_extra_attacks") {
+            startBit = 14
+            endBit = 27
+        }
 }
 
 object KrakenTimers : TimerReferences() {

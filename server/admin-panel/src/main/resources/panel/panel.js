@@ -198,6 +198,7 @@ function showTab(tab) {
     section.hidden = section.id !== "tab-" + tab;
   }
   if (tab === "teams") loadTeams();
+  if (tab === "teamtasks") loadTeamTasks();
   if (tab === "players") loadPlayers();
   if (tab === "accounts") loadAccounts();
   if (tab === "settings") showSub(currentSub);
@@ -1007,6 +1008,258 @@ $("toml-form").addEventListener("submit", (event) => {
   act(api("/api/settings/server", { realm: $("toml-realm").value, world: Number($("toml-world").value) }));
 });
 
+// ---- Team tasks ----
+
+let ttData = null;
+let ttHistory = [];
+/** The task whose inline form is open: { taskId, mode: "complete" | "addteam" }, or null. */
+let ttForm = null;
+
+async function loadTeamTasks() {
+  try {
+    const [data, history] = await Promise.all([api("/api/teamtasks"), api("/api/teamtasks/history")]);
+    ttData = data;
+    ttHistory = history;
+  } catch (e) {
+    toast(e.message, true);
+    return;
+  }
+  renderTeamTasks();
+  renderTeamTaskHistory();
+}
+
+function claimantsText(claim) {
+  return claim.claimants.map((c) => `${c.name} (${c.teamName})`).join(", ");
+}
+
+function renderTeamTasks() {
+  const data = ttData;
+  if (!data) return;
+  const state = $("tt-state");
+  if (data.open === true) {
+    state.textContent = "Open";
+    state.className = "pill ok";
+  } else if (data.open === false) {
+    state.textContent = "Closed";
+    state.className = "pill warn";
+  } else {
+    state.textContent = "Server stopped";
+    state.className = "pill";
+  }
+  $("tt-mode").textContent = !isUp()
+    ? "The server is stopped: changes are written to race-claims.json and are not announced."
+    : data.open === false
+      ? "Players cannot complete team tasks while they are closed (race.open), but you can. Completions you make are announced."
+      : "Changes apply to the running server. Completions you make (and teams you add) are announced like a player's; reopens and restores are not.";
+
+  const filter = $("tt-filter").value;
+  const search = $("tt-search").value.trim().toLowerCase();
+  const tasks = data.tasks.filter((t) => {
+    if (filter === "open" && t.claim) return false;
+    if (filter === "done" && !t.claim) return false;
+    if (!search) return true;
+    const hay = [t.id, t.name, t.category, t.claim ? claimantsText(t.claim) : ""].join(" ").toLowerCase();
+    return hay.includes(search);
+  });
+  const done = data.tasks.filter((t) => t.claim).length;
+  $("tt-count").textContent = `${done} of ${data.tasks.length} completed · showing ${tasks.length}`;
+
+  const rows = [];
+  for (const task of tasks) {
+    rows.push(
+      h(
+        "tr",
+        {},
+        h("td", { text: task.id }),
+        h("td", { text: task.name, title: task.description }),
+        h("td", { text: task.tier }),
+        h("td", { text: task.points }),
+        h(
+          "td",
+          {},
+          task.claim ? claimantsText(task.claim) : h("span", { class: "pill", text: "open" })
+        ),
+        h("td", { text: task.claim ? time(task.claim.at) : "" }),
+        h(
+          "td",
+          { class: "actions" },
+          task.claim
+            ? [
+                h("button", {
+                  class: "mini",
+                  text: "Add team",
+                  onclick: () => openTeamTaskForm(task.id, "addteam"),
+                }),
+                " ",
+                h("button", {
+                  class: "mini danger-soft",
+                  text: "Reopen",
+                  onclick: () => reopenTeamTask(task),
+                }),
+              ]
+            : h("button", {
+                class: "mini",
+                text: "Complete",
+                onclick: () => openTeamTaskForm(task.id, "complete"),
+              })
+        )
+      )
+    );
+    if (ttForm && ttForm.taskId === task.id) {
+      rows.push(h("tr", {}, h("td", { colspan: 7 }, teamTaskForm(task))));
+    }
+  }
+  $("tt-table").replaceChildren(
+    h("tr", {}, ...["Id", "Task", "Tier", "Points", "Completed by", "When", ""].map((t) => h("th", { text: t }))),
+    ...rows
+  );
+}
+
+function openTeamTaskForm(taskId, mode) {
+  ttForm = { taskId, mode };
+  renderTeamTasks();
+}
+
+function closeTeamTaskForm() {
+  ttForm = null;
+  renderTeamTasks();
+}
+
+/** The inline form under a task: team, player, (when completing) time, and a reason. */
+function teamTaskForm(task) {
+  const adding = ttForm.mode === "addteam";
+  const onTask = task.claim ? task.claim.claimants.map((c) => c.teamId) : [];
+  const teams = ttData.teams.filter((t) => !onTask.includes(t.id));
+  if (!teams.length) {
+    return h(
+      "div",
+      { class: "inline" },
+      h("span", { class: "muted", text: adding ? "Every team is already on this task." : "There are no teams yet." }),
+      h("button", { class: "mini", text: "Close", onclick: closeTeamTaskForm })
+    );
+  }
+  const teamSelect = h("select", {}, ...teams.map((t) => h("option", { value: t.id, text: `${t.id}: ${t.name}` })));
+  const playerSelect = h("select", {});
+  const fillPlayers = () => {
+    const team = teams.find((t) => String(t.id) === teamSelect.value);
+    const members = team ? team.members : [];
+    playerSelect.replaceChildren(
+      ...(members.length
+        ? members.map((m) => h("option", { value: m.login, text: m.name === m.login ? m.login : `${m.name} (${m.login})` }))
+        : [h("option", { value: "", text: "(no members: the team is named)" })])
+    );
+  };
+  teamSelect.addEventListener("change", fillPlayers);
+  fillPlayers();
+  const when = adding ? null : h("input", { type: "datetime-local", title: "Leave empty for now" });
+  const reason = h("input", { placeholder: "Reason (optional)", maxlength: 200 });
+  const submit = () => {
+    const body = {
+      task: task.id,
+      teamId: Number(teamSelect.value),
+      username: playerSelect.value || null,
+      reason: reason.value.trim() || null,
+    };
+    if (when && when.value) {
+      const at = new Date(when.value).getTime();
+      if (Number.isNaN(at)) {
+        toast("That time could not be read.", true);
+        return;
+      }
+      body.at = at;
+    }
+    const path = adding ? "/api/teamtasks/addteam" : "/api/teamtasks/complete";
+    act(api(path, body), () => {
+      ttForm = null;
+      loadTeamTasks();
+    });
+  };
+  return h(
+    "div",
+    { class: "inline" },
+    h("strong", { text: adding ? `Add a team to ${task.id}:` : `Complete ${task.id} for:` }),
+    teamSelect,
+    playerSelect,
+    when ? h("label", { class: "small muted", text: "Completed at" }) : null,
+    when,
+    reason,
+    h("button", { class: "mini primary", text: adding ? "Add team" : "Complete", onclick: submit }),
+    h("button", { class: "mini", text: "Cancel", onclick: closeTeamTaskForm })
+  );
+}
+
+function reopenTeamTask(task) {
+  const teams = [...new Set(task.claim.claimants.map((c) => c.teamName))].join(", ");
+  const reason = prompt(
+    `Reopen ${task.id} (${task.name})? ${teams} will lose ${task.points} point(s). ` +
+      `It can be restored from the history.\n\nReason (optional):`,
+    ""
+  );
+  if (reason === null) return;
+  act(api("/api/teamtasks/reopen", { task: task.id, reason: reason.trim() || null }), loadTeamTasks);
+}
+
+function restoreTeamTask(entry) {
+  const reason = prompt(
+    `Put back ${entry.taskId} (${entry.taskName || ""}) for ${claimantsText(entry.claim)}, ` +
+      `with its original time?\n\nReason (optional):`,
+    ""
+  );
+  if (reason === null) return;
+  act(
+    api("/api/teamtasks/restore", { task: entry.taskId, reopenedAt: entry.at, reason: reason.trim() || null }),
+    loadTeamTasks
+  );
+}
+
+const HISTORY_PILL = { reopened: "warn", reset: "bad" };
+
+function renderTeamTaskHistory() {
+  const openTasks = new Set(ttData ? ttData.tasks.filter((t) => !t.claim).map((t) => t.id) : []);
+  // Only the newest reopen of a task that is still open can be restored.
+  const restorable = new Set();
+  const seen = new Set();
+  for (const entry of ttHistory) {
+    if (!entry.taskId || seen.has(entry.taskId)) continue;
+    if (entry.kind === "reopened") {
+      seen.add(entry.taskId);
+      if (openTasks.has(entry.taskId) && entry.claim) restorable.add(entry);
+    }
+  }
+  if (!ttHistory.length) {
+    $("tt-history").replaceChildren(h("tr", {}, h("td", { class: "muted", text: "Nothing recorded yet." })));
+    return;
+  }
+  $("tt-history").replaceChildren(
+    h("tr", {}, ...["When", "Change", "Task", "Players", "By", "Reason", ""].map((t) => h("th", { text: t }))),
+    ...ttHistory.map((e) =>
+      h(
+        "tr",
+        {},
+        h("td", { text: time(e.at) }),
+        h("td", {}, h("span", { class: "pill " + (HISTORY_PILL[e.kind] || "ok"), text: e.label })),
+        h("td", { text: e.taskId ? `${e.taskId}${e.taskName ? " " + e.taskName : ""}` : "", title: e.taskName || "" }),
+        h("td", {
+          text: e.claim ? claimantsText(e.claim) : e.note || "",
+          title: e.claim ? "Completed " + time(e.claim.at) : "",
+        }),
+        h("td", { text: e.by }),
+        h("td", { text: e.reason || "" }),
+        h(
+          "td",
+          { class: "actions" },
+          restorable.has(e)
+            ? h("button", { class: "mini", text: "Restore", onclick: () => restoreTeamTask(e) })
+            : null
+        )
+      )
+    )
+  );
+}
+
+$("tt-filter").addEventListener("change", renderTeamTasks);
+$("tt-search").addEventListener("input", renderTeamTasks);
+
 // ---- Backups and audit ----
 
 async function loadBackups() {
@@ -1083,6 +1336,7 @@ setInterval(pollLog, 1000);
 setInterval(() => {
   if ($("app").hidden) return;
   if (currentTab === "teams" && !document.activeElement.matches("input")) loadTeams();
+  if (currentTab === "teamtasks" && !ttForm && !document.activeElement.matches("input, select")) loadTeamTasks();
   if (currentTab === "players") loadPlayers();
 }, 5000);
 

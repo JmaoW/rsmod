@@ -8,16 +8,19 @@ import org.rsmod.api.config.refs.invs
 import org.rsmod.api.player.bonus.WornBonuses
 import org.rsmod.api.player.output.ClientScripts.mesLayerClose
 import org.rsmod.api.player.output.ClientScripts.tooltip
+import org.rsmod.api.player.output.VarpSync
 import org.rsmod.api.player.startInvTransmit
 import org.rsmod.api.player.stopInvTransmit
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.ui.ifSetText
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.script.onIfClose
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.content.interfaces.bank.BankEvents
 import org.rsmod.content.interfaces.bank.BankPeers
 import org.rsmod.content.interfaces.bank.bankCapacity
+import org.rsmod.content.interfaces.bank.configs.BankVarps
 import org.rsmod.content.interfaces.bank.configs.bank_components
 import org.rsmod.content.interfaces.bank.configs.bank_comsubs
 import org.rsmod.content.interfaces.bank.configs.bank_constants
@@ -70,6 +73,8 @@ constructor(
         syncMainTabSize(bank)
         bankPeers.shareLayout(this)
 
+        resetSideView()
+
         if (!disableIfEvents) {
             val capacityIncrease = bank_constants.purchasable_capacity
             withdrawCert = false
@@ -87,6 +92,19 @@ constructor(
         }
 
         startInvTransmit(bank)
+    }
+
+    /**
+     * The side panel starts on the inventory. The client switches it by itself (cs2
+     * `bankside_switchview` on a pouch's "Configure"), and the server may not have followed, so
+     * both vars are sent outright rather than only when they differ.
+     */
+    private fun Player.resetSideView() {
+        val view = bank_varbits.view_container
+        VarPlayerIntMapSetter.set(this, view, 0)
+        VarPlayerIntMapSetter.set(this, BankVarps.view_container_obj, -1)
+        VarpSync.writeVarp(this, view.baseVar, vars[view.baseVar])
+        VarpSync.writeVarp(this, BankVarps.view_container_obj, -1)
     }
 
     private fun Player.onBankClose() {
@@ -114,6 +132,7 @@ constructor(
             IfEvent.Op8,
             IfEvent.Op9,
             IfEvent.Op10,
+            IfEvent.Op11,
             IfEvent.Depth2,
             IfEvent.DragTarget,
         )
@@ -194,5 +213,6 @@ constructor(
 
         ifSetEvents(bank_components.incinerator_confirm, 1..bank.size, IfEvent.Op1)
         ifSetEvents(bank_components.bank_tab_display, 0..8, IfEvent.Op1)
+        ifSetEvents(bank_components.bank_item_options_toggle, -1..-1, IfEvent.Op1)
     }
 }

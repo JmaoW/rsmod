@@ -8,6 +8,7 @@ import java.nio.file.Path
 import org.rsmod.api.player.output.ChatType
 import org.rsmod.api.player.output.mes
 import org.rsmod.content.areas.misc.isleofsouls.chat.LeagueChat
+import org.rsmod.content.areas.misc.isleofsouls.race.RaceAdminClaimed
 import org.rsmod.content.areas.misc.isleofsouls.race.RaceClaimed
 import org.rsmod.content.areas.misc.isleofsouls.race.RaceTrigger
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskCompleted
@@ -252,6 +253,33 @@ constructor(
             } else {
                 folded++
             }
+        }
+    }
+
+    /**
+     * Announces completions an admin made (or teams an admin added to one) the same way as a
+     * player's: "Alice of Alpha completed X (+3 points).". Not held back or counted in the cap.
+     */
+    fun adminClaimed(claims: List<RaceAdminClaimed>) {
+        for (claim in claims) {
+            val byTeam = LinkedHashMap<Int, MutableList<String>>()
+            for (claimant in claim.claimants) {
+                byTeam.getOrPut(claimant.teamId, ::mutableListOf) += claimant.name
+            }
+            val who =
+                AnnouncementMessages.raceWho(
+                    byTeam.map { (teamId, players) ->
+                        (teams.team(teamId)?.name ?: "Team $teamId") to players
+                    }
+                )
+            broadcast(
+                AnnouncementMessages.raceClaimed(
+                    who = who,
+                    tasks = listOf(claim.task.name),
+                    points = claim.task.points,
+                    eachTeam = byTeam.size > 1,
+                )
+            )
         }
     }
 

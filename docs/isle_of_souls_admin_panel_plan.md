@@ -223,6 +223,7 @@ Run it with `.\admin-panel.ps1` from the repository root (details in `server/adm
 | Live settings reload | `event/EventSettingsReloader.kt`, plus `::eventreload` (`EventReloadScript`) |
 | Settings schema shared by both | `event/EventSettingsKeys.kt`: every key, its kind, default, help and timing, and the diff |
 | Team rename and delete | `TeamRoster.rename/delete`, `LeagueTeams.renameTeam/deleteTeam` (delete clears that team's progress after a backup) |
+| Team tasks tab (2026-12-13) | Complete / Add team / Reopen / Restore and the team task history. Server side in `race/RaceAdmin.kt` + `RaceHistory.kt` (`.data/league/race-history.log`), API `/race/*` in `AdminRoutes`, stopped-server path in `OfflineTeams`. Details in `docs/isle_of_souls_race_tasks.md` section 10 |
 
 **Where it differs from the plan**
 

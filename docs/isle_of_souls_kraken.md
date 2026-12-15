@@ -83,10 +83,22 @@ supplied the explosive timings, the casts' look and the respawn behaviour.
 - **Tridents** (`TridentWeapons` / `TridentCharging`):
   - **Cost of one charge:** a death rune, a chaos rune, 5 fire runes, plus 10 coins (seas) or 1
     Zulrah's scale (swamp).
+  - **Combination runes and the rune pouch** (`TridentMaterials`): lava, smoke and steam runes
+    count as fire runes, one for one, and runes in a rune pouch count when charging by hand.
+    Elemental staves and the Fountain of Rune don't. Plain runes go first, then the pouch, then
+    combination runes. Uncharging always gives back fire runes.
+  - **Configure-Charges at a bank:** with the bank setting "Bank item options" on, a charged trident
+    in the bank shows Configure-Charges. It sets how many charges that kind of trident should have
+    when it leaves the bank (0 turns it off; kept per player in the varps
+    `trident_bank_charges_*`). Withdrawing a charged trident then tops it up to that, paid from
+    the bank. If the bank runs short it charges what it can and says so. It never takes charges
+    off, and uncharged tridents are left alone.
   - **Capacity:** 2,500 charges, or 20,000 for an enhanced trident.
   - **Magic level:** 75 for the seas trident, 78 for the swamp trident.
   - **Max hit:** Magic/3 - 5 (seas) or Magic/3 - 2 (swamp), raised by magic damage bonuses.
-  - **Venom:** the swamp trident envenoms one hit in four, using the blowpipe's rule.
+  - **Venom:** the swamp trident envenoms one hit in four, using the blowpipe's rule. That also
+    applies to combat spells cast by hand (`TridentVenom`, from the new `SpellHit` event) while a
+    charged swamp trident is wielded; those use no charges.
   - **Charge warnings:** a message every 100 charges. The last charge swaps the trident to its
     uncharged form and stops the fight.
   - **The Kraken's `tots`** stores no charges. It counts as 2,500 until it is first used, checked
@@ -96,6 +108,10 @@ supplied the explosive timings, the casts' look and the respawn behaviour.
 - **Abyssal tentacle:**
   - Made by using a kraken tentacle on an abyssal whip, after the wiki's warning.
   - It counts attacks in `charges_16383`, and only melee attacks count.
+  - Using one tentacle on another combines their attacks, up to 20,000. The one used is destroyed.
+    If the two together would hold more than 20,000, nothing happens, so no attacks are lost.
+    Attacks above 10,000 are kept in the varobj `abyssal_tentacle_extra_attacks` (bits 14-27) and
+    are used first.
   - After 10,000 attacks the whip is gone and the kraken tentacle goes to the pack, or to the floor
     if the pack is full. This is a deviation: the wiki leaves the tentacle in the hand.
   - *Check* and *Dissolve* work.
@@ -127,11 +143,20 @@ The client struct ids are enum keys 656-663.
   - The tentacle's fallback return time of 25 ticks is tsps' figure.
   - The cast height is 92 and the explosive launch height is 96, both from captures.
   - Lieve's dialogue is our own wording.
-- **Not built:**
-  - Configure-Charges at a bank, and charging with combination runes or a rune pouch.
-  - The swamp trident's venom on spells cast by hand.
-  - The wiki's rule that trident charges can't be used in dangerous PvP.
-  - Combining two abyssal tentacles' attacks.
+- **Not built:** the wiki's rule that trident charges can't be used in dangerous PvP. (Rune
+  pouches can be filled since 2026-12-13, see [isle_of_souls_rune_pouch.md](isle_of_souls_rune_pouch.md).)
+- **Our own wording:** the Configure-Charges prompt and messages, the bank shortfall message and
+  the tentacle combining dialogue. The wiki doesn't quote them.
+
+## The bank's item ops (rev 233)
+
+The client's script 669 gives an item in the bank these ops: 1-8 withdraw, 9 Configure-Charges,
+10 Placeholder, 11 Examine. The server used to read 9 as Placeholder and 10 as Examine, so
+Placeholder examined the item and Examine sent nothing. Both are fixed: `If3ButtonHandler` now
+accepts op 11, and the bank enables it. The client shows Configure-Charges only for objs with
+param 2257 (the charged forms of most charged items), and only while varbit
+`bank_bankops_toggle_on` is set. The client flips that varbit itself, and the server now keeps it
+too. Any module can handle Configure-Charges and withdrawals through `BankObjEvents`.
 
 ## packCache and client checks
 
@@ -143,6 +168,7 @@ The client struct ids are enum keys 656-663.
 - the trident charged/uncharged params
 - the `npcs.toml` defences, venom, cannon and Earth weakness
 - the task enum keys
+- the `trident_bank_charges_*` varps (sym ids 65066-65069)
 
 Tests ran against a sandbox copy of `.data`.
 

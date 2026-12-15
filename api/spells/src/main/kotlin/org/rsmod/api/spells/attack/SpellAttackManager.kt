@@ -13,6 +13,7 @@ import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.spells.events.SpellCast
+import org.rsmod.api.spells.events.SpellHit
 import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.game.entity.PathingEntity
 import org.rsmod.game.hit.Hit
@@ -203,16 +204,20 @@ constructor(
         damage: Int,
         clientDelay: Int,
         hitDelay: Int = 1 + (clientDelay / 30),
-    ): Hit =
-        manager.queueMagicHit(
-            source = source.player,
-            target = target,
-            spell = spell,
-            damage = damage,
-            clientDelay = clientDelay,
-            hitDelay = hitDelay,
-            retaliationDelay = hitDelay,
-        )
+    ): Hit {
+        val hit =
+            manager.queueMagicHit(
+                source = source.player,
+                target = target,
+                spell = spell,
+                damage = damage,
+                clientDelay = clientDelay,
+                hitDelay = hitDelay,
+                retaliationDelay = hitDelay,
+            )
+        source.publish(SpellHit(source.player, target, spell, damage, hitDelay))
+        return hit
+    }
 
     /** @see [PlayerAttackManager.queueSplashHit] */
     public fun queueSplashHit(

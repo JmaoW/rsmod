@@ -450,6 +450,68 @@ class AdminPanel(private val paths: PanelPaths) {
                 else mapOf("teamId" to teamId, "confirm" to true)
             live("/teams/reset", body) { offlineTeams.reset(teamId) }
         }
+        // ---- Team tasks ----
+        http.get("/api/teamtasks") {
+            if (supervisor.isUp()) supervisor.api().get("/race/tasks") else offlineTeams.raceTasks()
+        }
+        http.get("/api/teamtasks/history") { offlineTeams.raceHistory() }
+        teamCall("/api/teamtasks/complete", "teamtasks.complete") { req ->
+            val body =
+                mapOf(
+                    "task" to req.text("task"),
+                    "teamId" to req.int("teamId"),
+                    "username" to req.textOrNull("username"),
+                    "reason" to req.textOrNull("reason"),
+                    "at" to req.longOrNull("at"),
+                )
+            live("/race/complete", body) {
+                offlineTeams.raceComplete(
+                    req.text("task"),
+                    req.int("teamId"),
+                    req.textOrNull("username"),
+                    req.textOrNull("reason"),
+                    req.longOrNull("at"),
+                )
+            }
+        }
+        teamCall("/api/teamtasks/addteam", "teamtasks.addteam") { req ->
+            val body =
+                mapOf(
+                    "task" to req.text("task"),
+                    "teamId" to req.int("teamId"),
+                    "username" to req.textOrNull("username"),
+                    "reason" to req.textOrNull("reason"),
+                )
+            live("/race/addteam", body) {
+                offlineTeams.raceAddTeam(
+                    req.text("task"),
+                    req.int("teamId"),
+                    req.textOrNull("username"),
+                    req.textOrNull("reason"),
+                )
+            }
+        }
+        teamCall("/api/teamtasks/reopen", "teamtasks.reopen") { req ->
+            val body = mapOf("task" to req.text("task"), "reason" to req.textOrNull("reason"))
+            live("/race/reopen", body) {
+                offlineTeams.raceReopen(req.text("task"), req.textOrNull("reason"))
+            }
+        }
+        teamCall("/api/teamtasks/restore", "teamtasks.restore") { req ->
+            val body =
+                mapOf(
+                    "task" to req.text("task"),
+                    "reopenedAt" to req.longOrNull("reopenedAt"),
+                    "reason" to req.textOrNull("reason"),
+                )
+            live("/race/restore", body) {
+                offlineTeams.raceRestore(
+                    req.text("task"),
+                    req.longOrNull("reopenedAt"),
+                    req.textOrNull("reason"),
+                )
+            }
+        }
         http.post("/api/event/freeze") {
             audited("event.freeze", "") { supervisor.api().post("/event/freeze") }
         }

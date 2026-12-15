@@ -12,12 +12,20 @@ import org.rsmod.api.combat.commons.styles.MagicAttackStyle
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.config.refs.components
+import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.config.refs.varobjs
 import org.rsmod.api.hit.plugin.NpcHitScript
 import org.rsmod.api.hit.plugin.PlayerHitScript
 import org.rsmod.api.player.events.interact.HeldObjEvents
 import org.rsmod.api.player.events.interact.HeldUEvents
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
+import org.rsmod.api.spells.events.SpellHit
+import org.rsmod.api.spells.runes.combo.ComboRuneRepository
+import org.rsmod.api.spells.runes.combo.ComboRuneScript
+import org.rsmod.api.spells.runes.compact.CompactRuneRepository
+import org.rsmod.api.spells.runes.compact.CompactRuneScript
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.factory.npcTypeFactory
 import org.rsmod.api.testing.scope.GameTestScope
@@ -25,9 +33,15 @@ import org.rsmod.api.weapons.WeaponAttackManager
 import org.rsmod.api.weapons.WeaponRegistry
 import org.rsmod.api.weapons.WeaponRepository
 import org.rsmod.api.weapons.attack
+import org.rsmod.content.interfaces.bank.BankMaterials
+import org.rsmod.content.interfaces.bank.BankObjEvents
+import org.rsmod.content.other.special.attacks.configs.TridentVarps
 import org.rsmod.content.other.special.attacks.configs.trident_objs
 import org.rsmod.content.other.special.attacks.magic.TridentCharging
 import org.rsmod.content.other.special.attacks.magic.TridentForm
+import org.rsmod.content.other.special.attacks.magic.TridentVenom
+import org.rsmod.content.other.special.attacks.support.DotKind
+import org.rsmod.content.other.special.attacks.support.SpecialDots
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.npc.NpcMode
@@ -50,10 +64,18 @@ class TridentTest {
             bind(WeaponRegistry::class.java).`in`(Scopes.SINGLETON)
             bind(WeaponRepository::class.java).`in`(Scopes.SINGLETON)
             bind(WeaponAttackManager::class.java).`in`(Scopes.SINGLETON)
+            bind(ComboRuneRepository::class.java).`in`(Scopes.SINGLETON)
+            bind(CompactRuneRepository::class.java).`in`(Scopes.SINGLETON)
         }
     }
 
-    class Deps @Inject constructor(val weapons: WeaponRegistry)
+    class Deps
+    @Inject
+    constructor(
+        val weapons: WeaponRegistry,
+        val compact: CompactRuneRepository,
+        val dots: SpecialDots,
+    )
 
     @Suppress("UNCHECKED_CAST")
     private fun script(name: String) = Class.forName(name).kotlin as KClass<out PluginScript>
@@ -64,6 +86,9 @@ class TridentTest {
             TridentModule,
             script("org.rsmod.api.weapons.scripts.WeaponScript"),
             TridentCharging::class,
+            TridentVenom::class,
+            ComboRuneScript::class,
+            CompactRuneScript::class,
             WeaponAttackStylesScript::class,
             NpcHitScript::class,
             PlayerHitScript::class,
@@ -287,5 +312,163 @@ class TridentTest {
             assertEquals(trident_objs.seas_uncharged.id, player.inv[0]?.id)
             assertEquals(2_500, player.inv.count(trident_objs.death_rune))
             assertEquals(12_500, player.inv.count(trident_objs.fire_rune))
+        }
+
+    // Combination runes and the rune pouch --------------------------------------------------------
+
+    @Test
+    fun GameTestState.`lava runes pay for the fire runes`() = runTridentTest {
+        player.inv[0] = InvObj(trident_objs.seas_uncharged)
+        player.inv[1] = InvObj(trident_objs.death_rune, 100)
+        player.inv[2] = InvObj(trident_objs.chaos_rune, 100)
+        player.inv[3] = InvObj(trident_objs.fire_rune, 20)
+        player.inv[4] = InvObj(trident_objs.lava_rune, 500)
+        player.inv[5] = InvObj(trident_objs.coins, 1_000)
+        useOn(trident_objs.seas_uncharged, 0, trident_objs.lava_rune, 4)
+        advance(ticks = 1)
+        player.resumeCountDialog(10)
+        untilMessage("You add 10 charges to your Trident of the seas. It now has 10.")
+        // 50 fire runes: the 20 plain ones first, then 30 lava runes.
+        assertEquals(0, player.inv.count(trident_objs.fire_rune))
+        assertEquals(470, player.inv.count(trident_objs.lava_rune))
+    }
+
+    @Test
+    fun GameTestState.`runes in a rune pouch count`() = runTridentTest { deps ->
+        player.inv[0] = InvObj(trident_objs.seas_uncharged)
+        player.inv[1] = InvObj(objs.rune_pouch)
+        player.inv[2] = InvObj(trident_objs.chaos_rune, 100)
+        player.inv[3] = InvObj(trident_objs.fire_rune, 500)
+        player.inv[4] = InvObj(trident_objs.coins, 1_000)
+        player.inv[5] = InvObj(trident_objs.death_rune, 5)
+        val death = checkNotNull(deps.compact[trident_objs.death_rune])
+        VarPlayerIntMapSetter.set(player, varbits.rune_pouch_type_2, death)
+        VarPlayerIntMapSetter.set(player, varbits.rune_pouch_quantity_2, 30)
+        useOn(trident_objs.seas_uncharged, 0, trident_objs.chaos_rune, 2)
+        advance(ticks = 1)
+        player.resumeCountDialog(1_000)
+        untilMessage("You add 35 charges to your Trident of the seas. It now has 35.")
+        assertEquals(0, player.inv.count(trident_objs.death_rune))
+        assertEquals(0, player.vars[varbits.rune_pouch_quantity_2])
+    }
+
+    // Configure-Charges in the bank ---------------------------------------------------------------
+
+    /** A bank holding [stock], counting what is taken. */
+    private class FakeBank(vararg stock: Pair<ObjType, Int>) : BankMaterials {
+        val held = stock.associate { (type, count) -> type.id to count }.toMutableMap()
+
+        override fun count(type: ObjType): Int = held[type.id] ?: 0
+
+        override fun take(type: ObjType, count: Int): Boolean {
+            val have = count(type)
+            if (have < count) {
+                return false
+            }
+            held[type.id] = have - count
+            return true
+        }
+
+        override fun add(type: ObjType, count: Int): Int {
+            held[type.id] = count(type) + count
+            return count
+        }
+    }
+
+    private fun GameTestScope.withdrawn(type: ObjType, slot: Int, bank: FakeBank) {
+        val event = BankObjEvents.Withdrawn(objTypes[type], slot, bank)
+        player.withProtectedAccess { eventBus.publish(this, event) }
+    }
+
+    @Test
+    fun GameTestState.`Configure-Charges sets the charges given on withdrawal`() = runTridentTest {
+        val event = BankObjEvents.ConfigureCharges(objTypes[trident_objs.swamp], 0)
+        player.withProtectedAccess { eventBus.publish(this, event) }
+        advance(ticks = 1)
+        player.resumeCountDialog(50_000)
+        untilMessage(
+            "Your Trident of the swamp will be charged up to 2,500 charges, from your bank, " +
+                "as you withdraw it."
+        )
+        assertEquals(2_500, player.vars[TridentVarps.bank_swamp])
+    }
+
+    @Test
+    fun GameTestState.`a withdrawn trident is topped up from the bank`() = runTridentTest {
+        VarPlayerIntMapSetter.set(player, TridentVarps.bank_seas, 300)
+        player.inv[0] = charged(trident_objs.seas, 100)
+        val bank =
+            FakeBank(
+                trident_objs.death_rune to 1_000,
+                trident_objs.chaos_rune to 1_000,
+                trident_objs.smoke_rune to 2_000,
+                trident_objs.coins to 100_000,
+            )
+        withdrawn(trident_objs.seas, 0, bank)
+        untilMessage("Your Trident of the seas is charged from your bank. It has 300 charges.")
+        assertEquals(300, chargesOf(player.inv[0]))
+        assertEquals(800, bank.count(trident_objs.death_rune))
+        assertEquals(1_000, bank.count(trident_objs.smoke_rune))
+        assertEquals(98_000, bank.count(trident_objs.coins))
+    }
+
+    @Test
+    fun GameTestState.`a short bank charges what it can and says so`() = runTridentTest {
+        VarPlayerIntMapSetter.set(player, TridentVarps.bank_seas, 300)
+        player.inv[0] = charged(trident_objs.seas, 100)
+        val bank =
+            FakeBank(
+                trident_objs.death_rune to 50,
+                trident_objs.chaos_rune to 1_000,
+                trident_objs.fire_rune to 5_000,
+                trident_objs.coins to 100_000,
+            )
+        withdrawn(trident_objs.seas, 0, bank)
+        untilMessage(
+            "You don't have enough in your bank to charge your Trident of the seas to 300. It " +
+                "has 150 charges."
+        )
+        assertEquals(150, chargesOf(player.inv[0]))
+    }
+
+    @Test
+    fun GameTestState.`nothing happens on withdrawal when it is not configured`() = runTridentTest {
+        player.inv[0] = charged(trident_objs.seas, 100)
+        val bank = FakeBank(trident_objs.death_rune to 1_000)
+        withdrawn(trident_objs.seas, 0, bank)
+        advance(ticks = 1)
+        assertEquals(100, chargesOf(player.inv[0]))
+        assertEquals(1_000, bank.count(trident_objs.death_rune))
+    }
+
+    // Venom from spells cast by hand ------------------------------------------------------------
+
+    private fun GameTestScope.spellHit(target: Npc) {
+        eventBus.publish(SpellHit(player, target, objs.spell_fire_wave, damage = 10, hitDelay = 2))
+    }
+
+    @Test
+    fun GameTestState.`a hand-cast spell with a charged swamp trident can envenom`() =
+        runTridentTest { deps ->
+            val npc = dummy()
+            player.worn[Wearpos.RightHand.slot] = charged(trident_objs.swamp_e, 10)
+            random.next = 0
+            spellHit(npc)
+            advance(ticks = 2)
+            assertTrue(deps.dots.has(npc, DotKind.Venom))
+            assertEquals(10, chargesOf(player.worn[Wearpos.RightHand.slot]), "no charge is used")
+        }
+
+    @Test
+    fun GameTestState.`the seas trident and an empty swamp trident do not envenom`() =
+        runTridentTest { deps ->
+            val npc = dummy()
+            random.next = 0
+            player.worn[Wearpos.RightHand.slot] = charged(trident_objs.seas, 10)
+            spellHit(npc)
+            player.worn[Wearpos.RightHand.slot] = InvObj(trident_objs.swamp_uncharged)
+            spellHit(npc)
+            advance(ticks = 3)
+            assertTrue(!deps.dots.has(npc, DotKind.Venom))
         }
 }

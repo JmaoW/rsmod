@@ -19,6 +19,7 @@ import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpcU
 import org.rsmod.api.script.onOpWorn2
+import org.rsmod.api.utils.format.formatAmount
 import org.rsmod.content.areas.misc.isleofsouls.standFacing
 import org.rsmod.content.areas.misc.isleofsouls.tasks.LeagueTaskTracker
 import org.rsmod.game.entity.Npc
@@ -41,7 +42,8 @@ import org.rsmod.utils.bits.withBits
  * - **Abyssal tentacle**: a kraken tentacle used on an abyssal whip (either way round), after the
  *   wiki's warning. It wears out after [TENTACLE_ATTACKS] attacks, hits or misses, and leaves the
  *   kraken tentacle behind. "Check" tells how many attacks are left; "Dissolve" destroys the whip
- *   at once, leaving the kraken tentacle.
+ *   at once, leaving the kraken tentacle. Using one tentacle on another combines their attacks, up
+ *   to [MAX_TENTACLE_ATTACKS], and destroys the one that was used.
  * - **Toxic tridents**: a magic fang used on an uncharged trident (or uncharged enhanced trident)
  *   with a chisel and 59 Crafting; "Dismantle" takes the fang back off.
  * - **Lieve McCracken** (in Kraken Cove, near its entrance) enhances an uncharged trident or toxic
@@ -49,9 +51,10 @@ import org.rsmod.utils.bits.withBits
  * - The league tasks "Enhance a Trident of the Seas" (720) and "Craft a Toxic Trident" (545).
  *
  * The attacks a tentacle has made are kept in its `charges_16383` var (0 for a new one), so any
- * tentacle, however it was made, starts with all of them. The wiki leaves the bare kraken tentacle
+ * tentacle, however it was made, starts with all of them; attacks beyond 10,000 from combining are
+ * kept in [KrakenVarObjs.tentacle_extra] and used first. The wiki leaves the bare kraken tentacle
  * in the weapon slot once the whip is gone; here it goes to the inventory (or the floor), since the
- * kraken tentacle is not something that can be worn. Combining two tentacles' charges is not built.
+ * kraken tentacle is not something that can be worn.
  */
 class KrakenItemsScript
 @Inject
@@ -73,6 +76,9 @@ constructor(
         onOpHeld4(kraken_objs.abyssal_tentacle) { checkTentacle(inv[it.slot]) }
         onOpWorn2(kraken_objs.abyssal_tentacle) { checkTentacle(player.righthand) }
         onOpHeld5(kraken_objs.abyssal_tentacle) { dissolve(it.slot) }
+        onOpHeldU(kraken_objs.abyssal_tentacle, kraken_objs.abyssal_tentacle) {
+            combineTentacles(it.firstSlot, it.secondSlot)
+        }
         onEvent<PlayerAttackEvents.Hit> { if (type == HitType.Melee) wearTentacle(source) }
 
         for ((plain, toxic) in TOXIC_FORMS) {
@@ -152,16 +158,57 @@ constructor(
         mes("The tentacle dissolves the whip, leaving only the kraken tentacle.")
     }
 
+    /**
+     * Combines two tentacles (OSRS Wiki, "Abyssal tentacle": "up to a maximum of 20,000 charges").
+     * The tentacle used is destroyed and the one it was used on keeps both's attacks. Refused if
+     * they would add up to more than [MAX_TENTACLE_ATTACKS], so none are lost.
+     */
+    private suspend fun ProtectedAccess.combineTentacles(usedSlot: Int, ontoSlot: Int) {
+        val used = inv[usedSlot]
+        val onto = inv[ontoSlot]
+        if (usedSlot == ontoSlot || used == null || onto == null) {
+            return
+        }
+        val total = attacksLeft(used) + attacksLeft(onto)
+        if (total > MAX_TENTACLE_ATTACKS) {
+            mes(
+                "Those tentacles have ${total.formatAmount} attacks between them; a tentacle can " +
+                    "hold at most ${MAX_TENTACLE_ATTACKS.formatAmount}."
+            )
+            return
+        }
+        var confirmed = false
+        startDialogue {
+            confirmed =
+                choice2(
+                    "Yes, combine them.",
+                    true,
+                    "No.",
+                    false,
+                    title = "Combine the tentacles? One of them will be destroyed.",
+                )
+        }
+        // The dialogue gave the player time: both must still be where they were.
+        if (!confirmed || inv[usedSlot] !== used || inv[ontoSlot] !== onto) {
+            return
+        }
+        inv[usedSlot] = null
+        inv[ontoSlot] = withAttacksLeft(onto, total)
+        mes(
+            "You combine the tentacles. Your abyssal tentacle can perform ${total.formatAmount} " +
+                "more attacks."
+        )
+    }
+
     /** One more attack with the tentacle in [player]'s hand, if it is wielding one. */
     private fun wearTentacle(player: Player) {
         val worn = player.righthand ?: return
         if (!worn.isType(kraken_objs.abyssal_tentacle)) {
             return
         }
-        val used = worn.vars.getBits(varobjs.charges_16383.bits) + 1
-        if (used < TENTACLE_ATTACKS) {
-            player.worn[RIGHT_HAND] =
-                worn.copy(vars = worn.vars.withBits(varobjs.charges_16383.bits, used))
+        val left = attacksLeft(worn) - 1
+        if (left > 0) {
+            player.worn[RIGHT_HAND] = withAttacksLeft(worn, left)
             return
         }
         player.worn[RIGHT_HAND] = null
@@ -252,6 +299,9 @@ constructor(
 
     companion object {
         const val TENTACLE_ATTACKS = 10_000
+
+        /** The most attacks combining tentacles can give one. */
+        const val MAX_TENTACLE_ATTACKS = 20_000
         const val FANG_CRAFTING = 59
         const val ENHANCE_TENTACLES = 10
 
@@ -263,8 +313,22 @@ constructor(
 
         private val RIGHT_HAND = Wearpos.RightHand.slot
 
-        fun attacksLeft(obj: InvObj): Int =
-            maxOf(0, TENTACLE_ATTACKS - obj.vars.getBits(varobjs.charges_16383.bits))
+        fun attacksLeft(obj: InvObj): Int {
+            val used = obj.vars.getBits(varobjs.charges_16383.bits)
+            val extra = obj.vars.getBits(KrakenVarObjs.tentacle_extra.bits)
+            return maxOf(0, TENTACLE_ATTACKS + extra - used)
+        }
+
+        /** [obj] holding [left] attacks: past 10,000 they are extra, below it some are used. */
+        fun withAttacksLeft(obj: InvObj, left: Int): InvObj {
+            val used = maxOf(0, TENTACLE_ATTACKS - left)
+            val extra = maxOf(0, left - TENTACLE_ATTACKS)
+            val vars =
+                obj.vars
+                    .withBits(varobjs.charges_16383.bits, used)
+                    .withBits(KrakenVarObjs.tentacle_extra.bits, extra)
+            return obj.copy(vars = vars)
+        }
 
         private val TOXIC_FORMS: List<Pair<ObjType, ObjType>> by lazy {
             listOf(

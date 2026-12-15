@@ -6,6 +6,7 @@ import org.rsmod.api.config.refs.synths
 import org.rsmod.api.config.refs.varps
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.player.stat.HitpointsHealBlock
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statAdd
 import org.rsmod.api.player.stat.statSub
@@ -106,7 +107,10 @@ class LeagueTotalRecall @Inject constructor(private val tools: LeagueRelicTools)
         soundSynth(synths.teleport_reverse)
         anim(utility_seqs.cast_teleport_reverse)
         resetSpotanim()
-        restore(stats.hitpoints, player.vars[TotalRecallVarBits.hitpoints])
+        // The crystal heals even through Last Stand, which stops every other heal.
+        HitpointsHealBlock.bypass {
+            restore(stats.hitpoints, player.vars[TotalRecallVarBits.hitpoints])
+        }
         restore(stats.prayer, player.vars[TotalRecallVarBits.prayer])
         val special = player.vars[TotalRecallVarBits.special] * 10
         VarPlayerIntMapSetter.set(player, varps.sa_energy, special)

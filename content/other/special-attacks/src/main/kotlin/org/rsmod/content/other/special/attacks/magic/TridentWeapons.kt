@@ -34,8 +34,9 @@ import org.rsmod.game.type.obj.Wearpos
  * form (the charge manager swaps it) and stops the fight. The Kraken's fully charged trident is
  * turned into an ordinary one holding 2,500 charges as it casts its first spell.
  *
- * Not built: the swamp's venom from spells cast by hand with it, and the wiki's rule that its
- * charges cannot be used against players in dangerous PvP.
+ * The swamp's venom on spells cast by hand while wielding it is in [TridentVenom].
+ *
+ * Not built: the wiki's rule that its charges cannot be used against players in dangerous PvP.
  */
 class TridentWeapons
 @Inject

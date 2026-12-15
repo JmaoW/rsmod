@@ -14,6 +14,7 @@ import org.rsmod.api.combat.weapon.scripts.WeaponAttackStylesScript
 import org.rsmod.api.combat.weapon.scripts.WeaponAttackTypesScript
 import org.rsmod.api.combat.weapon.styles.AttackStyles
 import org.rsmod.api.combat.weapon.types.AttackTypes
+import org.rsmod.api.config.refs.components
 import org.rsmod.api.config.refs.objs
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.stats
@@ -541,6 +542,49 @@ class KrakenRunTest {
             eventBus.publish(PlayerAttackEvents.Hit(alice, target, HitType.Melee, 0, null))
             assertNull(alice.worn[Wearpos.RightHand.slot])
             assertEquals(1, alice.inv.count(kraken_objs.kraken_tentacle))
+        }
+
+    private fun tentacleWith(left: Int): InvObj =
+        KrakenItemsScript.withAttacksLeft(InvObj(kraken_objs.abyssal_tentacle), left)
+
+    @Test
+    fun GameTestState.`two abyssal tentacles combine their attacks up to 20,000`() =
+        runKrakenTest(enter = false) { _, alice, _ ->
+            alice.inv[0] = tentacleWith(9_000)
+            alice.inv[1] = tentacleWith(6_500)
+            useOn(alice, kraken_objs.abyssal_tentacle, 0, kraken_objs.abyssal_tentacle, 1)
+            advance()
+            alice.resumePauseButton(components.chatmenu_pbutton, 1)
+            untilMessage(
+                "You combine the tentacles. Your abyssal tentacle can perform 15,500 more attacks.",
+                alice,
+            )
+            assertNull(alice.inv[0], "the tentacle used is destroyed")
+            val combined = checkNotNull(alice.inv[1])
+            assertEquals(15_500, KrakenItemsScript.attacksLeft(combined))
+
+            // Its extra attacks go first, and it still wears out at the end.
+            alice.worn[Wearpos.RightHand.slot] = tentacleWith(10_001)
+            val target = alice
+            eventBus.publish(PlayerAttackEvents.Hit(alice, target, HitType.Melee, 5, null))
+            val worn = checkNotNull(alice.worn[Wearpos.RightHand.slot])
+            assertEquals(10_000, KrakenItemsScript.attacksLeft(worn))
+            assertEquals(0, worn.vars.getBits(varobjs.charges_16383.bits))
+        }
+
+    @Test
+    fun GameTestState.`tentacles that would pass 20,000 attacks are not combined`() =
+        runKrakenTest(enter = false) { _, alice, _ ->
+            alice.inv[0] = tentacleWith(12_000)
+            alice.inv[1] = tentacleWith(9_000)
+            useOn(alice, kraken_objs.abyssal_tentacle, 0, kraken_objs.abyssal_tentacle, 1)
+            untilMessage(
+                "Those tentacles have 21,000 attacks between them; a tentacle can hold at most " +
+                    "20,000.",
+                alice,
+            )
+            assertNotNull(alice.inv[0])
+            assertEquals(12_000, KrakenItemsScript.attacksLeft(checkNotNull(alice.inv[0])))
         }
 
     private companion object {

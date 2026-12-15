@@ -53,9 +53,9 @@ import org.rsmod.utils.bits.withBits
  *   scale-using item in the player's inventory"). What does not fit stays in the inventory.
  * - Darts picked up go "directly into a blowpipe with matching contents even if the blowpipe is in
  *   your inventory rather than equipped" (24 August 2017), when "Ammo-picking behaviour" is on
- *   (`take_ammo_toggle`; the login turns it on, as the client never reports the toggle). A wielded
- *   blowpipe is filled first, then those in the inventory; the Drygore blowpipe too, as it keeps
- *   its darts the same way.
+ *   (`take_ammo_toggle`; on unless the player turned it off, see the login module's
+ *   `PickingSettings`). A wielded blowpipe is filled first, then those in the inventory; the
+ *   Drygore blowpipe too, as it keeps its darts the same way.
  *
  * The shot, and what it spends, are in `special-attacks` (`ToxicBlowpipeWeapons`,
  * `ToxicBlowpipeAmmo`); making the blowpipe from the fang is a Fletching recipe.

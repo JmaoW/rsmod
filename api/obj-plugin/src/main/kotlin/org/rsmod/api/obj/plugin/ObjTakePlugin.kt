@@ -7,6 +7,8 @@ import org.rsmod.api.config.refs.synths
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.player.events.ObjTaken
+import org.rsmod.api.player.interact.ObjIntakeHooks
+import org.rsmod.api.player.interact.rest
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.repo.obj.ObjRepository
@@ -26,16 +28,24 @@ import org.rsmod.plugin.scripts.ScriptContext
  * (the setting: "ammo you pick up from the ground will attempt to equip itself to your quiver or
  * bolt pouch, if those contain matching ammo"). Ammo that goes to the ammo slot needs no inventory
  * space.
+ *
+ * Otherwise an [ObjIntakeHooks] hook may take some or all of it first (the rune pouch, with
+ * "Rune-picking behaviour" on and the same rune already in the pouch), and only the rest needs room
+ * in the inventory.
  */
 public class ObjTakePlugin
 @Inject
-constructor(private val repo: ObjRepository, private val objTypes: ObjTypeList) : PluginScript() {
+constructor(
+    private val repo: ObjRepository,
+    private val objTypes: ObjTypeList,
+    private val intake: ObjIntakeHooks,
+) : PluginScript() {
     override fun ScriptContext.startup() {
         onDefaultOpObj3 { triggerTake(it.obj) }
     }
 
     private suspend fun ProtectedAccess.triggerTake(obj: Obj) {
-        if (!player.fitsQuiver(obj) && !player.hasInvSpace(obj)) {
+        if (!player.fitsQuiver(obj) && !player.hasSpace(obj)) {
             player.mes(Constants.dm_take_invspace)
             return
         }
@@ -65,19 +75,25 @@ constructor(private val repo: ObjRepository, private val objTypes: ObjTypeList) 
         }
     }
 
-    /** Takes [obj] into the inventory, returning whether it was taken. */
+    /**
+     * Takes [obj] into an intake hook (the rune pouch) and the inventory, returning whether it was
+     * taken.
+     */
     private fun Player.takeClose(obj: Obj): Boolean {
+        val plan = intake.plan(this, objTypes[obj], obj.count)
+        val rest = plan.rest(obj.count)
+        val take = if (rest > 0) transaction(obj.type, rest) else null
+        if (take != null && take.failure) {
+            mes(Constants.dm_take_invspace)
+            return false
+        }
         val removed = repo.del(obj)
         if (!removed) {
             mes(Constants.dm_take_taken)
             return false
         }
-        val take = transaction(obj)
-        if (take.failure) {
-            mes(Constants.dm_take_invspace)
-            return false
-        }
-        take.commitAll()
+        plan?.commit()
+        take?.commitAll()
         return true
     }
 
@@ -102,10 +118,14 @@ constructor(private val repo: ObjRepository, private val objTypes: ObjTypeList) 
         worn[QUIVER] = quiver.copy(count = quiver.count + obj.count)
     }
 
-    private fun Player.hasInvSpace(obj: Obj): Boolean = transaction(obj).success
+    /** Whether what an intake hook would not take of [obj] fits the inventory. */
+    private fun Player.hasSpace(obj: Obj): Boolean {
+        val rest = intake.plan(this, objTypes[obj], obj.count).rest(obj.count)
+        return rest <= 0 || transaction(obj.type, rest).success
+    }
 
-    private fun Player.transaction(obj: Obj): TransactionResultList<InvObj> =
-        invAdd(inv, obj.type, obj.count, autoCommit = false)
+    private fun Player.transaction(type: Int, count: Int): TransactionResultList<InvObj> =
+        invAdd(inv, type, count, autoCommit = false)
 
     private companion object {
         val QUIVER = Wearpos.Quiver.slot

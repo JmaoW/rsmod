@@ -1,11 +1,13 @@
 package org.rsmod.content.other.special.attacks.configs
 
 import org.rsmod.api.config.refs.params
+import org.rsmod.api.type.builders.varp.VarpBuilder
 import org.rsmod.api.type.editors.obj.ObjEditor
 import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.api.type.refs.seq.SeqReferences
 import org.rsmod.api.type.refs.spot.SpotanimReferences
 import org.rsmod.api.type.refs.synth.SynthReferences
+import org.rsmod.api.type.refs.varp.VarpReferences
 
 typealias trident_objs = TridentObjs
 
@@ -25,8 +27,35 @@ object TridentObjs : ObjReferences() {
     val death_rune = find("deathrune")
     val chaos_rune = find("chaosrune")
     val fire_rune = find("firerune")
+    val lava_rune = find("lavarune")
+    val smoke_rune = find("smokerune")
+    val steam_rune = find("steamrune")
     val coins = find("coins")
     val zulrahs_scales = find("snakeboss_scale")
+
+    /** The combination runes that count as fire runes when charging a trident. */
+    val fire_combination_runes
+        get() = listOf(lava_rune, smoke_rune, steam_rune)
+}
+
+/**
+ * The charges each kind of trident is given as it leaves the bank ("Configure-Charges"; 0 = off).
+ * Server-side varps kept with the player. Their names need sym lines in `varp.sym`.
+ */
+object TridentVarps : VarpReferences() {
+    val bank_seas = find("trident_bank_charges_seas")
+    val bank_seas_e = find("trident_bank_charges_seas_e")
+    val bank_swamp = find("trident_bank_charges_swamp")
+    val bank_swamp_e = find("trident_bank_charges_swamp_e")
+}
+
+internal object TridentVarpBuilder : VarpBuilder() {
+    init {
+        build("trident_bank_charges_seas") {}
+        build("trident_bank_charges_seas_e") {}
+        build("trident_bank_charges_swamp") {}
+        build("trident_bank_charges_swamp_e") {}
+    }
 }
 
 object TridentSeqs : SeqReferences() {

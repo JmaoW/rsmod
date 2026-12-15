@@ -2,11 +2,13 @@ package org.rsmod.content.other.special.attacks.magic
 
 import org.rsmod.api.config.refs.varobjs
 import org.rsmod.content.other.special.attacks.configs.TridentSpotanims
+import org.rsmod.content.other.special.attacks.configs.TridentVarps
 import org.rsmod.content.other.special.attacks.configs.trident_objs
 import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.isType
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.spot.SpotanimType
+import org.rsmod.game.type.varp.VarpType
 import org.rsmod.utils.bits.getBits
 import org.rsmod.utils.bits.withBits
 
@@ -14,7 +16,8 @@ import org.rsmod.utils.bits.withBits
  * One kind of trident (OSRS Wiki, "Trident of the Seas", "Trident of the Swamp" and their enhanced
  * versions): its charged and uncharged forms, how many charges it holds, what a charge costs
  * besides the runes ([extra] per charge: 10 coins for the seas, a Zulrah's scale for the swamp) and
- * how its built-in spell hits.
+ * how its built-in spell hits. [bankCharges] holds the charges it is given as it leaves the bank
+ * (set with "Configure-Charges"; 0 turns that off).
  */
 class TridentForm(
     val name: String,
@@ -26,6 +29,7 @@ class TridentForm(
     val casting: SpotanimType,
     val travel: SpotanimType,
     val impact: SpotanimType,
+    val bankCharges: VarpType,
 ) {
     val extra: ObjType
         get() = if (swamp) trident_objs.zulrahs_scales else trident_objs.coins
@@ -83,6 +87,7 @@ class TridentForm(
                     spots.seas_casting,
                     spots.seas_travel,
                     spots.seas_impact,
+                    TridentVarps.bank_seas,
                 ),
                 TridentForm(
                     "Trident of the seas (e)",
@@ -94,6 +99,7 @@ class TridentForm(
                     spots.seas_casting,
                     spots.seas_travel,
                     spots.seas_impact,
+                    TridentVarps.bank_seas_e,
                 ),
                 TridentForm(
                     "Trident of the swamp",
@@ -105,6 +111,7 @@ class TridentForm(
                     spots.swamp_casting,
                     spots.swamp_travel,
                     spots.swamp_impact,
+                    TridentVarps.bank_swamp,
                 ),
                 TridentForm(
                     "Trident of the swamp (e)",
@@ -116,6 +123,7 @@ class TridentForm(
                     spots.swamp_casting,
                     spots.swamp_travel,
                     spots.swamp_impact,
+                    TridentVarps.bank_swamp_e,
                 ),
             )
         }

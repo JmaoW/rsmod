@@ -69,6 +69,9 @@ object BaseVarBits : VarBitReferences() {
 
     /** "Ammo-picking behaviour" (setting 305, struct 4447): 1 is enabled. */
     val take_ammo_toggle = find("take_ammo_toggle")
+
+    /** "Rune-picking behaviour" (setting 306, struct 4448): 1 is enabled. */
+    val take_runes_toggle = find("take_runes_toggle")
     val settings_hd_beta_enabled = find("settings_hd_beta_enabled", 195520692873859)
     val settings_hd_beta_full_hd_or_fake_sd =
         find("settings_hd_beta_full_hd_or_fake_sd", 195520692877642)

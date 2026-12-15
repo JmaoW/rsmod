@@ -26,6 +26,17 @@ class AdminRequest(val body: JsonNode, val query: Map<String, String>) {
             ?: throw AdminApiException(400, "\"$key\" must be a whole number")
 
     fun intOrNull(key: String): Int? = body.get(key)?.takeIf(JsonNode::canConvertToInt)?.asInt()
+
+    fun longOrNull(key: String): Long? {
+        val node = body.get(key)
+        if (node == null || node.isNull) {
+            return null
+        }
+        if (!node.canConvertToLong()) {
+            throw AdminApiException(400, "\"$key\" must be a whole number")
+        }
+        return node.asLong()
+    }
 }
 
 typealias AdminHandler = (AdminRequest) -> Any?

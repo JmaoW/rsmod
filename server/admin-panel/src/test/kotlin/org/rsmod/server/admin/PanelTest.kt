@@ -280,6 +280,36 @@ class PanelTest {
         assertTrue(teams.view().teams.isEmpty())
     }
 
+    @Test
+    fun `team tasks can be completed, reopened and restored on the files while stopped`() {
+        val teams = OfflineTeams(paths.league)
+        teams.create(1, "Alpha")
+        teams.assign("Alice", 1, null)
+        teams.create(2, "Bravo")
+
+        assertTrue(teams.raceComplete("s01", 1, "alice", "missed", null).contains("Alpha"))
+        assertThrows(PanelException::class.java) { teams.raceComplete("S01", 2, null, null, null) }
+        teams.raceAddTeam("S01", 2, null, null)
+        val task = teams.raceTasks().tasks.first { it.id == "S01" }
+        assertEquals(listOf("Alpha", "Bravo"), task.claim?.claimants?.map { it.teamName })
+        assertEquals(null, teams.raceTasks().open)
+        assertEquals(1, teams.view().teams.first { it.id == 2 }.claims)
+
+        teams.raceReopen("S01", "dispute")
+        assertEquals(null, teams.raceTasks().tasks.first { it.id == "S01" }.claim)
+        val reopen = teams.raceHistory().first()
+        assertEquals("reopened", reopen.kind)
+        assertEquals("dispute", reopen.reason)
+        assertEquals("panel", reopen.by)
+
+        teams.raceRestore("S01", reopen.at, null)
+        assertEquals(2, teams.raceTasks().tasks.first { it.id == "S01" }.claim?.claimants?.size)
+        assertEquals(
+            listOf("restored", "reopened", "team-added", "admin-completed"),
+            teams.raceHistory().map { it.kind },
+        )
+    }
+
     // ---- HTTP ----
 
     @Test

@@ -61,6 +61,9 @@ object BankComponents : ComponentReferences() {
     val inventory_item_options_toggle = find("bankmain:sideops_toggle", 5357236080421197393)
     val deposit_inv_toggle = find("bankmain:depositinv_toggle", 8877052400669526960)
     val deposit_worn_toggle = find("bankmain:depositworn_toggle", 8877052400669526961)
+
+    /** "Bank item options": shows "Configure-Charges" on charged items in the bank. */
+    val bank_item_options_toggle = find("bankmain:bankops_toggle")
     val release_placehold = find("bankmain:release_placeholders", 8149480413880982160)
     val bank_fillers_1 = find("bankmain:bank_filler_1", 7857846992199901205)
     val bank_fillers_10 = find("bankmain:bank_filler_10", 934209463580439098)
